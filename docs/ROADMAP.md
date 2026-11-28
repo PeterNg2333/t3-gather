@@ -5,7 +5,7 @@
 - [x] Finalize ADRs, platform limitations, E2EE protocol, and zero-fork strategy
 - [x] Define reference schemas for `share-policy.json`, `context.md`, and `seer-starship` `theme.json`
 
-## Phase 1 — Web Lounge Shell, Pop-Out Window & Declarative `seer-starship` UI
+## Phase 1 — T3 Gather Web Shell, Pop-Out Window & Declarative `seer-starship` UI
 - [ ] Implement declarative `theme.json` loader + `seer-starship` default preset (`t3-native` & `minimal-light` fallbacks + `postMessage` T3 theme sync)
 - [ ] Add one-click **Pop-Out Interactive Floating Window** (`documentPictureInPicture.requestWindow` primary + `window.open(..., "popup=yes")` fallback for T3 Desktop)
 - [ ] Ship responsive 320px–800px tabs: Starship Bridge Presence & DND-aware Ping, Tea-Room Chat, 15×15 Gomoku + Team Wheel, and `SKILL.md` Catalog
@@ -19,7 +19,7 @@
 - [ ] Implement standalone `t3-share` (`init`, `check`, `start`, `connect`) with `context.md` + `share-policy.json` hard guardrails
 - [ ] Add individual user Firebase OAuth flow (no `serviceAccountKey.json` anywhere)
 - [ ] Implement outbound-only RTDB `/shareMailbox` relay with automatic ECDH P-256 + HKDF-SHA256 + AES-256-GCM E2EE and immediate post-answer cleanup
-- [ ] Support dual caller entrypoints: zero-install Direct Chat inside Lounge UI & native T3 `Local ACP command` (`t3-share connect`)
+- [ ] Support dual caller entrypoints: zero-install Direct Chat inside T3 Gather UI & native T3 `Local ACP command` (`t3-share connect`)
 
 ## Phase 4 — Single-URL Onboarding & Lifecycle Polish
 - [ ] Add `t3.json` optional project actions (manual shortcut launch, never auto-hooked on OS boot)

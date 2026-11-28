@@ -1,6 +1,6 @@
 # System Architecture
 
-This document defines the technical architecture for **t3-lounge**, a lightweight collaborative workspace, mini-game lounge, shared Skills hub, and policy-guarded ACP agent gateway built for ~30-person T3 Code engineering teams.
+This document defines the technical architecture for **t3-gather**, a lightweight collaborative gathering workspace, mini-game hub, shared Skills library, and policy-guarded ACP agent gateway built for ~30-person T3 Code engineering teams.
 
 ---
 
@@ -27,10 +27,10 @@ Rather than maintaining a fragile fork of T3 Code Desktop or embedding heavy san
 Teammates open the hosted web URL directly inside T3 Code's built-in **Browser / Preview** panel (optionally via a project `t3.json` action button or keybinding).
 
 ### 2.2 One-Click Interactive Pop-Out Floating Window
-Stock T3 Code's built-in Preview Picture-in-Picture (PiP) renders a non-interactive JPEG frame stream (`<img>`) suited only for passive monitoring. To provide a **true interactive floating window** (typing, clicking Ping buttons, playing Gomoku) without modifying T3 Code source code, the Lounge UI implements a dual-strategy **Pop-Out** action:
+Stock T3 Code's built-in Preview Picture-in-Picture (PiP) renders a non-interactive JPEG frame stream (`<img>`) suited only for passive monitoring. To provide a **true interactive floating window** (typing, clicking Ping buttons, playing Gomoku) without modifying T3 Code source code, the **T3 Gather** UI implements a dual-strategy **Pop-Out** action:
 
 ```text
-User clicks "Pop-Out Floating Window" in Lounge Header
+User clicks "Pop-Out Floating Window" in T3 Gather Header
   |
   +-- Supports `window.documentPictureInPicture`? (Chrome / Edge Desktop)
   |     +--> Opens an Always-on-Top Document PiP window containing live React DOM
@@ -43,7 +43,7 @@ User clicks "Pop-Out Floating Window" in Lounge Header
 ```
 
 ### 2.3 Future Native Integration (`t3code` PR `#40222` Plugin Path)
-Upstream T3 Code is experimenting with a unified kernel and local trusted plugin system (`PR #40222`, `entries.web` + UI Slots + `entries.desktop`). Because **t3-lounge** keeps 100% of application logic in a framework-agnostic web bundle + `postMessage` theme/badge bridge:
+Upstream T3 Code is experimenting with a unified kernel and local trusted plugin system (`PR #40222`, `entries.web` + UI Slots + `entries.desktop`). Because **t3-gather** keeps 100% of application logic in a framework-agnostic web bundle + `postMessage` theme/badge bridge:
 - Today it runs inside official T3 Code with **0 forks**.
 - When the upstream plugin API stabilizes, an ultra-thin wrapper in `entries.web` can mount the same URL as an in-window collapsible corner capsule synchronized with T3's active theme tokens.
 
@@ -77,7 +77,7 @@ Caller (Office / Home WFH)                     Firebase RTDB                    
 ## 4. Dual Caller Modes for `t3-share`
 
 ### Mode A: Simple Direct Chat (0 Install for Colleagues)
-- Any authenticated teammate opens **ACP Gateway -> Direct Chat** inside the Lounge web UI (or clicks a shared `?host=<ownerUid>&code=<6-digit>` deep link).
+- Any authenticated teammate opens **ACP Gateway -> Direct Chat** inside the **T3 Gather** web UI (or clicks a shared `?host=<ownerUid>&code=<6-digit>` deep link).
 - Supports typing natural-language questions, clicking allowlisted file pills, viewing file citations, and receiving live policy/quota/approval status feedback—with **zero CLI setup**.
 
 ### Mode B: Native T3 Code ACP v1 (`Agent-to-Agent`)
@@ -109,7 +109,7 @@ Two execution backends are supported:
 - **Manual Launch Only (Zero Pollution)**:
   - **No** automatic OS startup agents (`Task Scheduler` / `launchd`).
   - **No** tampering with unrelated T3 projects or user settings.
-  - Teammates open the Lounge manually via a pinned browser bookmark, a project `t3.json` action button (`autoOpenPreview: true` on user trigger), or a dedicated pinned T3 thread.
+  - Teammates open **T3 Gather** manually via a pinned browser bookmark, a project `t3.json` action button (`autoOpenPreview: true` on user trigger), or a dedicated pinned T3 thread.
 - **Single-URL Agent-Assisted Onboarding**:
   - Sharing the public Git repository URL alongside an agent-readable `INSTALL.md` and `t3.json` lets a teammate's T3 Agent clone the repo and run `t3-share init` automatically when they want host capabilities.
   - Because T3 Code intentionally prevents external agents from silently altering **Settings -> Providers**, adding a `Local ACP command` requires a single manual paste by the user.

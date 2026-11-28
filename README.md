@@ -1,10 +1,8 @@
-# t3-lounge
+# t3-gather
 
-> **Note:** `t3-lounge` is a working repository name (placeholder for `t3-XXX`) and can be renamed on GitHub at any time without breaking the architecture.
+A **zero-fork, zero-LLM-waste team gathering space** (*Gather* + *Together*) for [T3 Code](https://github.com/pingdotgg/t3code) engineering teams (~30 teammates), combining:
 
-A **zero-fork, zero-LLM-waste team companion hub** for [T3 Code](https://github.com/pingdotgg/t3code) engineering teams (~30 teammates), combining:
-
-1. **Starship Bridge Social Lounge** — live presence, Do-Not-Disturb (DND) aware one-click Pings, and a lightweight tea-room chat (designed to complement Slack, not replace it).
+1. **Starship Bridge Social Hub** — live presence, Do-Not-Disturb (DND) aware one-click Pings, and a lightweight tea-room chat (designed to complement Slack, not replace it).
 2. **Zero-LLM Mini-Games** — fast synchronous games (15×15 Gomoku vs. Bot or teammate, PR Reviewer / Lunch Spinner Wheel) for idle gaps while agents run builds or tests.
 3. **Shared `SKILL.md` Catalog** — searchable, tag-filtered, team-curated prompt and skill snippets with one-click copy.
 4. **End-to-End Encrypted, Policy-Guarded Agent & Resource Sharing (`t3-share`)** — let teammates ask read-only questions against files or local agents you explicitly authorize via `context.md` and `share-policy.json`, either through zero-install Direct Chat or native **ACP v1 (Agent Client Protocol)** inside their own T3 Code client.

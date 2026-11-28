@@ -1,13 +1,13 @@
 # Architecture Decision Records (ADRs) & Trade-Offs
 
-This document records **why** each major technical choice was made, what alternatives were rejected, and the explicit platform limitations teams must understand before adopting **t3-lounge**.
+This document records **why** each major technical choice was made, what alternatives were rejected, and the explicit platform limitations teams must understand before adopting **t3-gather**.
 
 ---
 
 ## Architecture Decision Records
 
 ### ADR-001: Zero-Fork Compatibility & Non-Invasive Manual Opening
-- **Decision**: Do not fork or binary-patch T3 Code Desktop (`pingdotgg/t3code`) for v1. Keep T3 Lounge strictly opt-in and manually opened (via Preview panel, Pop-Out window, or `t3.json` action shortcut) with no OS startup hooks.
+- **Decision**: Do not fork or binary-patch T3 Code Desktop (`pingdotgg/t3code`) for v1. Keep **T3 Gather** strictly opt-in and manually opened (via Preview panel, Pop-Out window, or `t3.json` action shortcut) with no OS startup hooks.
 - **Alternatives Considered**:
   1. Maintaining a custom Electron fork of `t3code` bundled for macOS and Windows.
   2. External floating overlay executables tracking window HWND/accessibility bounds.
@@ -27,7 +27,7 @@ This document records **why** each major technical choice was made, what alterna
 ---
 
 ### ADR-003: Complementary Scope with Slack (No Media Storage, 0 LLM for Social)
-- **Decision**: Explicitly position **t3-lounge** as a lightweight engineering breakroom paired with Slack—never store large screenshots, videos, or arbitrary file uploads, and guarantee 0 LLM calls for presence, pings, chat, mini-games, and Skills.
+- **Decision**: Explicitly position **t3-gather** as a lightweight engineering breakroom paired with Slack—never store large screenshots, videos, or arbitrary file uploads, and guarantee 0 LLM calls for presence, pings, chat, mini-games, and Skills.
 - **Rationale**:
   - Excluding binary attachments keeps 1 year of active 30-person team text logs, game state, and `SKILL.md` cards under ~100 MB—staying comfortably inside free cloud tiers (`$0/month`).
   - Hard-isolating social/game payloads from T3 Agent sessions guarantees teammates never accidentally burn another colleague's model quota or trigger unintended agent actions via chat messages.
@@ -54,7 +54,7 @@ This document records **why** each major technical choice was made, what alterna
 ---
 
 ### ADR-006: End-to-End Encryption (E2EE) Beyond HTTPS
-- **Decision**: Layer client-side AES-256-GCM encryption on top of Firebase TLS/HTTPS for both 1:1 `t3-share` exchanges (automatic ECDH P-256 + HKDF-SHA256 bound with Share Code) and group Lounge spaces (optional Team Passphrase via PBKDF2-SHA256).
+- **Decision**: Layer client-side AES-256-GCM encryption on top of Firebase TLS/HTTPS for both 1:1 `t3-share` exchanges (automatic ECDH P-256 + HKDF-SHA256 bound with Share Code) and group gathering spaces (optional Team Passphrase via PBKDF2-SHA256).
 - **Rationale**:
   - Even with short-lived mailbox relays and strict RTDB Rules, TLS alone exposes plaintext at rest in Firebase infrastructure. WebCrypto / Node `crypto` AES-256-GCM makes cloud payloads opaque ciphertext without running any dedicated E2EE server.
 
@@ -80,7 +80,7 @@ Review this checklist before team rollout so expectations match platform realiti
 3. **Agent Onboarding Cannot Auto-Register `Local ACP command`**:
    - Giving a colleague a single repo URL (`INSTALL.md` + `t3.json`) lets their T3 Agent clone and initialize `t3-share`, **but T3 Code intentionally prevents agents from modifying Provider settings silently**. Colleagues who want Agent-to-Agent ACP must paste the CLI command once into **Settings -> Providers**.
 4. **No Auto-Open on T3 App Restart (Zero-Fork Limitation)**:
-   - Upstream `t3.json` (`autoOpenPreview: true`) fires only when a user invokes a project action—there is no `onAppStart` lifecycle hook in stock T3 Code v0.1.13. Users trigger the Lounge manually via shortcut or a pinned thread.
+   - Upstream `t3.json` (`autoOpenPreview: true`) fires only when a user invokes a project action—there is no `onAppStart` lifecycle hook in stock T3 Code v0.1.13. Users trigger T3 Gather manually via shortcut or a pinned thread.
 5. **E2EE Usability & Metadata Realities**:
    - **Metadata**: Firebase still observes presence UIDs, timestamps, and encrypted blob sizes—only message bodies, Skills text, questions, and code/doc excerpts are encrypted.
    - **No Passphrase Recovery**: In group E2EE mode, losing the shared Team Passphrase makes historical encrypted messages unrecoverable by design. Offboarding a departed employee with historical passphrase knowledge requires rotating the Team Passphrase.

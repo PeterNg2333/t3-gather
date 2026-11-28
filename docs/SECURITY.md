@@ -1,6 +1,6 @@
 # Security & End-to-End Encryption Model
 
-**t3-lounge** uses a **Defense-in-Depth** model assuming that browsers are untrusted clients, LLM prompts can contain adversarial instructions, and even the cloud relay provider should never hold plaintext secrets or project excerpts.
+**t3-gather** uses a **Defense-in-Depth** model assuming that browsers are untrusted clients, LLM prompts can contain adversarial instructions, and even the cloud relay provider should never hold plaintext secrets or project excerpts.
 
 ---
 
@@ -30,7 +30,7 @@ Colleagues **do not** need to configure keys or remember passwords to ask a team
 1. **Host Ephemeral Keypair Startup**:
    - When `t3-share start` runs, it generates an **ECDH P-256** keypair in memory (`hostPriv` stays strictly in local RAM; `hostPub` JWK/SPKI is published to `/shareAgents/{ownerUid}`).
 2. **Caller Request Derivation**:
-   - The caller (Browser Lounge UI or `t3-share connect` CLI) generates a single-use ephemeral **ECDH P-256** keypair `(reqPriv, reqPub)`.
+   - The caller (T3 Gather Browser UI or `t3-share connect` CLI) generates a single-use ephemeral **ECDH P-256** keypair `(reqPriv, reqPub)`.
    - Both sides share the **6-digit Share Code** out-of-band (or via link).
    - Caller computes `sharedSecret = ECDH(reqPriv, hostPub)`, then derives a 256-bit AES key via **HKDF-SHA256** binding both public keys and the `shareCode` as salt/info—preventing silent key substitution without knowing the Share Code.
 3. **Request Encryption & Submission**:
@@ -41,7 +41,7 @@ Colleagues **do not** need to configure keys or remember passwords to ask a team
 5. **Ephemeral Zero-Retention Cleanup**:
    - Caller decrypts the response locally and immediately deletes both `/inbox/{reqId}` and `/outbox/{reqId}`. Host runs a sweep timer to purge unclaimed messages after timeout.
 
-### 2.2 Mode 2: Group Lounge Data (Chat, Pings, Shared Skills)
+### 2.2 Mode 2: Shared Team Room Data (Chat, Pings, Shared Skills)
 
 For N-to-N rooms (tea-room chat, live pings, shared `SKILL.md` library):
 - Users enter an agreed **Team Passphrase** once in the client (stored only in browser memory/optional local vault—never transmitted to Firebase).
@@ -56,7 +56,7 @@ For N-to-N rooms (tea-room chat, live pings, shared `SKILL.md` library):
 
 ### 3.1 Identity Verification (No Admin Keys on Desktops)
 - Desktop hosts (`t3-share`) authenticate via user OAuth PKCE / browser login and store only their personal refresh token locally—never a privileged `serviceAccountKey.json`.
-- Revoking a user in Google Workspace or Firebase Authentication immediately blocks all Lounge and `t3-share` access.
+- Revoking a user in Google Workspace or Firebase Authentication immediately blocks all **T3 Gather** and `t3-share` access.
 
 ### 3.2 RTDB Access Isolation Rules (Reference Design)
 

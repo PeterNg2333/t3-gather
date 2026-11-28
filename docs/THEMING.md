@@ -1,6 +1,6 @@
 # Visual Styling & Declarative Theme System
 
-**t3-lounge** ships with an original sci-fi starship command-bridge aesthetic as its default experience while allowing teams to customize colors, HUD frames, cabin labels, and CSS declaratively—with **zero JavaScript execution**.
+**t3-gather** ships with an original sci-fi starship command-bridge aesthetic as its default experience while allowing teams to customize colors, HUD frames, cabin labels, and CSS declaratively—with **zero JavaScript execution**.
 
 ---
 
@@ -61,7 +61,7 @@ Following the safety model of T3 Code themes, every `theme.json` is strictly val
     "backgroundImage": ""
   },
   "labels": {
-    "brand": "SEER · T3 BRIDGE",
+    "brand": "SEER · T3 GATHER",
     "tabs": {
       "presence": "Bridge",
       "chat": "Comms",
@@ -83,4 +83,4 @@ See the full template at [schemas/seer-starship.theme.example.json](../schemas/s
 1. **`seer-starship` (Default)**: High-contrast starship bridge HUD.
 2. **`t3-native`**: Neutral workspace slate that automatically inherits live T3 Code CSS variables (`--background`, `--foreground`, `--primary`, `--border`, etc.) via `postMessage` when embedded or popped out from T3.
 3. **`minimal-light`**: Clean daylight palette for high-ambient-light environments.
-4. **Custom JSON Import**: Paste or load any `theme.json` in the Lounge theme drawer to customize tokens, frame styles (`rounded` | `sci-fi-bevel` | `sharp`), labels, and scoped CSS overrides—saved per browser in `localStorage`.
+4. **Custom JSON Import (e.g., Pixel Office / Custom Hubs)**: Paste or load any `theme.json` in the T3 Gather theme drawer to customize tokens, frame styles (`rounded` | `sci-fi-bevel` | `sharp`), labels (or even future Gather-style pixel-office themes), and scoped CSS overrides—saved per browser in `localStorage`.
