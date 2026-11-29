@@ -1,5 +1,9 @@
 # Visual Styling & Declarative Theme System
 
+> [!NOTE]
+> **Status: Working Draft (Not Finalized)**
+> Declarative zero-JS theming with Zod validation is planned; final cabin labels and theme presets remain open.
+
 **t3-gather** ships with an original sci-fi starship command-bridge aesthetic as its default experience while allowing teams to customize colors, HUD frames, cabin labels, and CSS declaratively—with **zero JavaScript execution**.
 
 ---
@@ -31,7 +35,7 @@ No third-party copyrighted characters, sprites, or logos are bundled in this rep
 
 ## 2. Declarative `theme.json` Specification (Zero-JS)
 
-Following the safety model of T3 Code themes, every `theme.json` is strictly validated data—**never executed as JS/TS**—so teammates can freely share and preview custom theme files without trusting arbitrary code:
+Following the safety model of T3 Code themes, every `theme.json` is strictly validated via **Zod**—**never executed as JS/TS**—so teammates can freely share and preview custom theme files without trusting arbitrary code. Optional `css` overrides are sanitized to reject `@import` rules and external `url(...)` references (preventing CSS data exfiltration):
 
 ```json
 {

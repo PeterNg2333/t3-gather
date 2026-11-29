@@ -75,7 +75,7 @@ To add a game, implement the `GamePlugin` contract and add it to the list in `pa
 | Document | Contents |
 | :--- | :--- |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Web core engine, built-in plugins, shared adapters for LAN or remote deployments, Pop-Out design, and the proposed Firebase relay and ACP integration |
-| [docs/DECISIONS.md](./docs/DECISIONS.md) | Architectural Decision Records (ADR-001 through ADR-007) plus an honest catalog of explicit trade-offs and platform limitations |
+| [docs/DECISIONS.md](./docs/DECISIONS.md) | Architectural Decision Records (ADR-001 through ADR-010), confirmed vs draft decisions, open items, and platform limitations |
 | [docs/SECURITY.md](./docs/SECURITY.md) | Threat model, 1:1 ECDH/AES-256-GCM and group passphrase E2EE specs, Firebase OAuth & Security Rules design, and `share-policy.json` hard guardrails |
 | [docs/THEMING.md](./docs/THEMING.md) | `seer-starship` visual spec, copyright-clean asset policy, built-in theme presets, and declarative zero-JS `theme.json` schema |
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | Phased delivery milestones from core UI/E2EE/relay through future upstream T3 plugin adoption |
