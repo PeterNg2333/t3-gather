@@ -10,7 +10,9 @@
     "jsxImportSource": "preact",
     "paths": {
       "@core/*": ["./packages/web/src/core/*"],
-      "@games/*": ["./packages/web/src/games/*"]
+      "@games/*": ["./packages/web/src/games/*"],
+      "@worlds/*": ["./packages/web/src/worlds/*"],
+      "@ui/*": ["./packages/web/src/ui/*"]
     }
   },
   "include": ["packages/**/*.ts", "packages/**/*.tsx"]
