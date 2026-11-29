@@ -1,0 +1,9 @@
+{
+  "name": "@t3-gather/shared",
+  "private": true,
+  "type": "module",
+  "exports": "./games.ts",
+  "dependencies": {
+    "zod": "^4.0.0"
+  }
+}

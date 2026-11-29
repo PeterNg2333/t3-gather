@@ -1,0 +1,16 @@
+{
+  "name": "t3-gather",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": { "node": ">=22.16.0" },
+  "scripts": {
+    "dev": "pnpm --filter @t3-gather/web dev",
+    "build": "pnpm --filter @t3-gather/web build",
+    "check": "tsc --noEmit",
+    "start": "node --experimental-strip-types packages/server/index.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

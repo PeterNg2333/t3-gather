@@ -9,7 +9,7 @@ A **zero-fork, zero-LLM-waste team gathering space** (*Gather* + *Together*) for
 
 ---
 
-## High-Level Architecture
+## High-Level Architecture (Firebase Deployment Proposal)
 
 ```text
 +----------------------------------------------------------------------------------+
@@ -43,18 +43,38 @@ A **zero-fork, zero-LLM-waste team gathering space** (*Gather* + *Together*) for
 ## Key Design Highlights
 
 - **Zero-Fork & Non-Invasive**: Runs inside official T3 Code's built-in Preview or in a one-click interactive floating window—without patching T3 Code, installing desktop binaries for chat/game participants, hooking OS startup scripts, or affecting unrelated projects.
-- **$0 Serverless Cost at Team Scale (~30 users)**: Hosted entirely on Firebase Spark (`$0`) with zero self-managed VPS, zero port forwarding, and zero Tailscale/tunnel prerequisites. Outbound-only RTDB mailboxes allow office LAN and WFH teammates to collaborate seamlessly.
+- **Serverless Deployment Proposal**: Firebase Spark (`$0`) with outbound-only RTDB mailboxes for office and WFH users. The Web App can also use a shared HTTP adapter for LAN and remote deployments of the same server API.
 - **Zero Unwanted LLM Burn**: Presence, pings, tea-room chat, mini-games, and default `readonly-search` resource lookups consume **0 tokens** from anyone's LLM. Only explicit queries routed to an owner-configured ACP backend invoke an agent.
 - **Defense-in-Depth + True E2EE**: Verified Google OAuth + strict Firebase Security Rules + client-side AES-256-GCM end-to-end encryption ensure payloads are ciphertext on the wire and in Google's database, while `share-policy.json` enforces deterministic filesystem boundaries locally.
 - **Seer-Inspired Starship Theme & Declarative Customization**: Ships with an original starship bridge HUD aesthetic (`seer-starship`) powered by a zero-JS declarative `theme.json` format inspired by T3 Code's theming model.
 
 ---
 
+## Run the plugin prototype
+
+The current prototype includes the Games cabin, multiplayer Gomoku, and Lunch Spinner. The architecture above describes the broader product plan.
+
+With Node.js 22.16+ and Corepack:
+
+```powershell
+corepack pnpm install
+corepack pnpm build
+corepack pnpm start
+```
+
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787). Pick a game and join a room. Copy the page URL to a second browser session to share the room. Gomoku assigns black and white to the first two players to move. Lunch Spinner shares its latest result with everyone in the room.
+
+For a LAN demo, set `$env:HOST = '0.0.0.0'` before starting and use the host machine's LAN IP in both browsers. The server serves the UI and API on the same origin. The same build can sit behind an HTTPS reverse proxy for remote access in a trusted environment. Room state is held in memory and clears on restart. This prototype has no team sign-in or encrypted sharing.
+
+For development, leave the API running and run `corepack pnpm dev` in a second terminal. The dev server proxies `/api` to `http://127.0.0.1:8787`. Set `GATHER_API_URL` to change that target.
+
+To add a game, implement the `GamePlugin` contract and add it to the list in `packages/web/src/main.tsx`. For a game with shared room state, also register its server-side action handler in `packages/server/rooms.mjs`.
+
 ## Documentation Index
 
 | Document | Contents |
 | :--- | :--- |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System topology, Pop-Out Floating Window design (Doc PiP + T3 Popup), Firebase mailbox relay, dual caller modes (`Direct Chat` + `ACP v1`), onboarding, and future T3 plugin migration |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Web core engine, built-in plugins, shared adapters for LAN or remote deployments, Pop-Out design, and the proposed Firebase relay and ACP integration |
 | [docs/DECISIONS.md](./docs/DECISIONS.md) | Architectural Decision Records (ADR-001 through ADR-007) plus an honest catalog of explicit trade-offs and platform limitations |
 | [docs/SECURITY.md](./docs/SECURITY.md) | Threat model, 1:1 ECDH/AES-256-GCM and group passphrase E2EE specs, Firebase OAuth & Security Rules design, and `share-policy.json` hard guardrails |
 | [docs/THEMING.md](./docs/THEMING.md) | `seer-starship` visual spec, copyright-clean asset policy, built-in theme presets, and declarative zero-JS `theme.json` schema |

@@ -1,0 +1,45 @@
+:root {
+  color-scheme: dark;
+  font: 16px system-ui, sans-serif;
+  color: #e8eef8;
+  background: #111827;
+}
+
+body { margin: 0; }
+main { max-width: 34rem; margin: auto; padding: 1rem; }
+h1 { margin: 0 0 1rem; }
+nav, .room div { display: flex; gap: .5rem; }
+form { margin-top: 1rem; }
+label { display: block; margin-bottom: .35rem; }
+.room input { flex: 1; min-width: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea {
+  border: 1px solid #64748b;
+  border-radius: .4rem;
+  background: #1e293b;
+  padding: .45rem .65rem;
+}
+textarea { display: block; width: 100%; box-sizing: border-box; margin-bottom: .5rem; }
+button:not(:disabled) { cursor: pointer; }
+button[aria-pressed="true"] { border-color: #7dd3fc; background: #164e63; }
+button:disabled:not(.square) { opacity: .65; }
+.game { margin-top: 1rem; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  border: 1px solid #7c5733;
+  background: #c49b61;
+}
+.square {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #9d774a;
+  border-radius: 0;
+  background: transparent;
+}
+.square:not(:disabled):hover, .square:focus-visible { background: #e4bd83; }
+.stone { width: 76%; aspect-ratio: 1; border-radius: 50%; }
+.stone.black { background: #19202c; }
+.stone.white { background: #fff9ed; }

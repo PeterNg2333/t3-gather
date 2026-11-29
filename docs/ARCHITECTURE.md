@@ -21,12 +21,56 @@ Rather than maintaining a fragile fork of T3 Code Desktop or embedding heavy san
 
 ---
 
-## 2. UI Hosting & Interactive Floating Window Strategy
+## 2. Core Engine, Plugins, and Adapters
 
-### 2.1 Zero-Fork Inside Official T3 Code (`?view=panel`)
+The Web App starts with a small core engine and a list of built-in plugins. Startup selects the backend adapter and registers the plugins. The engine creates the shared room service, and the shell and Games cabin use the registries for navigation.
+
+| Owner | Responsibility |
+| --- | --- |
+| Web core engine | Register and look up cabins and games, reject duplicate IDs within each registry, and create the shared room service. The service polls while a game view subscribes. |
+| Cabin plugin | Provide a top-level view such as Chat, Skills, or Games. Own its UI, feature state, and feature-specific behavior. |
+| Game plugin | Provide an ID, label, view, and game rules. Local games manage their own state. Multiplayer games use the shared room service and define their own state and actions. |
+| Backend adapter | Implement a port used by a shared service. Translate backend calls and data into the shapes the app uses. |
+| `HostBridge` (planned) | Open the app surface in a browser or T3 Preview, with upstream T3 plugin integration as a future host option. |
+
+### 2.1 How a game uses the engine
+
+The registry is a static list in v1. The core uses each game's ID and label for navigation. The first implementation passes the shared room service to game views.
+
+```ts
+// Web App startup
+const engine = createGatherEngine({
+  cabins: [gamesCabin],
+  games: [gomokuGame, lunchSpinnerGame],
+  roomStore: createHttpRoomStore(),
+  player,
+})
+
+// Games cabin
+const game = engine.games.get(selectedGameId)
+// Mount game.View with roomId and engine.rooms.
+```
+
+When a player opens Gomoku, the Games cabin looks it up by ID through the engine and mounts its view. The view subscribes to the room through the shared room service and stops polling when it unmounts. The service calls the configured adapter to exchange room data. Gomoku owns the rules for legal moves and win detection. An unregistered game ID prompts the user to select a game.
+
+Lunch Spinner uses the same registry and room service to share its latest draw. The prototype server validates actions and stores room state with a revision counter in memory. Both games poll through the same HTTP adapter. Use domain-sliced `zustand/vanilla` stores for state that must also be available to a future Document PiP view.
+
+### 2.2 Sharing adapters across plugins
+
+Plugins and adapters work together through shared services. Gomoku and Lunch Spinner receive the same room service and use the adapter instance created at startup. Each view subscribes only to its own game and room.
+
+- **LAN and remote server:** Deploy the same server in either location. It serves the Web App and its API on the same origin, so the browser uses the same HTTP adapter at either server URL. Players in a shared room connect to the same backend deployment and room namespace.
+- **Direct Firebase backend:** If the app connects to Firebase directly, implement the same room port with a Firebase adapter. The Firebase-specific topology and relay in this document are a deployment proposal.
+- **Local demo:** An in-memory or browser-local adapter is useful for offline UI demos and selected tests. It is optional. A LAN deployment provides actual cross-device multiplayer tests.
+
+---
+
+## 3. UI Hosting & Interactive Floating Window Strategy
+
+### 3.1 Zero-Fork Inside Official T3 Code (`?view=panel`)
 Teammates open the hosted web URL directly inside T3 Code's built-in **Browser / Preview** panel (optionally via a project `t3.json` action button or keybinding).
 
-### 2.2 One-Click Interactive Pop-Out Floating Window
+### 3.2 One-Click Interactive Pop-Out Floating Window
 Stock T3 Code's built-in Preview Picture-in-Picture (PiP) renders a non-interactive JPEG frame stream (`<img>`) suited only for passive monitoring. To provide a **true interactive floating window** (typing, clicking Ping buttons, playing Gomoku) without modifying T3 Code source code, the **T3 Gather** UI implements a dual-strategy **Pop-Out** action:
 
 ```text
@@ -42,14 +86,14 @@ User clicks "Pop-Out Floating Window" in T3 Gather Header
              Stays open independently while switching threads in the main T3 window.
 ```
 
-### 2.3 Future Native Integration (`t3code` PR `#40222` Plugin Path)
+### 3.3 Future Native Integration (`t3code` PR `#40222` Plugin Path)
 Upstream T3 Code is experimenting with a unified kernel and local trusted plugin system (`PR #40222`, `entries.web` + UI Slots + `entries.desktop`). Because **t3-gather** keeps 100% of application logic in a framework-agnostic web bundle + `postMessage` theme/badge bridge:
 - Today it runs inside official T3 Code with **0 forks**.
 - When the upstream plugin API stabilizes, an ultra-thin wrapper in `entries.web` can mount the same URL as an in-window collapsible corner capsule synchronized with T3's active theme tokens.
 
 ---
 
-## 3. Serverless Cross-Network Relay (Zero Open Ports, Zero Tunnels)
+## 4. Serverless Cross-Network Relay (Zero Open Ports, Zero Tunnels)
 
 Opening `127.0.0.1:5176` or even `0.0.0.0:5176` fails across office NATs, WFH home networks, and HTTPS web origins (Mixed Content blocks `https://` pages from calling `http://` LAN IPs). Instead of requiring IT firewall exceptions, Tailscale, or Cloudflare Tunnels:
 
@@ -74,7 +118,7 @@ Caller (Office / Home WFH)                     Firebase RTDB                    
 
 ---
 
-## 4. Dual Caller Modes for `t3-share`
+## 5. Dual Caller Modes for `t3-share`
 
 ### Mode A: Simple Direct Chat (0 Install for Colleagues)
 - Any authenticated teammate opens **ACP Gateway -> Direct Chat** inside the **T3 Gather** web UI (or clicks a shared `?host=<ownerUid>&code=<6-digit>` deep link).
@@ -87,7 +131,7 @@ Caller (Office / Home WFH)                     Firebase RTDB                    
 
 ---
 
-## 5. `t3-share` Host Runtime & Sandboxing
+## 6. `t3-share` Host Runtime & Sandboxing
 
 On the sharer's workstation, `t3-share` binds two files from the shared directory:
 
@@ -104,7 +148,7 @@ Two execution backends are supported:
 
 ---
 
-## 6. Non-Invasive Lifecycle, Single-URL Onboarding & Updates
+## 7. Non-Invasive Lifecycle, Single-URL Onboarding & Updates
 
 - **Manual Launch Only (Zero Pollution)**:
   - **No** automatic OS startup agents (`Task Scheduler` / `launchd`).

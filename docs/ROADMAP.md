@@ -9,6 +9,8 @@
 - [ ] Implement declarative `theme.json` loader + `seer-starship` default preset (`t3-native` & `minimal-light` fallbacks + `postMessage` T3 theme sync)
 - [ ] Add one-click **Pop-Out Interactive Floating Window** (`documentPictureInPicture.requestWindow` primary + `window.open(..., "popup=yes")` fallback for T3 Desktop)
 - [ ] Ship responsive 320px–800px tabs: Starship Bridge Presence & DND-aware Ping, Tea-Room Chat, 15×15 Gomoku + Team Wheel, and `SKILL.md` Catalog
+- [x] Implement the Web core engine and register the Games cabin, Gomoku, and Lunch Spinner
+- [x] Wire both games to a shared room service and a prototype HTTP backend
 
 ## Phase 2 — Firebase Spark (`$0`) Backend & Client-Side E2EE
 - [ ] Configure Google OAuth + verified `@yourcompany.com` email domain rules for RTDB & Firestore
