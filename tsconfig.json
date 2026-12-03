@@ -1,19 +1,14 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "types": ["vite/client"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "jsx": "react-jsx",
-    "jsxImportSource": "preact",
-    "paths": {
-      "@core/*": ["./packages/web/src/core/*"],
-      "@games/*": ["./packages/web/src/games/*"],
-      "@worlds/*": ["./packages/web/src/worlds/*"],
-      "@ui/*": ["./packages/web/src/ui/*"]
-    }
+    "jsx": "react-jsx"
   },
-  "include": ["packages/**/*.ts", "packages/**/*.tsx"]
+  "include": ["web/src"]
 }

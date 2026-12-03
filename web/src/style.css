@@ -1,0 +1,100 @@
+:root {
+  color: #172338;
+  background: #edf2f7;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: clamp(0.75rem, 4vw, 3rem); }
+button, input { font: inherit; }
+
+.chat {
+  width: min(100%, 44rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #ccd7e4;
+  border-radius: 0.875rem;
+  background: #fff;
+}
+
+.heading, .composer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.heading-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.heading-actions a { color: #2359ab; }
+
+h1 { margin: 0; font-size: clamp(1.4rem, 5vw, 1.85rem); }
+.modes { margin: 1.25rem 0 1rem; padding: 0; border: 0; min-width: 0; }
+.modes legend { padding: 0; margin-bottom: 0.35rem; font-size: 0.875rem; }
+.mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+
+.mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  border: 1px solid #ccd7e4;
+  border-radius: 0.5rem;
+  padding: 0.6rem;
+}
+
+.mode:has(:checked) { border-color: #2359ab; background: #edf4ff; }
+.mode input { margin: 0.35rem 0 0; accent-color: #2359ab; }
+.mode small, .muted { display: block; color: #526279; }
+
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  height: clamp(12rem, 39vh, 19rem);
+  overflow-y: auto;
+  padding: 0.75rem;
+  border: 1px solid #d7e1ed;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.transcript p { margin: 0; }
+.message {
+  align-self: flex-start;
+  max-width: 90%;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.55rem;
+  background: #e8eef6;
+  overflow-wrap: anywhere;
+}
+
+.message.own { align-self: flex-end; background: #dceaff; }
+.message strong { font-size: 0.8rem; }
+.message p { white-space: pre-wrap; }
+.error { color: #9f2424; }
+.composer { margin-top: 0.75rem; }
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #aab9cb;
+  border-radius: 0.45rem;
+}
+
+button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  background: #2359ab;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:disabled { opacity: 0.55; cursor: default; }
+.secondary { border-color: #aab9cb; background: #fff; color: #172338; }
+:where(button, input):focus-visible { outline: 2px solid #2359ab; outline-offset: 2px; }
+
+@media (max-width: 30rem) {
+  .mode-options { grid-template-columns: 1fr; }
+}

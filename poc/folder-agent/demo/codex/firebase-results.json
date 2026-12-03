@@ -1,0 +1,18 @@
+{
+  "executedAt": "2026-12-03T18:48:16.583Z",
+  "route": "Firebase Auth + encrypted RTDB mailbox -> native T3 Codex -> RTDB (emulators)",
+  "conversationId": "b259b76a-5b82-4a91-9caa-bdfdc70420fa",
+  "receiverRestart": true,
+  "callerUidFromAuthenticatedMailbox": true,
+  "sameThread": true,
+  "first": {
+    "text": "Support code: MAPLE-742  \nLabel: FIREBASE-2793e762",
+    "threadId": "mcp:07040020-66dd-47ff-9789-0e5900a592d2",
+    "link": "https://app.t3.codes/threads/137ec4cb-bf8e-4996-9dfb-bb46774aa490/mcp%3A07040020-66dd-47ff-9789-0e5900a592d2"
+  },
+  "second": {
+    "text": "Label: FIREBASE-2793e762  \nTicket ID: T-104  \nAssignee: Iris",
+    "threadId": "mcp:07040020-66dd-47ff-9789-0e5900a592d2",
+    "link": "https://app.t3.codes/threads/137ec4cb-bf8e-4996-9dfb-bb46774aa490/mcp%3A07040020-66dd-47ff-9789-0e5900a592d2"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "pippi": {
+    "idle": "pippi-idle.webp",
+    "idleAlternate": "pippi-idle-alt.webp",
+    "attack": "pippi-attack.webp",
+    "hit": "pippi-hit.webp",
+    "facing": "right",
+    "heightScale": 0.85,
+    "idleMs": 1400
+  },
+  "fire-monkey": {
+    "idle": "fire-monkey-idle.webp",
+    "idleAlternate": "fire-monkey-idle-alt.webp",
+    "attack": "fire-monkey-attack.webp",
+    "hit": "fire-monkey-hit.webp",
+    "facing": "right",
+    "heightScale": 0.85,
+    "idleMs": 1400
+  },
+  "flame-monkey": {
+    "idle": "flame-monkey-idle.webp",
+    "idleAlternate": "flame-monkey-idle-alt.webp",
+    "attack": "flame-monkey-attack.webp",
+    "hit": "flame-monkey-hit.webp",
+    "facing": "right",
+    "heightScale": 0.85,
+    "idleMs": 1400
+  },
+  "blazing-ape": {
+    "idle": "blazing-ape-idle.webp",
+    "idleAlternate": "blazing-ape-idle-alt.webp",
+    "attack": "blazing-ape-attack.webp",
+    "hit": "blazing-ape-hit.webp",
+    "facing": "left",
+    "heightScale": 1,
+    "idleMs": 1400
+  },
+  "bean-sprout": {
+    "idle": "bean-sprout-idle.webp",
+    "idleAlternate": "bean-sprout-idle-alt.webp",
+    "attack": "bean-sprout-attack.webp",
+    "hit": "bean-sprout-hit.webp",
+    "facing": "left",
+    "heightScale": 0.85,
+    "idleMs": 1400
+  },
+  "bel": {
+    "idle": "bel-idle.webp",
+    "idleAlternate": "bel-idle-alt.webp",
+    "attack": "bel-attack.webp",
+    "hit": "bel-hit.webp",
+    "facing": "right",
+    "heightScale": 0.85,
+    "idleMs": 1400
+  },
+  "mushroom-boss": {
+    "idle": "mushroom-boss-idle.webp",
+    "idleAlternate": "mushroom-boss-idle-alt.webp",
+    "attack": "mushroom-boss-attack.webp",
+    "hit": "mushroom-boss-hit.webp",
+    "facing": "left",
+    "heightScale": 0.95,
+    "idleMs": 1400
+  }
+}

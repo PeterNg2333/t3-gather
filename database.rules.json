@@ -1,0 +1,66 @@
+{
+  "rules": {
+    "gatherHosts": {
+      "$owner": {
+        "$session": {
+          ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('gatherMembers').child(auth.uid).val() === true && (true)",
+          ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('gatherMembers').child(auth.uid).val() === true && (auth.uid === $owner)",
+          ".validate": "newData.hasChildren(['host','pub'])",
+          "host": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 255"
+          },
+          "pub": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "gatherInbox": {
+      "$owner": {
+        "$session": {
+          ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('gatherMembers').child(auth.uid).val() === true && (auth.uid === $owner)",
+          ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('gatherMembers').child(auth.uid).val() === true && (auth.uid === $owner && !newData.exists())",
+          "$id": {
+            ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('gatherMembers').child(auth.uid).val() === true && (auth.uid === $owner || data.child('caller').val() === auth.uid)",
+            ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('gatherMembers').child(auth.uid).val() === true && ((!data.exists() && newData.exists() && newData.child('caller').val() === auth.uid && !newData.child('reply').exists() && root.child('gatherHosts').child($owner).child($session).exists()) || (!newData.exists() && (auth.uid === $owner || data.child('caller').val() === auth.uid)))",
+            ".validate": "newData.hasChildren(['caller','pub','created','iv','ct'])",
+            "caller": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+            },
+            "pub": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "created": {
+              ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 120000"
+            },
+            "iv": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+            },
+            "ct": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 65536"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "reply": {
+              ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('gatherMembers').child(auth.uid).val() === true && (auth.uid === $owner && data.parent().exists() && !data.exists() && newData.exists())",
+              ".validate": "newData.hasChildren(['ct','iv'])",
+              "iv": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+              },
+              "ct": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 65536"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

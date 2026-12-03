@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "historicalSource": {
+    "publisher": "4399",
+    "publishedOn": "2009-12-26",
+    "url": "https://news.4399.com/seer/jingyanxinde/200912-26-59738.html"
+  },
+  "starterId": "fire-monkey",
+  "starterLevel": 5,
+  "xpPerLevel": 30,
+  "captureWinsRequired": 2,
+  "typeMatchups": {
+    "fire": {
+      "grass": 2,
+      "water": 0.5
+    },
+    "water": {
+      "fire": 2,
+      "grass": 0.5
+    },
+    "grass": {
+      "water": 2,
+      "fire": 0.5
+    },
+    "air": {
+      "grass": 2
+    }
+  },
+  "planets": [
+    {
+      "id": "cross-star",
+      "name": "Cross Star",
+      "originalName": "克洛斯星",
+      "terrain": "forest",
+      "summary": "Grasslands, swamp and forest",
+      "stages": [
+        {
+          "name": "Grassland Landing",
+          "creatureId": "pippi",
+          "level": 2,
+          "xp": 15,
+          "documentedLevel": true
+        },
+        {
+          "name": "Grassland Trail",
+          "creatureId": "pippi",
+          "level": 3,
+          "xp": 16
+        },
+        {
+          "name": "Windbreak Pass",
+          "creatureId": "pippi",
+          "level": 4,
+          "xp": 17
+        },
+        {
+          "name": "Mossbank",
+          "creatureId": "bean-sprout",
+          "level": 5,
+          "xp": 18
+        },
+        {
+          "name": "Windward Ridge",
+          "creatureId": "pippi",
+          "level": 6,
+          "xp": 20
+        },
+        {
+          "name": "Green Hollow",
+          "creatureId": "bean-sprout",
+          "level": 7,
+          "xp": 21
+        },
+        {
+          "name": "Canopy Edge",
+          "creatureId": "pippi",
+          "level": 8,
+          "xp": 22
+        },
+        {
+          "name": "Spore Meadow",
+          "creatureId": "bean-sprout",
+          "level": 9,
+          "xp": 23
+        },
+        {
+          "name": "Cavern Entrance",
+          "creatureId": "bean-sprout",
+          "level": 10,
+          "xp": 24
+        },
+        {
+          "name": "Klose Forest",
+          "creatureId": "mushroom-boss",
+          "level": 10,
+          "xp": 45,
+          "boss": true,
+          "documentedLevel": true
+        }
+      ]
+    },
+    {
+      "id": "ocean-star",
+      "name": "Ocean Star",
+      "originalName": "海洋星",
+      "terrain": "ocean",
+      "summary": "Shallows and submerged ruins",
+      "requires": {
+        "planetId": "cross-star",
+        "stage": 10
+      },
+      "stages": [
+        {
+          "name": "Tidal Landing",
+          "creatureId": "bel",
+          "level": 6,
+          "xp": 16,
+          "documentedLevel": true
+        }
+      ]
+    },
+    {
+      "id": "white-planet",
+      "name": "White Planet",
+      "originalName": "懷特星",
+      "terrain": "ice",
+      "summary": "Future destination · Cassius (卡修斯)",
+      "stages": []
+    }
+  ],
+  "examples": {
+    "capture": {
+      "planetId": "cross-star",
+      "stage": 1,
+      "level": 5
+    },
+    "boss": {
+      "planetId": "cross-star",
+      "stage": 10,
+      "level": 14,
+      "creatureId": "flame-monkey"
+    },
+    "ocean": {
+      "planetId": "ocean-star",
+      "stage": 1,
+      "level": 7
+    }
+  },
+  "legacySpecies": {
+    "ember-scout": "fire-monkey",
+    "ember-warden": "flame-monkey"
+  }
+}

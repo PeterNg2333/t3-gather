@@ -1,8 +1,0 @@
-{
-  "name": "@t3-gather/server",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@t3-gather/shared": "workspace:*"
-  }
-}

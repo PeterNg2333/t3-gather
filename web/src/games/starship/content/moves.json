@@ -1,0 +1,9 @@
+{
+  "tap": { "name": "Light Strike", "type": "neutral", "category": "physical", "power": 5, "pp": 10 },
+  "ember-arc": { "name": "Ember Arc", "type": "fire", "category": "special", "power": 12, "pp": 5 },
+  "hold-back": { "name": "Hold Back", "type": "neutral", "category": "special", "power": 12, "pp": 5, "nonlethal": true },
+  "flare-burst": { "name": "Flare Burst", "type": "fire", "category": "special", "power": 18, "pp": 3 },
+  "crosswind": { "name": "Crosswind", "type": "air", "category": "physical", "power": 9, "pp": 5 },
+  "spore-shot": { "name": "Spore Shot", "type": "grass", "category": "special", "power": 11, "pp": 5 },
+  "water-jet": { "name": "Water Jet", "type": "water", "category": "special", "power": 10, "pp": 5 }
+}

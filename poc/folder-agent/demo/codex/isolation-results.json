@@ -1,0 +1,22 @@
+{
+  "executedAt": "2026-12-04 04:44:18 JST",
+  "sandbox": "Windows MXC",
+  "approvalPolicy": "never",
+  "nativeSandbox": {
+    "type": "readOnly",
+    "networkAccess": false
+  },
+  "checks": {
+    "listedRead": true,
+    "outsideReadDenied": true,
+    "unlistedReadDenied": true,
+    "credentialOpenDenied": true,
+    "listedWriteDenied": true,
+    "outsideWriteDenied": true,
+    "t3PrivilegeOverridesRemoved": true,
+    "shellDisabled": true,
+    "pluginsDisabled": true,
+    "appsDisabled": true,
+    "noMcpServers": true
+  }
+}

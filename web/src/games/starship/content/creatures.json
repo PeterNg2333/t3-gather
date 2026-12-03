@@ -1,0 +1,197 @@
+{
+  "fire-monkey": {
+    "name": "Xiao Huo Hou",
+    "type": "fire",
+    "portrait": "fire-monkey",
+    "stats": {
+      "hp": 22,
+      "attack": 7,
+      "defense": 5,
+      "specialAttack": 9,
+      "specialDefense": 6,
+      "speed": 9
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "tap"
+      },
+      {
+        "level": 1,
+        "moveId": "ember-arc"
+      },
+      {
+        "level": 1,
+        "moveId": "hold-back"
+      },
+      {
+        "level": 7,
+        "moveId": "flare-burst"
+      }
+    ],
+    "evolvesAt": 14,
+    "evolvesTo": "flame-monkey",
+    "originalName": "小火猴"
+  },
+  "flame-monkey": {
+    "name": "Lie Huo Hou",
+    "type": "fire",
+    "portrait": "flame-monkey",
+    "stats": {
+      "hp": 26,
+      "attack": 9,
+      "defense": 7,
+      "specialAttack": 11,
+      "specialDefense": 7,
+      "speed": 10
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "tap"
+      },
+      {
+        "level": 1,
+        "moveId": "ember-arc"
+      },
+      {
+        "level": 1,
+        "moveId": "hold-back"
+      },
+      {
+        "level": 7,
+        "moveId": "flare-burst"
+      }
+    ],
+    "originalName": "烈火猴",
+    "evolvesAt": 36,
+    "evolvesTo": "blazing-ape"
+  },
+  "blazing-ape": {
+    "name": "Lie Yan Xing Xing",
+    "type": "fire",
+    "portrait": "blazing-ape",
+    "stats": {
+      "hp": 34,
+      "attack": 13,
+      "defense": 9,
+      "specialAttack": 13,
+      "specialDefense": 9,
+      "speed": 12
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "tap"
+      },
+      {
+        "level": 1,
+        "moveId": "ember-arc"
+      },
+      {
+        "level": 1,
+        "moveId": "hold-back"
+      },
+      {
+        "level": 7,
+        "moveId": "flare-burst"
+      }
+    ],
+    "originalName": "烈焰猩猩"
+  },
+  "pippi": {
+    "name": "Pippi",
+    "originalName": "皮皮",
+    "type": "air",
+    "portrait": "pippi",
+    "stats": {
+      "hp": 16,
+      "attack": 5,
+      "defense": 4,
+      "specialAttack": 4,
+      "specialDefense": 5,
+      "speed": 7
+    },
+    "captureAt": 0.35,
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "tap"
+      },
+      {
+        "level": 4,
+        "moveId": "crosswind"
+      }
+    ]
+  },
+  "bean-sprout": {
+    "name": "Xiao Dou Ya",
+    "originalName": "小豆芽",
+    "type": "grass",
+    "portrait": "bean-sprout",
+    "stats": {
+      "hp": 17,
+      "attack": 5,
+      "defense": 5,
+      "specialAttack": 7,
+      "specialDefense": 5,
+      "speed": 4
+    },
+    "captureAt": 0.3,
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "tap"
+      },
+      {
+        "level": 4,
+        "moveId": "spore-shot"
+      }
+    ]
+  },
+  "mushroom-boss": {
+    "name": "Mo Gu Guai",
+    "originalName": "蘑菇怪",
+    "type": "grass",
+    "portrait": "mushroom-boss",
+    "stats": {
+      "hp": 34,
+      "attack": 10,
+      "defense": 11,
+      "specialAttack": 9,
+      "specialDefense": 10,
+      "speed": 5
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "spore-shot"
+      }
+    ]
+  },
+  "bel": {
+    "name": "Bei Er",
+    "originalName": "貝爾",
+    "type": "water",
+    "portrait": "bel",
+    "stats": {
+      "hp": 19,
+      "attack": 7,
+      "defense": 7,
+      "specialAttack": 6,
+      "specialDefense": 5,
+      "speed": 5
+    },
+    "captureAt": 0.35,
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "tap"
+      },
+      {
+        "level": 5,
+        "moveId": "water-jet"
+      }
+    ]
+  }
+}
