@@ -6,14 +6,14 @@
       "file": "seer-monsters.json",
       "url": "https://seerh5.61.com/resource/config/xml/monsters.json",
       "scope": "36 original numbered species; current client records, not an archived 2011 client",
-      "sha256": "4c9767a2c12a6b9585f6382f1ca23da143aca5a63d30cda5d09b75f6095c5202",
+      "sha256": "bd48aca2678f45519ec99911acb1eeef48fb9b073641317d61c276019f268a85",
       "mirrorUrl": "https://raw.githubusercontent.com/SeerAPI/config-sources/main/html5/xml/monsters.json"
     },
     {
       "file": "seer-moves.json",
       "url": "https://seerh5.61.com/resource/config/xml/moves.json",
       "scope": "189 original moves; current client records, not an archived 2011 client",
-      "sha256": "069f312980e116edf0f68e0b83c7753d1cb56f15e157c8d6eef2a2baac0009c1",
+      "sha256": "eb18ce11830aac7856999925a0839d019ac77b2389bc956f8b4482deccf6d880",
       "mirrorUrl": "https://raw.githubusercontent.com/SeerAPI/config-sources/main/html5/xml/moves.json"
     },
     {
@@ -32,7 +32,7 @@
       "file": "seer-legacy-boss-yields.json",
       "url": "https://raw.githubusercontent.com/SeerAPI/config-sources/main/html5/xml/monsters.json",
       "scope": "Nine original boss species: current extracted client growth/yield fields, not archived 2009 server rewards",
-      "sha256": "c6316c2ac5041003e503b5904572ea9f1d5193d087f9346196ef5e331b86eea5"
+      "sha256": "eca4db0fba9685a8879297d5407cba49396a153ec5b2bbea9d3cfb9e7f4adb1f"
     },
     {
       "file": "seer-legacy-observations.json",
@@ -45,7 +45,7 @@
         "https://news.7k7k.com/content/20111109/103709.html"
       ],
       "scope": "Manually transcribed dated observations with edition, evidence limits and conflicting Cassius HP reports",
-      "sha256": "9ee0a3d31f9b67f7677ec132997ee92415c91d804e9bb46afd330439f55c727e"
+      "sha256": "82fe3a22d778722630faf49fd10ef2c5a1b1f7b98e6b1aa9ae2631df5caa459e"
     },
     {
       "file": "seer-boss-encounters.json",
