@@ -253,6 +253,102 @@
     "LearnableMoves": {
       "Move": [
         {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20006,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10011,
+          "LearningLv": 13
+        }
+      ]
+    },
+    "ID": 13,
+    "DefName": "比比鼠",
+    "Type": 5,
+    "GrowthType": 3,
+    "HP": 45,
+    "Atk": 65,
+    "Def": 34,
+    "SpAtk": 40,
+    "SpDef": 34,
+    "Spd": 45,
+    "YieldingExp": 60,
+    "CatchRate": 180,
+    "YieldingEV": "0 1 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 14,
+    "EvolvingLv": 15,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 1,
+    "PetClass": 5,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 0,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20025,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10054,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10008,
+          "LearningLv": 13
+        },
+        {
+          "ID": 20016,
+          "LearningLv": 17
+        }
+      ]
+    },
+    "ID": 22,
+    "DefName": "毛毛",
+    "Type": 4,
+    "GrowthType": 3,
+    "HP": 40,
+    "Atk": 45,
+    "Def": 40,
+    "SpAtk": 40,
+    "SpDef": 35,
+    "Spd": 61,
+    "YieldingExp": 55,
+    "CatchRate": 200,
+    "YieldingEV": "0 0 0 0 0 1",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 23,
+    "EvolvingLv": 18,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 2,
+    "PetClass": 8,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 0,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
           "ID": 10042,
           "LearningLv": 1
         },
@@ -362,6 +458,446 @@
     "LearnableMoves": {
       "Move": [
         {
+          "ID": 10011,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10074,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20039,
+          "LearningLv": 10
+        },
+        {
+          "ID": 20018,
+          "LearningLv": 12
+        },
+        {
+          "ID": 10075,
+          "LearningLv": 14
+        },
+        {
+          "ID": 20040,
+          "LearningLv": 16
+        },
+        {
+          "ID": 20011,
+          "LearningLv": 18
+        }
+      ]
+    },
+    "ID": 33,
+    "DefName": "利牙鱼",
+    "Type": 2,
+    "GrowthType": 4,
+    "HP": 45,
+    "Atk": 85,
+    "Def": 20,
+    "SpAtk": 65,
+    "SpDef": 20,
+    "Spd": 65,
+    "YieldingExp": 68,
+    "CatchRate": 180,
+    "YieldingEV": "0 1 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 34,
+    "EvolvingLv": 20,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 1,
+    "PetClass": 12,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10011,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10074,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20039,
+          "LearningLv": 10
+        },
+        {
+          "ID": 20018,
+          "LearningLv": 12
+        },
+        {
+          "ID": 10075,
+          "LearningLv": 14
+        },
+        {
+          "ID": 20040,
+          "LearningLv": 16
+        },
+        {
+          "ID": 20011,
+          "LearningLv": 18
+        },
+        {
+          "ID": 10076,
+          "LearningLv": 21
+        },
+        {
+          "ID": 10015,
+          "LearningLv": 26
+        },
+        {
+          "ID": 10024,
+          "LearningLv": 30
+        },
+        {
+          "ID": 10038,
+          "LearningLv": 34
+        },
+        {
+          "ID": 20041,
+          "LearningLv": 37
+        },
+        {
+          "ID": 20017,
+          "LearningLv": 41
+        },
+        {
+          "ID": 10077,
+          "LearningLv": 46
+        },
+        {
+          "ID": 10031,
+          "LearningLv": 50
+        },
+        {
+          "ID": 10072,
+          "LearningLv": 56
+        },
+        {
+          "ID": 10078,
+          "LearningLv": 62
+        }
+      ]
+    },
+    "ID": 34,
+    "DefName": "钢牙鲨",
+    "Type": 2,
+    "GrowthType": 4,
+    "HP": 70,
+    "Atk": 120,
+    "Def": 50,
+    "SpAtk": 95,
+    "SpDef": 50,
+    "Spd": 95,
+    "YieldingExp": 118,
+    "CatchRate": 45,
+    "YieldingEV": "0 2 0 0 0 0",
+    "EvolvesFrom": 33,
+    "EvolvesTo": 0,
+    "FuseMaster": 1,
+    "FuseSub": 1,
+    "Gender": 1,
+    "PetClass": 12,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10006,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20002,
+          "LearningLv": 5
+        },
+        {
+          "ID": 10007,
+          "LearningLv": 9
+        },
+        {
+          "ID": 20042,
+          "LearningLv": 13
+        },
+        {
+          "ID": 10079,
+          "LearningLv": 17
+        }
+      ]
+    },
+    "ID": 35,
+    "DefName": "吉尔",
+    "Type": 3,
+    "GrowthType": 3,
+    "HP": 39,
+    "Atk": 52,
+    "Def": 43,
+    "SpAtk": 60,
+    "SpDef": 50,
+    "Spd": 65,
+    "YieldingExp": 65,
+    "CatchRate": 160,
+    "YieldingEV": "0 0 0 0 0 1",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 36,
+    "EvolvingLv": 20,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 1,
+    "PetClass": 13,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 3,
+    "AddSeParam": 1
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10008,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10007,
+          "LearningLv": 3
+        },
+        {
+          "ID": 20035,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20048,
+          "LearningLv": 8
+        },
+        {
+          "ID": 10083,
+          "LearningLv": 12
+        },
+        {
+          "ID": 20049,
+          "LearningLv": 15
+        },
+        {
+          "ID": 10097,
+          "LearningLv": 18
+        },
+        {
+          "ID": 20050,
+          "LearningLv": 21
+        },
+        {
+          "ID": 10096,
+          "LearningLv": 24
+        },
+        {
+          "ID": 20051,
+          "LearningLv": 27
+        },
+        {
+          "ID": 10098,
+          "LearningLv": 29
+        }
+      ]
+    },
+    "ID": 41,
+    "DefName": "胡里亚",
+    "Type": 3,
+    "GrowthType": 4,
+    "HP": 38,
+    "Atk": 41,
+    "Def": 40,
+    "SpAtk": 50,
+    "SpDef": 65,
+    "Spd": 55,
+    "YieldingExp": 63,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 0 0 1",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 42,
+    "EvolvingLv": 30,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 15,
+    "FormParam": 0,
+    "CharacterAttrParam": 6,
+    "GradeParam": 3,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10008,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10007,
+          "LearningLv": 3
+        },
+        {
+          "ID": 20035,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20048,
+          "LearningLv": 8
+        },
+        {
+          "ID": 10083,
+          "LearningLv": 12
+        },
+        {
+          "ID": 20049,
+          "LearningLv": 15
+        },
+        {
+          "ID": 10097,
+          "LearningLv": 18
+        },
+        {
+          "ID": 20050,
+          "LearningLv": 21
+        },
+        {
+          "ID": 10096,
+          "LearningLv": 24
+        },
+        {
+          "ID": 20051,
+          "LearningLv": 27
+        },
+        {
+          "ID": 10098,
+          "LearningLv": 29
+        },
+        {
+          "ID": 10099,
+          "LearningLv": 32
+        },
+        {
+          "ID": 20052,
+          "LearningLv": 36
+        },
+        {
+          "ID": 10101,
+          "LearningLv": 41
+        },
+        {
+          "ID": 10100,
+          "LearningLv": 47
+        },
+        {
+          "ID": 20053,
+          "LearningLv": 51
+        },
+        {
+          "ID": 10102,
+          "LearningLv": 56
+        }
+      ]
+    },
+    "ID": 42,
+    "DefName": "里奥斯",
+    "Type": 3,
+    "GrowthType": 4,
+    "HP": 73,
+    "Atk": 81,
+    "Def": 75,
+    "SpAtk": 111,
+    "SpDef": 100,
+    "Spd": 100,
+    "YieldingExp": 113,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 1 0 1",
+    "EvolvesFrom": 41,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 1,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 15,
+    "FormParam": 0,
+    "CharacterAttrParam": 6,
+    "GradeParam": 3,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10042,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20020,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10112,
+          "LearningLv": 13
+        },
+        {
+          "ID": 10113,
+          "LearningLv": 17
+        }
+      ]
+    },
+    "ID": 46,
+    "DefName": "小蘑菇",
+    "Type": 1,
+    "GrowthType": 4,
+    "HP": 50,
+    "Atk": 45,
+    "Def": 50,
+    "SpAtk": 45,
+    "SpDef": 55,
+    "Spd": 30,
+    "YieldingExp": 62,
+    "CatchRate": 0,
+    "YieldingEV": "0 0 0 0 1 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 47,
+    "EvolvingLv": 20,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "PetClass": 17,
+    "FormParam": 0,
+    "CharacterAttrParam": 6,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
           "ID": 10001,
           "LearningLv": 1
         },
@@ -449,5 +985,1492 @@
     "CharacterAttrParam": 6,
     "GradeParam": 1,
     "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10200,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10201,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20056,
+          "LearningLv": 9
+        },
+        {
+          "ID": 20057,
+          "LearningLv": 13
+        },
+        {
+          "ID": 10202,
+          "LearningLv": 17
+        }
+      ]
+    },
+    "ID": 48,
+    "DefName": "索拉",
+    "Type": 9,
+    "GrowthType": 5,
+    "HP": 54,
+    "Atk": 56,
+    "Def": 48,
+    "SpAtk": 65,
+    "SpDef": 53,
+    "Spd": 51,
+    "YieldingExp": 70,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 1 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 49,
+    "EvolvingLv": 18,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 18,
+    "FormParam": 0,
+    "CharacterAttrParam": 5,
+    "GradeParam": 3,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10200,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10201,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20056,
+          "LearningLv": 9
+        },
+        {
+          "ID": 20057,
+          "LearningLv": 13
+        },
+        {
+          "ID": 10202,
+          "LearningLv": 17
+        },
+        {
+          "ID": 10204,
+          "LearningLv": 20
+        },
+        {
+          "ID": 10203,
+          "LearningLv": 25
+        },
+        {
+          "ID": 20058,
+          "LearningLv": 30
+        },
+        {
+          "ID": 10205,
+          "LearningLv": 35
+        }
+      ]
+    },
+    "ID": 49,
+    "DefName": "赫拉丝",
+    "Type": 9,
+    "GrowthType": 5,
+    "HP": 69,
+    "Atk": 76,
+    "Def": 63,
+    "SpAtk": 90,
+    "SpDef": 73,
+    "Spd": 66,
+    "YieldingExp": 100,
+    "CatchRate": 45,
+    "YieldingEV": "0 1 0 1 0 0",
+    "EvolvesFrom": 48,
+    "EvolvesTo": 50,
+    "EvolvingLv": 38,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 18,
+    "FormParam": 0,
+    "CharacterAttrParam": 5,
+    "GradeParam": 3,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10200,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10201,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20056,
+          "LearningLv": 9
+        },
+        {
+          "ID": 20057,
+          "LearningLv": 13
+        },
+        {
+          "ID": 10202,
+          "LearningLv": 17
+        },
+        {
+          "ID": 10204,
+          "LearningLv": 20
+        },
+        {
+          "ID": 10203,
+          "LearningLv": 25
+        },
+        {
+          "ID": 20058,
+          "LearningLv": 30
+        },
+        {
+          "ID": 10205,
+          "LearningLv": 35
+        },
+        {
+          "ID": 10206,
+          "LearningLv": 40
+        },
+        {
+          "ID": 20059,
+          "LearningLv": 43
+        },
+        {
+          "ID": 10218,
+          "LearningLv": 47
+        },
+        {
+          "ID": 20060,
+          "LearningLv": 50
+        },
+        {
+          "ID": 10208,
+          "LearningLv": 55
+        },
+        {
+          "ID": 10207,
+          "LearningLv": 60
+        },
+        {
+          "ID": 10209,
+          "LearningLv": 67
+        },
+        {
+          "ID": 10210,
+          "LearningLv": 75
+        }
+      ]
+    },
+    "ID": 50,
+    "DefName": "阿克希亚",
+    "Type": 9,
+    "GrowthType": 5,
+    "HP": 89,
+    "Atk": 101,
+    "Def": 83,
+    "SpAtk": 120,
+    "SpDef": 93,
+    "Spd": 86,
+    "YieldingExp": 130,
+    "CatchRate": 45,
+    "YieldingEV": "0 1 0 2 0 0",
+    "EvolvesFrom": 49,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 18,
+    "FormParam": 0,
+    "CharacterAttrParam": 5,
+    "GradeParam": 3,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10157,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10054,
+          "LearningLv": 8
+        },
+        {
+          "ID": 10009,
+          "LearningLv": 12
+        },
+        {
+          "ID": 10159,
+          "LearningLv": 16
+        },
+        {
+          "ID": 20017,
+          "LearningLv": 20
+        },
+        {
+          "ID": 10158,
+          "LearningLv": 24
+        },
+        {
+          "ID": 10160,
+          "LearningLv": 27
+        }
+      ]
+    },
+    "ID": 68,
+    "DefName": "米拉美",
+    "Type": 4,
+    "GrowthType": 4,
+    "HP": 50,
+    "Atk": 55,
+    "Def": 40,
+    "SpAtk": 60,
+    "SpDef": 43,
+    "Spd": 75,
+    "YieldingExp": 66,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 0 0 1",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 69,
+    "EvolvingLv": 28,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 25,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10157,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10054,
+          "LearningLv": 8
+        },
+        {
+          "ID": 10009,
+          "LearningLv": 12
+        },
+        {
+          "ID": 10159,
+          "LearningLv": 16
+        },
+        {
+          "ID": 20017,
+          "LearningLv": 20
+        },
+        {
+          "ID": 10158,
+          "LearningLv": 24
+        },
+        {
+          "ID": 10160,
+          "LearningLv": 27
+        },
+        {
+          "ID": 10161,
+          "LearningLv": 30
+        },
+        {
+          "ID": 20082,
+          "LearningLv": 34
+        },
+        {
+          "ID": 10163,
+          "LearningLv": 38
+        },
+        {
+          "ID": 10162,
+          "LearningLv": 42
+        },
+        {
+          "ID": 20083,
+          "LearningLv": 46
+        },
+        {
+          "ID": 10164,
+          "LearningLv": 50
+        },
+        {
+          "ID": 20084,
+          "LearningLv": 54
+        },
+        {
+          "ID": 10165,
+          "LearningLv": 59
+        }
+      ]
+    },
+    "ID": 69,
+    "DefName": "提亚斯",
+    "Type": 4,
+    "GrowthType": 4,
+    "HP": 80,
+    "Atk": 90,
+    "Def": 75,
+    "SpAtk": 100,
+    "SpDef": 78,
+    "Spd": 105,
+    "YieldingExp": 116,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 1 0 1",
+    "EvolvesFrom": 68,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 1,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 25,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10006,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20006,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10166,
+          "LearningLv": 8
+        },
+        {
+          "ID": 10171,
+          "LearningLv": 12
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 16
+        },
+        {
+          "ID": 10167,
+          "LearningLv": 20
+        },
+        {
+          "ID": 10172,
+          "LearningLv": 24
+        },
+        {
+          "ID": 20085,
+          "LearningLv": 28
+        },
+        {
+          "ID": 10010,
+          "LearningLv": 32
+        },
+        {
+          "ID": 10168,
+          "LearningLv": 36
+        },
+        {
+          "ID": 10173,
+          "LearningLv": 40
+        },
+        {
+          "ID": 20086,
+          "LearningLv": 43
+        },
+        {
+          "ID": 10169,
+          "LearningLv": 47
+        },
+        {
+          "ID": 10174,
+          "LearningLv": 51
+        },
+        {
+          "ID": 10170,
+          "LearningLv": 55
+        },
+        {
+          "ID": 20087,
+          "LearningLv": 60
+        },
+        {
+          "ID": 10175,
+          "LearningLv": 64
+        },
+        {
+          "ID": 10176,
+          "LearningLv": 70
+        }
+      ],
+      "SpMove": [
+        {
+          "ID": 10823
+        },
+        {
+          "ID": 10824
+        },
+        {
+          "ID": 10825
+        },
+        {
+          "ID": 20363
+        },
+        {
+          "ID": 20364
+        },
+        {
+          "ID": 13582
+        },
+        {
+          "ID": 13583
+        },
+        {
+          "ID": 13584
+        },
+        {
+          "ID": 13585
+        }
+      ]
+    },
+    "ID": 70,
+    "DefName": "雷伊",
+    "Type": 5,
+    "GrowthType": 4,
+    "HP": 71,
+    "Atk": 108,
+    "Def": 70,
+    "SpAtk": 101,
+    "SpDef": 77,
+    "Spd": 105,
+    "YieldingExp": 120,
+    "CatchRate": 45,
+    "YieldingEV": "0 1 0 0 0 1",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 1,
+    "PetClass": 26,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 5,
+    "AddSeParam": 1
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10127,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20045,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20111,
+          "LearningLv": 11
+        },
+        {
+          "ID": 10121,
+          "LearningLv": 16
+        }
+      ]
+    },
+    "ID": 86,
+    "DefName": "纳格",
+    "Type": 7,
+    "GrowthType": 4,
+    "HP": 55,
+    "Atk": 48,
+    "Def": 52,
+    "SpAtk": 40,
+    "SpDef": 50,
+    "Spd": 33,
+    "YieldingExp": 68,
+    "CatchRate": 45,
+    "YieldingEV": "1 0 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 87,
+    "EvolvingLv": 17,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "PetClass": 32,
+    "FormParam": 0,
+    "CharacterAttrParam": 3,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10127,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20045,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20111,
+          "LearningLv": 11
+        },
+        {
+          "ID": 10121,
+          "LearningLv": 16
+        },
+        {
+          "ID": 10068,
+          "LearningLv": 21
+        },
+        {
+          "ID": 10243,
+          "LearningLv": 26
+        },
+        {
+          "ID": 20041,
+          "LearningLv": 31
+        },
+        {
+          "ID": 10242,
+          "LearningLv": 36
+        }
+      ]
+    },
+    "ID": 87,
+    "DefName": "纳奇鲁",
+    "Type": 7,
+    "GrowthType": 4,
+    "HP": 80,
+    "Atk": 63,
+    "Def": 72,
+    "SpAtk": 55,
+    "SpDef": 70,
+    "Spd": 43,
+    "YieldingExp": 98,
+    "CatchRate": 45,
+    "YieldingEV": "1 0 1 0 0 0",
+    "EvolvesFrom": 86,
+    "EvolvesTo": 88,
+    "EvolvingLv": 38,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "PetClass": 32,
+    "FormParam": 0,
+    "CharacterAttrParam": 3,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10127,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20045,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20111,
+          "LearningLv": 11
+        },
+        {
+          "ID": 10121,
+          "LearningLv": 16
+        },
+        {
+          "ID": 10068,
+          "LearningLv": 21
+        },
+        {
+          "ID": 10243,
+          "LearningLv": 26
+        },
+        {
+          "ID": 20041,
+          "LearningLv": 31
+        },
+        {
+          "ID": 10242,
+          "LearningLv": 36
+        },
+        {
+          "ID": 10224,
+          "LearningLv": 40
+        },
+        {
+          "ID": 20078,
+          "LearningLv": 44
+        },
+        {
+          "ID": 10248,
+          "LearningLv": 48
+        },
+        {
+          "ID": 10245,
+          "LearningLv": 52
+        },
+        {
+          "ID": 20112,
+          "LearningLv": 55
+        },
+        {
+          "ID": 10246,
+          "LearningLv": 58
+        },
+        {
+          "ID": 10249,
+          "LearningLv": 61
+        },
+        {
+          "ID": 10247,
+          "LearningLv": 64
+        },
+        {
+          "ID": 20113,
+          "LearningLv": 70
+        }
+      ]
+    },
+    "ID": 88,
+    "DefName": "纳多雷",
+    "Type": 7,
+    "GrowthType": 4,
+    "HP": 110,
+    "Atk": 83,
+    "Def": 102,
+    "SpAtk": 75,
+    "SpDef": 100,
+    "Spd": 58,
+    "YieldingExp": 128,
+    "CatchRate": 45,
+    "YieldingEV": "1 0 1 0 1 0",
+    "EvolvesFrom": 87,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 1,
+    "FuseSub": 0,
+    "PetClass": 32,
+    "FormParam": 0,
+    "CharacterAttrParam": 3,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20006,
+          "LearningLv": 5
+        },
+        {
+          "ID": 10171,
+          "LearningLv": 11
+        },
+        {
+          "ID": 20023,
+          "LearningLv": 17
+        }
+      ]
+    },
+    "ID": 97,
+    "DefName": "鲁克",
+    "Type": 5,
+    "GrowthType": 3,
+    "HP": 55,
+    "Atk": 46,
+    "Def": 47,
+    "SpAtk": 62,
+    "SpDef": 51,
+    "Spd": 40,
+    "YieldingExp": 63,
+    "CatchRate": 70,
+    "YieldingEV": "0 0 0 1 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 98,
+    "EvolvingLv": 19,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 1,
+    "PetClass": 36,
+    "FormParam": 0,
+    "CharacterAttrParam": 6,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20045,
+          "LearningLv": 6
+        },
+        {
+          "ID": 20137,
+          "LearningLv": 11
+        },
+        {
+          "ID": 10307,
+          "LearningLv": 16
+        }
+      ]
+    },
+    "ID": 105,
+    "DefName": "丁格",
+    "Type": 7,
+    "GrowthType": 3,
+    "HP": 56,
+    "Atk": 48,
+    "Def": 41,
+    "SpAtk": 49,
+    "SpDef": 43,
+    "Spd": 33,
+    "YieldingExp": 64,
+    "CatchRate": 70,
+    "YieldingEV": "1 0 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 106,
+    "EvolvingLv": 17,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 1,
+    "PetClass": 39,
+    "FormParam": 0,
+    "CharacterAttrParam": 6,
+    "GradeParam": 0,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10127,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20045,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20111,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10327,
+          "LearningLv": 15
+        }
+      ]
+    },
+    "ID": 111,
+    "DefName": "雷格",
+    "Type": 6,
+    "GrowthType": 4,
+    "HP": 56,
+    "Atk": 42,
+    "Def": 55,
+    "SpAtk": 50,
+    "SpDef": 45,
+    "Spd": 40,
+    "YieldingExp": 68,
+    "CatchRate": 45,
+    "YieldingEV": "1 0 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 0,
+    "EvolvingLv": 19,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "PetClass": 41,
+    "FormParam": 0,
+    "CharacterAttrParam": 3,
+    "GradeParam": 1,
+    "AddSeParam": 0,
+    "EvolvFlag": 11
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10127,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20045,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20111,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10327,
+          "LearningLv": 15
+        },
+        {
+          "ID": 10328,
+          "LearningLv": 20
+        },
+        {
+          "ID": 10047,
+          "LearningLv": 25
+        },
+        {
+          "ID": 20144,
+          "LearningLv": 30
+        },
+        {
+          "ID": 10329,
+          "LearningLv": 35
+        }
+      ]
+    },
+    "ID": 112,
+    "DefName": "雷顿塔",
+    "Type": 6,
+    "GrowthType": 4,
+    "HP": 76,
+    "Atk": 57,
+    "Def": 70,
+    "SpAtk": 70,
+    "SpDef": 60,
+    "Spd": 55,
+    "YieldingExp": 98,
+    "CatchRate": 45,
+    "YieldingEV": "2 0 0 0 0 0",
+    "EvolvesFrom": 111,
+    "EvolvesTo": 0,
+    "EvolvingLv": 39,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "PetClass": 41,
+    "FormParam": 0,
+    "CharacterAttrParam": 3,
+    "GradeParam": 1,
+    "AddSeParam": 0,
+    "EvolvFlag": 12
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10127,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20045,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20111,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10327,
+          "LearningLv": 15
+        },
+        {
+          "ID": 10328,
+          "LearningLv": 20
+        },
+        {
+          "ID": 10047,
+          "LearningLv": 25
+        },
+        {
+          "ID": 20144,
+          "LearningLv": 30
+        },
+        {
+          "ID": 10329,
+          "LearningLv": 35
+        },
+        {
+          "ID": 10330,
+          "LearningLv": 40
+        },
+        {
+          "ID": 10333,
+          "LearningLv": 44
+        },
+        {
+          "ID": 20073,
+          "LearningLv": 48
+        },
+        {
+          "ID": 10334,
+          "LearningLv": 51
+        },
+        {
+          "ID": 10332,
+          "LearningLv": 54
+        },
+        {
+          "ID": 10335,
+          "LearningLv": 57
+        },
+        {
+          "ID": 10331,
+          "LearningLv": 60
+        },
+        {
+          "ID": 10336,
+          "LearningLv": 63
+        },
+        {
+          "ID": 20145,
+          "LearningLv": 68
+        }
+      ]
+    },
+    "ID": 113,
+    "DefName": "雷纳多",
+    "Type": 6,
+    "GrowthType": 4,
+    "HP": 106,
+    "Atk": 82,
+    "Def": 95,
+    "SpAtk": 100,
+    "SpDef": 85,
+    "Spd": 80,
+    "YieldingExp": 128,
+    "CatchRate": 45,
+    "YieldingEV": "2 0 0 1 0 0",
+    "EvolvesFrom": 112,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 1,
+    "FuseSub": 0,
+    "PetClass": 41,
+    "FormParam": 0,
+    "CharacterAttrParam": 3,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10250,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20057,
+          "LearningLv": 5
+        },
+        {
+          "ID": 10203,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10150,
+          "LearningLv": 15
+        }
+      ]
+    },
+    "ID": 116,
+    "DefName": "卡卡",
+    "Type": 9,
+    "GrowthType": 3,
+    "HP": 51,
+    "Atk": 56,
+    "Def": 47,
+    "SpAtk": 49,
+    "SpDef": 48,
+    "Spd": 50,
+    "YieldingExp": 66,
+    "CatchRate": 10,
+    "YieldingEV": "0 1 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 117,
+    "EvolvingLv": 16,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 2,
+    "PetClass": 43,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 0,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10389,
+          "LearningLv": 5
+        },
+        {
+          "ID": 20167,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10390,
+          "LearningLv": 15
+        }
+      ]
+    },
+    "ID": 128,
+    "DefName": "波古",
+    "Type": 13,
+    "GrowthType": 3,
+    "HP": 49,
+    "Atk": 48,
+    "Def": 40,
+    "SpAtk": 65,
+    "SpDef": 42,
+    "Spd": 46,
+    "YieldingExp": 66,
+    "CatchRate": 70,
+    "YieldingEV": "0 0 0 1 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 129,
+    "EvolvingLv": 16,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "PetClass": 47,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 0,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10250,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10401,
+          "LearningLv": 4
+        },
+        {
+          "ID": 20172,
+          "LearningLv": 8
+        },
+        {
+          "ID": 10400,
+          "LearningLv": 12
+        },
+        {
+          "ID": 10403,
+          "LearningLv": 16
+        },
+        {
+          "ID": 10402,
+          "LearningLv": 20
+        },
+        {
+          "ID": 20173,
+          "LearningLv": 24
+        },
+        {
+          "ID": 10404,
+          "LearningLv": 29
+        }
+      ]
+    },
+    "ID": 131,
+    "DefName": "影球",
+    "Type": 13,
+    "GrowthType": 4,
+    "HP": 55,
+    "Atk": 51,
+    "Def": 41,
+    "SpAtk": 70,
+    "SpDef": 43,
+    "Spd": 45,
+    "YieldingExp": 69,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 1 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 132,
+    "EvolvingLv": 30,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "PetClass": 48,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10250,
+          "LearningLv": 1
+        },
+        {
+          "ID": 10401,
+          "LearningLv": 4
+        },
+        {
+          "ID": 20172,
+          "LearningLv": 8
+        },
+        {
+          "ID": 10400,
+          "LearningLv": 12
+        },
+        {
+          "ID": 10403,
+          "LearningLv": 16
+        },
+        {
+          "ID": 10402,
+          "LearningLv": 20
+        },
+        {
+          "ID": 20173,
+          "LearningLv": 24
+        },
+        {
+          "ID": 10404,
+          "LearningLv": 29
+        },
+        {
+          "ID": 20174,
+          "LearningLv": 34
+        },
+        {
+          "ID": 10407,
+          "LearningLv": 38
+        },
+        {
+          "ID": 10405,
+          "LearningLv": 42
+        },
+        {
+          "ID": 10408,
+          "LearningLv": 46
+        },
+        {
+          "ID": 20175,
+          "LearningLv": 50
+        },
+        {
+          "ID": 10409,
+          "LearningLv": 54
+        },
+        {
+          "ID": 10406,
+          "LearningLv": 58
+        },
+        {
+          "ID": 20176,
+          "LearningLv": 63
+        },
+        {
+          "ID": 10410,
+          "LearningLv": 70
+        }
+      ]
+    },
+    "ID": 132,
+    "DefName": "尤纳斯",
+    "Type": 13,
+    "GrowthType": 4,
+    "HP": 95,
+    "Atk": 91,
+    "Def": 76,
+    "SpAtk": 115,
+    "SpDef": 83,
+    "Spd": 90,
+    "YieldingExp": 119,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 1 0 0",
+    "EvolvesFrom": 131,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 1,
+    "FuseSub": 0,
+    "PetClass": 48,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10223,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20865,
+          "LearningLv": 5
+        },
+        {
+          "ID": 11923,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10401,
+          "LearningLv": 13
+        },
+        {
+          "ID": 20866,
+          "LearningLv": 17
+        }
+      ]
+    },
+    "ID": 796,
+    "DefName": "卡茨",
+    "Type": 42,
+    "GrowthType": 4,
+    "HP": 61,
+    "Atk": 58,
+    "Def": 43,
+    "SpAtk": 59,
+    "SpDef": 50,
+    "Spd": 61,
+    "YieldingExp": 68,
+    "CatchRate": 20,
+    "YieldingEV": "0 1 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 797,
+    "EvolvingLv": 18,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 1,
+    "PetClass": 315,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 3,
+    "AddSeParam": 1
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10223,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20865,
+          "LearningLv": 5
+        },
+        {
+          "ID": 11923,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10401,
+          "LearningLv": 13
+        },
+        {
+          "ID": 20866,
+          "LearningLv": 17
+        },
+        {
+          "ID": 10309,
+          "LearningLv": 21
+        },
+        {
+          "ID": 11731,
+          "LearningLv": 25
+        },
+        {
+          "ID": 20980,
+          "LearningLv": 29
+        },
+        {
+          "ID": 11924,
+          "LearningLv": 33
+        }
+      ]
+    },
+    "ID": 797,
+    "DefName": "卡修",
+    "Type": 42,
+    "GrowthType": 4,
+    "HP": 81,
+    "Atk": 78,
+    "Def": 53,
+    "SpAtk": 69,
+    "SpDef": 60,
+    "Spd": 81,
+    "YieldingExp": 98,
+    "CatchRate": 0,
+    "YieldingEV": "0 1 0 0 0 1",
+    "EvolvesFrom": 796,
+    "EvolvesTo": 798,
+    "EvolvingLv": 36,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 1,
+    "PetClass": 315,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 3,
+    "AddSeParam": 1
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10223,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20865,
+          "LearningLv": 5
+        },
+        {
+          "ID": 11923,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10401,
+          "LearningLv": 13
+        },
+        {
+          "ID": 20866,
+          "LearningLv": 17
+        },
+        {
+          "ID": 10309,
+          "LearningLv": 21
+        },
+        {
+          "ID": 11731,
+          "LearningLv": 25
+        },
+        {
+          "ID": 20980,
+          "LearningLv": 29
+        },
+        {
+          "ID": 11924,
+          "LearningLv": 33
+        },
+        {
+          "ID": 11926,
+          "LearningLv": 37
+        },
+        {
+          "ID": 20981,
+          "LearningLv": 41
+        },
+        {
+          "ID": 10033,
+          "LearningLv": 45
+        },
+        {
+          "ID": 20639,
+          "LearningLv": 49
+        },
+        {
+          "ID": 11927,
+          "LearningLv": 53
+        },
+        {
+          "ID": 20982,
+          "LearningLv": 57
+        },
+        {
+          "ID": 11925,
+          "LearningLv": 61
+        }
+      ],
+      "SpMove": [
+        {
+          "ID": 21890
+        },
+        {
+          "ID": 13582
+        },
+        {
+          "ID": 13583
+        },
+        {
+          "ID": 13584
+        },
+        {
+          "ID": 13585
+        }
+      ]
+    },
+    "ID": 798,
+    "DefName": "卡修斯",
+    "Type": 42,
+    "GrowthType": 4,
+    "HP": 121,
+    "Atk": 118,
+    "Def": 83,
+    "SpAtk": 89,
+    "SpDef": 80,
+    "Spd": 101,
+    "YieldingExp": 128,
+    "CatchRate": 0,
+    "YieldingEV": "0 2 0 0 0 1",
+    "EvolvesFrom": 797,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 1,
+    "PetClass": 315,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 5,
+    "AddSeParam": 1
   }
 ]

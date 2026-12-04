@@ -1,14 +1,21 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import { species, moves, statsFor, fighterFor, damageFor, performMove, finishRound, accuracyFor, usableMoves } from '../../web/src/games/starship/combat.ts'
-import { newSave, restoreSave, startBattle, planets, useMove, capture, stageStatus, evolve, evolutionOf, xpToNextLevel, totalXpAtLevel, setCreatureMoves } from '../../web/src/games/starship/game.ts'
+import { newSave, restoreSave, startBattle, planets, useMove, capture, stageStatus, evolve, evolutionOf, xpToNextLevel, totalXpAtLevel, setCreatureMoves, battleXpFor } from '../../web/src/games/starship/game.ts'
 
 const rawSpecies = JSON.parse(fs.readFileSync('docs/game-design/sources/seer-monsters.json', 'utf8'))
 const rawMoves = JSON.parse(fs.readFileSync('docs/game-design/sources/seer-moves.json', 'utf8'))
+const observations = JSON.parse(fs.readFileSync('docs/game-design/sources/seer-legacy-observations.json', 'utf8'))
 const day = '2026-12-04'
 const neutral = { iv: 31, nature: 21, evs: {} }
 const fighter = (speciesId, level = 100, moveIds) => fighterFor({ speciesId, level, ...neutral, moveIds })
 const roll = () => 0.5
+
+const manifest = JSON.parse(fs.readFileSync('docs/game-design/sources/manifest.json', 'utf8'))
+for (const entry of manifest.sources) {
+  assert.equal(createHash('sha256').update(fs.readFileSync(`docs/game-design/sources/${entry.file}`)).digest('hex'), entry.sha256, `Source hash: ${entry.file}`)
+}
 
 for (const raw of rawSpecies) {
   const entry = Object.values(species).find(item => item.number === raw.ID)
@@ -20,8 +27,10 @@ for (const raw of rawMoves) {
   const move = moves[raw.ID]
   assert.equal(move.originalName, raw.Name)
   assert.deepEqual([move.power, move.pp, move.accuracy, move.priority], [raw.Power ?? 0, raw.MaxPP, raw.Accuracy, raw.Priority ?? 0])
+  assert.equal(move.alwaysHit, Boolean(raw.MustHit))
+  assert.equal(move.criticalRate, raw.Category === 4 ? 0 : (raw.CritRate ?? 1) / 16)
 }
-assert.equal(Object.keys(moves).length, 42)
+assert.equal(Object.keys(moves).length, rawMoves.length)
 assert.deepEqual(fighter('fire-monkey', 5).moves.map(move => move.id), ['10006', '20004'])
 assert.deepEqual(fighter('fire-monkey', 7).moves.map(move => move.id), ['10006', '20004', '10007'])
 assert.deepEqual(fighter('pippi', 2).moves.map(move => move.id), ['10001'])
@@ -81,6 +90,10 @@ for (const [level, mediumSlow, slow] of [[1, 9, 10], [2, 48, 23], [3, 39, 47], [
 }
 assert.equal(totalXpAtLevel('fire-monkey', 100), 1059860)
 assert.equal(xpToNextLevel({ speciesId: 'fire-monkey', level: 100 }), 0)
+for (const observation of observations.battleExperience.observations) {
+  const entry = Object.entries(species).find(([, item]) => item.number === observation.number)
+  if (entry && [10, 30, 47].includes(observation.number)) assert.equal(battleXpFor({ speciesId: entry[0], level: observation.level }), observation.xp)
+}
 
 let save = newSave(roll)
 save.roster[0] = { ...save.roster[0], ...neutral }
@@ -132,7 +145,7 @@ assert.equal(Object.values(capBattle.roster[0].evs).reduce((sum, value) => sum +
 
 const legacy = { version: 1, cleared: { 'cross-star': 4 }, lastClearDay: day, roster: [{ id: 1, speciesId: 'ember-scout', level: 5, xp: 15 }], wildWins: { pippi: 2 }, leadId: 1, capsules: 7, battle: { planetId: 'cross-star', stage: 1, turn: 3, player: { speciesId: 'ember-scout', level: 5, hp: 15, moves: [{ id: 'hold-back', pp: 2 }] }, opponent: { speciesId: 'pippi', level: 2, hp: 6, moves: [{ id: 'tap', pp: 4 }] }, log: [] } }
 const restored = restoreSave(JSON.stringify(legacy))
-assert.equal(restored.version, 2)
+assert.equal(restored.version, 4)
 assert.equal(restored.roster[0].speciesId, 'fire-monkey')
 assert.equal(restored.roster[0].xp, Math.floor(xpToNextLevel(restored.roster[0]) / 2))
 assert.deepEqual(restored.battle.player.moves.map(slot => slot.id), ['10006', '20004'])
@@ -140,4 +153,4 @@ assert.deepEqual(restored.cleared, legacy.cleared)
 assert.equal(restored.capsules, 7)
 assert.equal(restored.battle.turn, 3)
 assert.equal(restored.battle.player.hp, Math.round(statsFor(restored.battle.player).hp / 2))
-console.log('PASS: 7 species / 42 moves, original stat and XP examples, effects, PP, loadouts, battles, capture, evolution and save migration.')
+console.log('PASS: 36 species / 189 moves, original stat and XP examples, effects, PP, loadouts, battles, capture, evolution and save migration.')

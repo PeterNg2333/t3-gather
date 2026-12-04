@@ -1,0 +1,281 @@
+{
+  "retrievedOn": "2026-12-04",
+  "editionPolicy": "Dated claims remain distinct. Runtime selection and limitations are recorded in content/bosses.json and SEER-LEGACY-BOSSES-XP.md.",
+  "bosses": [
+    {
+      "number": 34,
+      "originalName": "钢牙鲨",
+      "planet": "海洋星",
+      "reportedLevel": 25,
+      "reportedHp": 200,
+      "hpSource": "https://www.i-gamer.net/bbs/?Page=2&id=2678",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [
+        "冰之牙",
+        "虚张声势",
+        "猛击",
+        "噪音"
+      ],
+      "movesAndRewardSource": "https://news.4399.com/seer/jingyanxinde/200911-23-48529.html",
+      "reward": "Black mineral; equipment exchange",
+      "battleXpObservation": {
+        "level": 25,
+        "xp": 421,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "runtimeProfileId": "steel-shark",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    },
+    {
+      "number": 42,
+      "originalName": "里奥斯",
+      "planet": "火山星",
+      "reportedLevel": 35,
+      "reportedHp": 350,
+      "hpSource": "https://www.i-gamer.net/bbs/?Page=2&id=2678",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [
+        "密集火网",
+        "引诱",
+        "回击",
+        "报复"
+      ],
+      "movesAndRewardSource": "https://news.4399.com/seer/jingyanxinde/200911-23-48529.html",
+      "reward": "Chance to obtain Hu Li Ya, not guaranteed",
+      "battleXpObservation": {
+        "level": 35,
+        "xp": 565,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "runtimeProfileId": "rios",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    },
+    {
+      "number": 50,
+      "originalName": "阿克希亚",
+      "planet": "塞西利亚星",
+      "reportedLevel": 65,
+      "reportedHp": 1000,
+      "hpSource": "https://news.4399.com/seer/jingyanxinde/200911-23-48529.html",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [
+        "圣灵闪",
+        "冰天雪地",
+        "冰封",
+        "凝冻冰雹"
+      ],
+      "movesAndRewardSource": "https://news.4399.com/seer/jingyanxinde/200911-23-48529.html",
+      "reward": "Essence",
+      "battleXpObservation": {
+        "level": 65,
+        "xp": 1207,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "specialRules": {
+        "healToFullBelowHp": 100,
+        "source": "https://news.4399.com/seer/jingyanxinde/200911-23-48529.html"
+      },
+      "runtimeProfileId": "akexiya",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    },
+    {
+      "number": 69,
+      "originalName": "提亚斯",
+      "planet": "云霄星",
+      "reportedLevel": 45,
+      "reportedHp": 500,
+      "hpSource": "https://www.i-gamer.net/bbs/?Page=2&id=2678",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [
+        "飞空斩",
+        "精神干涉",
+        "飞空俯冲",
+        "飞翔之光"
+      ],
+      "movesAndRewardSource": "https://news.4399.com/seer/jingyanxinde/200911-23-48529.html",
+      "reward": "Essence",
+      "battleXpObservation": {
+        "level": 45,
+        "xp": 745,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "runtimeProfileId": "tiyas",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    },
+    {
+      "number": 70,
+      "originalName": "雷伊",
+      "planet": "赫尔卡星",
+      "reportedLevel": 70,
+      "reportedHp": 2000,
+      "hpSource": "https://www.i-gamer.net/bbs/?Page=2&id=2678",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [],
+      "movesAndRewardSource": "https://news.4399.com/seer/seertuijiangonglue/sptgonglue/200911-20-48154.html",
+      "reward": "Essence; encounter changed level over time",
+      "battleXpObservation": {
+        "level": 60,
+        "xp": 968,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "runtimeProfileId": "rey",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    },
+    {
+      "number": 88,
+      "originalName": "纳多雷",
+      "planet": "双子阿尔法星",
+      "reportedLevel": 70,
+      "reportedHp": 1400,
+      "hpSource": "https://news.4399.com/seer/seertuijiangonglue/sptgonglue/200911-20-48154.html",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [
+        "属性反转",
+        "风沙暴击",
+        "风沙尘暴",
+        "空掌破"
+      ],
+      "movesAndRewardSource": "https://news.4399.com/seer/seertuijiangonglue/sptgonglue/200911-20-48154.html",
+      "reward": "Essence",
+      "battleXpObservation": {
+        "level": 70,
+        "xp": 1280,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "runtimeProfileId": "nadolei",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    },
+    {
+      "number": 113,
+      "originalName": "雷纳多",
+      "planet": "双子贝塔星",
+      "reportedLevel": 75,
+      "reportedHp": 1500,
+      "hpSource": "https://www.i-gamer.net/bbs/?Page=2&id=2678",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [
+        "属性复制",
+        "野蛮横扫",
+        "魔动能量",
+        "激光四射"
+      ],
+      "movesAndRewardSource": "https://news.4399.com/seer/seertuijiangonglue/sptgonglue/200911-20-48154.html",
+      "reward": "Essence",
+      "battleXpObservation": {
+        "level": 75,
+        "xp": 1372,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "specialRules": {
+        "belowHpFraction": 0.25,
+        "specialAttackBoost": 3,
+        "reportedGuaranteedCritical": true,
+        "source": "https://news.4399.com/seer/seertuijiangonglue/sptgonglue/200911-20-48154.html"
+      },
+      "runtimeProfileId": "renado",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    },
+    {
+      "number": 132,
+      "originalName": "尤纳斯",
+      "planet": "拜伦号",
+      "reportedLevel": 70,
+      "reportedHp": 2800,
+      "hpSource": "https://news.4399.com/seer/seertuijiangonglue/sptgonglue/200911-20-48154.html",
+      "hpEvidence": "Contemporary guide report; not a server capture",
+      "moveNames": [
+        "黑暗之门",
+        "黑暗之核",
+        "瞬影烈刃",
+        "暗影魔球"
+      ],
+      "movesAndRewardSource": "https://news.4399.com/seer/seertuijiangonglue/sptgonglue/200911-20-48154.html",
+      "reward": "Essence",
+      "battleXpObservation": {
+        "level": 70,
+        "xp": 1300,
+        "publishedOn": "2009-11-20",
+        "url": "https://news.4399.com/seer/saiergonglue/200911-20-48156.html"
+      },
+      "runtimeProfileId": "yunas",
+      "remainingEvidence": [
+        "Encounter-only non-HP stats",
+        "Original server AI and complete special-mechanic verification"
+      ]
+    }
+  ],
+  "cassius": {
+    "status": "Playable June 2011 launch profile; low-HP guardian phase and battle XP unresolved",
+    "location": "White Planet",
+    "locationSource": "https://news.7k7k.com/content/20110610/89038.html",
+    "hpClaims": [
+      {
+        "publishedOn": "2011-06-14",
+        "hp": 10000,
+        "url": "https://news.7k7k.com/content/20110614/89232.html"
+      },
+      {
+        "publishedOn": "2011-11-09",
+        "hp": 5000,
+        "approximate": true,
+        "level": 70,
+        "url": "https://news.7k7k.com/content/20111109/103709.html"
+      }
+    ],
+    "battleXp": null,
+    "note": "The June 2011 10000-HP report is explicitly selected at user request. Other dated claims remain distinct; no patch date or original server capture is inferred.",
+    "corroborating2011Source": {
+      "url": "https://news.4399.com/seer/jingyanxinde/201107-21-105242.html",
+      "publishedOn": "2011-07-21",
+      "level": 70,
+      "claims": [
+        "Always acts first",
+        "Frequent misses",
+        "Initial enhancement can be removed"
+      ],
+      "note": "Does not independently resolve maximum HP or the exact accuracy calculation."
+    },
+    "excluded2012Revision": {
+      "url": "https://news.4399.com/seer/jingyanxinde/201203-21-149350.html",
+      "publishedOn": "2012-03-21",
+      "hp": 5000,
+      "note": "Author explicitly reports changed strength compared with the earlier encounter; excluded from the pre-2012 target."
+    },
+    "storyTask": {
+      "url": "https://news.7k7k.com/content/20110610/88987.html",
+      "publishedOn": "2011-06-10",
+      "name": "Mountain-top showdown",
+      "xp": 10000,
+      "note": "Story task reward, not Cassius battle XP; not granted by the current boss engine."
+    },
+    "runtimeProfileId": "cassius-2011"
+  }
+}

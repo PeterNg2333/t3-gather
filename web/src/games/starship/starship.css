@@ -207,5 +207,32 @@ body:has(.starship) { margin: 0; min-width: 300px; background: radial-gradient(e
 .move-manager small { display: block; color: #b7d2e3; font-size: 10px; line-height: 1.6; }
 .canonical-entry { width: 100%; margin-top: 8px; text-align: left; font-size: 10px; }
 .canonical-entry p { line-height: 1.6; }
+.stored-experience { margin: 12px 0; font-size: 12px; }
+.stored-experience summary { cursor: pointer; color: #b8eaff; }
+.stored-experience p { color: #b7d2e3; line-height: 1.5; }
+.stored-experience label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.stored-experience input { min-width: 0; width: 85px; padding: 6px; color: #e9f5ff; background: #102e44; border: 1px solid #5285a4; border-radius: 4px; }
 .canonical-entry a { color: #a7e7ff; }
 .condition-label { display: block; font-size: 10px; color: #ffdf75; text-shadow: 0 1px 2px #16314b; }
+
+.boss-challenges,.molecular-converter { margin-top: 14px; padding: 14px; }
+.boss-challenges p,.molecular-converter p { color: #bdd8e9; font-size: 12px; line-height: 1.6; }
+.boss-challenge-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 9px; }
+.boss-challenge-grid article { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; padding: 10px; text-align: center; border: 1px solid #47748d; border-radius: 6px; background: #102d44; }
+.boss-challenge-grid .portrait-image { width: 70px; height: 72px; object-fit: contain; }
+.boss-challenge-grid small { color: #bdd8e9; font-size: 10px; min-height: 36px; }
+.boss-challenge-grid button { margin-top: auto; max-width: 100%; white-space: normal; }
+.essence-row { display: flex; gap: 10px; align-items: center; margin: 10px 0; padding: 10px; border: 1px solid #47748d; border-radius: 5px; }
+.essence-row .portrait-image { width: 48px; height: 48px; object-fit: contain; }
+.essence-row span { flex: 1; min-width: 0; }.essence-row small { display: block; color: #bdd8e9; margin-top: 4px; }
+.battle-medicine { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }.battle-medicine button { font-size: 10px; padding: 6px; }
+.dock-squad>div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); max-height: 120px; overflow-y: auto; gap: 5px; }.dock-squad button { display: flex; min-width: 0; align-items: center; text-align: left; gap: 6px; padding: 5px; font-size: 10px; width: 100%; color: #eaf7ff; background: linear-gradient(#385f7a,#173a57); border: 1px solid #729db7; border-radius: 4px; }.dock-squad button span { min-width: 0; overflow-wrap: anywhere; }.dock-squad button:disabled { opacity: .5; }
+.dock-squad button small { display: block; }.dock-squad button .portrait-image { width: 30px; height: 30px; object-fit: contain; }
+.planet-dot--volcano { background: radial-gradient(at 30% 25%,#ffe578,#e95327 55%,#722d38); }
+.planet-dot--cloud { background: radial-gradient(at 30% 25%,#fff,#d19bb8 55%,#7c81a8); }
+.planet-dot--electric { background: radial-gradient(at 30% 25%,#fff88a,#b2a652 55%,#55756b); }
+.planet-dot--rock { background: radial-gradient(at 30% 25%,#d5bb9b,#847269 55%,#40454e); }
+.planet-dot--ship { background: radial-gradient(at 30% 25%,#bfadd5,#605b80 55%,#1e2239); }
+.planet-dot--chocolate { background: radial-gradient(at 30% 25%,#fff7d8,#e5c2c3 55%,#956b64); }
+@media(max-width: 900px) { .boss-challenge-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width: 480px) { .boss-challenge-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.boss-challenge-grid article { padding: 7px; font-size: 11px; }.essence-row { gap: 6px; padding: 6px; font-size: 11px; }.essence-row button { font-size: 10px; max-width: 110px; white-space: normal; } }

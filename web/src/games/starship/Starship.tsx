@@ -3,7 +3,8 @@ import type { CSSProperties } from 'react'
 import {
   capture, captureAt, captureWinsRequired, dayInJapan, encounterFor, evolve, evolutionOf, lead, makeExample, planetOpen, planets,
   newSave, restoreSave, setLead, source, species, stageStatus, startBattle, statsFor, usableMoves, useMove, xpToNextLevel,
-  moves, learnedMoves, equippedMoves, setCreatureMoves, natures,
+  moves, learnedMoves, equippedMoves, setCreatureMoves, natures, assignStoredXp, bosses, makeBossPractice,
+  switchBattleCreature, useBattleItem, resupply, incubate, hatch, exchangeBlackCrystal, battleType,
 } from './game.ts'
 import type { Battle, Creature, Fighter, Save } from './game.ts'
 import artData from './content/art.json'
@@ -24,6 +25,12 @@ function loadCampaign() {
     if (raw && JSON.parse(raw).version === 1 && !window.localStorage.getItem(`${saveKey}.before-original-data`)) {
       window.localStorage.setItem(`${saveKey}.before-original-data`, raw)
     }
+    if (raw && JSON.parse(raw).version === 2 && !window.localStorage.getItem(`${saveKey}.before-boss-data`)) {
+      window.localStorage.setItem(`${saveKey}.before-boss-data`, raw)
+    }
+    if (raw && JSON.parse(raw).version === 3 && !window.localStorage.getItem(`${saveKey}.before-boss-expansion`)) {
+      window.localStorage.setItem(`${saveKey}.before-boss-expansion`, raw)
+    }
     return restoreSave(raw)
   } catch {
     return newSave()
@@ -42,7 +49,7 @@ function BattleCard({ fighter, label, side }: { fighter: Fighter; label: string;
   return <div className={`battle-card battle-card--${side}`}>
     <div className="hud-portrait"><Portrait id={fighter.speciesId} /></div>
     <div className="hud-data">
-      <span className="eyebrow">{label} · {entry.type}</span>
+      <span className="eyebrow">{label} · {battleType(fighter)}</span>
       <div className="creature-name"><strong>{entry.name}</strong><span>Lv. {fighter.level}</span></div>
       {entry.originalName && <span className="muted-text" lang="zh-Hant">{entry.originalName}</span>}
       <div className="hp-row"><span>HP</span><progress aria-label={`${entry.name} HP`} max={stats.hp} value={fighter.hp} /><span>{fighter.hp}/{stats.hp}</span></div>
@@ -93,22 +100,24 @@ function BattleSprite({ battle, side }: { battle: Battle; side: 'player' | 'oppo
   </div>
 }
 
-function Encounter({ battle, capsules, wins, roster, act, flee }: {
+function Encounter({ battle, capsules, wins, roster, supplies, act, flee }: {
   battle: Battle
   capsules: number
   wins: number
   roster: Creature[]
+  supplies: Save['supplies']
   act: (action: (save: Save) => Save) => void
   flee: () => void
 }) {
   const [animating, setAnimating] = useState(false)
   const [panel, setPanel] = useState<'moves' | 'capture' | 'items' | 'squad'>('moves')
   const animationTimer = useRef<number | undefined>(undefined)
+  useEffect(() => { if (battle.awaitingSwitch) setPanel('squad') }, [battle.awaitingSwitch])
   const encounter = encounterFor(battle)
   const threshold = captureAt(battle)
   const captureUnlocked = wins >= captureWinsRequired
   const frameKey = `${battle.turn}-${battle.result ?? ''}`
-  const terrain = planets.find(planet => planet.id === battle.planetId)!.terrain
+  const terrain = planets.find(planet => planet.id === (encounter.locationPlanetId ?? battle.planetId))!.terrain
   const arenaStyle = { '--arena-art': `url("${spriteUrl(arenas[terrain])}")` } as CSSProperties
   const availableMoves = usableMoves(battle.player)
   const captureMessage = threshold === undefined ? 'Boss creatures cannot be captured.'
@@ -148,29 +157,33 @@ function Encounter({ battle, capsules, wins, roster, act, flee }: {
         <div className="tactics-heading"><Portrait id={battle.player.speciesId} /><div><strong>{species[battle.player.speciesId].name}</strong><small>{species[battle.player.speciesId].originalName} · {panel === 'moves' ? 'Select a move' : panel === 'squad' ? 'Your team' : 'Inventory'}</small></div></div>
         {battle.result ? <div className="battle-outcome"><strong>{battle.result === 'won' ? 'Victory!' : battle.result === 'caught' ? 'New teammate!' : 'Try again'}</strong><p>{battle.result === 'caught' ? `${species[battle.opponent.speciesId].name} joined your squad.` : battle.result === 'won' ? 'Rewards added to your squad.' : 'Your lead will recover for the next encounter.'}</p></div>
           : panel === 'moves' ? <div className="moves" aria-label="Moves">
-            {availableMoves.map(move => <button key={move.id} className={`move move--${move.type}`} type="button" disabled={!move.remaining || animating}
+            {availableMoves.map(move => <button key={move.id} className={`move move--${move.type}`} type="button" disabled={!move.remaining || animating || battle.awaitingSwitch || !battle.player.hp}
               title={`${move.name} · ${move.category} · Accuracy ${move.alwaysHit ? 'always' : `${move.accuracy}%`} · Priority ${move.priority} · ${move.description}`}
               onClick={() => animate(current => useMove(current, move.id, dayInJapan()))}>
               <strong lang="zh-Hans">{move.originalName}</strong><span className="move-type" aria-label={move.type}>{move.type.slice(0, 1).toUpperCase()}</span>
               <small>{move.category === 'status' ? 'Status' : `Power ${move.power}`}{move.priority > 0 ? ` · +${move.priority}` : ''}<b>{move.id === 'struggle' ? '∞' : `${move.remaining}/${move.pp}`}</b></small>
             </button>)}
             {Array.from({ length: Math.max(0, 4 - availableMoves.length) }, (_, index) => <div className="move move--empty" key={`empty-${index}`} aria-hidden="true">—</div>)}
-          </div> : panel === 'squad' ? <div className="dock-squad"><p>Choose your lead between battles.</p><div>{roster.map(creature => <div key={creature.id}><Portrait id={creature.speciesId} /><span>{species[creature.speciesId].name}<small>Lv. {creature.level}</small></span></div>)}</div></div>
+          </div> : panel === 'squad' ? <div className="dock-squad"><p>{battle.awaitingSwitch ? 'Choose a teammate to continue.' : 'Switching gives the opponent a turn.'}</p><div>{roster.filter(creature => battle.team?.[creature.id]).map(creature => <button type="button" key={creature.id} disabled={animating || creature.id === battle.activeId || !battle.team?.[creature.id]?.hp} onClick={() => animate(current => switchBattleCreature(current, creature.id, dayInJapan()))}><Portrait id={creature.speciesId} /><span>{species[creature.speciesId].name}<small>Lv. {creature.level} - HP {creature.id === battle.activeId ? battle.player.hp : battle.team?.[creature.id]?.hp}</small></span></button>)}</div></div>
             : <div className="capture-action"><p>{panel === 'items' ? `Capture capsules in bag: ${capsules}` : captureMessage}</p>
-              <button className="primary" type="button" disabled={animating || threshold === undefined || !captureUnlocked || battle.opponent.hp > (threshold ?? 0) || capsules < 1}
+              <button className="primary" type="button" disabled={animating || !battle.player.hp || battle.awaitingSwitch || threshold === undefined || !captureUnlocked || battle.opponent.hp > (threshold ?? 0) || capsules < 1}
                 onClick={() => animate(current => capture(current, dayInJapan()))}>Throw capsule · {capsules}</button>
               {panel === 'items' && <small>{captureMessage}</small>}
+              {panel === 'items' && <div className="battle-medicine">
+                <button type="button" disabled={animating || !supplies.hpPotions || battle.awaitingSwitch} onClick={() => animate(current => useBattleItem(current, 'hpPotions', dayInJapan()))}>Restore 100 HP · {supplies.hpPotions}</button>
+                <button type="button" disabled={animating || !supplies.ppPotions || battle.awaitingSwitch} onClick={() => animate(current => useBattleItem(current, 'ppPotions', dayInJapan()))}>Restore 10 PP · {supplies.ppPotions}</button>
+              </div>}
             </div>}
       </div>
       <div className="command-pad" aria-label="Battle commands">
         <button className="command command--capture" aria-pressed={panel === 'capture'} disabled={Boolean(battle.result)} onClick={() => setPanel('capture')}><i aria-hidden="true">◎</i>Capture</button>
         <button className="command command--items" aria-pressed={panel === 'items'} disabled={Boolean(battle.result)} onClick={() => setPanel('items')}><i aria-hidden="true">▣</i>Items</button>
-        <button className="command command--fight" aria-pressed={panel === 'moves'} disabled={Boolean(battle.result)} onClick={() => setPanel('moves')}>Fight</button>
+        <button className="command command--fight" aria-pressed={panel === 'moves'} disabled={Boolean(battle.result) || battle.awaitingSwitch} onClick={() => setPanel('moves')}>Fight</button>
         <button className="command command--squad" aria-pressed={panel === 'squad'} disabled={Boolean(battle.result)} onClick={() => setPanel('squad')}><i aria-hidden="true">♟</i>Squad</button>
         <button className="command command--flee" disabled={animating} onClick={flee}><i aria-hidden="true">↗</i>{battle.result ? 'Map' : 'Run'}</button>
       </div>
     </div>
-    {!battle.result && <div className="battle-hint"><span>{animating ? 'Resolving turn…' : 'Your command'}</span>{captureMessage}</div>}
+    {!battle.result && <div className="battle-hint"><span>{battle.awaitingSwitch ? 'Choose Squad' : animating ? 'Resolving turn…' : 'Your command'}</span>{bosses[encounter.bossId ?? '']?.guide ?? captureMessage}</div>}
   </>
 }
 
@@ -182,6 +195,8 @@ export function Starship() {
   const [stage, setStage] = useState(campaign.battle?.stage ?? 1)
   const [day, setDay] = useState(dayInJapan)
   const [saveError, setSaveError] = useState(false)
+  const [xpAmount, setXpAmount] = useState('100')
+  const [now, setNow] = useState(Date.now)
   const save = practice ?? campaign
   const planet = planets.find(item => item.id === planetId) ?? planets[0]
   const encounter = planet.stages[stage - 1]
@@ -194,7 +209,7 @@ export function Starship() {
 
   useEffect(() => {
     document.title = 'Starship · T3 Gather'
-    const clock = window.setInterval(() => setDay(dayInJapan()), 2_000)
+    const clock = window.setInterval(() => { setDay(dayInJapan()); setNow(Date.now()) }, 2_000)
     return () => window.clearInterval(clock)
   }, [])
 
@@ -236,6 +251,12 @@ export function Starship() {
     setShowBattle(Boolean(campaign.battle && !campaign.battle.result))
   }
 
+  function practiceBoss(id: string) {
+    const next = makeBossPractice(id, dayInJapan())
+    if (!next.battle) return
+    setPractice(next); setPlanetId(next.battle.planetId); setStage(next.battle.stage); setShowBattle(true)
+  }
+
   const pausedBattle = battleOpen && !showBattle
 
   return <main className="starship">
@@ -246,8 +267,8 @@ export function Starship() {
 
     {saveError && <p className="save-error" role="status">Local storage is unavailable. Campaign progress is held in this window.</p>}
     {showBattle && battle ? (() => {
-      const location = planets.find(item => item.id === battle.planetId) ?? planets[0]
       const currentEncounter = encounterFor(battle)
+      const location = planets.find(item => item.id === (currentEncounter.locationPlanetId ?? battle.planetId)) ?? planets[0]
       const wins = save.wildWins[battle.opponent.speciesId] ?? 0
       const unlocked = battle.result === 'won' && battle.firstClear && currentEncounter.boss
         ? planets.find(item => item.requires?.planetId === battle.planetId && item.requires.stage === battle.stage && planetOpen(save, item))
@@ -257,12 +278,12 @@ export function Starship() {
           <div><span className="eyebrow">{location.name} / Stage {battle.stage}</span><h1>{currentEncounter.name}</h1></div>
           <span className="status-tag">{battle.result === 'won' ? 'Victory' : battle.result === 'caught' ? 'Captured' : battle.result === 'lost' ? 'Defeat' : `Turn ${battle.turn}`}</span>
         </div>
-        <Encounter battle={battle} capsules={save.capsules} wins={wins} roster={save.roster} act={act} flee={() => {
+        <Encounter battle={battle} capsules={save.capsules} wins={wins} roster={save.roster} supplies={save.supplies} act={act} flee={() => {
           act(current => ({ ...current, battle: undefined }))
-          openPlanet(location.id)
+          openPlanet(battle.planetId)
         }} />
         <div className="battle-footer">
-          <button className="quiet-button" type="button" onClick={() => openPlanet(location.id)}>{battle.result ? 'Back to star map' : 'Pause and view map'}</button>
+          <button className="quiet-button" type="button" onClick={() => openPlanet(battle.planetId)}>{battle.result ? 'Back to star map' : 'Pause and view map'}</button>
           {unlocked && <button className="primary" type="button" onClick={() => openPlanet(unlocked.id)}>{unlocked.name} unlocked →</button>}
           {battle.result === 'won' && !currentEncounter.boss && <button className="primary" type="button"
             onClick={() => act(current => startBattle(current, location, battle.stage, dayInJapan()))}>
@@ -324,6 +345,12 @@ export function Starship() {
           <Portrait id={creature.speciesId} /><span><strong>{species[creature.speciesId].name}</strong><small lang="zh-Hant">{species[creature.speciesId].originalName}</small><small>Lv. {creature.level} · {species[creature.speciesId].type}</small></span>
         </button>)}
         <div className="xp"><span>Lead XP</span><progress aria-label="Lead experience" max={xpToNextLevel(active) || 1} value={active.level === 100 ? 1 : active.xp} /><span>{active.level === 100 ? 'MAX' : `${active.xp}/${xpToNextLevel(active)}`}</span></div>
+        <details className="stored-experience"><summary>Stored experience · {save.storedXp}</summary>
+          <p>Novice task: defeat Mo Gu Guai for 3,000 stored XP, once. Assign it to your selected lead between battles.</p>
+          <label>XP to assign<input type="number" min="1" max={save.storedXp} step="1" value={xpAmount} disabled={battleOpen} onChange={event => setXpAmount(event.target.value)} /></label>
+          <button className="quiet-button" type="button" disabled={battleOpen || active.level >= 100 || !Number.isSafeInteger(Number(xpAmount)) || Number(xpAmount) <= 0 || Number(xpAmount) > save.storedXp}
+            onClick={() => act(current => assignStoredXp(current, active.id, Number(xpAmount)))}>Assign to lead</button>
+        </details>
         <details className="move-manager"><summary>Moves and training</summary>
           <p>IV {active.iv ?? 0}/31 · {natures[active.nature ?? 21].name}<br />EV total {Object.values(active.evs ?? {}).reduce((sum, value) => sum + value, 0)}/510</p>
           <p>Equip up to four learned moves between battles.</p>
@@ -336,8 +363,27 @@ export function Starship() {
         </details>
         {target && <button className="primary" type="button" disabled={battleOpen} onClick={() => act(current => evolve(current, active.id))}>Evolve into {species[target].name}</button>}
         <div className="supply"><span>Capture capsules</span><strong>{save.capsules}</strong></div>
+        <button className="quiet-button" type="button" disabled={battleOpen} onClick={() => act(resupply)}>Mission resupply · 20 HP / 10 PP potions</button>
       </aside>
     </div>}
+
+    {!showBattle && <section className="console boss-challenges" aria-label="SPT boss challenges">
+      <h2>SPT boss challenges</h2><p>Fight any boss now with a temporary Lv.100 squad of six. Campaign routes unlock through their ten stages.</p>
+      <div className="boss-challenge-grid">{Object.entries(bosses).map(([id, entry]) => <article key={id}>
+        <Portrait id={entry.speciesId} /><strong>{species[entry.speciesId].name}</strong><span lang="zh-Hans">{species[entry.speciesId].originalName}</span>
+        <small>Lv. {entry.level} · {entry.statOverrides.hp} HP<br />{entry.edition ?? 'Classic web game'}</small>
+        <button type="button" className="quiet-button" onClick={() => practiceBoss(id)}>Practice {species[entry.speciesId].name}</button>
+      </article>)}</div>
+    </section>}
+
+    {!showBattle && <section className="console molecular-converter" aria-label="Molecular converter">
+      <h2>Molecular converter</h2><p>Incubate a boss essence for 24 hours, then hatch its original Lv.1 form. Three converter slots.</p>
+      {!save.essences.length && <p>Defeat SPT bosses to collect their essences.</p>}
+      {save.essences.map(egg => <div className="essence-row" key={egg.id}><Portrait id={egg.speciesId} /><span>{species[egg.speciesId].name}<small>{egg.readyAt === undefined ? egg.labClaim ? 'Laboratory collection available' : 'Ready to incubate' : egg.readyAt <= now ? 'Ready to hatch' : `${Math.ceil((egg.readyAt - now) / 60_000)} minutes remaining`}</small></span>
+        <button className="quiet-button" type="button" disabled={battleOpen || (egg.readyAt !== undefined && egg.readyAt > now) || (egg.readyAt === undefined && save.essences.filter(item => item.readyAt !== undefined).length >= 3)} onClick={() => act(current => egg.readyAt === undefined ? incubate(current, egg.id) : hatch(current, egg.id))}>{egg.readyAt === undefined ? egg.labClaim ? 'Collect and incubate' : 'Incubate' : 'Hatch'}</button></div>)}
+      {(save.items['black-crystal'] ?? 0) > 0 && <button className="quiet-button" type="button" disabled={battleOpen} onClick={() => act(exchangeBlackCrystal)}>Exchange Black Crystal for Black Warrior suit</button>}
+      {(save.items['black-warrior-suit'] ?? 0) > 0 && <p>Black Warrior suit collected.</p>}
+    </section>}
 
     {!practice && !showBattle && <section className="console practice" aria-labelledby="practice-title">
       <div><h2 id="practice-title">Try an example</h2><p>Practice runs use a temporary squad and leave your campaign progress intact.</p></div>

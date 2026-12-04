@@ -1,5 +1,11 @@
 {
   "forest": "classic-forest.webp",
   "ocean": "classic-ocean.webp",
-  "ice": "classic-forest.webp"
+  "ice": "classic-ice.webp",
+  "volcano": "classic-volcano.webp",
+  "cloud": "classic-cloud.webp",
+  "electric": "classic-herka.webp",
+  "rock": "classic-rock.webp",
+  "ship": "classic-ship.webp",
+  "chocolate": "classic-chocolate.webp"
 }

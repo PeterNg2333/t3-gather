@@ -2,7 +2,9 @@
 
 ## Seer web game, 2009–2011
 
-For the implemented seven-species combat catalog, see [Original Seer combat data](SEER-COMBAT-DATA.md), including pinned official client records, early stat/XP guides, effect definitions and explicit server-verification limits.
+For the implemented 36-species combat catalog, see [Original Seer combat data](SEER-COMBAT-DATA.md), including pinned official client records, early stat/XP guides, effect definitions and explicit server-verification limits.
+
+For dated boss HP reports, battle XP versus stored task XP, current-client yield mismatches, and conflicting Cassius records, see the [legacy bosses and experience audit](SEER-LEGACY-BOSSES-XP.md). A reported historical value must retain its edition and date; it is not automatically valid for every old release.
 
 This table is the source record for names and numeric values available to use in the T3 Gather catalog. The early planet listings are contemporary Mainland China material. The Taiwan Taomee notices establish their own published story and release details. Record a source, publication date, and edition for each subsequent historical claim, especially levels, rewards, and availability windows.
 

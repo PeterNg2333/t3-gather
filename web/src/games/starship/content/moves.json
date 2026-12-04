@@ -104,6 +104,50 @@
     "description": "",
     "sourceId": 10009
   },
+  "10010": {
+    "name": "放电",
+    "originalName": "放电",
+    "type": "electric",
+    "category": "special",
+    "power": 80,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 5
+      }
+    ],
+    "description": "5%: paralysis",
+    "sourceId": 10010
+  },
+  "10011": {
+    "name": "齿突",
+    "originalName": "齿突",
+    "type": "neutral",
+    "category": "physical",
+    "power": 60,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 5
+      }
+    ],
+    "description": "5%: fear",
+    "sourceId": 10011
+  },
   "10013": {
     "name": "Water Gun",
     "originalName": "水枪",
@@ -133,6 +177,44 @@
     "effects": [],
     "description": "",
     "sourceId": 10014
+  },
+  "10015": {
+    "name": "咬碎",
+    "originalName": "咬碎",
+    "type": "neutral",
+    "category": "physical",
+    "power": 100,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 15,
+        "stages": -2
+      }
+    ],
+    "description": "15%: opponent defense -2",
+    "sourceId": 10015
+  },
+  "10024": {
+    "name": "水流喷射",
+    "originalName": "水流喷射",
+    "type": "water",
+    "category": "special",
+    "power": 40,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10024
   },
   "10028": {
     "name": "Sonic Punch",
@@ -284,6 +366,26 @@
     "description": "Recoil: 1/4 of damage dealt",
     "sourceId": 10035
   },
+  "10038": {
+    "name": "突进",
+    "originalName": "突进",
+    "type": "neutral",
+    "category": "physical",
+    "power": 90,
+    "pp": 20,
+    "accuracy": 85,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "recoil",
+        "fraction": 0.25
+      }
+    ],
+    "description": "Recoil: 1/4 of damage dealt",
+    "sourceId": 10038
+  },
   "10042": {
     "name": "Needle",
     "originalName": "针刺",
@@ -298,6 +400,36 @@
     "effects": [],
     "description": "",
     "sourceId": 10042
+  },
+  "10047": {
+    "name": "重击",
+    "originalName": "重击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 50,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10047
+  },
+  "10054": {
+    "name": "旋风",
+    "originalName": "旋风",
+    "type": "air",
+    "category": "special",
+    "power": 40,
+    "pp": 35,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10054
   },
   "10061": {
     "name": "Wrap",
@@ -343,6 +475,285 @@
     ],
     "description": "15%: opponent defense -1",
     "sourceId": 10068
+  },
+  "10072": {
+    "name": "火箭头槌",
+    "originalName": "火箭头槌",
+    "type": "neutral",
+    "category": "physical",
+    "power": 100,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "rest",
+        "chance": 100,
+        "turns": 1
+      }
+    ],
+    "description": "Rest after use",
+    "sourceId": 10072
+  },
+  "10074": {
+    "name": "愤怒",
+    "originalName": "愤怒",
+    "type": "neutral",
+    "category": "physical",
+    "power": 40,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "consecutive",
+        "increment": 20,
+        "max": 80
+      }
+    ],
+    "description": "Power grows with consecutive uses",
+    "sourceId": 10074
+  },
+  "10075": {
+    "name": "冰之牙",
+    "originalName": "冰之牙",
+    "type": "ice",
+    "category": "physical",
+    "power": 65,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 5
+      }
+    ],
+    "description": "5%: fear",
+    "sourceId": 10075
+  },
+  "10076": {
+    "name": "猛击",
+    "originalName": "猛击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 60,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10076
+  },
+  "10077": {
+    "name": "切裂",
+    "originalName": "切裂",
+    "type": "neutral",
+    "category": "physical",
+    "power": 70,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.125,
+    "effects": [],
+    "description": "",
+    "sourceId": 10077
+  },
+  "10078": {
+    "name": "钢牙击",
+    "originalName": "钢牙击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 100,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.125,
+    "effects": [],
+    "description": "",
+    "sourceId": 10078
+  },
+  "10079": {
+    "name": "火之牙",
+    "originalName": "火之牙",
+    "type": "fire",
+    "category": "physical",
+    "power": 65,
+    "pp": 15,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 10
+      }
+    ],
+    "description": "10%: burn",
+    "sourceId": 10079
+  },
+  "10083": {
+    "name": "火焰喷射",
+    "originalName": "火焰喷射",
+    "type": "fire",
+    "category": "special",
+    "power": 95,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 10
+      }
+    ],
+    "description": "10%: burn",
+    "sourceId": 10083
+  },
+  "10096": {
+    "name": "报复",
+    "originalName": "报复",
+    "type": "neutral",
+    "category": "physical",
+    "power": 50,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 5
+      }
+    ],
+    "description": "5%: fear",
+    "sourceId": 10096
+  },
+  "10097": {
+    "name": "螺旋火焰",
+    "originalName": "螺旋火焰",
+    "type": "fire",
+    "category": "special",
+    "power": 80,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10097
+  },
+  "10098": {
+    "name": "密集火网",
+    "originalName": "密集火网",
+    "type": "fire",
+    "category": "special",
+    "power": 120,
+    "pp": 10,
+    "accuracy": 85,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 10
+      }
+    ],
+    "description": "10%: burn",
+    "sourceId": 10098
+  },
+  "10099": {
+    "name": "回击",
+    "originalName": "回击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 100,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": -1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10099
+  },
+  "10100": {
+    "name": "幻影",
+    "originalName": "幻影",
+    "type": "neutral",
+    "category": "physical",
+    "power": 120,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10100
+  },
+  "10101": {
+    "name": "火十字",
+    "originalName": "火十字",
+    "type": "fire",
+    "category": "special",
+    "power": 90,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10101
+  },
+  "10102": {
+    "name": "烈火燎原",
+    "originalName": "烈火燎原",
+    "type": "fire",
+    "category": "special",
+    "power": 150,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 10
+      }
+    ],
+    "description": "10%: burn",
+    "sourceId": 10102
   },
   "10112": {
     "name": "Bounce Kick",
@@ -420,7 +831,7 @@
         "turns": 1
       }
     ],
-    "description": "Rest for 1 turn after use",
+    "description": "Rest after use",
     "sourceId": 10115
   },
   "10116": {
@@ -489,6 +900,1459 @@
     "effects": [],
     "description": "",
     "sourceId": 10119
+  },
+  "10121": {
+    "name": "地裂",
+    "originalName": "地裂",
+    "type": "ground",
+    "category": "special",
+    "power": 60,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10121
+  },
+  "10127": {
+    "name": "叩击",
+    "originalName": "叩击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 40,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10127
+  },
+  "10150": {
+    "name": "冷气泡",
+    "originalName": "冷气泡",
+    "type": "ice",
+    "category": "special",
+    "power": 30,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "frostbite",
+        "chance": 10
+      }
+    ],
+    "description": "10%: frostbite",
+    "sourceId": 10150
+  },
+  "10157": {
+    "name": "突击",
+    "originalName": "突击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 45,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10157
+  },
+  "10158": {
+    "name": "飞翼连击",
+    "originalName": "飞翼连击",
+    "type": "air",
+    "category": "physical",
+    "power": 35,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "multiHit",
+        "min": 2,
+        "max": 3
+      }
+    ],
+    "description": "Hits 2–3 times",
+    "sourceId": 10158
+  },
+  "10159": {
+    "name": "飓风",
+    "originalName": "飓风",
+    "type": "air",
+    "category": "special",
+    "power": 55,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 5
+      }
+    ],
+    "description": "5%: fear",
+    "sourceId": 10159
+  },
+  "10160": {
+    "name": "羽翼飞散",
+    "originalName": "羽翼飞散",
+    "type": "air",
+    "category": "special",
+    "power": 75,
+    "pp": 25,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.125,
+    "effects": [],
+    "description": "",
+    "sourceId": 10160
+  },
+  "10161": {
+    "name": "飞空斩",
+    "originalName": "飞空斩",
+    "type": "neutral",
+    "category": "physical",
+    "power": 70,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10161
+  },
+  "10162": {
+    "name": "飞空俯冲",
+    "originalName": "飞空俯冲",
+    "type": "neutral",
+    "category": "physical",
+    "power": 90,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10162
+  },
+  "10163": {
+    "name": "飞翔之光",
+    "originalName": "飞翔之光",
+    "type": "air",
+    "category": "special",
+    "power": 80,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "clearBoosts"
+      }
+    ],
+    "description": "Remove target stat boosts",
+    "sourceId": 10163
+  },
+  "10164": {
+    "name": "螺旋烈风",
+    "originalName": "螺旋烈风",
+    "type": "air",
+    "category": "special",
+    "power": 100,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 5
+      }
+    ],
+    "description": "5%: fear",
+    "sourceId": 10164
+  },
+  "10165": {
+    "name": "魔能暴风",
+    "originalName": "魔能暴风",
+    "type": "air",
+    "category": "special",
+    "power": 150,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: self specialAttack -1",
+    "sourceId": 10165
+  },
+  "10166": {
+    "name": "风驰电掣",
+    "originalName": "风驰电掣",
+    "type": "neutral",
+    "category": "physical",
+    "power": 50,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 2,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10166
+  },
+  "10167": {
+    "name": "闪光击",
+    "originalName": "闪光击",
+    "type": "electric",
+    "category": "physical",
+    "power": 60,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10167
+  },
+  "10168": {
+    "name": "惊雷切",
+    "originalName": "惊雷切",
+    "type": "electric",
+    "category": "physical",
+    "power": 55,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "lowHpPower",
+        "denominator": 2,
+        "multiplier": 2
+      }
+    ],
+    "description": "More power at low HP",
+    "sourceId": 10168
+  },
+  "10169": {
+    "name": "霹雳斩",
+    "originalName": "霹雳斩",
+    "type": "electric",
+    "category": "physical",
+    "power": 80,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 5
+      }
+    ],
+    "description": "5%: paralysis",
+    "sourceId": 10169
+  },
+  "10170": {
+    "name": "白光刃",
+    "originalName": "白光刃",
+    "type": "neutral",
+    "category": "physical",
+    "power": 95,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.375,
+    "effects": [],
+    "description": "",
+    "sourceId": 10170
+  },
+  "10171": {
+    "name": "雷电击",
+    "originalName": "雷电击",
+    "type": "electric",
+    "category": "special",
+    "power": 40,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10171
+  },
+  "10172": {
+    "name": "电击光束",
+    "originalName": "电击光束",
+    "type": "electric",
+    "category": "special",
+    "power": 60,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 5
+      }
+    ],
+    "description": "5%: paralysis",
+    "sourceId": 10172
+  },
+  "10173": {
+    "name": "电闪雷鸣",
+    "originalName": "电闪雷鸣",
+    "type": "electric",
+    "category": "special",
+    "power": 90,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 5
+      }
+    ],
+    "description": "5%: paralysis",
+    "sourceId": 10173
+  },
+  "10174": {
+    "name": "万丈光芒",
+    "originalName": "万丈光芒",
+    "type": "electric",
+    "category": "special",
+    "power": 75,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "clearWeakening"
+      }
+    ],
+    "description": "Remove own lowered stats",
+    "sourceId": 10174
+  },
+  "10175": {
+    "name": "极电千鸟",
+    "originalName": "极电千鸟",
+    "type": "electric",
+    "category": "special",
+    "power": 120,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 5
+      }
+    ],
+    "description": "5%: paralysis",
+    "sourceId": 10175
+  },
+  "10176": {
+    "name": "瞬雷天闪",
+    "originalName": "瞬雷天闪",
+    "type": "electric",
+    "category": "physical",
+    "power": 150,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 5
+      }
+    ],
+    "description": "5%: paralysis",
+    "sourceId": 10176
+  },
+  "10200": {
+    "name": "冰之刃",
+    "originalName": "冰之刃",
+    "type": "ice",
+    "category": "physical",
+    "power": 40,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10200
+  },
+  "10201": {
+    "name": "甩尾",
+    "originalName": "甩尾",
+    "type": "neutral",
+    "category": "physical",
+    "power": 45,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10201
+  },
+  "10202": {
+    "name": "冷冻光线",
+    "originalName": "冷冻光线",
+    "type": "ice",
+    "category": "special",
+    "power": 45,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10202
+  },
+  "10203": {
+    "name": "破冰尾",
+    "originalName": "破冰尾",
+    "type": "neutral",
+    "category": "physical",
+    "power": 60,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent defense -1",
+    "sourceId": 10203
+  },
+  "10204": {
+    "name": "寒冰冻气",
+    "originalName": "寒冰冻气",
+    "type": "ice",
+    "category": "special",
+    "power": 55,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "frostbite",
+        "chance": 10
+      }
+    ],
+    "description": "10%: frostbite",
+    "sourceId": 10204
+  },
+  "10205": {
+    "name": "玄冰箭",
+    "originalName": "玄冰箭",
+    "type": "ice",
+    "category": "special",
+    "power": 70,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10205
+  },
+  "10206": {
+    "name": "碎冰",
+    "originalName": "碎冰",
+    "type": "ice",
+    "category": "physical",
+    "power": 80,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10206
+  },
+  "10207": {
+    "name": "圣灵闪",
+    "originalName": "圣灵闪",
+    "type": "neutral",
+    "category": "physical",
+    "power": 100,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10207
+  },
+  "10208": {
+    "name": "冰天雪地",
+    "originalName": "冰天雪地",
+    "type": "ice",
+    "category": "special",
+    "power": 100,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "frostbite",
+        "chance": 10
+      }
+    ],
+    "description": "10%: frostbite",
+    "sourceId": 10208
+  },
+  "10209": {
+    "name": "极冰风暴",
+    "originalName": "极冰风暴",
+    "type": "ice",
+    "category": "special",
+    "power": 150,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "frostbite",
+        "chance": 10
+      }
+    ],
+    "description": "10%: frostbite",
+    "sourceId": 10209
+  },
+  "10210": {
+    "name": "极度冰点",
+    "originalName": "极度冰点",
+    "type": "ice",
+    "category": "special",
+    "power": 0,
+    "pp": 1,
+    "accuracy": 15,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "ohko",
+        "chance": 100
+      }
+    ],
+    "description": "One-hit knockout on successful accuracy roll",
+    "sourceId": 10210
+  },
+  "10218": {
+    "name": "凝冻冰雹",
+    "originalName": "凝冻冰雹",
+    "type": "ice",
+    "category": "special",
+    "power": 80,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10218
+  },
+  "10223": {
+    "name": "快攻",
+    "originalName": "快攻",
+    "type": "neutral",
+    "category": "physical",
+    "power": 45,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10223
+  },
+  "10224": {
+    "name": "磁力波",
+    "originalName": "磁力波",
+    "type": "steel",
+    "category": "special",
+    "power": 50,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent speed -1",
+    "sourceId": 10224
+  },
+  "10242": {
+    "name": "猛冲",
+    "originalName": "猛冲",
+    "type": "neutral",
+    "category": "physical",
+    "power": 80,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.125,
+    "effects": [],
+    "description": "",
+    "sourceId": 10242
+  },
+  "10243": {
+    "name": "飞尘",
+    "originalName": "飞尘",
+    "type": "ground",
+    "category": "special",
+    "power": 75,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent accuracy -1",
+    "sourceId": 10243
+  },
+  "10245": {
+    "name": "气绝冲",
+    "originalName": "气绝冲",
+    "type": "ground",
+    "category": "physical",
+    "power": 60,
+    "pp": 20,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "enemyRest",
+        "chance": 10,
+        "turns": 1
+      }
+    ],
+    "description": "Target rests",
+    "sourceId": 10245
+  },
+  "10246": {
+    "name": "空掌破",
+    "originalName": "空掌破",
+    "type": "ground",
+    "category": "physical",
+    "power": 60,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "lowHpPower",
+        "denominator": 2,
+        "multiplier": 2
+      }
+    ],
+    "description": "More power at low HP",
+    "sourceId": 10246
+  },
+  "10247": {
+    "name": "风沙暴击",
+    "originalName": "风沙暴击",
+    "type": "ground",
+    "category": "physical",
+    "power": 105,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "attack",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent attack -1",
+    "sourceId": 10247
+  },
+  "10248": {
+    "name": "钢砂",
+    "originalName": "钢砂",
+    "type": "ground",
+    "category": "special",
+    "power": 80,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent specialDefense -1",
+    "sourceId": 10248
+  },
+  "10249": {
+    "name": "风尘沙暴",
+    "originalName": "风尘沙暴",
+    "type": "ground",
+    "category": "special",
+    "power": 95,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialAttack",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent specialAttack -1",
+    "sourceId": 10249
+  },
+  "10250": {
+    "name": "痛击",
+    "originalName": "痛击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 40,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.125,
+    "effects": [],
+    "description": "",
+    "sourceId": 10250
+  },
+  "10307": {
+    "name": "碎裂",
+    "originalName": "碎裂",
+    "type": "ground",
+    "category": "special",
+    "power": 45,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10307
+  },
+  "10309": {
+    "name": "巨石破",
+    "originalName": "巨石破",
+    "type": "ground",
+    "category": "physical",
+    "power": 70,
+    "pp": 30,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent defense -1",
+    "sourceId": 10309
+  },
+  "10327": {
+    "name": "光波",
+    "originalName": "光波",
+    "type": "steel",
+    "category": "special",
+    "power": 45,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10327
+  },
+  "10328": {
+    "name": "重力波",
+    "originalName": "重力波",
+    "type": "steel",
+    "category": "special",
+    "power": 60,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent speed -1",
+    "sourceId": 10328
+  },
+  "10329": {
+    "name": "激光扫射",
+    "originalName": "激光扫射",
+    "type": "steel",
+    "category": "special",
+    "power": 70,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent specialDefense -1",
+    "sourceId": 10329
+  },
+  "10330": {
+    "name": "铁臂撞击",
+    "originalName": "铁臂撞击",
+    "type": "steel",
+    "category": "physical",
+    "power": 60,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10330
+  },
+  "10331": {
+    "name": "野蛮横扫",
+    "originalName": "野蛮横扫",
+    "type": "neutral",
+    "category": "physical",
+    "power": 80,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "executePower"
+      }
+    ],
+    "description": "Double power below half target HP",
+    "sourceId": 10331
+  },
+  "10332": {
+    "name": "金刚击",
+    "originalName": "金刚击",
+    "type": "steel",
+    "category": "physical",
+    "power": 100,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent defense -1",
+    "sourceId": 10332
+  },
+  "10333": {
+    "name": "穿透光束",
+    "originalName": "穿透光束",
+    "type": "steel",
+    "category": "special",
+    "power": 70,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10333
+  },
+  "10334": {
+    "name": "极速射线",
+    "originalName": "极速射线",
+    "type": "steel",
+    "category": "special",
+    "power": 70,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10334
+  },
+  "10335": {
+    "name": "激光四射",
+    "originalName": "激光四射",
+    "type": "steel",
+    "category": "special",
+    "power": 90,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent accuracy -1",
+    "sourceId": 10335
+  },
+  "10336": {
+    "name": "魔动能量",
+    "originalName": "魔动能量",
+    "type": "steel",
+    "category": "special",
+    "power": 135,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10336
+  },
+  "10389": {
+    "name": "连撞",
+    "originalName": "连撞",
+    "type": "neutral",
+    "category": "physical",
+    "power": 25,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "multiHit",
+        "min": 2,
+        "max": 3
+      }
+    ],
+    "description": "Hits 2–3 times",
+    "sourceId": 10389
+  },
+  "10390": {
+    "name": "影球",
+    "originalName": "影球",
+    "type": "dark",
+    "category": "special",
+    "power": 45,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10390
+  },
+  "10400": {
+    "name": "穿刺",
+    "originalName": "穿刺",
+    "type": "neutral",
+    "category": "physical",
+    "power": 55,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.125,
+    "effects": [],
+    "description": "",
+    "sourceId": 10400
+  },
+  "10401": {
+    "name": "黑射线",
+    "originalName": "黑射线",
+    "type": "dark",
+    "category": "special",
+    "power": 45,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10401
+  },
+  "10402": {
+    "name": "毁灭打击",
+    "originalName": "毁灭打击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 80,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent defense -1",
+    "sourceId": 10402
+  },
+  "10403": {
+    "name": "魔网",
+    "originalName": "魔网",
+    "type": "dark",
+    "category": "special",
+    "power": 60,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent speed -1",
+    "sourceId": 10403
+  },
+  "10404": {
+    "name": "黑色闪电",
+    "originalName": "黑色闪电",
+    "type": "dark",
+    "category": "special",
+    "power": 60,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 5
+      }
+    ],
+    "description": "5%: paralysis",
+    "sourceId": 10404
+  },
+  "10405": {
+    "name": "夜袭",
+    "originalName": "夜袭",
+    "type": "dark",
+    "category": "physical",
+    "power": 60,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "firstPower"
+      }
+    ],
+    "description": "Double power when moving first",
+    "sourceId": 10405
+  },
+  "10406": {
+    "name": "瞬影烈刃",
+    "originalName": "瞬影烈刃",
+    "type": "dark",
+    "category": "physical",
+    "power": 115,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent defense -1",
+    "sourceId": 10406
+  },
+  "10407": {
+    "name": "黑火焰",
+    "originalName": "黑火焰",
+    "type": "dark",
+    "category": "special",
+    "power": 65,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 10
+      }
+    ],
+    "description": "10%: burn",
+    "sourceId": 10407
+  },
+  "10408": {
+    "name": "魔动光波",
+    "originalName": "魔动光波",
+    "type": "dark",
+    "category": "special",
+    "power": 85,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent specialDefense -1",
+    "sourceId": 10408
+  },
+  "10409": {
+    "name": "暗影魔球",
+    "originalName": "暗影魔球",
+    "type": "dark",
+    "category": "special",
+    "power": 70,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "lowHpPower",
+        "denominator": 2,
+        "multiplier": 2
+      }
+    ],
+    "description": "More power at low HP",
+    "sourceId": 10409
+  },
+  "10410": {
+    "name": "黑暗之门",
+    "originalName": "黑暗之门",
+    "type": "dark",
+    "category": "special",
+    "power": 150,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent speed -1",
+    "sourceId": 10410
+  },
+  "11731": {
+    "name": "风沙四起",
+    "originalName": "风沙四起",
+    "type": "ground",
+    "category": "special",
+    "power": 105,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 11731
+  },
+  "11923": {
+    "name": "幽冥息",
+    "originalName": "幽冥息",
+    "type": "dark",
+    "category": "physical",
+    "power": 60,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 5
+      }
+    ],
+    "description": "5%: fear",
+    "sourceId": 11923
+  },
+  "11924": {
+    "name": "乾坤反转",
+    "originalName": "乾坤反转",
+    "type": "ground_dark",
+    "category": "physical",
+    "power": 110,
+    "pp": 10,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stealBoosts"
+      }
+    ],
+    "description": "Transfer target stat boosts to self",
+    "sourceId": 11924
+  },
+  "11925": {
+    "name": "量子绝灭波",
+    "originalName": "量子绝灭波",
+    "type": "ground_dark",
+    "category": "physical",
+    "power": 150,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "fixedDamage",
+        "chance": 30,
+        "turns": 3,
+        "amount": 50
+      }
+    ],
+    "description": "Fixed damage each turn",
+    "sourceId": 11925
+  },
+  "11926": {
+    "name": "无空幽石",
+    "originalName": "无空幽石",
+    "type": "ground_dark",
+    "category": "special",
+    "power": 120,
+    "pp": 10,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "clearBoosts"
+      }
+    ],
+    "description": "Remove target stat boosts",
+    "sourceId": 11926
+  },
+  "11927": {
+    "name": "幻化灭影",
+    "originalName": "幻化灭影",
+    "type": "ground_dark",
+    "category": "special",
+    "power": 140,
+    "pp": 5,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 10
+      }
+    ],
+    "description": "10%: fear",
+    "sourceId": 11927
   },
   "20001": {
     "name": "Withdraw",
@@ -582,6 +2446,50 @@
     "description": "100%: opponent accuracy -1",
     "sourceId": 20005
   },
+  "20006": {
+    "name": "充电",
+    "originalName": "充电",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "charge",
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "description": "Double electric damage next turn",
+    "sourceId": 20006
+  },
+  "20011": {
+    "name": "虚张声势",
+    "originalName": "虚张声势",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "defense",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self defense +2",
+    "sourceId": 20011
+  },
   "20013": {
     "name": "Torment",
     "originalName": "折磨",
@@ -658,6 +2566,75 @@
     "description": "100%: opponent accuracy -1",
     "sourceId": 20015
   },
+  "20016": {
+    "name": "吹飞",
+    "originalName": "吹飞",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent speed -1",
+    "sourceId": 20016
+  },
+  "20017": {
+    "name": "高速移动",
+    "originalName": "高速移动",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "speed",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self speed +2",
+    "sourceId": 20017
+  },
+  "20018": {
+    "name": "鬼脸",
+    "originalName": "鬼脸",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 100,
+        "stages": -2
+      }
+    ],
+    "description": "100%: opponent speed -2",
+    "sourceId": 20018
+  },
   "20019": {
     "name": "Sleep Powder",
     "originalName": "催眠粉",
@@ -725,6 +2702,51 @@
     "description": "100%: self specialAttack +1",
     "sourceId": 20022
   },
+  "20023": {
+    "name": "电磁波",
+    "originalName": "电磁波",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 50,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 100
+      }
+    ],
+    "description": "100%: paralysis",
+    "sourceId": 20023
+  },
+  "20025": {
+    "name": "扔沙",
+    "originalName": "扔沙",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent accuracy -1",
+    "sourceId": 20025
+  },
   "20027": {
     "name": "Roost",
     "originalName": "栖息",
@@ -790,6 +2812,259 @@
     "description": "100%: opponent defense -1",
     "sourceId": 20035
   },
+  "20039": {
+    "name": "蓄气",
+    "originalName": "蓄气",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "criticalBoost",
+        "turns": 5
+      }
+    ],
+    "description": "Critical chance +1/16",
+    "sourceId": 20039
+  },
+  "20040": {
+    "name": "噪音",
+    "originalName": "噪音",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -2
+      }
+    ],
+    "description": "100%: opponent defense -2",
+    "sourceId": 20040
+  },
+  "20041": {
+    "name": "威慑",
+    "originalName": "威慑",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "attack",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent attack -1",
+    "sourceId": 20041
+  },
+  "20042": {
+    "name": "烟幕",
+    "originalName": "烟幕",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent accuracy -1",
+    "sourceId": 20042
+  },
+  "20045": {
+    "name": "坚硬",
+    "originalName": "坚硬",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "defense",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self defense +1",
+    "sourceId": 20045
+  },
+  "20048": {
+    "name": "鬼火",
+    "originalName": "鬼火",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 15,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 100
+      }
+    ],
+    "description": "100%: burn",
+    "sourceId": 20048
+  },
+  "20049": {
+    "name": "封印",
+    "originalName": "封印",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "attack",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent attack -1; 100%: opponent specialAttack -1",
+    "sourceId": 20049
+  },
+  "20050": {
+    "name": "神秘守护",
+    "originalName": "神秘守护",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "safeguard",
+        "turns": 5
+      }
+    ],
+    "description": "Prevent status conditions",
+    "sourceId": 20050
+  },
+  "20051": {
+    "name": "引诱",
+    "originalName": "引诱",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": -2
+      }
+    ],
+    "description": "100%: opponent specialAttack -2",
+    "sourceId": 20051
+  },
+  "20052": {
+    "name": "阴谋",
+    "originalName": "阴谋",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self specialAttack +2",
+    "sourceId": 20052
+  },
+  "20053": {
+    "name": "怨念",
+    "originalName": "怨念",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": -2
+      }
+    ],
+    "description": "100%: opponent specialDefense -2",
+    "sourceId": 20053
+  },
   "20054": {
     "name": "Poison Focus",
     "originalName": "毒气集中",
@@ -832,5 +3107,769 @@
     ],
     "description": "Block the next attack",
     "sourceId": 20055
+  },
+  "20056": {
+    "name": "霜甲",
+    "originalName": "霜甲",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self specialDefense +1",
+    "sourceId": 20056
+  },
+  "20057": {
+    "name": "冰甲",
+    "originalName": "冰甲",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "defense",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self defense +1",
+    "sourceId": 20057
+  },
+  "20058": {
+    "name": "寒流",
+    "originalName": "寒流",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 100,
+        "stages": -2
+      }
+    ],
+    "description": "100%: opponent speed -2",
+    "sourceId": 20058
+  },
+  "20059": {
+    "name": "寒冰护体",
+    "originalName": "寒冰护体",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "damageShield",
+        "amount": 50
+      }
+    ],
+    "description": "Absorb fixed damage",
+    "sourceId": 20059
+  },
+  "20060": {
+    "name": "冰封",
+    "originalName": "冰封",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent defense -1; 100%: opponent specialDefense -1",
+    "sourceId": 20060
+  },
+  "20073": {
+    "name": "充能",
+    "originalName": "充能",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self specialAttack +2",
+    "sourceId": 20073
+  },
+  "20078": {
+    "name": "地之守护",
+    "originalName": "地之守护",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "heal",
+        "fraction": 0.3333333333333333
+      }
+    ],
+    "description": "Restore 1/2 maximum HP",
+    "sourceId": 20078
+  },
+  "20082": {
+    "name": "精神干涉",
+    "originalName": "精神干涉",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 100,
+        "stages": -2
+      }
+    ],
+    "description": "100%: opponent accuracy -2",
+    "sourceId": 20082
+  },
+  "20083": {
+    "name": "精神同步",
+    "originalName": "精神同步",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "criticalBoost",
+        "turns": 5
+      }
+    ],
+    "description": "Critical chance +1/16",
+    "sourceId": 20083
+  },
+  "20084": {
+    "name": "愤怒意志",
+    "originalName": "愤怒意志",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent defense -1; 100%: opponent specialDefense -1",
+    "sourceId": 20084
+  },
+  "20085": {
+    "name": "雷祭",
+    "originalName": "雷祭",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 50,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 100
+      }
+    ],
+    "description": "100%: paralysis",
+    "sourceId": 20085
+  },
+  "20086": {
+    "name": "雷雨天",
+    "originalName": "雷雨天",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent defense -1; 100%: opponent specialDefense -1",
+    "sourceId": 20086
+  },
+  "20087": {
+    "name": "电闪光",
+    "originalName": "电闪光",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "speed",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent speed -1; 100%: opponent accuracy -1",
+    "sourceId": 20087
+  },
+  "20111": {
+    "name": "坚强",
+    "originalName": "坚强",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self specialDefense +1",
+    "sourceId": 20111
+  },
+  "20112": {
+    "name": "大地精华",
+    "originalName": "大地精华",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "defense",
+        "chance": 100,
+        "stages": 2
+      },
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self defense +2; 100%: self specialDefense +2",
+    "sourceId": 20112
+  },
+  "20113": {
+    "name": "属性反转",
+    "originalName": "属性反转",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "swapTypes",
+        "turns": 5
+      }
+    ],
+    "description": "Exchange battle types temporarily",
+    "sourceId": 20113
+  },
+  "20137": {
+    "name": "旋转",
+    "originalName": "旋转",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "defense",
+        "chance": 100,
+        "stages": 1
+      },
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "speed",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self defense +1; 100%: self speed +1",
+    "sourceId": 20137
+  },
+  "20144": {
+    "name": "虚弱光线",
+    "originalName": "虚弱光线",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "attack",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent attack -1; 100%: opponent specialAttack -1",
+    "sourceId": 20144
+  },
+  "20145": {
+    "name": "属性复制",
+    "originalName": "属性复制",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "copyType",
+        "turns": 5
+      }
+    ],
+    "description": "Copy opposing battle type temporarily",
+    "sourceId": 20145
+  },
+  "20167": {
+    "name": "影分身",
+    "originalName": "影分身",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "speed",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self speed +2",
+    "sourceId": 20167
+  },
+  "20172": {
+    "name": "战栗",
+    "originalName": "战栗",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 50,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "fear",
+        "chance": 100
+      }
+    ],
+    "description": "100%: fear",
+    "sourceId": 20172
+  },
+  "20173": {
+    "name": "心灵震爆",
+    "originalName": "心灵震爆",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent specialAttack -1; 100%: opponent specialDefense -1",
+    "sourceId": 20173
+  },
+  "20174": {
+    "name": "暗影屏障",
+    "originalName": "暗影屏障",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "shield",
+        "hits": 1
+      }
+    ],
+    "description": "Block the next attack",
+    "sourceId": 20174
+  },
+  "20175": {
+    "name": "灵魂附体",
+    "originalName": "灵魂附体",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 1,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "sacrifice",
+        "stats": [
+          "specialAttack",
+          "specialDefense"
+        ]
+      }
+    ],
+    "description": "Faint and boost the next teammate",
+    "sourceId": 20175
+  },
+  "20176": {
+    "name": "黑暗之核",
+    "originalName": "黑暗之核",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self specialAttack +2",
+    "sourceId": 20176
+  },
+  "20639": {
+    "name": "融入黑暗",
+    "originalName": "融入黑暗",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "evasion",
+        "turns": 1
+      }
+    ],
+    "description": "Evade non-guaranteed attacks after moving first",
+    "sourceId": 20639
+  },
+  "20865": {
+    "name": "风沙侵蚀",
+    "originalName": "风沙侵蚀",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -1
+      },
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "specialDefense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent defense -1; 100%: opponent specialDefense -1",
+    "sourceId": 20865
+  },
+  "20866": {
+    "name": "砂之盾",
+    "originalName": "砂之盾",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "defense",
+        "chance": 100,
+        "stages": 2
+      }
+    ],
+    "description": "100%: self defense +2",
+    "sourceId": 20866
+  },
+  "20980": {
+    "name": "火眼金睛",
+    "originalName": "火眼金睛",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "attack",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent attack -1",
+    "sourceId": 20980
+  },
+  "20981": {
+    "name": "山神之力",
+    "originalName": "山神之力",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "guaranteedCritical",
+        "turns": 2
+      }
+    ],
+    "description": "Guaranteed critical hits",
+    "sourceId": 20981
+  },
+  "20982": {
+    "name": "连山绝壑",
+    "originalName": "连山绝壑",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "attack",
+        "chance": 100,
+        "stages": 1
+      },
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": 1
+      },
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "speed",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self attack +1; 100%: self specialAttack +1; 100%: self speed +1",
+    "sourceId": 20982
   }
 }

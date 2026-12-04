@@ -467,5 +467,2055 @@
       "number": 31,
       "level": 16
     }
+  },
+  "small-mushroom": {
+    "name": "Xiao Mo Gu",
+    "originalName": "小蘑菇",
+    "type": "grass",
+    "portrait": "small-mushroom",
+    "evolvesAt": 20,
+    "evolvesTo": "mushroom-boss",
+    "number": 46,
+    "stats": {
+      "hp": 50,
+      "attack": 45,
+      "defense": 50,
+      "specialAttack": 45,
+      "specialDefense": 55,
+      "speed": 30
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10001"
+      },
+      {
+        "level": 4,
+        "moveId": "20004"
+      },
+      {
+        "level": 7,
+        "moveId": "10042"
+      },
+      {
+        "level": 10,
+        "moveId": "20020"
+      },
+      {
+        "level": 13,
+        "moveId": "10112"
+      },
+      {
+        "level": 17,
+        "moveId": "10113"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 62,
+    "catchRate": 0,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 1,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A46",
+    "evolution": {
+      "number": 47,
+      "level": 20
+    }
+  },
+  "toothfish": {
+    "name": "Li Ya Yu",
+    "originalName": "利牙鱼",
+    "number": 33,
+    "type": "water",
+    "portrait": "toothfish",
+    "evolvesTo": "steel-shark",
+    "evolvesAt": 20,
+    "stats": {
+      "hp": 45,
+      "attack": 85,
+      "defense": 20,
+      "specialAttack": 65,
+      "specialDefense": 20,
+      "speed": 65
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10011"
+      },
+      {
+        "level": 4,
+        "moveId": "20004"
+      },
+      {
+        "level": 7,
+        "moveId": "10074"
+      },
+      {
+        "level": 10,
+        "moveId": "20039"
+      },
+      {
+        "level": 12,
+        "moveId": "20018"
+      },
+      {
+        "level": 14,
+        "moveId": "10075"
+      },
+      {
+        "level": 16,
+        "moveId": "20040"
+      },
+      {
+        "level": 18,
+        "moveId": "20011"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 68,
+    "catchRate": 180,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A33",
+    "evolution": {
+      "number": 34,
+      "level": 20
+    }
+  },
+  "steel-shark": {
+    "name": "Steeltooth Shark",
+    "originalName": "钢牙鲨",
+    "number": 34,
+    "type": "water",
+    "portrait": "steel-shark",
+    "stats": {
+      "hp": 70,
+      "attack": 120,
+      "defense": 50,
+      "specialAttack": 95,
+      "specialDefense": 50,
+      "speed": 95
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10011"
+      },
+      {
+        "level": 4,
+        "moveId": "20004"
+      },
+      {
+        "level": 7,
+        "moveId": "10074"
+      },
+      {
+        "level": 10,
+        "moveId": "20039"
+      },
+      {
+        "level": 12,
+        "moveId": "20018"
+      },
+      {
+        "level": 14,
+        "moveId": "10075"
+      },
+      {
+        "level": 16,
+        "moveId": "20040"
+      },
+      {
+        "level": 18,
+        "moveId": "20011"
+      },
+      {
+        "level": 21,
+        "moveId": "10076"
+      },
+      {
+        "level": 26,
+        "moveId": "10015"
+      },
+      {
+        "level": 30,
+        "moveId": "10024"
+      },
+      {
+        "level": 34,
+        "moveId": "10038"
+      },
+      {
+        "level": 37,
+        "moveId": "20041"
+      },
+      {
+        "level": 41,
+        "moveId": "20017"
+      },
+      {
+        "level": 46,
+        "moveId": "10077"
+      },
+      {
+        "level": 50,
+        "moveId": "10031"
+      },
+      {
+        "level": 56,
+        "moveId": "10072"
+      },
+      {
+        "level": 62,
+        "moveId": "10078"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 118,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 2,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A34",
+    "evolution": null
+  },
+  "huliya": {
+    "name": "Hu Li Ya",
+    "originalName": "胡里亚",
+    "number": 41,
+    "type": "fire",
+    "portrait": "huliya",
+    "evolvesTo": "rios",
+    "evolvesAt": 30,
+    "stats": {
+      "hp": 38,
+      "attack": 41,
+      "defense": 40,
+      "specialAttack": 50,
+      "specialDefense": 65,
+      "speed": 55
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10008"
+      },
+      {
+        "level": 3,
+        "moveId": "10007"
+      },
+      {
+        "level": 5,
+        "moveId": "20035"
+      },
+      {
+        "level": 8,
+        "moveId": "20048"
+      },
+      {
+        "level": 12,
+        "moveId": "10083"
+      },
+      {
+        "level": 15,
+        "moveId": "20049"
+      },
+      {
+        "level": 18,
+        "moveId": "10097"
+      },
+      {
+        "level": 21,
+        "moveId": "20050"
+      },
+      {
+        "level": 24,
+        "moveId": "10096"
+      },
+      {
+        "level": 27,
+        "moveId": "20051"
+      },
+      {
+        "level": 29,
+        "moveId": "10098"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 63,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A41",
+    "evolution": {
+      "number": 42,
+      "level": 30
+    }
+  },
+  "rios": {
+    "name": "Rios",
+    "originalName": "里奥斯",
+    "number": 42,
+    "type": "fire",
+    "portrait": "rios",
+    "stats": {
+      "hp": 73,
+      "attack": 81,
+      "defense": 75,
+      "specialAttack": 111,
+      "specialDefense": 100,
+      "speed": 100
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10008"
+      },
+      {
+        "level": 3,
+        "moveId": "10007"
+      },
+      {
+        "level": 5,
+        "moveId": "20035"
+      },
+      {
+        "level": 8,
+        "moveId": "20048"
+      },
+      {
+        "level": 12,
+        "moveId": "10083"
+      },
+      {
+        "level": 15,
+        "moveId": "20049"
+      },
+      {
+        "level": 18,
+        "moveId": "10097"
+      },
+      {
+        "level": 21,
+        "moveId": "20050"
+      },
+      {
+        "level": 24,
+        "moveId": "10096"
+      },
+      {
+        "level": 27,
+        "moveId": "20051"
+      },
+      {
+        "level": 29,
+        "moveId": "10098"
+      },
+      {
+        "level": 32,
+        "moveId": "10099"
+      },
+      {
+        "level": 36,
+        "moveId": "20052"
+      },
+      {
+        "level": 41,
+        "moveId": "10101"
+      },
+      {
+        "level": 47,
+        "moveId": "10100"
+      },
+      {
+        "level": 51,
+        "moveId": "20053"
+      },
+      {
+        "level": 56,
+        "moveId": "10102"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 113,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A42",
+    "evolution": null
+  },
+  "sola": {
+    "name": "Sola",
+    "originalName": "索拉",
+    "number": 48,
+    "type": "ice",
+    "portrait": "sola",
+    "evolvesTo": "helas",
+    "evolvesAt": 18,
+    "stats": {
+      "hp": 54,
+      "attack": 56,
+      "defense": 48,
+      "specialAttack": 65,
+      "specialDefense": 53,
+      "speed": 51
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10200"
+      },
+      {
+        "level": 5,
+        "moveId": "10201"
+      },
+      {
+        "level": 9,
+        "moveId": "20056"
+      },
+      {
+        "level": 13,
+        "moveId": "20057"
+      },
+      {
+        "level": 17,
+        "moveId": "10202"
+      }
+    ],
+    "growthType": 5,
+    "yieldingExp": 70,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A48",
+    "evolution": {
+      "number": 49,
+      "level": 18
+    }
+  },
+  "helas": {
+    "name": "Helas",
+    "originalName": "赫拉丝",
+    "number": 49,
+    "type": "ice",
+    "portrait": "helas",
+    "evolvesTo": "akexiya",
+    "evolvesAt": 38,
+    "stats": {
+      "hp": 69,
+      "attack": 76,
+      "defense": 63,
+      "specialAttack": 90,
+      "specialDefense": 73,
+      "speed": 66
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10200"
+      },
+      {
+        "level": 5,
+        "moveId": "10201"
+      },
+      {
+        "level": 9,
+        "moveId": "20056"
+      },
+      {
+        "level": 13,
+        "moveId": "20057"
+      },
+      {
+        "level": 17,
+        "moveId": "10202"
+      },
+      {
+        "level": 20,
+        "moveId": "10204"
+      },
+      {
+        "level": 25,
+        "moveId": "10203"
+      },
+      {
+        "level": 30,
+        "moveId": "20058"
+      },
+      {
+        "level": 35,
+        "moveId": "10205"
+      }
+    ],
+    "growthType": 5,
+    "yieldingExp": 100,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A49",
+    "evolution": {
+      "number": 50,
+      "level": 38
+    }
+  },
+  "akexiya": {
+    "name": "Akexiya",
+    "originalName": "阿克希亚",
+    "number": 50,
+    "type": "ice",
+    "portrait": "akexiya",
+    "stats": {
+      "hp": 89,
+      "attack": 101,
+      "defense": 83,
+      "specialAttack": 120,
+      "specialDefense": 93,
+      "speed": 86
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10200"
+      },
+      {
+        "level": 5,
+        "moveId": "10201"
+      },
+      {
+        "level": 9,
+        "moveId": "20056"
+      },
+      {
+        "level": 13,
+        "moveId": "20057"
+      },
+      {
+        "level": 17,
+        "moveId": "10202"
+      },
+      {
+        "level": 20,
+        "moveId": "10204"
+      },
+      {
+        "level": 25,
+        "moveId": "10203"
+      },
+      {
+        "level": 30,
+        "moveId": "20058"
+      },
+      {
+        "level": 35,
+        "moveId": "10205"
+      },
+      {
+        "level": 40,
+        "moveId": "10206"
+      },
+      {
+        "level": 43,
+        "moveId": "20059"
+      },
+      {
+        "level": 47,
+        "moveId": "10218"
+      },
+      {
+        "level": 50,
+        "moveId": "20060"
+      },
+      {
+        "level": 55,
+        "moveId": "10208"
+      },
+      {
+        "level": 60,
+        "moveId": "10207"
+      },
+      {
+        "level": 67,
+        "moveId": "10209"
+      },
+      {
+        "level": 75,
+        "moveId": "10210"
+      }
+    ],
+    "growthType": 5,
+    "yieldingExp": 130,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 2,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A50",
+    "evolution": null
+  },
+  "milamei": {
+    "name": "Mi La Mei",
+    "originalName": "米拉美",
+    "number": 68,
+    "type": "air",
+    "portrait": "milamei",
+    "evolvesTo": "tiyas",
+    "evolvesAt": 28,
+    "stats": {
+      "hp": 50,
+      "attack": 55,
+      "defense": 40,
+      "specialAttack": 60,
+      "specialDefense": 43,
+      "speed": 75
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10157"
+      },
+      {
+        "level": 4,
+        "moveId": "20004"
+      },
+      {
+        "level": 8,
+        "moveId": "10054"
+      },
+      {
+        "level": 12,
+        "moveId": "10009"
+      },
+      {
+        "level": 16,
+        "moveId": "10159"
+      },
+      {
+        "level": 20,
+        "moveId": "20017"
+      },
+      {
+        "level": 24,
+        "moveId": "10158"
+      },
+      {
+        "level": 27,
+        "moveId": "10160"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 66,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A68",
+    "evolution": {
+      "number": 69,
+      "level": 28
+    }
+  },
+  "tiyas": {
+    "name": "Tiyas",
+    "originalName": "提亚斯",
+    "number": 69,
+    "type": "air",
+    "portrait": "tiyas",
+    "stats": {
+      "hp": 80,
+      "attack": 90,
+      "defense": 75,
+      "specialAttack": 100,
+      "specialDefense": 78,
+      "speed": 105
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10157"
+      },
+      {
+        "level": 4,
+        "moveId": "20004"
+      },
+      {
+        "level": 8,
+        "moveId": "10054"
+      },
+      {
+        "level": 12,
+        "moveId": "10009"
+      },
+      {
+        "level": 16,
+        "moveId": "10159"
+      },
+      {
+        "level": 20,
+        "moveId": "20017"
+      },
+      {
+        "level": 24,
+        "moveId": "10158"
+      },
+      {
+        "level": 27,
+        "moveId": "10160"
+      },
+      {
+        "level": 30,
+        "moveId": "10161"
+      },
+      {
+        "level": 34,
+        "moveId": "20082"
+      },
+      {
+        "level": 38,
+        "moveId": "10163"
+      },
+      {
+        "level": 42,
+        "moveId": "10162"
+      },
+      {
+        "level": 46,
+        "moveId": "20083"
+      },
+      {
+        "level": 50,
+        "moveId": "10164"
+      },
+      {
+        "level": 54,
+        "moveId": "20084"
+      },
+      {
+        "level": 59,
+        "moveId": "10165"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 116,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A69",
+    "evolution": null
+  },
+  "rey": {
+    "name": "Rey",
+    "originalName": "雷伊",
+    "number": 70,
+    "type": "electric",
+    "portrait": "rey",
+    "stats": {
+      "hp": 71,
+      "attack": 108,
+      "defense": 70,
+      "specialAttack": 101,
+      "specialDefense": 77,
+      "speed": 105
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10006"
+      },
+      {
+        "level": 4,
+        "moveId": "20006"
+      },
+      {
+        "level": 8,
+        "moveId": "10166"
+      },
+      {
+        "level": 12,
+        "moveId": "10171"
+      },
+      {
+        "level": 16,
+        "moveId": "20004"
+      },
+      {
+        "level": 20,
+        "moveId": "10167"
+      },
+      {
+        "level": 24,
+        "moveId": "10172"
+      },
+      {
+        "level": 28,
+        "moveId": "20085"
+      },
+      {
+        "level": 32,
+        "moveId": "10010"
+      },
+      {
+        "level": 36,
+        "moveId": "10168"
+      },
+      {
+        "level": 40,
+        "moveId": "10173"
+      },
+      {
+        "level": 43,
+        "moveId": "20086"
+      },
+      {
+        "level": 47,
+        "moveId": "10169"
+      },
+      {
+        "level": 51,
+        "moveId": "10174"
+      },
+      {
+        "level": 55,
+        "moveId": "10170"
+      },
+      {
+        "level": 60,
+        "moveId": "20087"
+      },
+      {
+        "level": 64,
+        "moveId": "10175"
+      },
+      {
+        "level": 70,
+        "moveId": "10176"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 120,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A70",
+    "evolution": null
+  },
+  "nage": {
+    "name": "Na Ge",
+    "originalName": "纳格",
+    "number": 86,
+    "type": "ground",
+    "portrait": "nage",
+    "evolvesTo": "naqilu",
+    "evolvesAt": 17,
+    "stats": {
+      "hp": 55,
+      "attack": 48,
+      "defense": 52,
+      "specialAttack": 40,
+      "specialDefense": 50,
+      "speed": 33
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10127"
+      },
+      {
+        "level": 5,
+        "moveId": "20045"
+      },
+      {
+        "level": 11,
+        "moveId": "20111"
+      },
+      {
+        "level": 16,
+        "moveId": "10121"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 68,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 1,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A86",
+    "evolution": {
+      "number": 87,
+      "level": 17
+    }
+  },
+  "naqilu": {
+    "name": "Na Qi Lu",
+    "originalName": "纳奇鲁",
+    "number": 87,
+    "type": "ground",
+    "portrait": "naqilu",
+    "evolvesTo": "nadolei",
+    "evolvesAt": 38,
+    "stats": {
+      "hp": 80,
+      "attack": 63,
+      "defense": 72,
+      "specialAttack": 55,
+      "specialDefense": 70,
+      "speed": 43
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10127"
+      },
+      {
+        "level": 5,
+        "moveId": "20045"
+      },
+      {
+        "level": 11,
+        "moveId": "20111"
+      },
+      {
+        "level": 16,
+        "moveId": "10121"
+      },
+      {
+        "level": 21,
+        "moveId": "10068"
+      },
+      {
+        "level": 26,
+        "moveId": "10243"
+      },
+      {
+        "level": 31,
+        "moveId": "20041"
+      },
+      {
+        "level": 36,
+        "moveId": "10242"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 98,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 1,
+      "attack": 0,
+      "defense": 1,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A87",
+    "evolution": {
+      "number": 88,
+      "level": 38
+    }
+  },
+  "nadolei": {
+    "name": "Nadolei",
+    "originalName": "纳多雷",
+    "number": 88,
+    "type": "ground",
+    "portrait": "nadolei",
+    "stats": {
+      "hp": 110,
+      "attack": 83,
+      "defense": 102,
+      "specialAttack": 75,
+      "specialDefense": 100,
+      "speed": 58
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10127"
+      },
+      {
+        "level": 5,
+        "moveId": "20045"
+      },
+      {
+        "level": 11,
+        "moveId": "20111"
+      },
+      {
+        "level": 16,
+        "moveId": "10121"
+      },
+      {
+        "level": 21,
+        "moveId": "10068"
+      },
+      {
+        "level": 26,
+        "moveId": "10243"
+      },
+      {
+        "level": 31,
+        "moveId": "20041"
+      },
+      {
+        "level": 36,
+        "moveId": "10242"
+      },
+      {
+        "level": 40,
+        "moveId": "10224"
+      },
+      {
+        "level": 44,
+        "moveId": "20078"
+      },
+      {
+        "level": 48,
+        "moveId": "10248"
+      },
+      {
+        "level": 52,
+        "moveId": "10245"
+      },
+      {
+        "level": 55,
+        "moveId": "20112"
+      },
+      {
+        "level": 58,
+        "moveId": "10246"
+      },
+      {
+        "level": 61,
+        "moveId": "10249"
+      },
+      {
+        "level": 64,
+        "moveId": "10247"
+      },
+      {
+        "level": 70,
+        "moveId": "20113"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 128,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 1,
+      "attack": 0,
+      "defense": 1,
+      "specialAttack": 0,
+      "specialDefense": 1,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A88",
+    "evolution": null
+  },
+  "leige": {
+    "name": "Lei Ge",
+    "originalName": "雷格",
+    "number": 111,
+    "type": "steel",
+    "portrait": "leige",
+    "stats": {
+      "hp": 56,
+      "attack": 42,
+      "defense": 55,
+      "specialAttack": 50,
+      "specialDefense": 45,
+      "speed": 40
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10127"
+      },
+      {
+        "level": 5,
+        "moveId": "20045"
+      },
+      {
+        "level": 10,
+        "moveId": "20111"
+      },
+      {
+        "level": 15,
+        "moveId": "10327"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 68,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 1,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A111",
+    "evolution": null
+  },
+  "leidunta": {
+    "name": "Lei Dun Ta",
+    "originalName": "雷顿塔",
+    "number": 112,
+    "type": "steel",
+    "portrait": "leidunta",
+    "stats": {
+      "hp": 76,
+      "attack": 57,
+      "defense": 70,
+      "specialAttack": 70,
+      "specialDefense": 60,
+      "speed": 55
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10127"
+      },
+      {
+        "level": 5,
+        "moveId": "20045"
+      },
+      {
+        "level": 10,
+        "moveId": "20111"
+      },
+      {
+        "level": 15,
+        "moveId": "10327"
+      },
+      {
+        "level": 20,
+        "moveId": "10328"
+      },
+      {
+        "level": 25,
+        "moveId": "10047"
+      },
+      {
+        "level": 30,
+        "moveId": "20144"
+      },
+      {
+        "level": 35,
+        "moveId": "10329"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 98,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 2,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A112",
+    "evolution": null
+  },
+  "renado": {
+    "name": "Renado",
+    "originalName": "雷纳多",
+    "number": 113,
+    "type": "steel",
+    "portrait": "renado",
+    "stats": {
+      "hp": 106,
+      "attack": 82,
+      "defense": 95,
+      "specialAttack": 100,
+      "specialDefense": 85,
+      "speed": 80
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10127"
+      },
+      {
+        "level": 5,
+        "moveId": "20045"
+      },
+      {
+        "level": 10,
+        "moveId": "20111"
+      },
+      {
+        "level": 15,
+        "moveId": "10327"
+      },
+      {
+        "level": 20,
+        "moveId": "10328"
+      },
+      {
+        "level": 25,
+        "moveId": "10047"
+      },
+      {
+        "level": 30,
+        "moveId": "20144"
+      },
+      {
+        "level": 35,
+        "moveId": "10329"
+      },
+      {
+        "level": 40,
+        "moveId": "10330"
+      },
+      {
+        "level": 44,
+        "moveId": "10333"
+      },
+      {
+        "level": 48,
+        "moveId": "20073"
+      },
+      {
+        "level": 51,
+        "moveId": "10334"
+      },
+      {
+        "level": 54,
+        "moveId": "10332"
+      },
+      {
+        "level": 57,
+        "moveId": "10335"
+      },
+      {
+        "level": 60,
+        "moveId": "10331"
+      },
+      {
+        "level": 63,
+        "moveId": "10336"
+      },
+      {
+        "level": 68,
+        "moveId": "20145"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 128,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 2,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A113",
+    "evolution": null
+  },
+  "shadow-orb": {
+    "name": "Shadow Orb",
+    "originalName": "影球",
+    "number": 131,
+    "type": "dark",
+    "portrait": "shadow-orb",
+    "evolvesTo": "yunas",
+    "evolvesAt": 30,
+    "stats": {
+      "hp": 55,
+      "attack": 51,
+      "defense": 41,
+      "specialAttack": 70,
+      "specialDefense": 43,
+      "speed": 45
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10250"
+      },
+      {
+        "level": 4,
+        "moveId": "10401"
+      },
+      {
+        "level": 8,
+        "moveId": "20172"
+      },
+      {
+        "level": 12,
+        "moveId": "10400"
+      },
+      {
+        "level": 16,
+        "moveId": "10403"
+      },
+      {
+        "level": 20,
+        "moveId": "10402"
+      },
+      {
+        "level": 24,
+        "moveId": "20173"
+      },
+      {
+        "level": 29,
+        "moveId": "10404"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 69,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A131",
+    "evolution": {
+      "number": 132,
+      "level": 30
+    }
+  },
+  "yunas": {
+    "name": "Yunas",
+    "originalName": "尤纳斯",
+    "number": 132,
+    "type": "dark",
+    "portrait": "yunas",
+    "stats": {
+      "hp": 95,
+      "attack": 91,
+      "defense": 76,
+      "specialAttack": 115,
+      "specialDefense": 83,
+      "speed": 90
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10250"
+      },
+      {
+        "level": 4,
+        "moveId": "10401"
+      },
+      {
+        "level": 8,
+        "moveId": "20172"
+      },
+      {
+        "level": 12,
+        "moveId": "10400"
+      },
+      {
+        "level": 16,
+        "moveId": "10403"
+      },
+      {
+        "level": 20,
+        "moveId": "10402"
+      },
+      {
+        "level": 24,
+        "moveId": "20173"
+      },
+      {
+        "level": 29,
+        "moveId": "10404"
+      },
+      {
+        "level": 34,
+        "moveId": "20174"
+      },
+      {
+        "level": 38,
+        "moveId": "10407"
+      },
+      {
+        "level": 42,
+        "moveId": "10405"
+      },
+      {
+        "level": 46,
+        "moveId": "10408"
+      },
+      {
+        "level": 50,
+        "moveId": "20175"
+      },
+      {
+        "level": 54,
+        "moveId": "10409"
+      },
+      {
+        "level": 58,
+        "moveId": "10406"
+      },
+      {
+        "level": 63,
+        "moveId": "20176"
+      },
+      {
+        "level": 70,
+        "moveId": "10410"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 119,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A132",
+    "evolution": null
+  },
+  "kaci": {
+    "name": "Ka Ci",
+    "originalName": "卡茨",
+    "number": 796,
+    "type": "ground_dark",
+    "portrait": "kaci",
+    "evolvesTo": "kaxiu",
+    "evolvesAt": 18,
+    "stats": {
+      "hp": 61,
+      "attack": 58,
+      "defense": 43,
+      "specialAttack": 59,
+      "specialDefense": 50,
+      "speed": 61
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10223"
+      },
+      {
+        "level": 5,
+        "moveId": "20865"
+      },
+      {
+        "level": 9,
+        "moveId": "11923"
+      },
+      {
+        "level": 13,
+        "moveId": "10401"
+      },
+      {
+        "level": 17,
+        "moveId": "20866"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 68,
+    "catchRate": 20,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A796",
+    "evolution": {
+      "number": 797,
+      "level": 18
+    }
+  },
+  "kaxiu": {
+    "name": "Ka Xiu",
+    "originalName": "卡修",
+    "number": 797,
+    "type": "ground_dark",
+    "portrait": "kaxiu",
+    "evolvesTo": "cassius",
+    "evolvesAt": 36,
+    "stats": {
+      "hp": 81,
+      "attack": 78,
+      "defense": 53,
+      "specialAttack": 69,
+      "specialDefense": 60,
+      "speed": 81
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10223"
+      },
+      {
+        "level": 5,
+        "moveId": "20865"
+      },
+      {
+        "level": 9,
+        "moveId": "11923"
+      },
+      {
+        "level": 13,
+        "moveId": "10401"
+      },
+      {
+        "level": 17,
+        "moveId": "20866"
+      },
+      {
+        "level": 21,
+        "moveId": "10309"
+      },
+      {
+        "level": 25,
+        "moveId": "11731"
+      },
+      {
+        "level": 29,
+        "moveId": "20980"
+      },
+      {
+        "level": 33,
+        "moveId": "11924"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 98,
+    "catchRate": 0,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A797",
+    "evolution": {
+      "number": 798,
+      "level": 36
+    }
+  },
+  "cassius": {
+    "name": "Cassius",
+    "originalName": "卡修斯",
+    "number": 798,
+    "type": "ground_dark",
+    "portrait": "cassius",
+    "stats": {
+      "hp": 121,
+      "attack": 118,
+      "defense": 83,
+      "specialAttack": 89,
+      "specialDefense": 80,
+      "speed": 101
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10223"
+      },
+      {
+        "level": 5,
+        "moveId": "20865"
+      },
+      {
+        "level": 9,
+        "moveId": "11923"
+      },
+      {
+        "level": 13,
+        "moveId": "10401"
+      },
+      {
+        "level": 17,
+        "moveId": "20866"
+      },
+      {
+        "level": 21,
+        "moveId": "10309"
+      },
+      {
+        "level": 25,
+        "moveId": "11731"
+      },
+      {
+        "level": 29,
+        "moveId": "20980"
+      },
+      {
+        "level": 33,
+        "moveId": "11924"
+      },
+      {
+        "level": 37,
+        "moveId": "11926"
+      },
+      {
+        "level": 41,
+        "moveId": "20981"
+      },
+      {
+        "level": 45,
+        "moveId": "10033"
+      },
+      {
+        "level": 49,
+        "moveId": "20639"
+      },
+      {
+        "level": 53,
+        "moveId": "11927"
+      },
+      {
+        "level": 57,
+        "moveId": "20982"
+      },
+      {
+        "level": 61,
+        "moveId": "11925"
+      }
+    ],
+    "growthType": 4,
+    "yieldingExp": 128,
+    "catchRate": 0,
+    "evYield": {
+      "hp": 0,
+      "attack": 2,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A798",
+    "evolution": null
+  },
+  "bibi-mouse": {
+    "name": "Bi Bi Shu",
+    "originalName": "比比鼠",
+    "number": 13,
+    "type": "electric",
+    "portrait": "bibi-mouse",
+    "stats": {
+      "hp": 45,
+      "attack": 65,
+      "defense": 34,
+      "specialAttack": 40,
+      "specialDefense": 34,
+      "speed": 45
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10001"
+      },
+      {
+        "level": 5,
+        "moveId": "20004"
+      },
+      {
+        "level": 9,
+        "moveId": "20006"
+      },
+      {
+        "level": 13,
+        "moveId": "10011"
+      }
+    ],
+    "growthType": 3,
+    "yieldingExp": 60,
+    "catchRate": 180,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A13",
+    "evolution": {
+      "number": 14,
+      "level": 15
+    }
+  },
+  "maomao": {
+    "name": "Mao Mao",
+    "originalName": "毛毛",
+    "number": 22,
+    "type": "air",
+    "portrait": "maomao",
+    "stats": {
+      "hp": 40,
+      "attack": 45,
+      "defense": 40,
+      "specialAttack": 40,
+      "specialDefense": 35,
+      "speed": 61
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10001"
+      },
+      {
+        "level": 4,
+        "moveId": "20025"
+      },
+      {
+        "level": 9,
+        "moveId": "10054"
+      },
+      {
+        "level": 13,
+        "moveId": "10008"
+      },
+      {
+        "level": 17,
+        "moveId": "20016"
+      }
+    ],
+    "growthType": 3,
+    "yieldingExp": 55,
+    "catchRate": 200,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A22",
+    "evolution": {
+      "number": 23,
+      "level": 18
+    }
+  },
+  "jier": {
+    "name": "Jier",
+    "originalName": "吉尔",
+    "number": 35,
+    "type": "fire",
+    "portrait": "jier",
+    "stats": {
+      "hp": 39,
+      "attack": 52,
+      "defense": 43,
+      "specialAttack": 60,
+      "specialDefense": 50,
+      "speed": 65
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10006"
+      },
+      {
+        "level": 5,
+        "moveId": "20002"
+      },
+      {
+        "level": 9,
+        "moveId": "10007"
+      },
+      {
+        "level": 13,
+        "moveId": "20042"
+      },
+      {
+        "level": 17,
+        "moveId": "10079"
+      }
+    ],
+    "growthType": 3,
+    "yieldingExp": 65,
+    "catchRate": 160,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A35",
+    "evolution": {
+      "number": 36,
+      "level": 20
+    }
+  },
+  "luke": {
+    "name": "Lu Ke",
+    "originalName": "鲁克",
+    "number": 97,
+    "type": "electric",
+    "portrait": "luke",
+    "stats": {
+      "hp": 55,
+      "attack": 46,
+      "defense": 47,
+      "specialAttack": 62,
+      "specialDefense": 51,
+      "speed": 40
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10001"
+      },
+      {
+        "level": 5,
+        "moveId": "20006"
+      },
+      {
+        "level": 11,
+        "moveId": "10171"
+      },
+      {
+        "level": 17,
+        "moveId": "20023"
+      }
+    ],
+    "growthType": 3,
+    "yieldingExp": 63,
+    "catchRate": 70,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A97",
+    "evolution": {
+      "number": 98,
+      "level": 19
+    }
+  },
+  "dingge": {
+    "name": "Ding Ge",
+    "originalName": "丁格",
+    "number": 105,
+    "type": "ground",
+    "portrait": "dingge",
+    "stats": {
+      "hp": 56,
+      "attack": 48,
+      "defense": 41,
+      "specialAttack": 49,
+      "specialDefense": 43,
+      "speed": 33
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10001"
+      },
+      {
+        "level": 6,
+        "moveId": "20045"
+      },
+      {
+        "level": 11,
+        "moveId": "20137"
+      },
+      {
+        "level": 16,
+        "moveId": "10307"
+      }
+    ],
+    "growthType": 3,
+    "yieldingExp": 64,
+    "catchRate": 70,
+    "evYield": {
+      "hp": 1,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A105",
+    "evolution": {
+      "number": 106,
+      "level": 17
+    }
+  },
+  "kaka": {
+    "name": "Ka Ka",
+    "originalName": "卡卡",
+    "number": 116,
+    "type": "ice",
+    "portrait": "kaka",
+    "stats": {
+      "hp": 51,
+      "attack": 56,
+      "defense": 47,
+      "specialAttack": 49,
+      "specialDefense": 48,
+      "speed": 50
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10250"
+      },
+      {
+        "level": 5,
+        "moveId": "20057"
+      },
+      {
+        "level": 10,
+        "moveId": "10203"
+      },
+      {
+        "level": 15,
+        "moveId": "10150"
+      }
+    ],
+    "growthType": 3,
+    "yieldingExp": 66,
+    "catchRate": 10,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A116",
+    "evolution": {
+      "number": 117,
+      "level": 16
+    }
+  },
+  "bogu": {
+    "name": "Bo Gu",
+    "originalName": "波古",
+    "number": 128,
+    "type": "dark",
+    "portrait": "bogu",
+    "stats": {
+      "hp": 49,
+      "attack": 48,
+      "defense": 40,
+      "specialAttack": 65,
+      "specialDefense": 42,
+      "speed": 46
+    },
+    "learnset": [
+      {
+        "level": 1,
+        "moveId": "10001"
+      },
+      {
+        "level": 5,
+        "moveId": "10389"
+      },
+      {
+        "level": 10,
+        "moveId": "20167"
+      },
+      {
+        "level": 15,
+        "moveId": "10390"
+      }
+    ],
+    "growthType": 3,
+    "yieldingExp": 66,
+    "catchRate": 70,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A128",
+    "evolution": {
+      "number": 129,
+      "level": 16
+    }
   }
 }

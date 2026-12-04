@@ -9,7 +9,9 @@ function run(command, args, input) {
   return result.stdout
 }
 
-for (const job of jobs) {
+const selected = process.argv.slice(2)
+if (selected.some(id => !jobs.some(job => job.id === id))) throw new Error('Unknown art job ID')
+for (const job of jobs.filter(job => !selected.length || selected.includes(job.id))) {
   const source = `output/starship-art/generated/${job.id}.image`
   if (!job.reference) {
     run('ffmpeg', ['-v', 'error', '-y', '-i', source, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '90', `${output}/${job.id}.webp`])
@@ -21,6 +23,12 @@ for (const job of jobs) {
   // Remove the saturated magenta production matte, including its darker shadows.
   for (let offset = 0; offset < rgba.length; offset += 4) {
     const r = rgba[offset], g = rgba[offset + 1], b = rgba[offset + 2]
+    if (job.matte === 'strict-magenta') {
+      const distance = Math.sqrt((255 - r) ** 2 + g ** 2 + (255 - b) ** 2) / Math.sqrt(3 * 255 ** 2)
+      rgba[offset + 3] = Math.round(rgba[offset + 3] * Math.max(0, Math.min(1, (distance - 0.1) / 0.08)))
+      continue
+    }
+    if (job.matte === 'black') rgba[offset + 3] = Math.round(255 * Math.max(0, Math.min(1, (Math.max(r, g, b) - 8) / 12)))
     const matte = Math.min(r, b) - g
     if (matte > 8 && Math.abs(r - b) < 150) rgba[offset + 3] = Math.round(255 * Math.max(0, 1 - (matte - 8) / 34))
   }
