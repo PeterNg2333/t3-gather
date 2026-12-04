@@ -4,11 +4,12 @@ import { capture, captureWinsRequired, dayInJapan, moves, newSave, planets, rest
   stageStatus, startBattle, usableMoves, useMove } from '../web/src/games/starship/game.ts'
 
 const day = '2026-12-04'
+const random = () => 0.5
 function win(save, stage = 1) {
-  const next = startBattle(save, planets[0], stage, day)
+  const next = startBattle(save, planets[0], stage, day, random)
   next.battle.opponent.hp = 1
-  const move = usableMoves(next.battle.player).find(item => item.remaining > 0 && !item.nonlethal && item.power > 0)
-  return useMove(next, move.id, day)
+  const move = usableMoves(next.battle.player).find(item => item.remaining > 0 && item.power > 0)
+  return useMove(next, move.id, day, random)
 }
 
 test('daily progression resets at JST midnight, independent of the host timezone', () => {
@@ -32,10 +33,22 @@ test('a first win grants one daily clear; replay grants training without another
 })
 
 test('paused battle and progression survive save/restore, while corrupt data starts safely', () => {
-  const save = startBattle(newSave(), planets[0], 1, day)
-  assert.deepEqual(restoreSave(JSON.stringify(save)), save)
-  assert.deepEqual(restoreSave('{broken'), newSave())
-  assert.deepEqual(restoreSave(JSON.stringify({ ...save, roster: [{ id: 1, speciesId: 'missing' }] })), newSave())
+  const save = startBattle(newSave(random), planets[0], 1, day, random)
+  const restored = restoreSave(JSON.stringify(save))
+  assert.deepEqual(restored.battle, save.battle)
+  assert.deepEqual(restored.cleared, save.cleared)
+  assert.deepEqual(restored.roster.map(({ moveIds, ...creature }) => creature), save.roster)
+  assert.deepEqual(restoreSave(JSON.stringify(restored)), restored)
+  for (const raw of ['{broken', JSON.stringify({ ...save, roster: [{ id: 1, speciesId: 'missing' }] })]) {
+    const reset = restoreSave(raw)
+    assert.deepEqual(reset.cleared, {})
+    assert.equal(reset.battle, undefined)
+    assert.equal(reset.roster.length, 1)
+    assert.equal(reset.roster[0].speciesId, 'fire-monkey')
+    assert.equal(reset.roster[0].level, 5)
+    assert.ok(Number.isInteger(reset.roster[0].iv) && reset.roster[0].iv >= 0 && reset.roster[0].iv <= 31)
+    assert.ok(Number.isInteger(reset.roster[0].nature) && reset.roster[0].nature >= 0 && reset.roster[0].nature < 25)
+  }
 })
 
 test('capture requires prior wild wins, adds the creature once and rejects bosses', () => {

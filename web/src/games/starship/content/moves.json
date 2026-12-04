@@ -1,9 +1,836 @@
 {
-  "tap": { "name": "Light Strike", "type": "neutral", "category": "physical", "power": 5, "pp": 10 },
-  "ember-arc": { "name": "Ember Arc", "type": "fire", "category": "special", "power": 12, "pp": 5 },
-  "hold-back": { "name": "Hold Back", "type": "neutral", "category": "special", "power": 12, "pp": 5, "nonlethal": true },
-  "flare-burst": { "name": "Flare Burst", "type": "fire", "category": "special", "power": 18, "pp": 3 },
-  "crosswind": { "name": "Crosswind", "type": "air", "category": "physical", "power": 9, "pp": 5 },
-  "spore-shot": { "name": "Spore Shot", "type": "grass", "category": "special", "power": 11, "pp": 5 },
-  "water-jet": { "name": "Water Jet", "type": "water", "category": "special", "power": 10, "pp": 5 }
+  "10001": {
+    "name": "Tackle",
+    "originalName": "撞击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 35,
+    "pp": 35,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10001
+  },
+  "10005": {
+    "name": "Bubble",
+    "originalName": "泡沫",
+    "type": "water",
+    "category": "special",
+    "power": 20,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent accuracy -1",
+    "sourceId": 10005
+  },
+  "10006": {
+    "name": "Scratch",
+    "originalName": "抓",
+    "type": "neutral",
+    "category": "physical",
+    "power": 40,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10006
+  },
+  "10007": {
+    "name": "Ember",
+    "originalName": "火花",
+    "type": "fire",
+    "category": "special",
+    "power": 40,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 10
+      }
+    ],
+    "description": "10%: burn",
+    "sourceId": 10007
+  },
+  "10008": {
+    "name": "Quick Attack",
+    "originalName": "电光火石",
+    "type": "neutral",
+    "category": "physical",
+    "power": 40,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10008
+  },
+  "10009": {
+    "name": "Wing Slap",
+    "originalName": "飞翼拍击",
+    "type": "air",
+    "category": "physical",
+    "power": 60,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10009
+  },
+  "10013": {
+    "name": "Water Gun",
+    "originalName": "水枪",
+    "type": "water",
+    "category": "special",
+    "power": 40,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10013
+  },
+  "10014": {
+    "name": "Earthquake",
+    "originalName": "地震",
+    "type": "ground",
+    "category": "physical",
+    "power": 100,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10014
+  },
+  "10028": {
+    "name": "Sonic Punch",
+    "originalName": "音速拳",
+    "type": "neutral",
+    "category": "physical",
+    "power": 45,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 1,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10028
+  },
+  "10029": {
+    "name": "Fury Swipes",
+    "originalName": "疯狂乱抓",
+    "type": "neutral",
+    "category": "physical",
+    "power": 25,
+    "pp": 15,
+    "accuracy": 85,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "multiHit",
+        "min": 2,
+        "max": 5
+      }
+    ],
+    "description": "Hits 2–5 times",
+    "sourceId": 10029
+  },
+  "10030": {
+    "name": "Flame Wheel",
+    "originalName": "火焰车",
+    "type": "fire",
+    "category": "physical",
+    "power": 95,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 10
+      }
+    ],
+    "description": "10%: burn",
+    "sourceId": 10030
+  },
+  "10031": {
+    "name": "Feint",
+    "originalName": "佯攻",
+    "type": "neutral",
+    "category": "physical",
+    "power": 60,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 2,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10031
+  },
+  "10032": {
+    "name": "Punishment",
+    "originalName": "惩罚",
+    "type": "neutral",
+    "category": "physical",
+    "power": 60,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "punishment",
+        "perStage": 20
+      }
+    ],
+    "description": "+20 power per opposing attack/defense boost",
+    "sourceId": 10032
+  },
+  "10033": {
+    "name": "All-out Strike",
+    "originalName": "全力一击",
+    "type": "neutral",
+    "category": "physical",
+    "power": 120,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10033
+  },
+  "10034": {
+    "name": "Fire Spin",
+    "originalName": "火焰漩涡",
+    "type": "fire",
+    "category": "special",
+    "power": 15,
+    "pp": 15,
+    "accuracy": 70,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "burn",
+        "chance": 100
+      }
+    ],
+    "description": "100%: burn",
+    "sourceId": 10034
+  },
+  "10035": {
+    "name": "Blazing Charge",
+    "originalName": "烈焰冲撞",
+    "type": "fire",
+    "category": "special",
+    "power": 125,
+    "pp": 15,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "recoil",
+        "fraction": 0.25
+      }
+    ],
+    "description": "Recoil: 1/4 of damage dealt",
+    "sourceId": 10035
+  },
+  "10042": {
+    "name": "Needle",
+    "originalName": "针刺",
+    "type": "grass",
+    "category": "special",
+    "power": 35,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10042
+  },
+  "10061": {
+    "name": "Wrap",
+    "originalName": "卷紧",
+    "type": "neutral",
+    "category": "physical",
+    "power": 15,
+    "pp": 20,
+    "accuracy": 85,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "poison",
+        "chance": 100
+      }
+    ],
+    "description": "100%: poison",
+    "sourceId": 10061
+  },
+  "10068": {
+    "name": "Breakthrough",
+    "originalName": "突破",
+    "type": "neutral",
+    "category": "physical",
+    "power": 60,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 15,
+        "stages": -1
+      }
+    ],
+    "description": "15%: opponent defense -1",
+    "sourceId": 10068
+  },
+  "10112": {
+    "name": "Bounce Kick",
+    "originalName": "弹跳踢",
+    "type": "neutral",
+    "category": "physical",
+    "power": 30,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "multiHit",
+        "min": 2,
+        "max": 3
+      }
+    ],
+    "description": "Hits 2–3 times",
+    "sourceId": 10112
+  },
+  "10113": {
+    "name": "Poison Bubble",
+    "originalName": "毒泡",
+    "type": "grass",
+    "category": "special",
+    "power": 45,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10113
+  },
+  "10114": {
+    "name": "Poison Gas Strike",
+    "originalName": "毒气冲击",
+    "type": "grass",
+    "category": "physical",
+    "power": 60,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "poison",
+        "chance": 10
+      }
+    ],
+    "description": "10%: poison",
+    "sourceId": 10114
+  },
+  "10115": {
+    "name": "Body Slam",
+    "originalName": "泰山压顶",
+    "type": "neutral",
+    "category": "physical",
+    "power": 120,
+    "pp": 5,
+    "accuracy": 90,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "rest",
+        "chance": 100,
+        "turns": 1
+      }
+    ],
+    "description": "Rest for 1 turn after use",
+    "sourceId": 10115
+  },
+  "10116": {
+    "name": "Poison Mist",
+    "originalName": "毒雾",
+    "type": "grass",
+    "category": "special",
+    "power": 60,
+    "pp": 20,
+    "accuracy": 95,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "poison",
+        "chance": 10
+      }
+    ],
+    "description": "10%: poison",
+    "sourceId": 10116
+  },
+  "10117": {
+    "name": "Four-way Razor Leaf",
+    "originalName": "四方刀叶",
+    "type": "grass",
+    "category": "special",
+    "power": 80,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10117
+  },
+  "10118": {
+    "name": "Light Ray",
+    "originalName": "光能射线",
+    "type": "grass",
+    "category": "special",
+    "power": 100,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10118
+  },
+  "10119": {
+    "name": "Light Wave",
+    "originalName": "光源波",
+    "type": "grass",
+    "category": "special",
+    "power": 120,
+    "pp": 5,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0.0625,
+    "effects": [],
+    "description": "",
+    "sourceId": 10119
+  },
+  "20001": {
+    "name": "Withdraw",
+    "originalName": "缩头",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "defense",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self defense +1",
+    "sourceId": 20001
+  },
+  "20002": {
+    "name": "Growl",
+    "originalName": "鸣叫",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "attack",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent attack -1",
+    "sourceId": 20002
+  },
+  "20004": {
+    "name": "Leer",
+    "originalName": "瞪眼",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent defense -1",
+    "sourceId": 20004
+  },
+  "20005": {
+    "name": "Provoke",
+    "originalName": "挑拨",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent accuracy -1",
+    "sourceId": 20005
+  },
+  "20013": {
+    "name": "Torment",
+    "originalName": "折磨",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 25,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent defense -1",
+    "sourceId": 20013
+  },
+  "20014": {
+    "name": "Meditate",
+    "originalName": "冥想",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "attack",
+        "chance": 100,
+        "stages": 1
+      },
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self attack +1; 100%: self specialAttack +1",
+    "sourceId": 20014
+  },
+  "20015": {
+    "name": "Lure",
+    "originalName": "诱惑",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 20,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "accuracy",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent accuracy -1",
+    "sourceId": 20015
+  },
+  "20019": {
+    "name": "Sleep Powder",
+    "originalName": "催眠粉",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 15,
+    "accuracy": 50,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "sleep",
+        "chance": 100
+      }
+    ],
+    "description": "100%: sleep",
+    "sourceId": 20019
+  },
+  "20020": {
+    "name": "Poison Powder",
+    "originalName": "毒粉",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 35,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "poison",
+        "chance": 100
+      }
+    ],
+    "description": "100%: poison",
+    "sourceId": 20020
+  },
+  "20022": {
+    "name": "Growth",
+    "originalName": "生长",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 40,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self specialAttack +1",
+    "sourceId": 20022
+  },
+  "20027": {
+    "name": "Roost",
+    "originalName": "栖息",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "heal",
+        "fraction": 0.5
+      }
+    ],
+    "description": "Restore 1/2 maximum HP",
+    "sourceId": 20027
+  },
+  "20031": {
+    "name": "Stun Powder",
+    "originalName": "麻痹粉",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 50,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "status",
+        "target": "opponent",
+        "status": "paralysis",
+        "chance": 100
+      }
+    ],
+    "description": "100%: paralysis",
+    "sourceId": 20031
+  },
+  "20035": {
+    "name": "Tail Wag",
+    "originalName": "摇尾巴",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": false,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "opponent",
+        "stat": "defense",
+        "chance": 100,
+        "stages": -1
+      }
+    ],
+    "description": "100%: opponent defense -1",
+    "sourceId": 20035
+  },
+  "20054": {
+    "name": "Poison Focus",
+    "originalName": "毒气集中",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 30,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "stages",
+        "target": "self",
+        "stat": "specialAttack",
+        "chance": 100,
+        "stages": 1
+      }
+    ],
+    "description": "100%: self specialAttack +1",
+    "sourceId": 20054
+  },
+  "20055": {
+    "name": "Shield",
+    "originalName": "防护罩",
+    "type": "neutral",
+    "category": "status",
+    "power": 0,
+    "pp": 10,
+    "accuracy": 100,
+    "priority": 0,
+    "alwaysHit": true,
+    "criticalRate": 0,
+    "effects": [
+      {
+        "kind": "shield",
+        "hits": 1
+      }
+    ],
+    "description": "Block the next attack",
+    "sourceId": 20055
+  }
 }

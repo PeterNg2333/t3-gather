@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
   capture, captureAt, captureWinsRequired, dayInJapan, encounterFor, evolve, evolutionOf, lead, makeExample, planetOpen, planets,
-  newSave, restoreSave, setLead, source, species, stageStatus, startBattle, statsFor, usableMoves, useMove, xpPerLevel,
+  newSave, restoreSave, setLead, source, species, stageStatus, startBattle, statsFor, usableMoves, useMove, xpToNextLevel,
+  moves, learnedMoves, equippedMoves, setCreatureMoves, natures,
 } from './game.ts'
 import type { Battle, Creature, Fighter, Save } from './game.ts'
 import artData from './content/art.json'
@@ -19,7 +20,11 @@ const arenas: Record<string, string> = arenaData
 
 function loadCampaign() {
   try {
-    return restoreSave(window.localStorage.getItem(saveKey))
+    const raw = window.localStorage.getItem(saveKey)
+    if (raw && JSON.parse(raw).version === 1 && !window.localStorage.getItem(`${saveKey}.before-original-data`)) {
+      window.localStorage.setItem(`${saveKey}.before-original-data`, raw)
+    }
+    return restoreSave(raw)
   } catch {
     return newSave()
   }
@@ -43,8 +48,9 @@ function BattleCard({ fighter, label, side }: { fighter: Fighter; label: string;
       <div className="hp-row"><span>HP</span><progress aria-label={`${entry.name} HP`} max={stats.hp} value={fighter.hp} /><span>{fighter.hp}/{stats.hp}</span></div>
       <details className="stats">
         <summary>Stats</summary>
-        <div>ATK {stats.attack} · DEF {stats.defense} · SP ATK {stats.specialAttack} · SP DEF {stats.specialDefense} · SPD {stats.speed}</div>
+        <div>ATK {stats.attack} · DEF {stats.defense} · SP ATK {stats.specialAttack} · SP DEF {stats.specialDefense} · SPD {stats.speed}<br />IV {fighter.iv ?? 0} · {natures[fighter.nature ?? 21].name}<br />{Object.entries(fighter.stages ?? {}).filter(([, value]) => value !== 0).map(([stat, value]) => `${stat} ${value > 0 ? '+' : ''}${value}`).join(' · ')}</div>
       </details>
+      {Boolean(fighter.conditions?.length) && <span className="condition-label">{fighter.conditions!.map(condition => `${condition.kind} (${condition.turns})`).join(' · ')}</span>}
     </div>
   </div>
 }
@@ -132,7 +138,7 @@ function Encounter({ battle, capsules, wins, roster, act, flee }: {
       </div>
       <div className="combat-fx" key={`fx-${frameKey}`} aria-hidden="true">
         {battle.impacts?.map((impact, index) => <div className={`combat-impact combat-impact--${impact.from} combat-impact--${impact.type}`}
-          key={impact.from} style={{ animationDelay: `${index * 240}ms` }}><b>−{impact.damage}</b></div>)}
+          key={impact.from} style={{ animationDelay: `${index * 240}ms` }}><b>{impact.label ?? `−${impact.damage}`}</b></div>)}
         {battle.result === 'caught' && <><div className="capsule-flight" /><div className="capture-fx"><i /><b /><span /></div></>}
       </div>
     </div>
@@ -143,10 +149,10 @@ function Encounter({ battle, capsules, wins, roster, act, flee }: {
         {battle.result ? <div className="battle-outcome"><strong>{battle.result === 'won' ? 'Victory!' : battle.result === 'caught' ? 'New teammate!' : 'Try again'}</strong><p>{battle.result === 'caught' ? `${species[battle.opponent.speciesId].name} joined your squad.` : battle.result === 'won' ? 'Rewards added to your squad.' : 'Your lead will recover for the next encounter.'}</p></div>
           : panel === 'moves' ? <div className="moves" aria-label="Moves">
             {availableMoves.map(move => <button key={move.id} className={`move move--${move.type}`} type="button" disabled={!move.remaining || animating}
-              title={`${move.category}${move.nonlethal ? ' · Leaves at least 1 HP' : ''}`}
+              title={`${move.name} · ${move.category} · Accuracy ${move.alwaysHit ? 'always' : `${move.accuracy}%`} · Priority ${move.priority} · ${move.description}`}
               onClick={() => animate(current => useMove(current, move.id, dayInJapan()))}>
-              <strong>{move.name}</strong><span className="move-type" aria-label={move.type}>{move.type.slice(0, 1).toUpperCase()}</span>
-              <small>Power {move.power}<b>{move.id === 'struggle' ? '∞' : `${move.remaining}/${move.pp}`}</b></small>
+              <strong lang="zh-Hans">{move.originalName}</strong><span className="move-type" aria-label={move.type}>{move.type.slice(0, 1).toUpperCase()}</span>
+              <small>{move.category === 'status' ? 'Status' : `Power ${move.power}`}{move.priority > 0 ? ` · +${move.priority}` : ''}<b>{move.id === 'struggle' ? '∞' : `${move.remaining}/${move.pp}`}</b></small>
             </button>)}
             {Array.from({ length: Math.max(0, 4 - availableMoves.length) }, (_, index) => <div className="move move--empty" key={`empty-${index}`} aria-hidden="true">—</div>)}
           </div> : panel === 'squad' ? <div className="dock-squad"><p>Choose your lead between battles.</p><div>{roster.map(creature => <div key={creature.id}><Portrait id={creature.speciesId} /><span>{species[creature.speciesId].name}<small>Lv. {creature.level}</small></span></div>)}</div></div>
@@ -295,7 +301,7 @@ export function Starship() {
           </> : <p className="muted-text">White Planet is a future campaign destination.</p>}
           {encounter && <div className="stage-card">
             <div><span className="eyebrow">Stage {stage}{encounter.boss ? ' · Boss' : ''}</span><h3>{encounter.name}</h3>
-              <p>{species[encounter.creatureId].name} · Lv. {encounter.level}{encounter.documentedLevel ? ' · documented level' : ' · demo level'}</p></div>
+              <p>{species[encounter.creatureId].name} · Lv. {encounter.level} · documented level</p></div>
             {pausedBattle ? <button className="primary" type="button" onClick={() => setShowBattle(true)}>Resume encounter</button>
               : <button className="primary" type="button" disabled={status === 'locked' || status === 'daily-limit'} onClick={() => {
                 act(current => startBattle(current, planet, stage, dayInJapan()))
@@ -317,7 +323,17 @@ export function Starship() {
           key={creature.id} disabled={battleOpen} onClick={() => act(current => setLead(current, creature.id))}>
           <Portrait id={creature.speciesId} /><span><strong>{species[creature.speciesId].name}</strong><small lang="zh-Hant">{species[creature.speciesId].originalName}</small><small>Lv. {creature.level} · {species[creature.speciesId].type}</small></span>
         </button>)}
-        <div className="xp"><span>Lead XP</span><progress aria-label="Lead experience" max={xpPerLevel} value={active.xp} /><span>{active.xp}/{xpPerLevel}</span></div>
+        <div className="xp"><span>Lead XP</span><progress aria-label="Lead experience" max={xpToNextLevel(active) || 1} value={active.level === 100 ? 1 : active.xp} /><span>{active.level === 100 ? 'MAX' : `${active.xp}/${xpToNextLevel(active)}`}</span></div>
+        <details className="move-manager"><summary>Moves and training</summary>
+          <p>IV {active.iv ?? 0}/31 · {natures[active.nature ?? 21].name}<br />EV total {Object.values(active.evs ?? {}).reduce((sum, value) => sum + value, 0)}/510</p>
+          <p>Equip up to four learned moves between battles.</p>
+          {learnedMoves(active).map(id => {
+            const selected = equippedMoves(active)
+            const checked = selected.includes(id)
+            const move = moves[id]
+            return <label key={id} title={move.description}><input type="checkbox" checked={checked} disabled={battleOpen || (checked ? selected.length === 1 : selected.length >= 4)} onChange={() => act(current => setCreatureMoves(current, active.id, checked ? selected.filter(item => item !== id) : [...selected, id]))} /><span>{move.originalName} <small>{move.name} · {move.category} · {move.type}<br />{move.category === 'status' ? 'Status' : `Power ${move.power}`} · PP {move.pp} · Hit {move.alwaysHit ? 'always' : `${move.accuracy}%`} · Priority {move.priority}<br />{move.description}</small></span></label>
+          })}
+        </details>
         {target && <button className="primary" type="button" disabled={battleOpen} onClick={() => act(current => evolve(current, active.id))}>Evolve into {species[target].name}</button>}
         <div className="supply"><span>Capture capsules</span><strong>{save.capsules}</strong></div>
       </aside>
@@ -325,13 +341,13 @@ export function Starship() {
 
     {!practice && !showBattle && <section className="console practice" aria-labelledby="practice-title">
       <div><h2 id="practice-title">Try an example</h2><p>Practice runs use a temporary squad and leave your campaign progress intact.</p></div>
-      <button type="button" className="example" onClick={() => playExample('capture')}><strong>Catch Pippi ↗</strong><span>Defeat {captureWinsRequired} Pippi, then use Hold Back and a capsule on the next one.</span></button>
+      <button type="button" className="example" onClick={() => playExample('capture')}><strong>Catch Pippi ↗</strong><span>Defeat {captureWinsRequired} Pippi, then weaken the next one with your original moves and throw a capsule.</span></button>
       <button type="button" className="example" onClick={() => playExample('boss')}><strong>Challenge the boss ↗</strong><span>Lie Huo Hou versus Mo Gu Guai on Cross Star.</span></button>
       <button type="button" className="example" onClick={() => playExample('ocean')}><strong>Visit Ocean Star ↗</strong><span>Meet Bei Er in the shallows.</span></button>
     </section>}
 
-    {!showBattle && <details className="console field-guide"><summary>Creature field guide <span>{Object.keys(species).length} species</span></summary><div className="field-guide-grid">{Object.entries(species).map(([id, entry]) => <article key={id}><Portrait id={id} /><strong>{entry.name}</strong><span lang="zh-Hant">{entry.originalName}</span><small>{entry.type}{entry.evolvesAt ? ` · Evolves at Lv. ${entry.evolvesAt}` : ''}</small></article>)}</div></details>}
+    {!showBattle && <details className="console field-guide"><summary>Creature field guide <span>{Object.keys(species).length} species</span></summary><div className="field-guide-grid">{Object.entries(species).map(([id, entry]) => <article key={id}><Portrait id={id} /><strong>{entry.name}</strong><span lang="zh-Hant">{entry.originalName}</span><small>{entry.type}{entry.evolution ? ` · Evolves at Lv. ${entry.evolution.level}` : ''}</small><details className="canonical-entry"><summary>Base stats and learnset</summary><p>HP {entry.stats.hp} · ATK {entry.stats.attack} · DEF {entry.stats.defense}<br />SP ATK {entry.stats.specialAttack} · SP DEF {entry.stats.specialDefense} · SPD {entry.stats.speed}</p>{entry.learnset.map(skill => <p key={skill.moveId}>Lv.{skill.level} {moves[skill.moveId].originalName}<br />Power {moves[skill.moveId].power} · PP {moves[skill.moveId].pp}</p>)}{entry.evolution && !entry.evolvesTo && <p>Next form #{entry.evolution.number} is not yet in this catalog.</p>}<a href={entry.sourceUrl} target="_blank" rel="noreferrer">Species source ↗</a></details></article>)}</div></details>}
 
-    <footer className="starship-footer"><span>Encounter levels marked documented come from the 2009 guide. Moves and combat stats are tuned for this demo.</span><a href={source.url} target="_blank" rel="noreferrer">Original level source ↗</a></footer>
+    <footer className="starship-footer"><span>Original Seer species and move data. Campaign rules: one new clear per JST day; {captureWinsRequired} defeats unlock weakened-target capture.</span><a href="https://seerh5.61.com/resource/config/xml/monsters.json" target="_blank" rel="noreferrer">Original data ↗</a><a href={source.url} target="_blank" rel="noreferrer">Encounter levels ↗</a></footer>
   </main>
 }

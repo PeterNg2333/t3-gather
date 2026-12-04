@@ -4,100 +4,208 @@
     "type": "fire",
     "portrait": "fire-monkey",
     "stats": {
-      "hp": 22,
-      "attack": 7,
-      "defense": 5,
-      "specialAttack": 9,
-      "specialDefense": 6,
-      "speed": 9
+      "hp": 44,
+      "attack": 58,
+      "defense": 44,
+      "specialAttack": 58,
+      "specialDefense": 44,
+      "speed": 61
     },
     "learnset": [
       {
         "level": 1,
-        "moveId": "tap"
+        "moveId": "10006"
       },
       {
-        "level": 1,
-        "moveId": "ember-arc"
-      },
-      {
-        "level": 1,
-        "moveId": "hold-back"
+        "level": 3,
+        "moveId": "20004"
       },
       {
         "level": 7,
-        "moveId": "flare-burst"
+        "moveId": "10007"
+      },
+      {
+        "level": 9,
+        "moveId": "20005"
       }
     ],
     "evolvesAt": 14,
     "evolvesTo": "flame-monkey",
-    "originalName": "小火猴"
+    "originalName": "小火猴",
+    "number": 7,
+    "growthType": 3,
+    "yieldingExp": 65,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A7",
+    "evolution": {
+      "number": 8,
+      "level": 14
+    }
   },
   "flame-monkey": {
     "name": "Lie Huo Hou",
     "type": "fire",
     "portrait": "flame-monkey",
     "stats": {
-      "hp": 26,
-      "attack": 9,
-      "defense": 7,
-      "specialAttack": 11,
-      "specialDefense": 7,
-      "speed": 10
+      "hp": 64,
+      "attack": 78,
+      "defense": 52,
+      "specialAttack": 78,
+      "specialDefense": 52,
+      "speed": 81
     },
     "learnset": [
       {
         "level": 1,
-        "moveId": "tap"
+        "moveId": "10006"
       },
       {
-        "level": 1,
-        "moveId": "ember-arc"
-      },
-      {
-        "level": 1,
-        "moveId": "hold-back"
+        "level": 3,
+        "moveId": "20004"
       },
       {
         "level": 7,
-        "moveId": "flare-burst"
+        "moveId": "10007"
+      },
+      {
+        "level": 9,
+        "moveId": "20005"
+      },
+      {
+        "level": 14,
+        "moveId": "10028"
+      },
+      {
+        "level": 16,
+        "moveId": "10029"
+      },
+      {
+        "level": 19,
+        "moveId": "10030"
+      },
+      {
+        "level": 26,
+        "moveId": "10031"
+      },
+      {
+        "level": 29,
+        "moveId": "20013"
       }
     ],
     "originalName": "烈火猴",
     "evolvesAt": 36,
-    "evolvesTo": "blazing-ape"
+    "evolvesTo": "blazing-ape",
+    "number": 8,
+    "growthType": 3,
+    "yieldingExp": 95,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A8",
+    "evolution": {
+      "number": 9,
+      "level": 36
+    }
   },
   "blazing-ape": {
     "name": "Lie Yan Xing Xing",
     "type": "fire",
     "portrait": "blazing-ape",
     "stats": {
-      "hp": 34,
-      "attack": 13,
-      "defense": 9,
-      "specialAttack": 13,
-      "specialDefense": 9,
-      "speed": 12
+      "hp": 76,
+      "attack": 104,
+      "defense": 71,
+      "specialAttack": 104,
+      "specialDefense": 71,
+      "speed": 108
     },
     "learnset": [
       {
         "level": 1,
-        "moveId": "tap"
+        "moveId": "10006"
       },
       {
-        "level": 1,
-        "moveId": "ember-arc"
-      },
-      {
-        "level": 1,
-        "moveId": "hold-back"
+        "level": 3,
+        "moveId": "20004"
       },
       {
         "level": 7,
-        "moveId": "flare-burst"
+        "moveId": "10007"
+      },
+      {
+        "level": 9,
+        "moveId": "20005"
+      },
+      {
+        "level": 14,
+        "moveId": "10028"
+      },
+      {
+        "level": 16,
+        "moveId": "10029"
+      },
+      {
+        "level": 19,
+        "moveId": "10030"
+      },
+      {
+        "level": 26,
+        "moveId": "10031"
+      },
+      {
+        "level": 29,
+        "moveId": "20013"
+      },
+      {
+        "level": 36,
+        "moveId": "10032"
+      },
+      {
+        "level": 41,
+        "moveId": "10033"
+      },
+      {
+        "level": 45,
+        "moveId": "10034"
+      },
+      {
+        "level": 53,
+        "moveId": "20014"
+      },
+      {
+        "level": 57,
+        "moveId": "10035"
       }
     ],
-    "originalName": "烈焰猩猩"
+    "originalName": "烈焰猩猩",
+    "number": 9,
+    "growthType": 3,
+    "yieldingExp": 125,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 1,
+      "specialDefense": 0,
+      "speed": 1
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A9",
+    "evolution": null
   },
   "pippi": {
     "name": "Pippi",
@@ -105,24 +213,52 @@
     "type": "air",
     "portrait": "pippi",
     "stats": {
-      "hp": 16,
-      "attack": 5,
-      "defense": 4,
-      "specialAttack": 4,
-      "specialDefense": 5,
-      "speed": 7
+      "hp": 40,
+      "attack": 55,
+      "defense": 30,
+      "specialAttack": 30,
+      "specialDefense": 30,
+      "speed": 60
     },
-    "captureAt": 0.35,
     "learnset": [
       {
         "level": 1,
-        "moveId": "tap"
+        "moveId": "10001"
       },
       {
-        "level": 4,
-        "moveId": "crosswind"
+        "level": 3,
+        "moveId": "20002"
+      },
+      {
+        "level": 5,
+        "moveId": "10008"
+      },
+      {
+        "level": 9,
+        "moveId": "10009"
+      },
+      {
+        "level": 13,
+        "moveId": "20015"
       }
-    ]
+    ],
+    "number": 10,
+    "growthType": 3,
+    "yieldingExp": 56,
+    "catchRate": 255,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A10",
+    "evolution": {
+      "number": 11,
+      "level": 14
+    }
   },
   "bean-sprout": {
     "name": "Xiao Dou Ya",
@@ -130,24 +266,56 @@
     "type": "grass",
     "portrait": "bean-sprout",
     "stats": {
-      "hp": 17,
-      "attack": 5,
-      "defense": 5,
-      "specialAttack": 7,
-      "specialDefense": 5,
-      "speed": 4
+      "hp": 50,
+      "attack": 75,
+      "defense": 35,
+      "specialAttack": 70,
+      "specialDefense": 30,
+      "speed": 40
     },
-    "captureAt": 0.3,
     "learnset": [
       {
         "level": 1,
-        "moveId": "tap"
+        "moveId": "10042"
       },
       {
-        "level": 4,
-        "moveId": "spore-shot"
+        "level": 5,
+        "moveId": "20022"
+      },
+      {
+        "level": 9,
+        "moveId": "10061"
+      },
+      {
+        "level": 13,
+        "moveId": "20019"
+      },
+      {
+        "level": 16,
+        "moveId": "20020"
+      },
+      {
+        "level": 19,
+        "moveId": "20031"
       }
-    ]
+    ],
+    "number": 27,
+    "growthType": 3,
+    "yieldingExp": 64,
+    "catchRate": 45,
+    "evYield": {
+      "hp": 0,
+      "attack": 1,
+      "defense": 0,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A27",
+    "evolution": {
+      "number": 28,
+      "level": 21
+    }
   },
   "mushroom-boss": {
     "name": "Mo Gu Guai",
@@ -155,19 +323,93 @@
     "type": "grass",
     "portrait": "mushroom-boss",
     "stats": {
-      "hp": 34,
-      "attack": 10,
-      "defense": 11,
-      "specialAttack": 9,
-      "specialDefense": 10,
-      "speed": 5
+      "hp": 90,
+      "attack": 85,
+      "defense": 90,
+      "specialAttack": 85,
+      "specialDefense": 95,
+      "speed": 60
     },
     "learnset": [
       {
         "level": 1,
-        "moveId": "spore-shot"
+        "moveId": "10001"
+      },
+      {
+        "level": 4,
+        "moveId": "20004"
+      },
+      {
+        "level": 7,
+        "moveId": "10042"
+      },
+      {
+        "level": 10,
+        "moveId": "20020"
+      },
+      {
+        "level": 13,
+        "moveId": "10112"
+      },
+      {
+        "level": 17,
+        "moveId": "10113"
+      },
+      {
+        "level": 21,
+        "moveId": "10114"
+      },
+      {
+        "level": 24,
+        "moveId": "20027"
+      },
+      {
+        "level": 27,
+        "moveId": "10116"
+      },
+      {
+        "level": 31,
+        "moveId": "20054"
+      },
+      {
+        "level": 35,
+        "moveId": "10014"
+      },
+      {
+        "level": 39,
+        "moveId": "10117"
+      },
+      {
+        "level": 43,
+        "moveId": "20055"
+      },
+      {
+        "level": 47,
+        "moveId": "10115"
+      },
+      {
+        "level": 51,
+        "moveId": "10118"
+      },
+      {
+        "level": 55,
+        "moveId": "10119"
       }
-    ]
+    ],
+    "number": 47,
+    "growthType": 4,
+    "yieldingExp": 112,
+    "catchRate": 0,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 1,
+      "specialAttack": 0,
+      "specialDefense": 1,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A47",
+    "evolution": null
   },
   "bel": {
     "name": "Bei Er",
@@ -175,23 +417,55 @@
     "type": "water",
     "portrait": "bel",
     "stats": {
-      "hp": 19,
-      "attack": 7,
-      "defense": 7,
-      "specialAttack": 6,
-      "specialDefense": 5,
-      "speed": 5
+      "hp": 44,
+      "attack": 48,
+      "defense": 65,
+      "specialAttack": 50,
+      "specialDefense": 64,
+      "speed": 43
     },
-    "captureAt": 0.35,
     "learnset": [
       {
         "level": 1,
-        "moveId": "tap"
+        "moveId": "10001"
       },
       {
-        "level": 5,
-        "moveId": "water-jet"
+        "level": 4,
+        "moveId": "20035"
+      },
+      {
+        "level": 7,
+        "moveId": "10005"
+      },
+      {
+        "level": 10,
+        "moveId": "20001"
+      },
+      {
+        "level": 13,
+        "moveId": "10013"
+      },
+      {
+        "level": 15,
+        "moveId": "10068"
       }
-    ]
+    ],
+    "number": 30,
+    "growthType": 3,
+    "yieldingExp": 66,
+    "catchRate": 190,
+    "evYield": {
+      "hp": 0,
+      "attack": 0,
+      "defense": 1,
+      "specialAttack": 0,
+      "specialDefense": 0,
+      "speed": 0
+    },
+    "sourceUrl": "https://wiki.biligame.com/seer/%E7%B2%BE%E7%81%B5%3A30",
+    "evolution": {
+      "number": 31,
+      "level": 16
+    }
   }
 }

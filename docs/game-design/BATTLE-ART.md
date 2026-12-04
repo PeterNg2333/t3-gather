@@ -43,7 +43,7 @@ The generation script skips completed jobs and does not retry failed requests. I
 
 The original prototype starter IDs are migrated to Xiao Huo Hou and Lie Huo Hou when a save loads, preserving XP, levels, clears, capsule counts, catch progress, and paused battles. The fire evolution chain uses the documented Lv.14 and Lv.36 thresholds. Both are documented in the [Xiao Huo Hou reference](https://wiki.biligame.com/seer/%E5%B0%8F%E7%81%AB%E7%8C%B4).
 
-The art and UI update does not claim full historical combat fidelity. Existing demo move powers, PP, learnsets, damage calculations, catch thresholds, XP pacing, and daily progression remain demo settings, as disclosed in the game footer. White Planet and Cassius remain a future destination.
+The combat catalog now uses the original seven species and 42 original move records, including power, PP, accuracy, priority, learnsets and effect parameters. See [Original Seer combat data](SEER-COMBAT-DATA.md) for sources, calculations, save migration, and evidence boundaries. Daily progression and the requested two-defeat capture unlock are explicit T3 campaign rules. White Planet and Cassius remain a future destination.
 
 Validation covers the production build, legacy save and paused-battle migration, both fire evolution thresholds, every species' four asset references, two-win capture, boss unlock, ocean practice, command panels, pause/resume, and responsive layouts.
 

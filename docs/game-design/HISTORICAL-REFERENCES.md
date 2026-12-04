@@ -2,6 +2,8 @@
 
 ## Seer web game, 2009–2011
 
+For the implemented seven-species combat catalog, see [Original Seer combat data](SEER-COMBAT-DATA.md), including pinned official client records, early stat/XP guides, effect definitions and explicit server-verification limits.
+
 This table is the source record for names and numeric values available to use in the T3 Gather catalog. The early planet listings are contemporary Mainland China material. The Taiwan Taomee notices establish their own published story and release details. Record a source, publication date, and edition for each subsequent historical claim, especially levels, rewards, and availability windows.
 
 | Original planet | Boss or challenge | Verified location and context |

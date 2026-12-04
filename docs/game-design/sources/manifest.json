@@ -1,0 +1,31 @@
+{
+  "retrievedOn": "2026-12-04",
+  "timezone": "Asia/Tokyo",
+  "sources": [
+    {
+      "file": "seer-monsters.json",
+      "url": "https://seerh5.61.com/resource/config/xml/monsters.json",
+      "scope": "Seven original species; subset of official response",
+      "sha256": "6cc9a1af315d9b821414bbd47bf731973e7b833328c61bb48b0fd0d3f0acc49e"
+    },
+    {
+      "file": "seer-moves.json",
+      "url": "https://seerh5.61.com/resource/config/xml/moves.json",
+      "scope": "42 original learnable moves; subset of official response",
+      "sha256": "4df564a5f713660e85a77083054fdbcd2437817a886421b4c13d29ad11dd77eb"
+    },
+    {
+      "file": "seer-natures.xml",
+      "url": "https://raw.githubusercontent.com/SeerAPI/config-sources/main/flash/config.xml.NatureXMLInfo.xml",
+      "scope": "Extracted official Flash client nature table",
+      "sha256": "b72a762b3365953508d074267cd19505dcc3d41b02ae05f378130d88135bf99b"
+    },
+    {
+      "file": "seer-types.xml",
+      "url": "https://raw.githubusercontent.com/SeerAPI/config-sources/main/flash/config.xml.TypeXMLInfo.xml",
+      "scope": "Extracted official Flash client type relations",
+      "sha256": "aefa2836b575870b10ded02cfb2bea68a12aaa89ce1c1809e9af1cf248ca6b7e"
+    }
+  ],
+  "normalization": "JSON subsets are formatted; XML line endings and trailing whitespace are normalized without changing data."
+}

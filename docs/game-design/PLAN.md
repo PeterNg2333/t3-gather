@@ -8,6 +8,8 @@ Starship uses verified names and documented numeric stats from the 2009–2011 S
 
 ## Starship progression
 
+The current implementation's original species/move snapshots, combat calculations, and validation are documented in [Original Seer combat data](SEER-COMBAT-DATA.md). The playable seven-species catalog has 42 original learnable moves and 25 nature modifiers. Every imported numeric field is traceable to its pinned source record. Encounter levels now follow the documented wild ranges, rather than increasing the same wild species beyond its historical range across the ten T3 stages.
+
 1. Open the star map and choose any unlocked planet. Each planet shows its 10 campaign stages, the next available stage, and its final boss.
 2. Clear up to one new campaign stage per player per JST calendar day across all planets. A loss leaves the slot available. Cleared areas remain open for catching and training, and missed days leave progress at the last cleared stage.
 3. Stage 10 is the main boss. World progression is granted on the first win. The stage reward can include a creature egg or another unique reward. Unlock conditions refer to completed stages or defeated bosses.

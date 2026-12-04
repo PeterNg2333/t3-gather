@@ -1,0 +1,453 @@
+[
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10006,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 3
+        },
+        {
+          "ID": 10007,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20005,
+          "LearningLv": 9
+        }
+      ]
+    },
+    "ID": 7,
+    "DefName": "小火猴",
+    "Type": 3,
+    "GrowthType": 3,
+    "HP": 44,
+    "Atk": 58,
+    "Def": 44,
+    "SpAtk": 58,
+    "SpDef": 44,
+    "Spd": 61,
+    "YieldingExp": 65,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 0 0 1",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 8,
+    "EvolvingLv": 14,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 1,
+    "PetClass": 3,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10006,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 3
+        },
+        {
+          "ID": 10007,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20005,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10028,
+          "LearningLv": 14
+        },
+        {
+          "ID": 10029,
+          "LearningLv": 16
+        },
+        {
+          "ID": 10030,
+          "LearningLv": 19
+        },
+        {
+          "ID": 10031,
+          "LearningLv": 26
+        },
+        {
+          "ID": 20013,
+          "LearningLv": 29
+        }
+      ]
+    },
+    "ID": 8,
+    "DefName": "烈火猴",
+    "Type": 3,
+    "GrowthType": 3,
+    "HP": 64,
+    "Atk": 78,
+    "Def": 52,
+    "SpAtk": 78,
+    "SpDef": 52,
+    "Spd": 81,
+    "YieldingExp": 95,
+    "CatchRate": 45,
+    "YieldingEV": "0 0 0 1 0 1",
+    "EvolvesFrom": 7,
+    "EvolvesTo": 9,
+    "EvolvingLv": 36,
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 1,
+    "PetClass": 3,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10006,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 3
+        },
+        {
+          "ID": 10007,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20005,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10028,
+          "LearningLv": 14
+        },
+        {
+          "ID": 10029,
+          "LearningLv": 16
+        },
+        {
+          "ID": 10030,
+          "LearningLv": 19
+        },
+        {
+          "ID": 10031,
+          "LearningLv": 26
+        },
+        {
+          "ID": 20013,
+          "LearningLv": 29
+        },
+        {
+          "ID": 10032,
+          "LearningLv": 36
+        },
+        {
+          "ID": 10033,
+          "LearningLv": 41
+        },
+        {
+          "ID": 10034,
+          "LearningLv": 45
+        },
+        {
+          "ID": 20014,
+          "LearningLv": 53
+        },
+        {
+          "ID": 10035,
+          "LearningLv": 57
+        }
+      ]
+    },
+    "ID": 9,
+    "DefName": "烈焰猩猩",
+    "Type": 3,
+    "GrowthType": 3,
+    "HP": 76,
+    "Atk": 104,
+    "Def": 71,
+    "SpAtk": 104,
+    "SpDef": 71,
+    "Spd": 108,
+    "YieldingExp": 125,
+    "CatchRate": 45,
+    "YieldingEV": "0 1 0 1 0 1",
+    "EvolvesFrom": 8,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseMaster": 1,
+    "FuseSub": 0,
+    "Gender": 1,
+    "PetClass": 3,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20002,
+          "LearningLv": 3
+        },
+        {
+          "ID": 10008,
+          "LearningLv": 5
+        },
+        {
+          "ID": 10009,
+          "LearningLv": 9
+        },
+        {
+          "ID": 20015,
+          "LearningLv": 13
+        }
+      ]
+    },
+    "ID": 10,
+    "DefName": "皮皮",
+    "Type": 4,
+    "GrowthType": 3,
+    "HP": 40,
+    "Atk": 55,
+    "Def": 30,
+    "SpAtk": 30,
+    "SpDef": 30,
+    "Spd": 60,
+    "YieldingExp": 56,
+    "CatchRate": 255,
+    "YieldingEV": "0 1 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 11,
+    "EvolvingLv": 14,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 2,
+    "PetClass": 4,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 0,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10042,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20022,
+          "LearningLv": 5
+        },
+        {
+          "ID": 10061,
+          "LearningLv": 9
+        },
+        {
+          "ID": 20019,
+          "LearningLv": 13
+        },
+        {
+          "ID": 20020,
+          "LearningLv": 16
+        },
+        {
+          "ID": 20031,
+          "LearningLv": 19
+        }
+      ]
+    },
+    "ID": 27,
+    "DefName": "小豆芽",
+    "Type": 1,
+    "GrowthType": 3,
+    "HP": 50,
+    "Atk": 75,
+    "Def": 35,
+    "SpAtk": 70,
+    "SpDef": 30,
+    "Spd": 40,
+    "YieldingExp": 64,
+    "CatchRate": 45,
+    "YieldingEV": "0 1 0 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 28,
+    "EvolvingLv": 21,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 2,
+    "PetClass": 10,
+    "FormParam": 0,
+    "CharacterAttrParam": 1,
+    "GradeParam": 3,
+    "AddSeParam": 0,
+    "IsRareMon": 1
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20035,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10005,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20001,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10013,
+          "LearningLv": 13
+        },
+        {
+          "ID": 10068,
+          "LearningLv": 15
+        }
+      ]
+    },
+    "ID": 30,
+    "DefName": "贝尔",
+    "Type": 2,
+    "GrowthType": 3,
+    "HP": 44,
+    "Atk": 48,
+    "Def": 65,
+    "SpAtk": 50,
+    "SpDef": 64,
+    "Spd": 43,
+    "YieldingExp": 66,
+    "CatchRate": 190,
+    "YieldingEV": "0 0 1 0 0 0",
+    "EvolvesFrom": 0,
+    "EvolvesTo": 31,
+    "EvolvingLv": 16,
+    "FuseMaster": 0,
+    "FuseSub": 1,
+    "Gender": 1,
+    "PetClass": 11,
+    "FormParam": 0,
+    "CharacterAttrParam": 3,
+    "GradeParam": 0,
+    "AddSeParam": 0
+  },
+  {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10001,
+          "LearningLv": 1
+        },
+        {
+          "ID": 20004,
+          "LearningLv": 4
+        },
+        {
+          "ID": 10042,
+          "LearningLv": 7
+        },
+        {
+          "ID": 20020,
+          "LearningLv": 10
+        },
+        {
+          "ID": 10112,
+          "LearningLv": 13
+        },
+        {
+          "ID": 10113,
+          "LearningLv": 17
+        },
+        {
+          "ID": 10114,
+          "LearningLv": 21
+        },
+        {
+          "ID": 20027,
+          "LearningLv": 24
+        },
+        {
+          "ID": 10116,
+          "LearningLv": 27
+        },
+        {
+          "ID": 20054,
+          "LearningLv": 31
+        },
+        {
+          "ID": 10014,
+          "LearningLv": 35
+        },
+        {
+          "ID": 10117,
+          "LearningLv": 39
+        },
+        {
+          "ID": 20055,
+          "LearningLv": 43
+        },
+        {
+          "ID": 10115,
+          "LearningLv": 47
+        },
+        {
+          "ID": 10118,
+          "LearningLv": 51
+        },
+        {
+          "ID": 10119,
+          "LearningLv": 55
+        }
+      ]
+    },
+    "ID": 47,
+    "DefName": "蘑菇怪",
+    "Type": 1,
+    "GrowthType": 4,
+    "HP": 90,
+    "Atk": 85,
+    "Def": 90,
+    "SpAtk": 85,
+    "SpDef": 95,
+    "Spd": 60,
+    "YieldingExp": 112,
+    "CatchRate": 0,
+    "YieldingEV": "0 0 1 0 1 0",
+    "EvolvesFrom": 46,
+    "EvolvesTo": 0,
+    "FreeForbidden": 1,
+    "FuseSub": 0,
+    "PetClass": 17,
+    "FormParam": 0,
+    "CharacterAttrParam": 6,
+    "GradeParam": 1,
+    "AddSeParam": 0
+  }
+]
