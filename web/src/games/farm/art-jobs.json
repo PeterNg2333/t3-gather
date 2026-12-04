@@ -1,0 +1,25 @@
+﻿[
+  {
+    "id": "farm-background",
+    "aspectRatio": "16:9",
+    "prompt": "Original cheerful early social browser farm countryside background, 2.5D isometric-inspired rural scene. Rich green grass rolling hills, warm tilled earth patches, wooden fences, a friendly small farmhouse in the distance, blue sky with soft clouds, sunny warm lighting. Cozy, colorful, clean game art, simple shapes, gentle shading. No characters, no animals, no text, no logo, no watermark. Wide landscape composition suitable as a game background, full scene edge to edge."
+  },
+  {
+    "id": "farm-plot",
+    "aspectRatio": "1:1",
+    "matte": "magenta",
+    "prompt": "Original game asset: single empty isometric farm soil plot tile for a cheerful early social browser farm. Warm tilled brown earth with neat furrows, slightly raised diamond-like isometric shape, soft grassy rim, 2.5D perspective, clean edges, centered with generous padding. No plants, no text, no watermark. The ENTIRE background is perfectly uniform pure chroma-key MAGENTA RGB(255,0,255). No magenta on the plot."
+  },
+  {
+    "id": "farm-crops",
+    "aspectRatio": "1:1",
+    "matte": "magenta",
+    "prompt": "Original 3 by 3 sprite sheet for a cheerful early social browser farm game. Three rows and three columns, each cell same size with generous padding, no overlaps. Row 1 radish: seedling small green sprout, growing larger leafy radish greens, mature ripe red radish with lush green leaves. Row 2 carrot: seedling small sprout, growing feathery green carrot top, mature orange carrot with green top. Row 3 sunflower: seedling small sprout, growing green bud stem, mature bright yellow sunflower bloom. Consistent 2.5D isometric style, clean crisp edges, vibrant colors, same scale and baseline feel per cell. No labels, no text, no watermark, no grid lines. The ENTIRE background is perfectly uniform pure chroma-key MAGENTA RGB(255,0,255), including gutters. No magenta on the crops."
+  },
+  {
+    "id": "farm-icons",
+    "aspectRatio": "1:1",
+    "matte": "magenta",
+    "prompt": "Original 1 by 2 sprite sheet for a cheerful early social browser farm game. Two cells side by side with generous padding: left a shiny gold coin, right a woven harvest basket with a friendly rustic look. Consistent 2.5D clean game icon style, crisp edges, vibrant but warm colors. No labels, no text, no watermark, no grid lines. The ENTIRE background is perfectly uniform pure chroma-key MAGENTA RGB(255,0,255), including gutters. No magenta on the icons."
+  }
+]

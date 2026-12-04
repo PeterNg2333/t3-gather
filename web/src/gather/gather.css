@@ -1,0 +1,122 @@
+body:has(.gather-shell), body:has(.gather-signin) { padding: 0; background: #f7f7f0; color: #293a30; }
+.gather-shell { display: grid; grid-template-columns: 205px minmax(0, 1fr); min-height: 100dvh; background: #f7f7f0; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+.gather-shell button, .gather-signin button { background: #3b5a43; }
+.gather-shell .secondary { background: transparent; border-color: #d8ddce; color: #42533e; }
+.gather-shell button:hover:not(:disabled) { filter: brightness(.95); }
+.gather-shell button:focus-visible, .gather-shell input:focus-visible, .gather-shell select:focus-visible { outline-color: #668350; }
+.gather-sidebar { background: #edf0e4; border-right: 1px solid #dce1d1; padding: 28px 16px 16px; display: flex; flex-direction: column; }
+.gather-wordmark { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 600; letter-spacing: -.6px; }
+.gather-wordmark > span { display: grid; place-items: center; background: #3b5a43; color: #f0eed6; height: 34px; width: 34px; border-radius: 12px 12px 12px 3px; font: italic 29px/1 Georgia, serif; }
+.gather-sidebar nav { display: grid; gap: 7px; margin-top: 42px; }
+.gather-sidebar nav button { display: flex; gap: 12px; align-items: center; text-align: left; background: transparent; color: #60715c; padding: 11px 13px; }
+.gather-sidebar nav button[aria-current=page] { background: #dce4ce; color: #324b32; font-weight: 600; }
+.gather-sidebar nav p { font-size: 10px; letter-spacing: .14em; color: #7e8b72; margin: 25px 13px 4px; }
+.gather-self { display: flex; gap: 9px; align-items: center; margin-top: auto; padding-top: 40px; }
+.gather-avatar { flex: 0 0 auto; width: 33px; height: 33px; display: grid; place-items: center; border-radius: 50%; color: #4b6545; background: #e2e8d7; font-family: Georgia, serif; font-size: 17px; text-transform: uppercase; }
+.gather-self > div { flex: 1; min-width: 0; }
+.gather-self strong { display: block; overflow: hidden; text-overflow: ellipsis; }
+.gather-self small { display: block; color: #7a8771; font-size: 10px; }
+.gather-self .gather-signout { background: transparent; color: #697d60; padding: 3px; }
+.gather-body { min-width: 0; }
+.gather-topbar { height: 70px; display: flex; justify-content: space-between; align-items: center; padding: 0 32px; border-bottom: 1px solid #e5e7dd; font-size: 12px; }
+.gather-topbar .gather-team-toggle { display: flex; align-items: center; gap: 7px; color: #718069; font-size: 11px; background: transparent; }
+.online-dot, .offline-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #81a365; flex-shrink: 0; margin-left: 5px; }
+.offline-dot { background: #bbc1b4; }
+.gather-columns { display: grid; grid-template-columns: minmax(0, 1fr) 275px; min-height: calc(100dvh - 70px); }
+.gather-content { min-width: 0; padding: 35px clamp(18px, 3vw, 44px); }
+.gather-content h2 { font-size: 20px; font-weight: 500; }
+.gather-welcome { padding: 12px 0 32px; max-width: 600px; }
+.gather-welcome h1 { font: 500 clamp(38px, 4vw, 62px)/1.04 Georgia, serif; color: #314a35; letter-spacing: -.045em; margin-bottom: 24px; }
+.gather-welcome > span { color: #7d8975; display: block; max-width: 340px; line-height: 1.7; font-size: 13px; }
+.gather-game-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin: 8px 0 36px; }
+.gather-game-cards .gather-game-card { position: relative; overflow: hidden; min-height: 230px; text-align: left; white-space: normal; background: #e6ebd6; border: 1px solid #d7dfc4; color: #355137; padding: 24px; border-radius: 14px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; }
+.game-card-icon { font-size: 40px; }
+.gather-game-card h2 { margin: 18px 0 6px; font-family: Georgia, serif; font-size: 25px; }
+.gather-game-card p { color: #718267; font-size: 12px; line-height: 1.6; margin: 0 0 18px; }
+.gather-game-card div > span { font-size: 11px; }
+.gather-game-cards .game-card-starship { background: #e6e9ee; border-color: #d9dfe6; color: #4b5d7d; }
+.game-card-starship .game-card-icon { color: #818db5; }
+.game-card-starship p { color: #7a8597; }
+.gather-team { min-width: 0; border-left: 1px solid #e3e6da; padding: 30px 20px; background: #f4f5ed; }
+.gather-team h2 { font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; margin: 0 0 18px; }
+.gather-team h2 small { font-weight: 400; font-size: 10px; color: #8a957e; }
+.gather-invite-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; color: #7d8c71; }
+.gather-invite-choice select { min-width: 0; max-width: 145px; font: inherit; padding: 6px; color: #506548; background: #edf0e4; border: 1px solid #d5ddc8; border-radius: 5px; }
+.gather-roster > article { padding: 20px 0; border-bottom: 1px solid #e2e6d8; }
+.gather-person { display: flex; align-items: center; gap: 10px; }
+.gather-person > div { min-width: 0; }
+.gather-person strong { font-size: 12px; display: block; overflow-wrap: anywhere; }
+.gather-person small { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #8b957f; margin-top: 3px; }
+.gather-person small i { margin: 0; }
+.gather-person-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.gather-person-actions button { padding: 5px 7px; font-size: 10px; }
+.gather-empty { color: #8a957e; font-size: 12px; line-height: 1.8; margin-top: 24px; }
+.gather-invites { margin-bottom: 30px; }
+.gather-invites article { padding: 12px; margin-bottom: 8px; background: #e7eddc; border: 1px solid #d3ddc4; border-radius: 9px; }
+.gather-invites p { font-size: 11px; margin: 0 0 10px; }
+.gather-invites article > div { display: flex; gap: 6px; }
+.gather-invites button { padding: 5px 10px; font-size: 11px; }
+.gather-notice { color: #587849; font-size: 12px; padding: 12px 0; }
+.gather-direct-chat h2, .gather-agent h2 { margin-top: 0; }
+.gather-subtitle { color: #7b8971; font-size: 12px; margin-bottom: 24px; }
+.gather-agent input { display: block; width: 100%; padding: 8px; border: 1px solid #cdd5c1; border-radius: 5px; font: inherit; }
+.gather-agent label { font-size: 12px; color: #728169; }
+.gather-shell .transcript { background: #fafbf6; border-color: #dce3d0; height: clamp(250px, 50vh, 550px); }
+.gather-shell .message { background: #e9eddf; }
+.gather-shell .message.own { background: #dde8d1; }
+.gather-content:has(.starship) { padding: 12px; }
+.gather-shell .starship { border-radius: 12px; background: #101e30; }
+.gather-signin { max-width: 530px; margin: 14vh auto; padding: 32px; }
+.gather-signin h1 { font: 42px Georgia, serif; margin-top: 48px; }
+.gather-signin p { color: #7b8971; line-height: 1.8; }
+.gather-signin code { display: block; overflow-wrap: anywhere; }
+@media (max-width: 1150px) {
+  .gather-shell { grid-template-columns: 165px minmax(0, 1fr); }
+  .gather-sidebar { padding-left: 10px; padding-right: 10px; }
+  .gather-columns { grid-template-columns: minmax(0, 1fr) 235px; }
+  .gather-team { padding: 24px 14px; }
+  .gather-wordmark { font-size: 16px; }
+  .gather-game-cards { grid-template-columns: 1fr; }
+  .gather-game-cards .gather-game-card { min-height: 170px; flex-direction: row; gap: 18px; align-items: center; }
+}
+.gather-shell--scene { grid-template-columns: 66px minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; }
+.gather-shell--scene .gather-sidebar { padding: 18px 10px; }
+.gather-shell--scene .gather-wordmark { font-size: 0; }
+.gather-shell--scene .gather-sidebar nav { gap: 12px; margin-top: 25px; }
+.gather-shell--scene .gather-sidebar nav button { justify-content: center; padding: 10px; }
+.gather-shell--scene .gather-sidebar nav button > span:last-child { display: none; }
+.gather-shell--scene .gather-sidebar nav p, .gather-shell--scene .gather-self > div, .gather-shell--scene .gather-self > .gather-avatar { display: none; }
+.gather-shell--scene .gather-self { justify-content: center; }
+.gather-shell--scene .gather-topbar { height: 48px; gap: 12px; padding: 0 14px; }
+.gather-topbar .gather-back { color: #42533e; background: transparent; padding: 6px 0; font-size: 12px; }
+.gather-shell--scene .gather-topbar > span { margin-right: auto; }
+.gather-shell--scene .gather-columns { display: block; position: relative; height: calc(100dvh - 48px); min-height: 0; }
+.gather-shell--scene .gather-content { position: relative; height: 100%; padding: 0; }
+.gather-shell--scene .gather-team { display: none; }
+.gather-shell--scene .gather-team.is-open { display: block; position: absolute; top: 0; right: 0; bottom: 0; z-index: 10; width: min(300px, 100%); overflow: auto; box-shadow: -8px 0 30px #26372333; }
+.gather-close-team { margin-bottom: 22px; }
+.gather-shell--scene .gather-content > .gather-notice, .gather-shell--scene .gather-content > .error { position: absolute; top: 70px; left: 16px; z-index: 5; max-width: calc(100% - 32px); background: #fff9e9; border-radius: 8px; padding: 12px; box-shadow: 0 3px 12px #22352233; }
+@media (max-width: 540px) {
+  .gather-shell--scene { grid-template-columns: 1fr; }
+  .gather-shell--scene .gather-sidebar { display: none; }
+  .gather-shell--scene .gather-roster { display: block; }
+}
+@media (max-width: 850px) {
+  .gather-columns { grid-template-columns: 1fr; }
+  .gather-team { border-left: 0; border-top: 1px solid #e0e5d5; }
+  .gather-roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+}
+@media (max-width: 540px) {
+  .gather-shell { grid-template-columns: 1fr; }
+  .gather-sidebar { padding: 14px; border-right: 0; border-bottom: 1px solid #dce1d1; }
+  .gather-sidebar nav { display: flex; overflow-x: auto; margin: 16px -4px 0; gap: 4px; }
+  .gather-sidebar nav button { padding: 8px; font-size: 12px; gap: 6px; }
+  .gather-sidebar nav p { display: none; }
+  .gather-self { padding: 0; position: absolute; right: 16px; top: 17px; }
+  .gather-self .gather-avatar, .gather-self > div { display: none; }
+  .gather-topbar { height: 48px; padding: 0 20px; }
+  .gather-content { padding: 24px 18px; }
+  .gather-game-cards .gather-game-card { padding: 20px; }
+  .gather-roster { grid-template-columns: 1fr; }
+  .gather-team { padding: 24px 20px; }
+}

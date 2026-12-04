@@ -1,6 +1,16 @@
 # T3 Gather
 
-A React + TypeScript prototype for shared chat and local T3 agents, with a Windows desktop shell and game prototypes.
+A React + TypeScript team workspace with online teammates, direct chat, game invitations, local T3 agents, and discoverable game plugins.
+
+## Team and game PoC
+
+Sign in to Gather to see teammates and their current activity. Select a teammate to chat, visit their garden, or send a game invitation. Accepted invitations open inside Gather. Each browser tab has its own presence connection.
+
+Garden includes six plots, three crops, growth while the app is closed, harvesting, selling, and visits with one crop taken per visitor per planting. Farm saves and competing actions use Firebase RTDB transactions.
+
+Garden runs as a Phaser Canvas/WebGL scene with clickable isometric plots, a tool HUD, and in-game seed, basket and friend panels. The scene layout keeps Gather's team tools in a drawer. Other game plugins can use the same Phaser host and database room service.
+
+Games export `web/src/games/<name>/plugin.ts`. The core discovers them automatically and supplies the authenticated player, directory, invitations, and a shared database room API. Game views own their state and rules. See [Game plugins](docs/GAME-PLUGINS.md) for the contract, multiplayer example, and emulator check.
 
 ## Current agent sharing design
 
@@ -12,7 +22,7 @@ The current implementation lives in [`poc/folder-agent/`](poc/folder-agent/READM
 - [Agent setup, folder configuration and conversation IDs](poc/folder-agent/README.md)
 - [Native Codex question-and-answer results](poc/folder-agent/demo/codex/report.md)
 
-The Gather UI is connected to the isolated receiver and deployed at [Firebase Hosting](https://t3-gather-daddc576.web.app/). Production Firebase questions have been verified from both the local UI and hosted sender, including follow-up memory. Local page refresh and new-conversation checks also passed. Two physical PCs have not yet been verified with this version.
+The agent-sharing release was deployed at [Firebase Hosting](https://t3-gather-daddc576.web.app/). Production Firebase questions have been verified from both the local UI and hosted sender, including follow-up memory. Local page refresh and new-conversation checks also passed. The team lobby and farm additions require a new web and database-rules deployment.
 
 ## Run the local app
 
@@ -30,7 +40,7 @@ corepack pnpm build
 corepack pnpm start
 ```
 
-The preview opens at `http://127.0.0.1:8787/`. React code lives in [`web/src/`](web/src/); built files go to `web/dist/`.
+The preview opens at `http://127.0.0.1:8787/`. These commands use the Firebase-backed Gather shell and `web/.env.firebase.local`. React code lives in [`web/src/`](web/src/); built files go to `web/dist/`.
 
 To use T3 Desktop, run `t3 app .` and import the actions from [`t3.json`](t3.json) under **Settings → Projects → Actions**. Run **Install Dependencies**, **Build T3 Gather**, then **Open T3 Gather**.
 
@@ -51,7 +61,7 @@ Firebase Hosting is deployed manually; this repository currently has no GitHub A
 ```powershell
 corepack pnpm firebase:build
 corepack pnpm firebase:verify
-firebase deploy --only hosting --project t3-gather-daddc576
+firebase deploy --only database,hosting --project t3-gather-daddc576
 corepack pnpm firebase:verify https://t3-gather-daddc576.web.app
 ```
 
@@ -74,7 +84,7 @@ Run `T3Gather.exe` from the published folder and keep `site/` beside it. To crea
 
 ## Game design
 
-[Play Starship](https://t3-gather-daddc576.web.app/?game=starship) or use `?game=starship` on a local build. The current prototype includes Cross Star's ten stages and boss, one Ocean Star encounter, battle/capture/evolution, local saves and the JST daily clear rule. White Planet and the broader Farm design remain planned work.
+Open Garden or Starship from Gather's Games navigation. `?game=farm` and `?game=starship` also open through the signed-in Gather shell. Garden persists shared farms in RTDB. Starship includes Cross Star's ten stages and boss, one Ocean Star encounter, battle/capture/evolution, local saves and the JST daily clear rule. White Planet remains planned work.
 
 - [Mini-games plan](docs/game-design/PLAN.md)
 - [Historical source references](docs/game-design/HISTORICAL-REFERENCES.md)
