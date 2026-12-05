@@ -1,24 +1,30 @@
 # T3 Gather Production Plan
 
-All core proof-of-concept experiments (encrypted shared agent, team presence/chat/invitations, game plugin discovery, QQ Farm async sync, Gomoku turn-based PvP, and Starship campaign) have been validated locally.
+All core proof-of-concept experiments (encrypted shared agent, team presence/chat/invitations, game plugin discovery, QQ Farm async sync, Gomoku turn-based PvP, and Starship campaign) have been validated and archived under [`poc/`](../poc/).
 
-## Phase 0 — Archive PoCs and Reset to Minimal Init
+See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the full Microkernel architecture, security model, and one-stop GitHub Actions CI/CD design.
 
-1. Move the current prototype implementation (`web/`, `tests/`, `scripts/`, `docs/` PoC references, etc.) into `poc/` as an archive.
-2. Leave a clean, empty, minimal initialized base project structure at the repository root before starting production implementation.
+## Phase 0 — Archive PoCs and Reset Workspace (Completed)
 
-## Phase 1 — Core Feature Delivery Order
+1. Archived previous prototype implementation into [`poc/prototype/`](../poc/prototype/).
+2. Reset repository into a clean `apps/client/` (React 19 + TypeScript + Vite + Zustand) + `apps/firestore/` workspace and cleared legacy Firebase cloud data.
+
+## Phase 1 — Core Platform & Feature Delivery Order
 
 Build the production application in this sequence:
 
-1. **QQ Farm Mini-Game**
-   - Production QQ Farm experience built as a clean game plugin: planting, offline growth, harvesting, selling, visiting teammates' farms, stealing, and atomic multiplayer state consistency.
-2. **Basic Launch Lobby with Custom 2D Pixel Avatars and UI Plugins**
-   - Gather-style 2D virtual launch hall with custom 2D pixel characters, live presence, and interactive entry points.
-   - Pluggable UI/theme skins (such as a Seer Starship UI plugin or Pokemon-style UI plugin) decoupled from the core lobby.
-3. **Group Chat and Inbox Chat (Without Agent)**
-   - Team group chat and direct inbox chat strictly for teammate communication (no embedded T3 agent in chat; agent sharing stays separate).
-4. **Link to T3 and Auto-Update**
-   - Integration linking Gather with T3 workflows and an automatic update path for teammates.
-5. **Firestore Configuration and Security Rules**
-   - Relevant Firestore configuration, data model, indexes, and security rules supporting the lobby, QQ Farm, and team chat.
+1. **Milestone 1 — Minimal Microkernel, Shared Layer, 2D Engine & Hardened Boundary Guard**
+   - Install `zustand`, replace scaffold `App.tsx`/`firebase.ts`, implement stateless `shared/` (`types`, `helpers`), `kernel/` (`sdk`, `eventBus`, single-owner `pluginHost` on `zustand/vanilla`), pure TS 2D `engine/` (`world`, `interpolation`, `pixelAvatar`, `renderer`), and hardened static boundary guard.
+2. **Milestone 2a — Firebase Adapters & Local Emulator Wiring**
+   - `kernel/firebase/` (`auth`, `firestore`, split `/status` + `/pos` RTDB `presence`), `firebase.json` emulators block, and `apps/firestore/build-rules.mjs` compiling into gitignored `.generated/`.
+3. **Milestone 2b — React UI Entry Point, Default Skin, Launch Lobby & Group/Inbox Chat**
+   - Thin React 19 `ui/` (`index.tsx`, `SignInView.tsx`) rendering slots from `pluginHost`.
+   - `plugins/lobby/` (custom 2D pixel avatars, 60fps interpolated movement, interactive game portals, teammate directory) + `plugins/skins/default/`.
+   - `plugins/chat/` (Team Group Chat `#general` and 1-on-1 Direct Inbox Chat strictly for teammates; no embedded T3 agent).
+4. **Milestone 3 — Hardened Security Rules, Emulator Negative Suite & GitHub Actions CI/CD**
+   - SHA-256 hashed company Google-email allowlist in Firestore rules + lowercased RTDB rules, DM ID-based rules, atomic game-room `revision + 1`, Hosting security headers (`CSP`, `COOP: same-origin-allow-popups`, `HSTS`), Firebase Emulator negative security/integration suite, and `.github/workflows/deploy.yml`.
+5. **Milestone 4 — QQ Farm Mini-Game & Additional UI Skin Plugins**
+   - Production QQ Farm experience as a drop-in game plugin (`plugins/games/qq-farm/`): planting, offline growth, harvesting, selling, visiting teammates' farms, stealing, and atomic Firestore transactions.
+   - Additional pluggable UI/theme skins (original art & names) decoupled from lobby mechanics.
+6. **Milestone 5 — Link to T3 and Auto-Update**
+   - Isolated T3 workflow integration (`t3-link`) and automatic update flow for teammates without coupling into teammate chat.

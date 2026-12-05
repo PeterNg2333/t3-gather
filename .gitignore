@@ -11,6 +11,8 @@ poc/prototype/desktop/obj/
 .env
 .env.local
 *.local
+*.local.json
+apps/firestore/.generated/
 output/
 .state/
 *.sqlite*
