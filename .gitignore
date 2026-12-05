@@ -6,6 +6,8 @@ web/dist-firebase/
 .firebase/
 desktop/bin/
 desktop/obj/
+poc/prototype/desktop/bin/
+poc/prototype/desktop/obj/
 .env
 .env.local
 *.local

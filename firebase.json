@@ -1,23 +1,23 @@
 {
   "database": {
-    "rules": "database.rules.json"
+    "rules": "apps/firestore/database.rules.json"
+  },
+  "firestore": {
+    "rules": "apps/firestore/firestore.rules",
+    "indexes": "apps/firestore/firestore.indexes.json"
   },
   "hosting": {
-    "public": "web/dist-firebase",
-    "headers": [{ "source": "/version.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }],
+    "public": "apps/client/dist",
     "ignore": [
-      "**/.*"
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
     ]
-  },
-  "emulators": {
-    "auth": {
-      "port": 9099
-    },
-    "database": {
-      "port": 9000
-    },
-    "ui": {
-      "enabled": false
-    }
   }
 }

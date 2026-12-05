@@ -7,30 +7,9 @@
     "node": ">=22.16.0"
   },
   "scripts": {
-    "dev": "vite --mode firebase",
-    "firebase:build": "tsc --noEmit && vite build --mode firebase --outDir dist-firebase && node scripts/firebase-release.mjs stamp",
-    "firebase:verify": "node scripts/firebase-release.mjs verify",
-    "firebase:local": "vite --mode firebase --host 127.0.0.1 --port 8796 --strictPort",
-    "cloud:build": "tsc --noEmit && vite build --mode cloud --outDir dist-cloud",
-    "cloud:start": "node scripts/cloud/server.mjs",
-    "cloud:connect": "node scripts/cloud/connector.mjs",
-    "build": "tsc --noEmit && vite build --mode firebase",
-    "check": "tsc --noEmit",
-    "team:smoke": "node --experimental-strip-types scripts/team-farm-smoke.mjs",
-    "test": "node --experimental-strip-types --test tests/starship.test.mjs tests/gomoku.test.mjs scripts/starship/check-canonical-game.mjs",
-    "start": "vite preview --mode firebase --host 127.0.0.1 --port 8787 --strictPort"
-  },
-  "dependencies": {
-    "firebase": "^13.4.0",
-    "phaser": "3.90.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
-  "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.4.0"
+    "dev": "pnpm --filter @t3-gather/client dev",
+    "build": "pnpm --filter @t3-gather/client build",
+    "check": "pnpm --filter @t3-gather/client check",
+    "start": "pnpm --filter @t3-gather/client start"
   }
 }
