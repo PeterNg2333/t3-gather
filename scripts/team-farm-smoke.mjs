@@ -6,6 +6,7 @@ import { connectDatabaseEmulator, getDatabase, get, goOffline, goOnline, ref, se
 import { createGameServices } from '../web/src/firebase/game-store.ts'
 import { answerInvite, inviteToGame, openChat, sendChat, trackPresence, watchChat, watchInvites, watchTeam } from '../web/src/firebase/team.ts'
 import { changeFarm, crops } from '../web/src/games/farm/game.ts'
+import { changeGomoku, parseWinningLine } from '../web/src/games/gomoku/game.ts'
 
 // All identities and admin writes in this check belong to local emulators.
 const projectId = 'demo-t3-gather'
@@ -126,21 +127,49 @@ try {
   await assert.rejects(update(ref(bob.db, 'gatherGames/farm/' + roomId), { updatedBy: uid }))
   console.log('PASS: database saves, concurrent joins, offline growth, one steal per visitor, atomic harvest/steal, crop conservation and sales.')
 
-  // A second game uses the same port and a different room/state schema.
-  const match = createGameServices(alice.db, alice.player, 'turn-demo').openRoom(roomId)
-  await match.transact(() => ({ turn: uid, score: 0 }))
-  await match.transact((state, turn) => ({ turn: bob.player.uid, score: state.score + 1, actor: turn.player.uid }))
-  const bobMatch = createGameServices(bob.db, bob.player, 'turn-demo').openRoom(roomId)
-  const advanceTurn = (state, turn) => {
-    if (state.turn !== turn.player.uid) throw new Error('Wait for your turn.')
-    return { turn: uid, score: state.score + 1 }
+  // Real turn-based PvP plugin (Gomoku) using the same shared room API and invitations.
+  await inviteToGame(alice.db, uid, bob.player.uid, { gameId: 'gomoku', roomId })
+  const gomokuInvites = await observe((next, fail) => watchInvites(bob.db, bob.player.uid, next, fail),
+    values => values.some(item => item.gameId === 'gomoku' && item.roomId === roomId))
+  const gomokuInvite = gomokuInvites.find(item => item.gameId === 'gomoku' && item.roomId === roomId)
+  await answerInvite(bob.db, bob.player.uid, gomokuInvite.id, 'accepted')
+
+  const aliceGomoku = createGameServices(alice.db, alice.player, 'gomoku').openRoom(roomId)
+  const bobGomoku = createGameServices(bob.db, bob.player, 'gomoku').openRoom(roomId)
+  const charlieGomoku = createGameServices(charlie.db, charlie.player, 'gomoku').openRoom(roomId)
+  await Promise.all([
+    aliceGomoku.transact((state, turn) => changeGomoku(state, { type: 'sit' }, turn)),
+    bobGomoku.transact((state, turn) => changeGomoku(state, { type: 'sit' }, turn)),
+  ])
+  const startedGomoku = await observe((next, fail) => aliceGomoku.subscribe(next, fail), state => state?.status === 'playing')
+  assert.equal(startedGomoku.round, 1)
+  await assert.rejects(charlieGomoku.transact((state, turn) => changeGomoku(state, { type: 'sit' }, turn)))
+  await assert.rejects(charlieGomoku.transact((state, turn) => changeGomoku(state, { type: 'place', row: 7, col: 7 }, turn)))
+
+  const blackRoom = startedGomoku.players.B.uid === uid ? aliceGomoku : bobGomoku
+  const whiteRoom = startedGomoku.players.B.uid === uid ? bobGomoku : aliceGomoku
+  await assert.rejects(whiteRoom.transact((state, turn) => changeGomoku(state, { type: 'place', row: 7, col: 7 }, turn)))
+
+  for (let i = 0; i < 5; i += 1) {
+    await blackRoom.transact((state, turn) => changeGomoku(state, { type: 'place', row: 7, col: 3 + i }, turn))
+    if (i < 4) {
+      await whiteRoom.transact((state, turn) => changeGomoku(state, { type: 'place', row: 0, col: i }, turn))
+    }
   }
-  await assert.rejects(match.transact(advanceTurn))
-  await bobMatch.transact(advanceTurn)
-  const matchState = await observe((next, fail) => match.subscribe(next, fail), state => state?.score === 2)
-  assert.equal(matchState.turn, uid)
-  assert.ok((await readState(alice.db)).players[uid], 'Another game must have an independent save namespace.')
-  console.log('PASS: a separate turn-based game schema uses the shared room API without changing the core.')
+  const finishedGomoku = await observe((next, fail) => bobGomoku.subscribe(next, fail), state => state?.status === 'finished')
+  assert.equal(finishedGomoku.winner, 'B')
+  assert.equal(finishedGomoku.finishReason, 'five')
+  assert.equal(parseWinningLine(finishedGomoku.winningLine).length, 5)
+  assert.equal(finishedGomoku.scores.B, 1)
+
+  await blackRoom.transact((state, turn) => changeGomoku(state, { type: 'rematch' }, turn))
+  await whiteRoom.transact((state, turn) => changeGomoku(state, { type: 'rematch' }, turn))
+  const round2 = await observe((next, fail) => aliceGomoku.subscribe(next, fail), state => state?.round === 2 && state?.status === 'playing')
+  assert.equal(round2.players.B.uid, startedGomoku.players.W.uid)
+  assert.equal(round2.players.W.uid, startedGomoku.players.B.uid)
+  assert.equal(round2.scores.W, 1)
+  assert.ok((await readState(alice.db)).players[uid], 'Gomoku must use an independent save namespace from Garden.')
+  console.log('PASS: Gomoku PvP plugin invitations, concurrent seating, turn lock, 5-in-a-row win, and color-swapping rematch.')
 
   // Queue two claims against the same cached state to force a losing callback to rerun.
   const retryAlice = createGameServices(alice.db, alice.player, 'retry-check').openRoom(roomId)

@@ -80,7 +80,11 @@ The Gather directory supplies Chat, Visit farm and Invite actions. Invitations a
 
 In the farm scene, choose seeds in the bottom toolbar and click an empty diamond plot. Click a ripe crop to harvest it, or to pick one while visiting a friend. The Basket panel sells stored crops. The Friends panel opens teammate visits, chat and invitations. Hovering a plot shows its crop and growth time. Keyboard controls use arrow keys to select a plot, Enter to use it, P for seeds, H for harvest, B for the basket, F for friends and Escape to close a panel.
 
-Starship is also registered as a plugin. Its existing campaign uses local browser saves. The farm demonstrates database-backed saves through the shared port.
+Starship is also registered as a plugin. Its existing campaign uses local browser saves. The farm demonstrates database-backed asynchronous saves through the shared port.
+
+## Gomoku PvP PoC
+
+The Gomoku plugin (`web/src/games/gomoku/`) demonstrates a live two-player turn-based match on the shared `openRoom` port without changing Gather's core or database rules. Two teammates take the Black and White seats on a 15×15 board (`table-1` by default) or join via Gather's invitation flow. Room transactions enforce seat ownership, turn locking, five-in-a-row win detection across all four axes, full-board draws, resignation, and a two-player rematch vote that swaps colors while keeping personal win counts.
 
 ## Run and verify
 
