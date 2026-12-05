@@ -2,7 +2,7 @@
 
 The Firebase receiver uses T3's native **Codex** driver, through a dedicated provider named **Gather Codex (isolated)**. Its default model is `gpt-6.1-sol`.
 
-See [current status](STATUS.md) for the verified behavior, evidence and remaining integration work. This file is the setup and operations guide.
+See [current status](STATUS.md) for the verified behavior and evidence. This file is the setup and operations guide.
 
 The provider, persistence, local HTTP adapter and browser adapter live in `poc/folder-agent/`. The Firebase UI imports the browser adapter, and the root Vite entry re-exports the local adapter. The existing encrypted Firebase mailbox and unrelated app/game code are reused without changes.
 

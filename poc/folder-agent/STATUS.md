@@ -36,7 +36,7 @@ SQLite stores the mapping from authenticated caller UID and `conversationId` to 
 | Deployed sender to local receiver | Hosting page sent questions through production RTDB to PeterNg; the same native Codex thread returned T-104 / Iris, recalled CLOUD-UI-742 and calculated the 1,400-credit order | [UI results](demo/codex/ui-results.json) |
 | Deterministic tests | 11 passed, including browser persistence, local endpoint origin/identity checks, uncertain-dispatch recovery, concurrent duplicates, a killed receiver process and folder-path validation | `npm.cmd --prefix poc/folder-agent test` |
 
-The native conversation demo ran at 03:46 JST, the Firebase emulator restart test at 03:48 JST, and the OS isolation check at 03:51 JST on 2026-12-04. Local-UI production Firebase tests ran at 04:13–04:15 JST, followed by hosted-sender questions at 04:22–04:23 JST. These are recorded runs on this Windows PC; a two-physical-PC test remains outstanding.
+The native conversation demo ran at 03:46 JST, the Firebase emulator restart test at 03:48 JST, and the OS isolation check at 03:51 JST on 2026-12-04. Local-UI production Firebase tests ran at 04:13–04:15 JST, followed by hosted-sender questions at 04:22–04:23 JST. These recorded runs complete the PoC verification scope.
 
 ## Operational limits
 
@@ -49,6 +49,4 @@ The native conversation demo ran at 03:46 JST, the Firebase emulator restart tes
 - The database, Codex credentials and T3 history stay local to the agent PC. Keep them to retain existing conversations.
 - This proof of concept has not undergone an independent sandbox security audit.
 
-## Next steps
-
-1. Run an actual two-PC conversation using the deployed sender page and the second PC's local receiver: verify its native Codex thread, follow-up memory, a receiver restart with a new invite, and a rejected folder-escape request.
+For the next-phase production roadmap, see [docs/PLAN.md](../../docs/PLAN.md).

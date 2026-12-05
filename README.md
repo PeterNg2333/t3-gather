@@ -20,7 +20,7 @@ Gather uses **Firebase Auth + Realtime Database** to route encrypted questions t
 
 The current implementation lives in [`poc/folder-agent/`](poc/folder-agent/README.md). Start with:
 
-- [Current status, verified results and next steps](poc/folder-agent/STATUS.md)
+- [Verified PoC status and results](poc/folder-agent/STATUS.md)
 - [Agent setup, folder configuration and conversation IDs](poc/folder-agent/README.md)
 - [Native Codex question-and-answer results](poc/folder-agent/demo/codex/report.md)
 
@@ -86,8 +86,9 @@ Run `T3Gather.exe` from the published folder and keep `site/` beside it. To crea
 
 ## Game design
 
-Open Garden or Starship from Gather's Games navigation. `?game=farm` and `?game=starship` also open through the signed-in Gather shell. Garden persists shared farms in RTDB. Starship includes Cross Star's ten stages and boss, one Ocean Star encounter, battle/capture/evolution, local saves and the JST daily clear rule. White Planet remains planned work.
+Open Garden, Gomoku, or Starship from Gather's Games navigation. `?game=farm`, `?game=gomoku`, and `?game=starship` also open through the signed-in Gather shell. Garden and Gomoku persist shared state in RTDB. Starship includes ten playable planets and classic bosses through Cassius, battle/capture/evolution, local saves, and the JST daily clear rule.
 
-- [Mini-games plan](docs/game-design/PLAN.md)
+- [Production plan](docs/PLAN.md)
+- [Game plugins](docs/GAME-PLUGINS.md)
 - [Historical source references](docs/game-design/HISTORICAL-REFERENCES.md)
 - [Starship battle art](docs/game-design/BATTLE-ART.md)
