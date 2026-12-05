@@ -2,6 +2,8 @@
 
 A React + TypeScript team workspace with online teammates, direct chat, game invitations, local T3 agents, and discoverable game plugins.
 
+> **Next phase:** See [Production plan](docs/PLAN.md) for archiving the PoCs into `poc/`, resetting to a minimal base structure, and the implementation sequence.
+
 ## Team and game PoC
 
 Sign in to Gather to see teammates and their current activity. Select a teammate to chat, visit their garden, or send a game invitation. Accepted invitations open inside Gather. Each browser tab has its own presence connection.
