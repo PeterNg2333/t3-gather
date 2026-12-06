@@ -1,5 +1,5 @@
 import type { Facing, GridPosition } from '@/shared/types.ts'
-import type { Portal, TileKind, TileMapSpec } from './types.ts'
+import type { Portal, TileKind, TileMapSpec, WorldMap } from './types.ts'
 
 const WORLD_CONFIG = {
   symbols: {
@@ -21,7 +21,7 @@ interface ParseAccumulator {
   portalTilesBySymbol: Map<string, GridPosition[]>
 }
 
-class World {
+class World implements WorldMap {
   readonly width: number
   readonly height: number
   readonly spawn: GridPosition

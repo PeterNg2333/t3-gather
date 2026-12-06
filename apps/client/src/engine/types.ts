@@ -1,7 +1,9 @@
 import type Phaser from 'phaser'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
+import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
   AvatarPattern,
+  AvatarSpec,
   Dispose,
   Facing,
   GridPosition,
@@ -20,6 +22,18 @@ interface TileMapSpec {
 
 interface Portal extends PortalSpec {
   tiles: readonly GridPosition[]
+}
+
+interface WorldMap {
+  readonly width: number
+  readonly height: number
+  readonly spawn: GridPosition
+  readonly portals: readonly Portal[]
+  isInside(x: number, y: number): boolean
+  isWalkable(x: number, y: number): boolean
+  tileAt(x: number, y: number): TileKind
+  portalAt(x: number, y: number): Portal | null
+  step(from: GridPosition, facing: Facing): GridPosition
 }
 
 interface MotionState {
@@ -106,12 +120,32 @@ interface ResolvedAvatarVisual {
   pattern: AvatarPattern
 }
 
+interface LobbyEntity {
+  id: string
+  spec: AvatarSpec
+  motion: MotionState
+  label?: string
+  isSelf?: boolean
+}
+
+interface LobbySceneConfig {
+  world: WorldMap
+  theme: LobbyTheme
+  fallbackTheme: LobbyTheme
+  avatarPresets?: Readonly<Record<string, AvatarVisual>>
+  tileSize?: number
+  onFrame?(deltaMs: number): void
+  onThemeFallback?(missingItems: string[]): void
+}
+
 export type {
   AvatarDirections,
   AvatarImageMetadata,
   AvatarVisual,
   DirectionInputContract,
   LoadManifestOptions,
+  LobbyEntity,
+  LobbySceneConfig,
   LocalMotionOptions,
   MotionState,
   MountPhaserOptions,
@@ -125,4 +159,5 @@ export type {
   TileKind,
   TileMapSpec,
   WalkFrame,
+  WorldMap,
 }
