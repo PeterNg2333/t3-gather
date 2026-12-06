@@ -105,15 +105,60 @@ test('eight Google players walk, throw, and exchange group and private messages'
       'aria-pressed',
       'true',
     )
-    await shooter.keyboard.press('Space')
-    await expect(floorOf(victim)).toHaveAttribute('data-last-hit', 'snow')
-    await expect(floorOf(victim)).toHaveAttribute('data-frozen', 'true')
-    const frozenX = await position(victim, 'x')
-    await victim.keyboard.down('ArrowRight')
-    await victim.waitForTimeout(250)
-    expect(await position(victim, 'x')).toBe(frozenX)
-    await victim.keyboard.up('ArrowRight')
-    await expect(floorOf(victim)).toHaveAttribute('data-frozen', 'false')
+    const freezeProbe = await victim.evaluateHandle(() => {
+      const floor = globalThis.document.querySelector('[aria-label="Office floor"]')!
+      let observed = false
+      let samples = 0
+      let moved = false
+      let frozenX = 0
+      let resolve!: (result: { observed: boolean; samples: number; moved: boolean }) => void
+      const finished = new Promise<{ observed: boolean; samples: number; moved: boolean }>(
+        (done) => {
+          resolve = done
+        },
+      )
+      const end = () => {
+        observer.disconnect()
+        globalThis.clearTimeout(timeout)
+        globalThis.dispatchEvent(
+          new globalThis.KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }),
+        )
+        resolve({ observed, samples, moved })
+      }
+      const observer = new globalThis.MutationObserver(() => {
+        const frozen = floor.getAttribute('data-frozen') === 'true'
+        const x = Number(floor.getAttribute('data-player-x'))
+        if (frozen && !observed) {
+          observed = true
+          frozenX = x
+          globalThis.dispatchEvent(
+            new globalThis.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+          )
+        }
+        if (frozen) {
+          samples += 1
+          moved ||= x !== frozenX
+        }
+        if (observed && !frozen) end()
+      })
+      const timeout = globalThis.setTimeout(end, 10_000)
+      observer.observe(floor, {
+        attributes: true,
+        attributeFilter: ['data-frozen', 'data-player-x'],
+      })
+      return { finished, cancel: end }
+    })
+    try {
+      await shooter.keyboard.press('Space')
+      const freeze = await freezeProbe.evaluate((probe) => probe.finished)
+      expect(freeze).toMatchObject({ observed: true, moved: false })
+      expect(freeze.samples).toBeGreaterThan(1)
+      await expect(floorOf(victim)).toHaveAttribute('data-last-hit', 'snow')
+      await expect(floorOf(victim)).toHaveAttribute('data-frozen', 'false')
+    } finally {
+      await freezeProbe.evaluate((probe) => probe.cancel())
+      await freezeProbe.dispose()
+    }
     console.info('Snow hit and freeze completed.')
 
     await alice.getByRole('button', { name: 'Chat', exact: true }).click()
