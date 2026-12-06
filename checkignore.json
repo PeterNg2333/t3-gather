@@ -42,7 +42,16 @@
       "plugins": {
         "$description": "One folder per plugin; files never sit directly here",
         "/": {
-          "games": { "/": {} },
+          "games": {
+            "/": {
+              "qq-farm": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "assets": { "$accepts": ["*.webp"], "/": {} }
+                }
+              }
+            }
+          },
           "skins": {
             "/": {
               "default": {

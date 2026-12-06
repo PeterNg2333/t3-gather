@@ -1,0 +1,241 @@
+import type { Uid } from '@/kernel/sdk.ts'
+
+type CropId =
+  'radish' | 'carrot' | 'corn' | 'strawberry' | 'sunflower' | 'watermelon' | 'pumpkin' | 'rose'
+
+type SoilTier = 'ordinary' | 'red' | 'black' | 'gold'
+
+type GrowthStage = 'empty' | 'seed' | 'sprout' | 'growing' | 'mature' | 'withered'
+
+type FertilizerKind = 'normal' | 'fast' | 'instant'
+
+type CurrencyKind = 'coins' | 'vouchers'
+
+type DogBreed = 'none' | 'shiba' | 'spotted'
+
+type ShopItemId = 'fertilizer-normal' | 'fertilizer-fast' | 'fertilizer-instant' | 'dog-food'
+
+type FarmTool =
+  | 'smart'
+  | 'plant'
+  | 'harvest'
+  | 'shovel'
+  | 'water'
+  | 'weed'
+  | 'spray'
+  | 'fertilize-normal'
+  | 'fertilize-fast'
+  | 'fertilize-instant'
+  | 'upgrade-soil'
+  | 'steal'
+  | 'sabotage-weed'
+  | 'sabotage-pest'
+
+type ActivityKind =
+  | 'harvest'
+  | 'steal'
+  | 'dog-bite'
+  | 'help-water'
+  | 'help-weed'
+  | 'help-spray'
+  | 'sabotage-weed'
+  | 'sabotage-pest'
+  | 'expand'
+  | 'upgrade-soil'
+  | 'level-up'
+  | 't3-voucher'
+
+interface CropSpec {
+  id: CropId
+  name: string
+  unlockLevel: number
+  minSoil: SoilTier
+  seasons: number
+  growthSeconds: number
+  reMatureSeconds: number
+  seedCost: number
+  baseYield: number
+  sellPrice: number
+  harvestXp: number
+  description: string
+}
+
+interface SoilTierSpec {
+  tier: SoilTier
+  name: string
+  unlockLevel: number
+  upgradeCost: number
+  voucherCost: number
+  yieldMultiplier: number
+  growthTimeMultiplier: number
+  xpMultiplier: number
+  badgeColor: string
+}
+
+interface LandExpansionSpec {
+  plotIndex: number
+  unlockLevel: number
+  cost: number
+  voucherCost: number
+}
+
+interface ShopItemSpec {
+  id: ShopItemId
+  name: string
+  coinCost: number | null
+  voucherCost: number | null
+  description: string
+}
+
+interface PlotState {
+  id: string
+  index: number
+  unlocked: boolean
+  soil: SoilTier
+  cropId: CropId | null
+  season: number
+  plantedAt: number
+  withered: boolean
+  reducedMs: number
+  normalFertUsed: boolean
+  wateredAt: number
+  naturalWeedCleared: boolean
+  naturalPestCleared: boolean
+  sabotageWeeds: number
+  sabotagePests: number
+  sabotagedBy: Record<Uid, boolean>
+  stolenCount: number
+  stolenBy: Record<Uid, boolean>
+}
+
+interface EffectivePlotConditions {
+  stage: GrowthStage
+  season: number
+  totalSeasons: number
+  progress: number
+  readyAt: number
+  remainingMs: number
+  dry: boolean
+  weeds: number
+  pests: number
+  hasNaturalWeed: boolean
+  hasNaturalPest: boolean
+  maxYield: number
+  remainingYield: number
+  ownerReserve: number
+  stealableAmount: number
+}
+
+interface GuardDogState {
+  breed: DogBreed
+  fedUntil: number
+}
+
+interface DailyHelpTracker {
+  dayKey: number
+  count: number
+}
+
+interface T3TimeTracker {
+  lastHeartbeatAt: number
+  accruedMs: number
+  dailyEarned: number
+  dailyDayKey: string
+}
+
+interface ActivityEntry {
+  id: string
+  at: number
+  kind: ActivityKind
+  actorUid: Uid
+  actorName: string
+  message: string
+}
+
+interface PlayerItems {
+  fertilizerNormal: number
+  fertilizerFast: number
+  fertilizerInstant: number
+  dogFood: number
+}
+
+interface PlayerFarm {
+  uid: Uid
+  displayName: string
+  coins: number
+  vouchers: number
+  xp: number
+  level: number
+  seeds: Record<CropId, number>
+  barn: Record<CropId, number>
+  items: PlayerItems
+  dog: GuardDogState
+  dailyHelps: DailyHelpTracker
+  t3Time: T3TimeTracker
+  plots: PlotState[]
+  log: ActivityEntry[]
+}
+
+interface FarmRoomState {
+  schemaVersion: 1
+  players: Record<Uid, PlayerFarm>
+}
+
+type FarmAction =
+  | { type: 'join' }
+  | { type: 't3-heartbeat' }
+  | { type: 'claim-t3-vouchers' }
+  | { type: 'buy-seed'; cropId: CropId; quantity: number }
+  | { type: 'buy-item'; itemId: ShopItemId; quantity: number; currency?: CurrencyKind }
+  | { type: 'adopt-dog'; breed: Exclude<DogBreed, 'none'>; currency?: CurrencyKind }
+  | { type: 'feed-dog'; currency?: CurrencyKind }
+  | { type: 'plant'; plotIndex: number; cropId: CropId; autoBuy?: boolean }
+  | { type: 'harvest'; plotIndex: number }
+  | { type: 'plow'; plotIndex: number }
+  | { type: 'expand-plot'; plotIndex: number; currency?: CurrencyKind }
+  | { type: 'upgrade-soil'; plotIndex: number; currency?: CurrencyKind }
+  | { type: 'fertilize'; plotIndex: number; kind: FertilizerKind }
+  | { type: 'water'; ownerId: Uid; plotIndex: number }
+  | { type: 'weed'; ownerId: Uid; plotIndex: number }
+  | { type: 'spray'; ownerId: Uid; plotIndex: number }
+  | { type: 'sabotage-weed'; ownerId: Uid; plotIndex: number }
+  | { type: 'sabotage-pest'; ownerId: Uid; plotIndex: number }
+  | { type: 'steal'; ownerId: Uid; plotIndex: number }
+  | { type: 'sell-crop'; cropId: CropId }
+  | { type: 'sell-all' }
+
+interface FarmActionFeedback {
+  message: string
+  tone: 'info' | 'success' | 'warning' | 'error'
+  floatingText?: string
+  plotIndex?: number
+  bittenByDog?: boolean
+  silent?: boolean
+}
+
+export type {
+  ActivityEntry,
+  ActivityKind,
+  CropId,
+  CropSpec,
+  CurrencyKind,
+  DailyHelpTracker,
+  DogBreed,
+  EffectivePlotConditions,
+  FarmAction,
+  FarmActionFeedback,
+  FarmRoomState,
+  FarmTool,
+  FertilizerKind,
+  GrowthStage,
+  GuardDogState,
+  LandExpansionSpec,
+  PlayerFarm,
+  PlayerItems,
+  PlotState,
+  ShopItemId,
+  ShopItemSpec,
+  SoilTier,
+  SoilTierSpec,
+  T3TimeTracker,
+}
