@@ -10,6 +10,7 @@
     "rules:build:emulator": "node build-rules.mjs --emulator",
     "emulators": "pnpm rules:build:emulator && firebase emulators:start --project demo-t3-gather --only auth,firestore,database,ui",
     "test:emulator": "pnpm rules:build:emulator && firebase emulators:exec --project demo-t3-gather --only auth,firestore,database \"pnpm --filter @t3-gather/client test:emulator\"",
+    "test:e2e": "pnpm rules:build:emulator && firebase emulators:exec --project demo-t3-gather --only auth,firestore,database \"pnpm --filter @t3-gather/client test:e2e\"",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "firebase": "firebase",
     "lint": "eslint .",

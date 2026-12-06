@@ -12,7 +12,7 @@
     "check": "pnpm -r --if-present run check",
     "start": "pnpm --filter @t3-gather/client start",
     "test": "pnpm -r --if-present run test",
-    "test:e2e": "pnpm --filter @t3-gather/client test:e2e",
+    "test:e2e": "pnpm --filter @t3-gather/firestore test:e2e",
     "test:emulator": "pnpm --filter @t3-gather/firestore test:emulator",
     "rules:build": "pnpm --filter @t3-gather/firestore rules:build",
     "emulators": "pnpm --filter @t3-gather/firestore emulators",
