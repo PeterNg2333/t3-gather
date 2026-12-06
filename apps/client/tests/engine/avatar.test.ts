@@ -1,0 +1,267 @@
+import type Phaser from 'phaser'
+import { describe, expect, test, vi } from 'vitest'
+import { AvatarService, normalizeAvatarSpec } from '@/engine/avatar.ts'
+import { PHASER_CONSTANTS } from '@/engine/constants.ts'
+import type { AvatarVisual } from '@/engine/types.ts'
+
+const createFakeScene = (shouldFailLoad = false) => {
+  const textures = new Map<string, { setFilter: ReturnType<typeof vi.fn> }>()
+  const listeners = new Map<string, Set<(...args: unknown[]) => void>>()
+  let queuedKey = ''
+
+  const addListener = (eventName: string, handler: (...args: unknown[]) => void) => {
+    let set = listeners.get(eventName)
+    if (!set) {
+      set = new Set()
+      listeners.set(eventName, set)
+    }
+    set.add(handler)
+  }
+
+  const removeListener = (eventName: string, handler: (...args: unknown[]) => void) => {
+    listeners.get(eventName)?.delete(handler)
+  }
+
+  const emit = (eventName: string, ...args: unknown[]) => {
+    for (const handler of Array.from(listeners.get(eventName) ?? [])) {
+      handler(...args)
+    }
+  }
+
+  const scene = {
+    textures: {
+      exists: vi.fn((key: string) => textures.has(key)),
+      addCanvas: vi.fn((key: string) => {
+        const texture = { setFilter: vi.fn() }
+        textures.set(key, texture)
+        return texture
+      }),
+    },
+    load: {
+      image: vi.fn((key: string) => {
+        queuedKey = key
+      }),
+      on: vi.fn((eventName: string, handler: (...args: unknown[]) => void) => {
+        addListener(eventName, handler)
+      }),
+      once: vi.fn((eventName: string, handler: (...args: unknown[]) => void) => {
+        const wrapped = (...args: unknown[]) => {
+          removeListener(eventName, wrapped)
+          handler(...args)
+        }
+        addListener(eventName, wrapped)
+      }),
+      off: vi.fn((eventName: string, handler: (...args: unknown[]) => void) => {
+        removeListener(eventName, handler)
+      }),
+      start: vi.fn(() => {
+        if (shouldFailLoad) {
+          emit('loaderror', { key: queuedKey })
+        } else {
+          textures.set(queuedKey, { setFilter: vi.fn() })
+        }
+        emit('complete')
+      }),
+    },
+  } as unknown as Phaser.Scene
+
+  return { scene, textures }
+}
+
+describe('normalizeAvatarSpec', () => {
+  test('sanitizes presetId, safe URLs, hex tint, and pattern', () => {
+    expect(
+      normalizeAvatarSpec({
+        presetId: 'cat-hero',
+        customImageUrl: ' https://cdn.example.com/hero.png ',
+        tint: ' #3B82F6 ',
+        pattern: 'stripes',
+      }),
+    ).toEqual({
+      presetId: 'cat-hero',
+      customImageUrl: 'https://cdn.example.com/hero.png',
+      tint: '#3b82f6',
+      pattern: 'stripes',
+    })
+
+    expect(
+      normalizeAvatarSpec({
+        presetId: 'Invalid Key!',
+        customImageUrl: 'javascript:alert(1)',
+        tint: 'red',
+        pattern: 'rainbow',
+      }),
+    ).toEqual({
+      presetId: 'default',
+      pattern: 'none',
+    })
+
+    expect(normalizeAvatarSpec(null)).toEqual({
+      presetId: 'default',
+      pattern: 'none',
+    })
+  })
+})
+
+describe('AvatarService', () => {
+  const presets: Record<string, AvatarVisual> = {
+    default: { asset: 'avatar-default' },
+    knight: {
+      down: { animation: 'knight-down' },
+      up: { animation: 'knight-up' },
+      left: { animation: 'knight-left' },
+      right: { animation: 'knight-right' },
+    },
+  }
+
+  test('validates imported image and spritesheet compliance rules', () => {
+    const service = new AvatarService()
+
+    expect(
+      service.validateImage({
+        mimeType: 'image/png',
+        byteSize: 24_000,
+        width: 128,
+        height: 64,
+        frameWidth: 32,
+        frameHeight: 32,
+      }),
+    ).toEqual([])
+
+    const problems = service.validateImage({
+      mimeType: 'image/gif',
+      byteSize: 900_000,
+      width: 10,
+      height: 2048,
+      frameWidth: 30,
+      frameHeight: 32,
+    })
+
+    expect(problems).toEqual([
+      'unsupported image type "image/gif"',
+      'image size must be between 1 and 524288 bytes',
+      'dimensions must be integers between 16 and 1024 px',
+      'image dimensions must be divisible by frameWidth and frameHeight',
+    ])
+
+    expect(
+      service.validateImage({
+        mimeType: 'image/webp',
+        byteSize: 4000,
+        width: 64,
+        height: 64,
+        frameWidth: 32,
+      }),
+    ).toEqual(['spritesheet requires both frameWidth and frameHeight'])
+  })
+
+  test('resolves single-image presets with left flip and directional presets without flip', () => {
+    const service = new AvatarService()
+
+    const fallbackLeft = service.resolveVisual(
+      { presetId: 'unknown', tint: '#ff8800', pattern: 'dots' },
+      presets,
+      'theme:default',
+      'left',
+    )
+    expect(fallbackLeft).toEqual({
+      visual: { texture: 'theme:default:avatar-default' },
+      flipX: true,
+      tintColor: 0xff8800,
+      pattern: 'dots',
+    })
+
+    const directionalLeft = service.resolveVisual(
+      { presetId: 'knight' },
+      presets,
+      'theme:default',
+      'left',
+    )
+    expect(directionalLeft).toEqual({
+      visual: { animation: 'theme:default:knight-left' },
+      flipX: false,
+      tintColor: null,
+      pattern: 'none',
+    })
+  })
+
+  test('loads and caches compliant custom images and rejects unsafe or broken URLs', async () => {
+    const service = new AvatarService()
+    const { scene } = createFakeScene()
+
+    const firstKey = await service.loadCustomImage(scene, '/uploads/alice.webp')
+    const secondKey = await service.loadCustomImage(scene, '/uploads/alice.webp')
+    expect(firstKey).toBe(secondKey)
+    expect(scene.load.start).toHaveBeenCalledOnce()
+
+    await expect(service.loadCustomImage(scene, 'javascript:alert(1)')).rejects.toThrow(
+      /not allowed/,
+    )
+
+    const failing = createFakeScene(true)
+    await expect(
+      service.loadCustomImage(failing.scene, 'https://cdn.example.com/missing.png'),
+    ).rejects.toThrow(/failed to load custom image/)
+  })
+
+  test('generates and caches lightweight pattern overlays and applies visuals to sprites', () => {
+    const fillRect = vi.fn()
+    const createCanvas = vi.fn((width: number, height: number) => ({
+      width,
+      height,
+      getContext: () => ({ fillStyle: '', globalAlpha: 1, fillRect }),
+    })) as unknown as (width: number, height: number) => HTMLCanvasElement
+
+    const service = new AvatarService(undefined, createCanvas)
+    const { scene, textures } = createFakeScene()
+
+    expect(service.ensurePatternOverlay(scene, 'none')).toBeNull()
+
+    const patternKey = service.ensurePatternOverlay(scene, 'check', '#ffffff')
+    const cachedKey = service.ensurePatternOverlay(scene, 'check', '#ffffff')
+    expect(patternKey).toBe('avatar-pattern:check:#ffffff')
+    expect(cachedKey).toBe(patternKey)
+    expect(createCanvas).toHaveBeenCalledOnce()
+    expect(fillRect).toHaveBeenCalled()
+    expect(textures.get(patternKey!)?.setFilter).toHaveBeenCalledWith(
+      PHASER_CONSTANTS.filterNearest,
+    )
+
+    const fakeSprite = {
+      play: vi.fn(),
+      anims: { stop: vi.fn() },
+      setTexture: vi.fn(),
+      setFlipX: vi.fn(),
+      setTint: vi.fn(),
+      clearTint: vi.fn(),
+    } as unknown as Phaser.GameObjects.Sprite
+
+    service.applyToSprite(
+      fakeSprite,
+      {
+        visual: { animation: 'theme:default:knight-left' },
+        flipX: false,
+        tintColor: 0x112233,
+        pattern: 'check',
+      },
+      true,
+    )
+    expect(fakeSprite.play).toHaveBeenCalledWith('theme:default:knight-left', true)
+    expect(fakeSprite.setFlipX).toHaveBeenCalledWith(false)
+    expect(fakeSprite.setTint).toHaveBeenCalledWith(0x112233)
+
+    service.applyToSprite(
+      fakeSprite,
+      {
+        visual: { texture: 'theme:default:avatar-default' },
+        flipX: true,
+        tintColor: null,
+        pattern: 'none',
+      },
+      false,
+    )
+    expect(fakeSprite.setTexture).toHaveBeenCalledWith('theme:default:avatar-default', undefined)
+    expect(fakeSprite.setFlipX).toHaveBeenCalledWith(true)
+    expect(fakeSprite.clearTint).toHaveBeenCalledOnce()
+  })
+})

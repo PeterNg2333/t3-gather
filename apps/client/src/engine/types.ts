@@ -1,5 +1,13 @@
 import type Phaser from 'phaser'
-import type { Dispose, Facing, GridPosition, HexColor, PortalSpec } from '@/shared/types.ts'
+import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
+import type {
+  AvatarPattern,
+  Dispose,
+  Facing,
+  GridPosition,
+  HexColor,
+  PortalSpec,
+} from '@/shared/types.ts'
 
 type TileKind = 'wall' | 'floor' | 'portal'
 
@@ -42,11 +50,6 @@ interface LoadManifestOptions {
 
 type ResolvedAssetRef = { texture: string; frame?: string | number } | { animation: string }
 
-interface AssetLoadFailure {
-  key: string
-  url: string
-}
-
 interface PhaserHostOptions {
   scenes: Phaser.Types.Scenes.SceneType[]
   label: string
@@ -78,8 +81,35 @@ interface DirectionInputContract {
   destroy(): void
 }
 
+interface AvatarDirections {
+  down: AssetRef
+  up: AssetRef
+  left: AssetRef
+  right: AssetRef
+}
+
+type AvatarVisual = AssetRef | AvatarDirections
+
+interface AvatarImageMetadata {
+  mimeType: string
+  byteSize: number
+  width: number
+  height: number
+  frameWidth?: number
+  frameHeight?: number
+}
+
+interface ResolvedAvatarVisual {
+  visual: ResolvedAssetRef
+  flipX: boolean
+  tintColor: number | null
+  pattern: AvatarPattern
+}
+
 export type {
-  AssetLoadFailure,
+  AvatarDirections,
+  AvatarImageMetadata,
+  AvatarVisual,
   DirectionInputContract,
   LoadManifestOptions,
   LocalMotionOptions,
@@ -90,6 +120,7 @@ export type {
   Portal,
   RemoteMotionOptions,
   ResolvedAssetRef,
+  ResolvedAvatarVisual,
   StepListener,
   TileKind,
   TileMapSpec,

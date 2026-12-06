@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react'
+import type { AVATAR_PATTERNS } from './constants.ts'
 
 type Uid = string
 
 type HexColor = `#${string}`
 
-type AvatarHairStyle = 'short' | 'long' | 'none'
+type AvatarPattern = (typeof AVATAR_PATTERNS)[number]
 
 type Facing = 'up' | 'down' | 'left' | 'right'
 
@@ -37,11 +38,10 @@ interface PortalSpec {
 }
 
 interface AvatarSpec {
-  skin: HexColor
-  hair: HexColor
-  shirt: HexColor
-  pants: HexColor
-  hairStyle: AvatarHairStyle
+  presetId: string
+  customImageUrl?: string
+  tint?: HexColor
+  pattern?: AvatarPattern
 }
 
 interface User {
@@ -73,7 +73,7 @@ interface Readable<TValue> {
 }
 
 export type {
-  AvatarHairStyle,
+  AvatarPattern,
   AvatarSpec,
   Dispose,
   Facing,
