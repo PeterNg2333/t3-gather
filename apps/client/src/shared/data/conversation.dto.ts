@@ -6,8 +6,9 @@ const ConversationDocSchema = z.object({
   type: z.enum(DATA_VALUES.conversationTypes),
   title: z.optional(z.string()),
   participantIds: z.array(UidSchema),
-  lastMessageText: z.string(),
+  lastMessageText: z.string().check(z.maxLength(DATA_VALUES.messageMaxLength)),
   lastMessageAt: z.nullable(EpochMsSchema),
+  lastSenderId: z.optional(UidSchema),
 })
 
 const MessageDocSchema = z.object({
