@@ -15,40 +15,31 @@ import {
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TEMPLATES = ['firestore.rules.tmpl', 'database.rules.tmpl.json', 'allowlist.example.json']
-const COMPANY = { domain: 'acme.dev', emails: ['Bob@Acme.dev', 'alice@acme.dev'] }
+const TEAM = { emails: ['Bob@Acme.dev', 'alice@gmail.com'] }
 
 describe('parseAllowlist', () => {
-  it('lowercases, trims, and sorts emails', () => {
-    assert.deepEqual(parseAllowlist({ ...COMPANY, emails: [' Bob@Acme.dev ', 'alice@acme.dev'] }), {
-      domain: 'acme.dev',
-      emails: ['alice@acme.dev', 'bob@acme.dev'],
+  it('lowercases, trims, and sorts emails across domains', () => {
+    assert.deepEqual(parseAllowlist({ emails: [' Bob@Acme.dev ', 'alice@gmail.com'] }), {
+      emails: ['alice@gmail.com', 'bob@acme.dev'],
     })
-  })
-
-  it('infers the domain from the first email', () => {
-    assert.equal(parseAllowlist({ emails: ['a@acme.dev'] }).domain, 'acme.dev')
   })
 
   it('reports every problem at once', () => {
     assert.throws(
-      () =>
-        parseAllowlist({
-          domain: 'acme.dev',
-          emails: ['a@acme.dev', 'a@acme.dev', 'x@evil.dev', "o'brien@acme.dev"],
-        }),
+      () => parseAllowlist({ emails: ['a@acme.dev', 'a@acme.dev', 'nope', "o'brien@acme.dev"] }),
       (error) =>
         error.message.includes('"a@acme.dev" is listed twice') &&
-        error.message.includes('"x@evil.dev" is not a valid @acme.dev address') &&
+        error.message.includes('"nope" is not a valid email address') &&
         error.message.includes(`"o'brien@acme.dev" is not a valid`),
     )
   })
 
   it('rejects an empty list', () => {
-    assert.throws(() => parseAllowlist({ domain: 'acme.dev', emails: [] }), /at least one/)
+    assert.throws(() => parseAllowlist({ emails: [] }), /at least one/)
   })
 
-  it('allows example.com only in emulator mode', () => {
-    const example = { domain: 'example.com', emails: ['alice@example.com'] }
+  it('allows example.com addresses only in emulator mode', () => {
+    const example = { emails: ['alice@example.com'] }
     assert.throws(() => parseAllowlist(example), /only with --emulator/)
     assert.equal(parseAllowlist(example, { emulator: true }).emails.length, 1)
   })
@@ -91,7 +82,7 @@ describe('buildRules', () => {
   const generated = (name) => readFileSync(join(rootDir, '.generated', name), 'utf8')
 
   it('prefers ALLOWLIST_EMAILS over local files', () => {
-    writeFileSync(join(rootDir, 'allowlist.local.json'), JSON.stringify(COMPANY))
+    writeFileSync(join(rootDir, 'allowlist.local.json'), JSON.stringify(TEAM))
     const env = { ALLOWLIST_EMAILS: 'carol@acme.dev, dave@acme.dev\nerin@acme.dev;sam@acme.dev' }
     const result = buildRules({ env, argv: [], rootDir })
     assert.deepEqual([result.origin, result.count], ['ALLOWLIST_EMAILS', 4])
@@ -99,7 +90,7 @@ describe('buildRules', () => {
   })
 
   it('uses allowlist.local.json before the example', () => {
-    writeFileSync(join(rootDir, 'allowlist.local.json'), JSON.stringify(COMPANY))
+    writeFileSync(join(rootDir, 'allowlist.local.json'), JSON.stringify(TEAM))
     assert.equal(
       buildRules({ env: {}, argv: ['--emulator'], rootDir }).origin,
       'allowlist.local.json',

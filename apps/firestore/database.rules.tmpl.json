@@ -40,6 +40,20 @@
         "t": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }
       }
+    },
+    "fx": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['k', 'x', 'y', 'a', 't', 'n'])",
+        "k": { ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow)$/)" },
+        "x": { ".validate": "newData.isNumber()" },
+        "y": { ".validate": "newData.isNumber()" },
+        "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 360" },
+        "t": { ".validate": "newData.isNumber()" },
+        "n": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
     }
   }
 }

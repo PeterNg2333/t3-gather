@@ -4,10 +4,10 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const RULES_BUILD = {
-  exampleDomain: 'example.com',
+  exampleSuffix: '@example.com',
   emulatorFlag: '--emulator',
   maxEmails: 100,
-  emailPattern: /^[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/,
+  emailPattern: /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/,
   emailSeparator: /[\s,;]+/,
   placeholders: {
     hashes: '{{ALLOWED_EMAIL_HASHES}}',
@@ -31,10 +31,7 @@ const resolveAllowlistSource = ({ env, emulator, rootDir }) => {
   if (env.ALLOWLIST_EMAILS?.trim()) {
     return {
       origin: 'ALLOWLIST_EMAILS',
-      allowlist: {
-        domain: env.ALLOWLIST_DOMAIN,
-        emails: env.ALLOWLIST_EMAILS.split(RULES_BUILD.emailSeparator).filter(Boolean),
-      },
+      allowlist: { emails: env.ALLOWLIST_EMAILS.split(RULES_BUILD.emailSeparator).filter(Boolean) },
     }
   }
   const { local, example } = RULES_BUILD.files
@@ -47,17 +44,17 @@ const resolveAllowlistSource = ({ env, emulator, rootDir }) => {
 }
 
 /* @bypass maintainable/single-use-helper -- Lists every problem at once while keeping parseAllowlist under the complexity limit. */
-const findAllowlistProblems = (emails, domain, emulator) =>
+const findAllowlistProblems = (emails, emulator) =>
   [
     emails.length === 0 && 'emails must list at least one address',
     emails.length > RULES_BUILD.maxEmails &&
       `emails must list at most ${RULES_BUILD.maxEmails} addresses`,
-    !emulator &&
-      domain === RULES_BUILD.exampleDomain &&
-      `${RULES_BUILD.exampleDomain} is allowed only with ${RULES_BUILD.emulatorFlag}`,
     ...emails
-      .filter((email) => email.match(RULES_BUILD.emailPattern)?.[1] !== domain)
-      .map((email) => `"${email}" is not a valid @${domain} address`),
+      .filter((email) => !RULES_BUILD.emailPattern.test(email))
+      .map((email) => `"${email}" is not a valid email address`),
+    ...emails
+      .filter((email) => !emulator && email.endsWith(RULES_BUILD.exampleSuffix))
+      .map((email) => `"${email}" is allowed only with ${RULES_BUILD.emulatorFlag}`),
     ...emails
       .filter((email, index) => emails.indexOf(email) !== index)
       .map((email) => `"${email}" is listed twice`),
@@ -67,14 +64,11 @@ const parseAllowlist = (input, { emulator = false } = {}) => {
   const emails = Array.isArray(input?.emails)
     ? input.emails.map((email) => String(email).trim().toLowerCase())
     : []
-  const domain = String(input?.domain ?? emails[0]?.split('@')[1] ?? '')
-    .trim()
-    .toLowerCase()
-  const problems = findAllowlistProblems(emails, domain, emulator)
+  const problems = findAllowlistProblems(emails, emulator)
   if (problems.length > 0) {
     throw new Error(`Invalid allowlist:\n- ${problems.join('\n- ')}`)
   }
-  return { domain, emails: [...emails].sort() }
+  return { emails: [...emails].sort() }
 }
 
 const hashEmail = (email) => createHash('sha256').update(email, 'utf8').digest('hex')
