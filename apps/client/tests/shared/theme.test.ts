@@ -104,3 +104,126 @@ describe('ThemeResolver', () => {
     expect(input).toEqual(snapshotBefore)
   })
 })
+
+describe('ThemeResolver office art', () => {
+  const resolver = new ThemeResolver()
+  const officeFallback: LobbyTheme = {
+    ...fallbackTheme,
+    manifest: {
+      ...fallbackTheme.manifest,
+      assets: {
+        ...fallbackTheme.manifest.assets,
+        desk: { kind: 'image', url: '/default/desk.png' },
+        plant: { kind: 'image', url: '/default/plant.png' },
+        hero: {
+          kind: 'spritesheet',
+          url: '/default/hero.png',
+          frameWidth: 32,
+          frameHeight: 48,
+          frameCount: 12,
+        },
+      },
+    },
+    wallFace: { asset: 'floor' },
+    objects: { 'desk-pc': { asset: 'desk' }, 'plant-tall': { asset: 'plant' } },
+    portals: { farm: { animation: 'spin' } },
+    projectiles: { fire: { asset: { asset: 'sheet', frame: 1 }, color: '#ff7a1a' } },
+    avatars: { 'avatar-1': { asset: 'hero' } },
+    zoom: 2,
+  }
+  const officeTheme = {
+    manifest: validManifest,
+    tileSize: 32,
+    floor: { asset: 'floor' },
+    wall: { asset: 'wall' },
+    portal: { animation: 'portal-spin' },
+    floors: { carpet: { asset: 'floor' }, broken: { asset: 'nope' } },
+    objects: { 'desk-pc': { asset: 'wall' }, sofa: { asset: 'missing' } },
+    projectiles: {
+      water: {
+        asset: { asset: 'portal', frame: 2 },
+        impact: { animation: 'portal-spin' },
+        color: '#3ba7ff',
+      },
+      lava: { asset: { asset: 'portal' }, color: '#ff0000' },
+    },
+    avatars: {
+      'avatar-2': {
+        down: { asset: 'portal', frame: 0 },
+        up: { asset: 'portal', frame: 1 },
+        left: { asset: 'portal', frame: 2 },
+        right: { asset: 'portal', frame: 3 },
+      },
+    },
+    zoom: 2.5,
+  }
+
+  test('falls back per office item: own art, then default art, then the engine placeholder', () => {
+    const { theme, fallbacks, problems } = resolver.resolve(officeTheme, officeFallback)
+
+    expect(fallbacks).toEqual([
+      'floors.broken',
+      'wallFace',
+      'objects.sofa',
+      'objects.plant-tall',
+      'portals.farm',
+      'projectiles.fire',
+      'avatars.avatar-1',
+    ])
+    expect(problems).toEqual([
+      'floors.broken: refers to missing asset "nope"',
+      'objects.sofa: refers to missing asset "missing"',
+      'projectiles.lava: must be one of fire, water, snow',
+    ])
+
+    expect(theme.floors).toEqual({ carpet: { asset: 'floor' } })
+    expect(theme.wallFace).toEqual({ asset: 'fallback.floor' })
+    expect(theme.objects).toEqual({
+      'desk-pc': { asset: 'wall' },
+      'plant-tall': { asset: 'fallback.plant' },
+    })
+    expect(theme.portals).toEqual({ farm: { animation: 'fallback.spin' } })
+    expect(theme.projectiles).toEqual({
+      water: officeTheme.projectiles.water,
+      fire: { asset: { asset: 'fallback.sheet', frame: 1 }, color: '#ff7a1a' },
+    })
+    expect(theme.avatars).toEqual({
+      'avatar-2': officeTheme.avatars['avatar-2'],
+      'avatar-1': { asset: 'fallback.hero' },
+    })
+    expect(theme.zoom).toBe(2.5)
+    expect(validateManifest(theme.manifest)).toEqual([])
+  })
+
+  test('replaces malformed office fields and keeps a complete default skin unchanged', () => {
+    const { theme, fallbacks, problems } = resolver.resolve(
+      {
+        ...officeTheme,
+        objects: 5,
+        zoom: 40,
+        projectiles: { snow: { asset: { asset: 'portal' } } },
+      },
+      officeFallback,
+    )
+
+    expect(fallbacks).toEqual(
+      expect.arrayContaining(['objects.desk-pc', 'projectiles.snow', 'zoom']),
+    )
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        'objects: expected object',
+        'projectiles.snow.color: must be a #rrggbb colour in lower case',
+        'zoom: must be at most 6',
+      ]),
+    )
+    expect(theme.objects).toEqual({
+      'desk-pc': { asset: 'fallback.desk' },
+      'plant-tall': { asset: 'fallback.plant' },
+    })
+    expect(theme.zoom).toBe(2)
+
+    const selfResolved = resolver.resolve(officeFallback, officeFallback)
+    expect(selfResolved.fallbacks).toEqual([])
+    expect(selfResolved.theme).toEqual(officeFallback)
+  })
+})

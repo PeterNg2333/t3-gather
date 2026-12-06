@@ -1,24 +1,37 @@
 import type * as z from 'zod/mini'
-import {
-  AssetRefSchema,
-  ColorSchema,
-  validateAssetReference,
-  validateManifest,
-} from '@/shared/assets/manifest.dto.ts'
-import type { AnimationSpec, AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
+import { ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
+import type { AnimationSpec, AssetManifest } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
-import { NameTagSchema, TileRefSchema, TileSizeSchema } from './theme.dto.ts'
-import type { LobbyTheme, ResolvedTheme, TileSlot } from './theme.dto.ts'
+import {
+  AVATAR_SLOT,
+  collectArtProblems,
+  PROJECTILE_SLOT,
+  REF_SLOT,
+  TILE_SLOT,
+} from './theme-art.helper.ts'
+import type { ArtSlot } from './theme-art.helper.ts'
+import {
+  ArtKeySchema,
+  NameTagSchema,
+  ProjectileKindSchema,
+  TileSizeSchema,
+  ZoomSchema,
+} from './theme.dto.ts'
+import type { LobbyTheme, ResolvedTheme } from './theme.dto.ts'
 
 interface ResolutionCollector {
+  manifest: AssetManifest
   fallbacks: string[]
   problems: string[]
+  borrowedArt: boolean
 }
+
+type ArtMap<TValue> = Readonly<Partial<Record<string, TValue>>>
 
 class ThemeResolver {
   resolve(input: unknown, fallbackTheme: LobbyTheme): ResolvedTheme {
-    const rawTheme = this.toRecord(input)
+    const rawTheme = this.isRecord(input) ? input : {}
     const manifestProblems = validateManifest(rawTheme.manifest)
 
     if (manifestProblems.length > 0) {
@@ -29,82 +42,122 @@ class ThemeResolver {
       }
     }
 
-    const resolvedManifest = structuredClone(rawTheme.manifest as AssetManifest)
-    const collector: ResolutionCollector = { fallbacks: [], problems: [] }
-
-    const tileSizeProblems = formatSchemaProblems(TileSizeSchema, rawTheme.tileSize, 'tileSize')
-    const tileSize = this.pickOrFallback(
-      'tileSize',
-      rawTheme.tileSize,
-      tileSizeProblems,
-      fallbackTheme.tileSize,
-      collector,
-    )
-
-    const floor = this.resolveTileSlot(
-      resolvedManifest,
-      'floor',
-      rawTheme.floor,
-      fallbackTheme.floor,
-      collector,
-    )
-    const wall = this.resolveTileSlot(
-      resolvedManifest,
-      'wall',
-      rawTheme.wall,
-      fallbackTheme.wall,
-      collector,
-    )
-    const portal = this.resolveTileSlot(
-      resolvedManifest,
-      'portal',
-      rawTheme.portal,
-      fallbackTheme.portal,
-      collector,
-    )
-
-    const background = this.resolveOptionalField(
-      'background',
-      rawTheme.background,
-      ColorSchema,
-      fallbackTheme.background,
-      collector,
-    )
-    const nameTag = this.resolveOptionalField(
-      'nameTag',
-      rawTheme.nameTag,
-      NameTagSchema,
-      fallbackTheme.nameTag,
-      collector,
-    )
-
-    const usedAnyTileFallback = LOBBY_FALLBACK.tileSlots.some((slot) =>
-      collector.fallbacks.includes(slot),
-    )
-    if (usedAnyTileFallback) {
-      this.mergeFallbackManifest(resolvedManifest, fallbackTheme.manifest)
+    const collector: ResolutionCollector = {
+      manifest: structuredClone(rawTheme.manifest as AssetManifest),
+      fallbacks: [],
+      problems: [],
+      borrowedArt: false,
     }
 
-    return {
-      theme: {
-        manifest: resolvedManifest,
-        tileSize,
-        floor,
-        wall,
-        portal,
-        background,
-        nameTag,
-      },
-      fallbacks: collector.fallbacks,
-      problems: collector.problems,
+    const theme: LobbyTheme = {
+      manifest: collector.manifest,
+      tileSize: this.pickOrFallback(
+        'tileSize',
+        rawTheme.tileSize,
+        formatSchemaProblems(TileSizeSchema, rawTheme.tileSize, 'tileSize'),
+        fallbackTheme.tileSize,
+        collector,
+      ),
+      floor: this.resolveRequiredArt(
+        'floor',
+        TILE_SLOT,
+        rawTheme.floor,
+        fallbackTheme.floor,
+        collector,
+      ),
+      wall: this.resolveRequiredArt(
+        'wall',
+        TILE_SLOT,
+        rawTheme.wall,
+        fallbackTheme.wall,
+        collector,
+      ),
+      portal: this.resolveRequiredArt(
+        'portal',
+        REF_SLOT,
+        rawTheme.portal,
+        fallbackTheme.portal,
+        collector,
+      ),
+      background: this.resolveOptionalField(
+        'background',
+        rawTheme.background,
+        ColorSchema,
+        fallbackTheme.background,
+        collector,
+      ),
+      nameTag: this.resolveOptionalField(
+        'nameTag',
+        rawTheme.nameTag,
+        NameTagSchema,
+        fallbackTheme.nameTag,
+        collector,
+      ),
+      floors: this.resolveArtMap(
+        'floors',
+        ArtKeySchema,
+        TILE_SLOT,
+        rawTheme.floors,
+        fallbackTheme.floors,
+        collector,
+      ),
+      wallFace: this.resolveArtItem(
+        'wallFace',
+        REF_SLOT,
+        rawTheme.wallFace,
+        fallbackTheme.wallFace,
+        collector,
+      ),
+      objects: this.resolveArtMap(
+        'objects',
+        ArtKeySchema,
+        REF_SLOT,
+        rawTheme.objects,
+        fallbackTheme.objects,
+        collector,
+      ),
+      portals: this.resolveArtMap(
+        'portals',
+        ArtKeySchema,
+        REF_SLOT,
+        rawTheme.portals,
+        fallbackTheme.portals,
+        collector,
+      ),
+      projectiles: this.resolveArtMap(
+        'projectiles',
+        ProjectileKindSchema,
+        PROJECTILE_SLOT,
+        rawTheme.projectiles,
+        fallbackTheme.projectiles,
+        collector,
+      ),
+      avatars: this.resolveArtMap(
+        'avatars',
+        ArtKeySchema,
+        AVATAR_SLOT,
+        rawTheme.avatars,
+        fallbackTheme.avatars,
+        collector,
+      ),
+      zoom: this.resolveOptionalField(
+        'zoom',
+        rawTheme.zoom,
+        ZoomSchema,
+        fallbackTheme.zoom,
+        collector,
+      ),
     }
+
+    if (collector.borrowedArt) {
+      this.mergeFallbackManifest(collector.manifest, fallbackTheme.manifest)
+    }
+
+    return { theme, fallbacks: collector.fallbacks, problems: collector.problems }
   }
 
-  private toRecord(input: unknown): Record<string, unknown> {
-    if (typeof input === 'object' && input !== null) {
-      return input as Record<string, unknown>
-    }
-    return {}
+  private isRecord(input: unknown): input is Record<string, unknown> {
+    return typeof input === 'object' && input !== null && !Array.isArray(input)
   }
 
   private pickOrFallback<TValue>(
@@ -138,58 +191,84 @@ class ThemeResolver {
     return this.pickOrFallback(fieldName, candidateValue, fieldProblems, fallbackValue, collector)
   }
 
-  private resolveTileSlot<TValue extends AssetRef | AssetRef[]>(
-    manifest: AssetManifest,
-    slot: TileSlot,
+  private resolveRequiredArt<TValue>(
+    path: string,
+    slot: ArtSlot<TValue>,
     candidateValue: unknown,
     fallbackValue: TValue,
     collector: ResolutionCollector,
   ): TValue {
-    const tileProblems = this.validateTileSlot(manifest, slot, candidateValue)
-    if (tileProblems.length === 0) {
+    const problems = collectArtProblems(collector.manifest, path, slot, candidateValue)
+    if (problems.length === 0) {
       return candidateValue as TValue
     }
 
-    collector.fallbacks.push(slot)
-    collector.problems.push(...tileProblems)
-    return this.prefixAssetReferences(fallbackValue)
+    collector.fallbacks.push(path)
+    collector.problems.push(...problems)
+    collector.borrowedArt = true
+    return slot.prefix(fallbackValue)
   }
 
-  private validateTileSlot(manifest: AssetManifest, slot: TileSlot, value: unknown): string[] {
-    const schema = slot === 'portal' ? AssetRefSchema : TileRefSchema
-    const shapeProblems = formatSchemaProblems(schema, value, slot)
-    if (shapeProblems.length > 0) {
-      return shapeProblems
+  private resolveArtItem<TValue>(
+    path: string,
+    slot: ArtSlot<TValue>,
+    candidateValue: unknown,
+    fallbackValue: TValue | undefined,
+    collector: ResolutionCollector,
+  ): TValue | undefined {
+    if (candidateValue !== undefined) {
+      const problems = collectArtProblems(collector.manifest, path, slot, candidateValue)
+      if (problems.length === 0) {
+        return candidateValue as TValue
+      }
+      collector.problems.push(...problems)
+    } else if (fallbackValue === undefined) {
+      return undefined
     }
 
-    const references: AssetRef[] = Array.isArray(value)
-      ? (value as AssetRef[])
-      : [value as AssetRef]
-    const problems: string[] = []
+    collector.fallbacks.push(path)
+    if (fallbackValue === undefined) {
+      return undefined
+    }
 
-    for (let index = 0; index < references.length; index += 1) {
-      const referencePath = references.length > 1 ? `${slot}.${index}` : slot
-      const referenceProblem = validateAssetReference(manifest, references[index])
-      if (referenceProblem !== null) {
-        problems.push(`${referencePath}: ${referenceProblem}`)
+    collector.borrowedArt = true
+    return slot.prefix(fallbackValue)
+  }
+
+  private resolveArtMap<TValue>(
+    field: string,
+    keySchema: z.ZodMiniType,
+    slot: ArtSlot<TValue>,
+    candidateValue: unknown,
+    fallbackMap: ArtMap<TValue> | undefined,
+    collector: ResolutionCollector,
+  ): Record<string, TValue> | undefined {
+    if (candidateValue === undefined && fallbackMap === undefined) {
+      return undefined
+    }
+
+    if (candidateValue !== undefined && !this.isRecord(candidateValue)) {
+      collector.problems.push(`${field}: expected object`)
+    }
+
+    const candidateMap = this.isRecord(candidateValue) ? candidateValue : {}
+    const fallbackEntries: ArtMap<TValue> = fallbackMap ?? {}
+    const keys = new Set([...Object.keys(candidateMap), ...Object.keys(fallbackEntries)])
+    const resolved: Record<string, TValue> = {}
+
+    for (const key of keys) {
+      const path = `${field}.${key}`
+      const keyProblems = formatSchemaProblems(keySchema, key, path)
+      collector.problems.push(...keyProblems)
+      const value =
+        keyProblems.length === 0
+          ? this.resolveArtItem(path, slot, candidateMap[key], fallbackEntries[key], collector)
+          : undefined
+      if (value !== undefined) {
+        resolved[key] = value
       }
     }
-
-    return problems
-  }
-
-  private prefixAssetReferences<TValue extends AssetRef | AssetRef[]>(value: TValue): TValue {
-    if (Array.isArray(value)) {
-      return value.map((reference) => this.prefixSingleReference(reference)) as TValue
-    }
-    return this.prefixSingleReference(value) as TValue
-  }
-
-  private prefixSingleReference(reference: AssetRef): AssetRef {
-    if ('animation' in reference) {
-      return { animation: `${LOBBY_FALLBACK.keyPrefix}${reference.animation}` }
-    }
-    return { ...reference, asset: `${LOBBY_FALLBACK.keyPrefix}${reference.asset}` }
+    return resolved
   }
 
   private prefixAnimationFrames(frames: AnimationSpec['frames']): AnimationSpec['frames'] {

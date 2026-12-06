@@ -25,6 +25,14 @@ const ZOD_ISSUE_FORMATTERS: Readonly<Record<string, ZodIssueFormatter>> = {
     }
     return `must be greater than ${issue.minimum}`
   },
+  too_big: (issue) => {
+    if (issue.code !== 'too_big') {
+      return issue.message
+    }
+    return issue.inclusive
+      ? `must be at most ${issue.maximum}`
+      : `must be less than ${issue.maximum}`
+  },
   invalid_format: () => 'has an invalid format',
   invalid_key: () =>
     'is not a valid key (lower-case letters, digits, dots, and dashes; at most 64)',

@@ -23,6 +23,8 @@ const LOBBY_FALLBACK = {
   keyPrefix: 'fallback.',
   tileSlots: ['floor', 'wall', 'portal'],
   allItems: ['manifest', 'tileSize', 'floor', 'wall', 'portal'],
+  zoom: 2,
+  zoomRange: { min: 0.5, max: 6 },
 } as const
 
 const DATA_VALUES = {
