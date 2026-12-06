@@ -23,8 +23,8 @@ React is **not** a Backend-for-Frontend (BFF); it is purely the declarative UI l
 
 | Layer | Technology | Owns | Explicitly Excludes |
 | --- | --- | --- | --- |
-| **`shared/`** | Pure TypeScript + `zod/mini` (+ stateless React primitives in `shared/components/`) | Stateless shared types (`types.ts`), constants, pure helpers (`helpers/`), asset manifest & lobby theme DTOs/resolver (`assets/`, `lobby/`), reusable dumb UI components | Zustand stores, Firebase SDK, runtime React outside `shared/components/` (type-only `import type` from `react` is allowed), business logic, upward imports |
-| **`kernel/`** | TypeScript + `zustand/vanilla` + `zod/mini` + Firebase SDK (inside `kernel/firebase/`) | Shared core stores (`auth`, `members`, `presence`, `PluginHost` owning slots/skin/sidebar/modal/activeGame/toast), `EventBus`, `sdk.ts`, Firebase Auth / Firestore / RTDB wrappers | Business logic (lobby, chat, games), runtime React imports (type-only `import type` from `react` is allowed) |
+| **`shared/`** | Pure TypeScript + `zod/mini` (+ stateless React primitives in `shared/components/`) | Stateless shared types (`types.ts`), constants, pure helpers (`helpers/`), document DTO schemas (`data/`), asset manifest & lobby theme DTOs/resolver (`assets/`, `lobby/`), reusable dumb UI components | Zustand stores, Firebase SDK, runtime React outside `shared/components/` (type-only `import type` from `react` is allowed), business logic, upward imports |
+| **`kernel/`** | TypeScript + `zustand/vanilla` + `zod/mini` + Firebase SDK (inside `kernel/firebase/` only) | Pure backend ports (`ports/`), shared core stores (`PluginHost` owning slots/skin/sidebar/modal/activeGame/toast), `EventBus`, `sdk.ts`, Firebase Auth / Firestore / RTDB adapters (`firebase/`) | Business logic (lobby, chat, games), runtime React imports (type-only `import type` from `react` is allowed) |
 | **`engine/`** | TypeScript + Phaser 4.2.1 (Arcade-physics build alias) | `PhaserHost`/`mountPhaser`, manifest `AssetLoader` (SVG, image, spritesheet, atlas, animations), focus-safe `DirectionInput`, `World` tilemap & collision, **≤5Hz network → 60fps client step interpolation**, image/sprite-sheet `AvatarService`, `LobbyScene`, public `kit.ts` facade | React, Zustand, Zod, Firebase SDK, chat/auth business logic |
 | **`ui/`** | React 19 + `zustand` + Tailwind CSS 4 | **UI Entry Point (`ui/index.tsx`)** rendering slots (`Component` or `mount`), game overlays + typed per-game `channel`, toast area, Auth gate (`SignInView.tsx`), `:root[data-skin="<id>"]` theme tokens | Duplicate slot/skin state, 60fps animation loops, direct Firebase calls, `engine/` or `plugins/` imports |
 | **`plugins/`** | TypeScript + React (panels/overlays) or Phaser via `engine/kit.ts` (scene games) + data-only skins | All user-facing features: `lobby`, `chat` (Group + DM, no Agent), `games/*` (`layout: 'scene' | 'panel'`), `skins/*` (data + real SVG/PNG/WebP resources only) | Direct Firebase SDK imports, importing sibling plugins or their stores, modifying `kernel/`, non-kit `engine/` imports outside `plugins/lobby/` |
@@ -45,24 +45,26 @@ t3-gather/
 │   │   ├── eslint.config.js              # ESLint flat config (TS, React hooks/refresh, no-comments)
 │   │   ├── vite.config.ts                # Vite + Tailwind 4 + Phaser Arcade-build alias + Vitest config
 │   │   ├── src/                          # Production code only (PascalCase for UI/scenes, kebab-case otherwise)
-│   │   │   ├── main.tsx                  # Composition entry (temporary Milestone 1 demo; mounts ui/ in 2b)
+│   │   │   ├── main.tsx                  # Composition entry (temporary demo + Firebase emulator wiring; mounts ui/ in 2b)
 │   │   │   ├── index.css                 # Base styles & CSS tokens
 │   │   │   │
 │   │   │   ├── shared/                   # Stateless Shared Layer (Zero stores, zero Firebase, zero upward imports)
 │   │   │   │   ├── constants.ts          # Shared immutable constants
 │   │   │   │   ├── types.ts              # Shared domain & event types (User, AvatarSpec, GridPosition, KernelEvents)
 │   │   │   │   ├── helpers/              # Pure stateless helpers (index.ts, throttler.ts, zod.helper.ts)
+│   │   │   │   ├── data/                 # Document DTO schemas (common, member, conversation, game, presence)
 │   │   │   │   ├── assets/               # AssetManifest DTO schemas & validator (manifest.dto.ts)
 │   │   │   │   ├── lobby/                # LobbyTheme DTO & fallback resolver (theme.dto.ts, theme.resolver.ts)
 │   │   │   │   └── components/           # Reusable dumb React UI primitives (added only when shared across 2+ plugins)
 │   │   │   │
-│   │   │   ├── kernel/                   # Fixed Minimal Core (zustand/vanilla stores + EventBus + Firebase)
+│   │   │   ├── kernel/                   # Fixed Minimal Core (zustand/vanilla stores + EventBus + Firebase adapters)
 │   │   │   │   ├── constants.ts          # Kernel host/toast configuration constants
 │   │   │   │   ├── types.ts              # Plugin contracts (Feature, Game, Skin, Runtime, SlotEntry, HostApi)
-│   │   │   │   ├── sdk.ts                # Single public contract re-exporting shared/ + kernel factories/types
+│   │   │   │   ├── sdk.ts                # Single public contract re-exporting shared/ + ports types + kernel factories
 │   │   │   │   ├── event-bus.ts          # Typed cross-plugin EventBus (emit / on / clear)
 │   │   │   │   ├── host/                 # PluginHost (plugin.host.ts, feature.scope.ts, slot.registry.ts, toast.service.ts)
-│   │   │   │   └── firebase/             # Real Firebase adapters (Milestone 2a: auth, firestore, presence)
+│   │   │   │   ├── ports/                # Pure backend interfaces (auth.port.ts, data.port.ts, presence.port.ts)
+│   │   │   │   └── firebase/             # Real Firebase adapters (auth, firestore, game-room, presence, position, session, facade)
 │   │   │   │
 │   │   │   ├── engine/                   # Phaser 4.2.1 2D Game Kit (Zero React/Zustand/Zod/Firebase)
 │   │   │   │   ├── constants.ts          # Engine & Phaser constants
@@ -86,24 +88,29 @@ t3-gather/
 │   │   │       │   └── dev-night/        # Temporary second skin proving theme swap & frame-list animations
 │   │   │       └── games/                # Milestone 4: scene & panel mini-games (e.g., qq-farm/, gomoku/)
 │   │   │
-│   │   ├── tests/                        # Vitest unit tests mirrored by layer (shared/, kernel/, engine/, plugins/)
+│   │   ├── tests/                        # Vitest unit & *.emulator.test.ts suites mirrored by layer
 │   │   └── e2e/                          # Playwright browser tests (smoke.spec.ts, demo.spec.ts)
 │   │
-│   └── firestore/                        # One-stop Firebase deploy (Rules, Indexes & Emulator Integration Tests)
-│       ├── allowlist.example.json        # Tracked template (no real emails)
-│       ├── allowlist.local.json          # Gitignored (*.local.json) local test allowlist (CI uses Secret ALLOWLIST_EMAILS)
+│   └── firestore/                        # Workspace package @t3-gather/firestore (Rules, Indexes & Emulator CLI)
+│       ├── package.json                  # Pinned firebase-tools, rules:build, emulators, test:emulator, lint
+│       ├── eslint.config.js              # ESLint flat config (Node globals, no-comments)
+│       ├── allowlist.example.json        # Tracked template (no real emails; emulator mode only)
+│       ├── allowlist.local.json          # Gitignored (*.local.json) local allowlist (CI uses Secret ALLOWLIST_EMAILS)
 │       ├── firestore.rules.tmpl          # Firestore rules template (compares SHA-256 hashed emails)
 │       ├── database.rules.tmpl.json      # RTDB rules template (ephemeral /status and /pos only)
 │       ├── .generated/                   # Gitignored compiled rules targeted by firebase.json (never committed)
 │       ├── firestore.indexes.json        # Composite indexes
-│       ├── build-rules.mjs               # Compiles ALLOWLIST_EMAILS into .generated/ rules before deploy
-│       └── tests/                        # Firebase Emulator multi-client integration & negative security tests
+│       ├── build-rules.mjs               # Compiles ALLOWLIST_EMAILS / local file into .generated/ rules
+│       └── tests/                        # Rule builder unit tests (build-rules.test.mjs) + M3 negative rules suite
+├── .prettierrc.json                      # Root Prettier config shared across all workspace packages
+├── firebase.json                         # Emulators (Auth 9099, Firestore 8080, RTDB 9000, UI 4000) & rules targets
 ├── checkignore.json                      # `mc-check` file-structure allowlist for apps/client/src/
 └── docs/
     ├── ARCHITECTURE.md
     ├── PLAN.md
     └── plans/
-        └── milestone-1-implementation-plan.md
+        ├── milestone-1-implementation-plan.md
+        └── milestone-2a-implementation-plan.md
 ```
 
 ---
@@ -180,10 +187,10 @@ React shell (ui/)  ── supplies a <div> container ──▶  mount(container,
 2. **Authenticated Entry → Lobby Hydration**:
    - User signs in with company Google Workspace email (`sign_in_provider == 'google.com'`, `email_verified == true`).
    - Client checks/upserts `members/{myUid}`. Non-allowlisted accounts immediately receive `permission-denied` and stop on the restricted screen.
-   - Allowlisted colleagues enter the Lobby with **4 lightweight parallel subscriptions**:
+   - Allowlisted colleagues enter the Lobby with **4 lightweight parallel subscriptions** (Firestore and RTDB SDK chunks are lazy-loaded only after sign-in):
      1. `Firestore: members/*` (≤ 30 colleague profiles & `avatarSpec`).
-     2. `RTDB WebSocket: /presence` + `.info/serverTimeOffset` (writes `/presence/{myUid}/sessions/{tabId}` with `onDisconnect().remove()`; derives `onlineCount` live in memory—zero counter drift).
-     3. `Firestore: conversations` headers + active channel's latest 50 `messages` + own `readCursors/{myUid}`.
+     2. `RTDB WebSocket: /status` + `/pos` + `.info/serverTimeOffset` (writes `/status/{myUid}/sessions/{tabId}` with `onDisconnect().remove()` and `/status/{myUid}/lastSeen` with `onDisconnect().set(serverTimestamp())`; derives `onlineCount` live in memory—zero counter drift; publishes active-tab samples to `/pos/{myUid}`).
+     3. `Firestore: conversations` headers + active channel's latest 50 `messages` + own `userState/{myUid}` (`readCursors`).
      4. `Firestore: invitations` (`toUid == myUid && status == 'pending'`).
 3. **On-Demand / Lazy Loading**:
    - Opening a DM subscribes to that DM's latest 50 `messages`.
@@ -241,9 +248,9 @@ We intentionally avoid low-value UI snapshot tests and invest in **4 high-signal
 1. **Static Architecture & Code Guard (`corepack pnpm lint` + `mc-check`)**: `dependency-cruiser` verifies layer and library boundaries across all imports, ESLint enforces code/comment/hook rules, and `checkignore.json` locks down `apps/client/src/` layout.
 2. **Pure Logic Unit Tests (`corepack pnpm test`)**: Fast Vitest Node-environment tests under `apps/client/tests/` covering pure domain logic (`validateManifest`, `ThemeResolver`, helpers, `EventBus`, `PluginHost`, `World`, `LocalMotion`/`RemoteMotion`, `AssetLoader`, `PhaserHost`, `DirectionInput`, `AvatarService`, `LobbyScene`, skin manifests).
 3. **Browser End-to-End Tests (`corepack pnpm test:e2e`)**: Playwright Chromium suite under `apps/client/e2e/` verifying real browser boot, lobby canvas rendering, keyboard walking, focus guard, runtime skin switching & persistence, portal mini-game mount/dispose, DOM elements, and toasts.
-4. **Firebase Emulator Integration & Post-Deploy Smoke (Milestone 3)**:
-   - Multi-client Auth + Firestore + RTDB emulator suite (`apps/firestore/tests/`) verifying allowlist rejection, presence `onDisconnect`, DM privacy, and atomic `gameRooms` `revision + 1` transactions.
-   - Live post-deploy smoke in GitHub Actions verifying Hosting HTTP `200`, Security Headers (`CSP`/`HSTS`), and unauthenticated DB rejection (`401`/`403`).
+4. **Firebase Emulator Integration & Post-Deploy Smoke (`corepack pnpm test:emulator`, expanded in Milestone 3)**:
+   - Multi-client Auth + Firestore + RTDB emulator suite (`apps/client/tests/kernel/firebase/*.emulator.test.ts` via `firebase emulators:exec`) verifying allowlist enforcement, pre-signOut cleanup, presence `onDisconnect`, `/pos` throttling/pausing, DM privacy, and atomic `gameRooms` `revision + 1` transactions.
+   - Milestone 3 adds the full negative security rules suite (`apps/firestore/tests/`) and live post-deploy smoke in GitHub Actions verifying Hosting HTTP `200`, Security Headers (`CSP`/`HSTS`), and unauthenticated DB rejection (`401`/`403`).
 
 ---
 
@@ -257,10 +264,11 @@ We intentionally avoid low-value UI snapshot tests and invest in **4 high-signal
 - Pulled forward `apps/client/src/plugins/skins/default/` and added temporary `dev-night/` (SVG tiles + PNG portal/avatar sprites) plus a temporary playable browser demo in `apps/client/src/main.tsx` (replaced in Milestone 2b by `plugins/lobby/` and `ui/`)
 - **DoD**: `corepack pnpm check`, `build`, `lint`, `test`, `test:e2e`, `format:check`, and `mc-check` file-structure all pass cleanly.
 
-### Milestone 2a — Firebase Adapters & Local Emulator Wiring
-- `apps/client/src/kernel/firebase/{auth,firestore,presence}.ts` (split `/status` + `/pos`, kernel-owned presence connect & pre-signOut cleanup, emulator auto-connect in dev)
-- `apps/firestore/{allowlist.example.json,firestore.rules.tmpl,database.rules.tmpl.json,build-rules.mjs}` generating into gitignored `.generated/`
-- **DoD**: Firebase Emulator boots cleanly with generated dev rules; Auth + Firestore + RTDB adapters connect and sync end-to-end.
+### Milestone 2a — Firebase Adapters & Local Emulator Wiring (Completed)
+- Pure contracts: `apps/client/src/shared/data/{common,member,conversation,game,presence}.dto.ts` (`zod/mini` schemas, epoch-ms timestamps) and `apps/client/src/kernel/ports/{auth,data,presence}.port.ts` (type re-exported through `kernel/sdk.ts`)
+- Firebase adapters under `apps/client/src/kernel/firebase/`: `config.resolver.ts` (dev emulator forced to `demo-t3-gather`), `firebase.client.ts` (eager Auth, lazy Firestore + RTDB chunk via `data.layer.ts`), `auth.adapter.ts` (Google Sign-In + `beforeSignOut` hooks), `firestore.adapter.ts` + `converter.helper.ts` + `collection.registry.ts` + `game-room.service.ts` (atomic `revision + 1` transactions), `presence.adapter.ts` + `presence.helper.ts` + `position.service.ts` (split `/status` + `/pos`, `.info/serverTimeOffset`, active-tab 5 Hz quantized writes, pause on hidden/in-game), `session.service.ts`, and `index.ts` facade wired in `main.tsx`
+- Workspace package `@t3-gather/firestore` (`apps/firestore/{package.json,eslint.config.js,allowlist.example.json,firestore.rules.tmpl,database.rules.tmpl.json,build-rules.mjs,tests/build-rules.test.mjs}`) compiling into gitignored `.generated/`, plus `firebase.json` emulators configuration and root-shared `.prettierrc.json`
+- **DoD**: `corepack pnpm check`, `build`, `lint`, `test`, `format:check`, `test:e2e`, `maintainable-check`, and `corepack pnpm test:emulator` (22 multi-client Auth/Firestore/RTDB emulator tests) all pass; two-tab browser verification confirms live Auth, presence roster, and `/pos` sync against `corepack pnpm emulators`.
 
 ### Milestone 2b — React UI Entry Point, Default Skin, Lobby Plugin & Chat Plugin
 - `apps/client/src/ui/{index,SignInView}.tsx`

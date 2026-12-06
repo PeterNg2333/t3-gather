@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **Draft, awaiting approval (revision 1).** No code written yet. |
+| Status | **Completed.** All steps implemented, reviewed, and verified against full DoD gates on `feat/milestone-2a`. |
 | Branch | `feat/milestone-2a`, created from `feat/milestone-1` @ `618e0b5` (Milestone 1 is not merged into `main` yet) |
 | Scope | `apps/client/src/kernel/firebase/`, new pure contracts (`kernel/ports/`, `shared/data/`), `apps/firestore/` rule templates and builder, `firebase.json` emulators, minimal `main.tsx` wiring |
 | Source of truth | [ARCHITECTURE.md](../ARCHITECTURE.md) §2, §4, §6, §7, §9; [PLAN.md](../PLAN.md); [Milestone 1 plan](milestone-1-implementation-plan.md) conventions |
@@ -15,6 +15,7 @@
 | Rev | Date (JST) | Change |
 | --- | --- | --- |
 | 1 | 2026-12-06 | First draft. |
+| 2 | 2026-12-06 | Marked completed; recorded minor implementation refinements (`data.layer.ts`, `presence.helper.ts`, `common.dto.ts`, and `GameRoomService` emulator conflict retry on `permission-denied`). |
 
 ---
 
