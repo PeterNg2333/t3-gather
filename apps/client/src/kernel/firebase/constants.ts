@@ -1,0 +1,44 @@
+const FIREBASE_EMULATOR = {
+  host: '127.0.0.1',
+  ports: { auth: 9099, firestore: 8080, database: 9000 },
+} as const
+
+const DEMO_PROJECT = {
+  projectId: 'demo-t3-gather',
+  apiKey: 'demo-api-key',
+  authDomain: 'demo-t3-gather.firebaseapp.com',
+  databaseURL: 'https://demo-t3-gather-default-rtdb.firebaseio.com',
+} as const
+
+const FIREBASE_ENV_FLAGS = {
+  emulatorsOff: 'false',
+} as const
+
+const RTDB_PATHS = {
+  status: 'status',
+  pos: 'pos',
+  connected: '.info/connected',
+  serverTimeOffset: '.info/serverTimeOffset',
+} as const
+
+const POSITION_SYNC = {
+  intervalMs: 200,
+} as const
+
+const GOOGLE_SIGN_IN = {
+  prompt: 'select_account',
+} as const
+
+const FIRESTORE_ERRORS = {
+  permissionDenied: 'permission-denied',
+} as const
+
+export {
+  DEMO_PROJECT,
+  FIREBASE_EMULATOR,
+  FIREBASE_ENV_FLAGS,
+  FIRESTORE_ERRORS,
+  GOOGLE_SIGN_IN,
+  POSITION_SYNC,
+  RTDB_PATHS,
+}
