@@ -1,0 +1,30 @@
+{
+  "styleNotes": [
+    "apps/client follows a microkernel layout: shared/, kernel/, engine/, ui/, plugins/ (docs/ARCHITECTURE.md §4).",
+    "Import boundaries between layers are enforced by dependency-cruiser in apps/client/.dependency-cruiser.cjs (`pnpm lint:deps`); this policy checks file layout.",
+    "Declare each new plugin folder and engine/ui subfolder in fileStructure when it is added."
+  ],
+  "ignore": ["poc/**"],
+  "fileStructure": {
+    "$root": "apps/client/src",
+    "$description": "Client source: composition root plus five layers (ARCHITECTURE.md §4)",
+    "/": {
+      "main.tsx": {},
+      "index.css": {},
+      "shared": {
+        "$accepts": ["*.ts", "*.tsx"],
+        "/": { "components": { "/": {} } }
+      },
+      "kernel": { "$accepts": ["*.ts"], "/": { "firebase": { "/": {} } } },
+      "engine": { "$accepts": ["*.ts"], "/": { "scenes": { "/": {} } } },
+      "ui": { "$accepts": ["*.ts", "*.tsx", "*.css"], "/": {} },
+      "plugins": {
+        "$description": "One folder per plugin; files never sit directly here",
+        "/": {
+          "games": { "/": {} },
+          "skins": { "/": {} }
+        }
+      }
+    }
+  }
+}
