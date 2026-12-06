@@ -44,6 +44,31 @@ service cloud.firestore {
         || request.resource.data.participantIds.toSet() == dmParticipants(conversationId);
     }
 
+    function isValidConversation(conversationId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['type', 'title', 'participantIds', 'lastMessageText', 'lastMessageAt', 'lastSenderId'])
+        && ((conversationId == 'team-general' && data.type == 'group')
+          || (isDmId(conversationId) && data.type == 'dm'))
+        && (!('title' in data) || (data.title is string && data.title.size() <= 80))
+        && data.participantIds is list
+        && hasValidParticipants(conversationId)
+        && data.lastMessageText is string
+        && data.lastMessageText.size() <= 2000
+        && data.lastMessageAt == request.time
+        && (!('lastSenderId' in data) || data.lastSenderId == request.auth.uid);
+    }
+
+    function isValidMessage(conversationId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['senderId', 'body', 'createdAt'])
+        && data.senderId == request.auth.uid
+        && data.body is string
+        && data.body.size() > 0
+        && data.body.size() <= 2000
+        && data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.lastMessageAt == request.time;
+    }
+
     function isValidGameRoom(roomDocId) {
       let data = request.resource.data;
       return data.keys().hasOnly(['gameId', 'roomId', 'schemaVersion', 'revision', 'updatedAt', 'updatedBy', 'state'])
@@ -79,24 +104,20 @@ service cloud.firestore {
       allow read: if isSelf(uid);
       allow create, update: if isSelf(uid)
         && hasOnlyKeys(['readCursors'])
-        && request.resource.data.readCursors is map;
+        && request.resource.data.readCursors is map
+        && request.resource.data.readCursors.size() <= 100;
     }
 
     match /conversations/{conversationId} {
       allow get: if canAccessConversation(conversationId);
       allow list: if isAllowed() && request.auth.uid in resource.data.participantIds;
       allow create, update: if canAccessConversation(conversationId)
-        && hasOnlyKeys(['type', 'title', 'participantIds', 'lastMessageText', 'lastMessageAt'])
-        && request.resource.data.participantIds is list
-        && hasValidParticipants(conversationId);
+        && isValidConversation(conversationId);
 
       match /messages/{messageId} {
         allow read: if canAccessConversation(conversationId);
         allow create: if canAccessConversation(conversationId)
-          && hasOnlyKeys(['senderId', 'body', 'createdAt'])
-          && request.resource.data.senderId == request.auth.uid
-          && request.resource.data.body is string
-          && request.resource.data.createdAt == request.time;
+          && isValidMessage(conversationId);
       }
     }
 
