@@ -33,7 +33,7 @@ import type {
   ReceiveDocs,
   WriteDoc,
 } from '@/kernel/ports/data.port.ts'
-import type { GameRoom } from '@/kernel/types.ts'
+import type { GameRoom } from '@/kernel/ports/data.port.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 interface FirestoreContext {

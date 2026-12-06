@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { EventBus } from '@/kernel/event-bus.ts'
 import { PluginHost } from '@/kernel/host/plugin.host.ts'
+import { readableOf } from '@/shared/helpers/index.ts'
 import type { AnyGamePlugin, FeaturePlugin, KernelContext, SkinPlugin } from '@/kernel/types.ts'
 import type { KernelEvents, SlotComponent } from '@/shared/types.ts'
 
@@ -49,7 +50,12 @@ const createFeatureFixture = (
 
 const createTestHarness = (initialSkinId = 'default') => {
   const events = new EventBus<KernelEvents>()
-  const host = new PluginHost({ events, initialSkinId })
+  const host = new PluginHost({
+    events,
+    initialSkinId,
+    session: readableOf(null),
+    team: readableOf([]),
+  })
   const emittedEvents: [keyof KernelEvents, unknown][] = []
 
   for (const eventType of [

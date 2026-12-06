@@ -1,5 +1,5 @@
 import { SHARED_PATTERNS } from '@/shared/constants.ts'
-import type { HexColor } from '@/shared/types.ts'
+import type { HexColor, Readable } from '@/shared/types.ts'
 
 const DEFAULT_TIME_ZONE = 'Asia/Tokyo'
 
@@ -51,7 +51,12 @@ const isHexColor = (value: unknown): value is HexColor =>
 const isPluginId = (value: unknown): value is string =>
   typeof value === 'string' && SHARED_PATTERNS.pluginId.test(value)
 
-export { canonicalDmId, clamp, formatShortTime, isHexColor, isPluginId }
+const readableOf = <TValue>(value: TValue): Readable<TValue> => ({
+  get: () => value,
+  subscribe: () => () => {},
+})
+
+export { canonicalDmId, clamp, formatShortTime, isHexColor, isPluginId, readableOf }
 export { Throttler } from './throttler.ts'
 export type { Throttled } from './throttler.ts'
 export { describeZodIssue, formatSchemaProblems } from './zod.helper.ts'

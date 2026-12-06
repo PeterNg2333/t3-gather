@@ -1,4 +1,7 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
+import type { GameRoom } from '@/kernel/ports/data.port.ts'
+import type { SessionPort } from '@/kernel/ports/session.port.ts'
+import type { PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
   Dispose,
@@ -16,6 +19,12 @@ type NoChannel = Record<string, never>
 
 type EventHandler<TPayload> = (payload: TPayload) => void
 
+interface Teammate extends User {
+  online: boolean
+  location: PresenceLocation | null
+  isSelf: boolean
+}
+
 interface EventBusContract<TEvents> {
   emit<TKey extends keyof TEvents>(eventType: TKey, payload: TEvents[TKey]): void
   on<TKey extends keyof TEvents>(eventType: TKey, handler: EventHandler<TEvents[TKey]>): Dispose
@@ -24,7 +33,16 @@ interface EventBusContract<TEvents> {
 
 type KernelEventsApi = Pick<EventBusContract<KernelEvents>, 'emit' | 'on'>
 
-type SlotEntry = { id: string; order: number } & ({ Component: SlotComponent } | { mount: MountFn })
+type SlotIcon = ComponentType<{ className?: string; size?: number }>
+
+interface SlotMeta {
+  label?: string
+  icon?: SlotIcon
+  badge?: Readable<number>
+}
+
+type SlotEntry = { id: string; order: number } & SlotMeta &
+  ({ Component: SlotComponent } | { mount: MountFn })
 
 type RegisteredSlot = SlotEntry & { pluginId: string }
 
@@ -37,13 +55,6 @@ interface ModalEntry {
 interface ToastOptions {
   tone?: ToastTone
   durationMs?: number
-}
-
-interface GameRoom<TState> {
-  subscribe(receive: (state: TState | null) => void, fail: (error: Error) => void): Dispose
-  transact(
-    change: (state: TState | null, turn: { player: User; now: number }) => TState,
-  ): Promise<void>
 }
 
 interface GameActions {
@@ -64,7 +75,7 @@ interface GameLocation {
 
 interface GameRuntimeContext<TChannel = NoChannel> {
   me: User
-  teammates: Readable<readonly User[]>
+  teammates: Readable<readonly Teammate[]>
   location: GameLocation
   now(): number
   openRoom<TState>(roomId: string): GameRoom<TState>
@@ -116,6 +127,7 @@ interface FailedPluginRecord {
 interface ActiveGameSession {
   gameId: string
   roomId: string
+  playerId?: string
 }
 
 interface PluginHostState {
@@ -138,7 +150,7 @@ interface HostApi {
   openModal(entry: ModalEntry): void
   closeModal(): void
   toggleSidebar(sidebarId: string): void
-  launchGame(gameId: string, roomId: string): void
+  launchGame(gameId: string, roomId: string, playerId?: string): void
   exitGame(): void
   toast(message: string, options?: ToastOptions): void
 }
@@ -147,7 +159,12 @@ interface ScopedSlotsApi {
   register(slotName: SlotName, entry: SlotEntry): Dispose
 }
 
-interface KernelContext {
+interface KernelServices {
+  session: Readable<SessionPort | null>
+  team: Readable<readonly Teammate[]>
+}
+
+interface KernelContext extends KernelServices {
   pluginId: string
   events: KernelEventsApi
   slots: ScopedSlotsApi
@@ -171,7 +188,7 @@ interface SkinPlugin {
 
 type Plugin = FeaturePlugin | SkinPlugin | AnyGamePlugin
 
-interface PluginHostOptions {
+interface PluginHostOptions extends KernelServices {
   events: EventBusContract<KernelEvents>
   initialSkinId: string
 }
@@ -201,11 +218,11 @@ export type {
   GameModule,
   GameOverlayProps,
   GamePlugin,
-  GameRoom,
   GameRuntimeContext,
   HostApi,
   KernelContext,
   KernelEventsApi,
+  KernelServices,
   ModalEntry,
   NoChannel,
   PanelGamePlugin,
@@ -218,5 +235,8 @@ export type {
   ScopedSlotsApi,
   SkinPlugin,
   SlotEntry,
+  SlotIcon,
+  SlotMeta,
+  Teammate,
   ToastOptions,
 }

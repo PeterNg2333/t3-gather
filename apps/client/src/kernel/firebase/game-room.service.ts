@@ -1,6 +1,6 @@
 import { FIRESTORE_ERRORS, GAME_ROOMS } from '@/kernel/firebase/constants.ts'
 import { SERVER_TIME, type DataPort, type DocRef } from '@/kernel/ports/data.port.ts'
-import type { GameRoom } from '@/kernel/types.ts'
+import type { GameRoom } from '@/kernel/ports/data.port.ts'
 import { SHARED_PATTERNS } from '@/shared/constants.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 

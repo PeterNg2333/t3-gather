@@ -17,6 +17,7 @@ const FIREBASE_ENV_FLAGS = {
 const RTDB_PATHS = {
   status: 'status',
   pos: 'pos',
+  fx: 'fx',
   connected: '.info/connected',
   serverTimeOffset: '.info/serverTimeOffset',
 } as const
@@ -24,6 +25,8 @@ const RTDB_PATHS = {
 const PRESENCE_SYNC = {
   positionIntervalMs: 200,
   stopTimeoutMs: 2000,
+  projectileStaleMs: 3000,
+  projectilePrecision: 100,
 } as const
 
 const GOOGLE_SIGN_IN = {

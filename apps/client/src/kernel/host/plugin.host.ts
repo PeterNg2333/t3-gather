@@ -5,6 +5,7 @@ import type {
   EventBusContract,
   FailedPluginRecord,
   FeaturePlugin,
+  KernelServices,
   ModalEntry,
   Plugin,
   PluginHostContract,
@@ -30,6 +31,7 @@ interface CategorizedPlugins {
 
 class PluginHost implements PluginHostContract {
   private readonly events: EventBusContract<KernelEvents>
+  private readonly services: KernelServices
   private readonly store: StoreApi<PluginHostState>
   private readonly slotRegistry: SlotRegistry
   private readonly toastService: ToastService
@@ -38,6 +40,7 @@ class PluginHost implements PluginHostContract {
 
   constructor(options: PluginHostOptions) {
     this.events = options.events
+    this.services = { session: options.session, team: options.team }
     this.store = createStore<PluginHostState>()(() => ({
       features: [],
       games: {},
@@ -113,7 +116,7 @@ class PluginHost implements PluginHostContract {
     }))
   }
 
-  launchGame(gameId: string, roomId: string): void {
+  launchGame(gameId: string, roomId: string, playerId?: string): void {
     if (!this.store.getState().games[gameId]) {
       throw new Error(`launchGame: unknown game "${gameId}"`)
     }
@@ -123,7 +126,9 @@ class PluginHost implements PluginHostContract {
     }
 
     this.exitGame()
-    this.store.setState({ activeGame: { gameId, roomId } })
+    this.store.setState({
+      activeGame: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
+    })
     this.events.emit('game:launch', { gameId, roomId })
   }
 
@@ -202,7 +207,7 @@ class PluginHost implements PluginHostContract {
   }
 
   private startFeature(featurePlugin: FeaturePlugin): void {
-    const featureScope = new FeatureScope(featurePlugin.id, this.events, this)
+    const featureScope = new FeatureScope(featurePlugin.id, this.events, this, this.services)
 
     try {
       featureScope.start(featurePlugin)

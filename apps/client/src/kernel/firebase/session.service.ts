@@ -6,15 +6,9 @@ import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import type { AuthSnapshot, AuthUser } from '@/kernel/ports/auth.port.ts'
 import { SERVER_TIME, type DataPort } from '@/kernel/ports/data.port.ts'
-import type { PresencePort } from '@/kernel/ports/presence.port.ts'
+import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import type { Dispose, Readable, User } from '@/shared/types.ts'
-
-interface SessionServices {
-  me: User
-  data: DataPort
-  presence: PresencePort
-}
 
 interface SessionOptions {
   client: FirebaseClient
@@ -22,9 +16,9 @@ interface SessionOptions {
   tab: TabActivity
 }
 
-class SessionService implements Readable<SessionServices | null> {
+class SessionService implements Readable<SessionPort | null> {
   private readonly options: SessionOptions
-  private readonly store: StoreApi<SessionServices | null>
+  private readonly store: StoreApi<SessionPort | null>
   private readonly cleanups: Dispose[]
   private openUid: string | null = null
   private openSequence = 0
@@ -32,7 +26,7 @@ class SessionService implements Readable<SessionServices | null> {
 
   constructor(options: SessionOptions) {
     this.options = options
-    this.store = createStore<SessionServices | null>()(() => null)
+    this.store = createStore<SessionPort | null>()(() => null)
     this.cleanups = [
       options.auth.subscribe((snapshot) => this.follow(snapshot)),
       options.auth.beforeSignOut(() => {
@@ -43,9 +37,9 @@ class SessionService implements Readable<SessionServices | null> {
     this.follow(options.auth.get())
   }
 
-  readonly get = (): SessionServices | null => this.store.getState()
+  readonly get = (): SessionPort | null => this.store.getState()
 
-  readonly subscribe = (listener: (services: SessionServices | null) => void): Dispose =>
+  readonly subscribe = (listener: (services: SessionPort | null) => void): Dispose =>
     this.store.subscribe((services) => listener(services))
 
   async dispose(): Promise<void> {
@@ -123,4 +117,3 @@ class SessionService implements Readable<SessionServices | null> {
 }
 
 export { SessionService }
-export type { SessionServices }

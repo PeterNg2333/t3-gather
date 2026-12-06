@@ -14,11 +14,23 @@ import {
 } from 'firebase/database'
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { PRESENCE_SYNC, RTDB_PATHS } from '@/kernel/firebase/constants.ts'
-import { PositionFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
+import { GatedFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
 import { buildRoster } from '@/kernel/firebase/presence.helper.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
-import type { PresencePort, ReceivePosition, Roster } from '@/kernel/ports/presence.port.ts'
-import { PositionSampleSchema, type PresenceLocation } from '@/shared/data/presence.dto.ts'
+import type {
+  PresencePort,
+  ProjectileThrow,
+  ReceivePosition,
+  ReceiveProjectile,
+  Roster,
+} from '@/kernel/ports/presence.port.ts'
+import { PROJECTILE_RULES } from '@/shared/constants.ts'
+import {
+  PositionSampleSchema,
+  ProjectileShotSchema,
+  type PresenceLocation,
+  type ProjectileShot,
+} from '@/shared/data/presence.dto.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
 
 interface PresenceOptions {
@@ -37,7 +49,9 @@ class PresenceAdapter implements PresencePort {
   private readonly tab: TabActivity
   private readonly rosterStore: StoreApi<Roster>
   private readonly publisher: PositionPublisher
-  private readonly feed: PositionFeed
+  private readonly feed: GatedFeed<Parameters<ReceivePosition>>
+  private readonly projectileFeed: GatedFeed<Parameters<ReceiveProjectile>>
+  private readonly fxRef: DatabaseReference
   private readonly sessionRef: DatabaseReference
   private readonly lastSeenRef: DatabaseReference
   private readonly cleanups: Dispose[] = []
@@ -45,6 +59,8 @@ class PresenceAdapter implements PresencePort {
   private offsetMs = 0
   private started = false
   private inGame = false
+  private shotSequence = 0
+  private lastShotAt = Number.NEGATIVE_INFINITY
 
   constructor(database: Database, options: PresenceOptions) {
     this.database = database
@@ -54,6 +70,7 @@ class PresenceAdapter implements PresencePort {
     const statusPath = `${RTDB_PATHS.status}/${options.uid}`
     this.sessionRef = ref(database, `${statusPath}/sessions/${this.tabId}`)
     this.lastSeenRef = ref(database, `${statusPath}/lastSeen`)
+    this.fxRef = ref(database, `${RTDB_PATHS.fx}/${options.uid}`)
     this.rosterStore = createStore<Roster>()(() => ({}))
     this.roster = {
       get: () => this.rosterStore.getState(),
@@ -63,7 +80,8 @@ class PresenceAdapter implements PresencePort {
       (sample) => this.writePosition(sample),
       () => this.now(),
     )
-    this.feed = new PositionFeed((receive) => this.attachPositions(receive))
+    this.feed = new GatedFeed((receive) => this.attachPositions(receive))
+    this.projectileFeed = new GatedFeed((receive) => this.attachProjectiles(receive))
   }
 
   start(location: PresenceLocation = LOBBY): void {
@@ -99,7 +117,9 @@ class PresenceAdapter implements PresencePort {
     const leave = Promise.all([
       onDisconnect(this.sessionRef).cancel(),
       onDisconnect(this.lastSeenRef).cancel(),
+      onDisconnect(this.fxRef).cancel(),
       remove(this.sessionRef),
+      remove(this.fxRef),
       set(this.lastSeenRef, serverTimestamp()),
     ])
     await Promise.race([
@@ -127,6 +147,30 @@ class PresenceAdapter implements PresencePort {
     return this.feed.watch(receive)
   }
 
+  throwProjectile(shot: ProjectileThrow): boolean {
+    const now = this.now()
+    const open = this.started && !this.inGame && this.tab.isActive()
+    if (!open || now - this.lastShotAt < PROJECTILE_RULES.cooldownMs) {
+      return false
+    }
+    this.lastShotAt = now
+    const precision = PRESENCE_SYNC.projectilePrecision
+    const next: ProjectileShot = {
+      k: shot.k,
+      x: Math.round(shot.x * precision) / precision,
+      y: Math.round(shot.y * precision) / precision,
+      a: ((Math.round(shot.a) % 360) + 360) % 360,
+      t: Math.round(now),
+      n: ++this.shotSequence,
+    }
+    set(this.fxRef, next).catch((error) => console.warn('Projectile write failed', error))
+    return true
+  }
+
+  watchProjectiles(receive: ReceiveProjectile): Dispose {
+    return this.projectileFeed.watch(receive)
+  }
+
   setInGame(inGame: boolean): void {
     this.inGame = inGame
     this.syncGates()
@@ -136,12 +180,14 @@ class PresenceAdapter implements PresencePort {
     const open = this.started && !this.inGame && this.tab.isActive()
     this.publisher.setEnabled(open)
     this.feed.setOpen(open)
+    this.projectileFeed.setOpen(open)
   }
 
   private async registerSession(): Promise<void> {
     try {
       await onDisconnect(this.sessionRef).remove()
       await onDisconnect(this.lastSeenRef).set(serverTimestamp())
+      await onDisconnect(this.fxRef).remove()
       await set(this.sessionRef, { location: this.location, lastSeen: serverTimestamp() })
     } catch (error) {
       console.warn('Presence session registration failed', error)
@@ -162,6 +208,19 @@ class PresenceAdapter implements PresencePort {
       onChildChanged(positions, (snapshot) => forward(snapshot, false)),
       onChildRemoved(positions, (snapshot) => forward(snapshot, true)),
     ]
+    return () => stops.forEach((stop) => stop())
+  }
+
+  private attachProjectiles(receive: ReceiveProjectile): Dispose {
+    const shots = ref(this.database, RTDB_PATHS.fx)
+    const forward = (snapshot: DataSnapshot) => {
+      const parsed = ProjectileShotSchema.safeParse(snapshot.val())
+      const fresh = parsed.success && this.now() - parsed.data.t < PRESENCE_SYNC.projectileStaleMs
+      if (snapshot.key !== null && snapshot.key !== this.uid && fresh) {
+        receive(snapshot.key, parsed.data)
+      }
+    }
+    const stops = [onChildAdded(shots, forward), onChildChanged(shots, forward)]
     return () => stops.forEach((stop) => stop())
   }
 

@@ -2,16 +2,17 @@ import { AuthAdapter } from '@/kernel/firebase/auth.adapter.ts'
 import { resolveFirebaseConfig } from '@/kernel/firebase/config.resolver.ts'
 import { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { createDocumentTabActivity } from '@/kernel/firebase/presence.helper.ts'
-import { SessionService, type SessionServices } from '@/kernel/firebase/session.service.ts'
+import { SessionService } from '@/kernel/firebase/session.service.ts'
 import type { FirebaseEnv, TabActivity } from '@/kernel/firebase/types.ts'
 import type { AuthPort } from '@/kernel/ports/auth.port.ts'
+import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { Readable } from '@/shared/types.ts'
 
 interface FirebaseBackend {
   status: 'ready'
   mode: 'emulator' | 'project'
   auth: AuthPort
-  session: Readable<SessionServices | null>
+  session: Readable<SessionPort | null>
   dispose(): Promise<void>
 }
 
@@ -48,4 +49,4 @@ const createFirebaseBackend = ({
 }
 
 export { createDocumentTabActivity, createFirebaseBackend }
-export type { FirebaseBackend, MissingFirebaseBackend, SessionServices }
+export type { FirebaseBackend, MissingFirebaseBackend }

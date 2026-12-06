@@ -1,6 +1,5 @@
 import { PRESENCE_SYNC } from '@/kernel/firebase/constants.ts'
 import { isSameMotion, quantizeSample } from '@/kernel/firebase/presence.helper.ts'
-import type { ReceivePosition } from '@/kernel/ports/presence.port.ts'
 import { Throttler } from '@/shared/helpers/index.ts'
 import type { Dispose, PositionSample } from '@/shared/types.ts'
 
@@ -41,13 +40,13 @@ class PositionPublisher {
   }
 }
 
-class PositionFeed {
-  private readonly attach: (receive: ReceivePosition) => Dispose
-  private readonly listeners = new Set<ReceivePosition>()
+class GatedFeed<TArgs extends unknown[]> {
+  private readonly attach: (receive: (...args: TArgs) => void) => Dispose
+  private readonly listeners = new Set<(...args: TArgs) => void>()
   private detach: Dispose | null = null
   private open = false
 
-  constructor(attach: (receive: ReceivePosition) => Dispose) {
+  constructor(attach: (receive: (...args: TArgs) => void) => Dispose) {
     this.attach = attach
   }
 
@@ -55,7 +54,7 @@ class PositionFeed {
     return this.detach !== null
   }
 
-  watch(receive: ReceivePosition): Dispose {
+  watch(receive: (...args: TArgs) => void): Dispose {
     this.listeners.add(receive)
     this.sync()
     return () => {
@@ -72,8 +71,8 @@ class PositionFeed {
   private sync(): void {
     const wanted = this.open && this.listeners.size > 0
     if (wanted && this.detach === null) {
-      this.detach = this.attach((uid, sample) =>
-        this.listeners.forEach((listener) => listener(uid, sample)),
+      this.detach = this.attach((...args) =>
+        this.listeners.forEach((listener) => listener(...args)),
       )
     }
     if (!wanted && this.detach !== null) {
@@ -83,4 +82,4 @@ class PositionFeed {
   }
 }
 
-export { PositionFeed, PositionPublisher }
+export { GatedFeed, PositionPublisher }

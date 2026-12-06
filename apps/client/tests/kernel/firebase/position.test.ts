@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { PositionFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
+import { GatedFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
 import { buildRoster } from '@/kernel/firebase/presence.helper.ts'
 import type { PositionSample } from '@/shared/types.ts'
 
@@ -81,11 +81,11 @@ describe('PositionPublisher', () => {
   })
 })
 
-describe('PositionFeed', () => {
+describe('GatedFeed', () => {
   test('attaches only while open and watched, and fans out samples', () => {
     const detach = vi.fn()
     let forward: ((uid: string, sample: PositionSample | null) => void) | null = null
-    const feed = new PositionFeed((receive) => {
+    const feed = new GatedFeed<[string, PositionSample | null]>((receive) => {
       forward = receive
       return detach
     })

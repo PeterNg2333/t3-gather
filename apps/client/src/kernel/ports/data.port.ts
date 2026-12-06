@@ -1,8 +1,7 @@
-import type { GameRoom } from '@/kernel/types.ts'
 import type { ConversationDoc, MessageDoc, UserStateDoc } from '@/shared/data/conversation.dto.ts'
 import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
-import type { Dispose } from '@/shared/types.ts'
+import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
 
@@ -65,6 +64,13 @@ type ReceiveDocs<TName extends CollectionName> = (
 
 type FailHandler = (error: Error) => void
 
+interface GameRoom<TState> {
+  subscribe(receive: (state: TState | null) => void, fail: FailHandler): Dispose
+  transact(
+    change: (state: TState | null, turn: { player: User; now: number }) => TState,
+  ): Promise<void>
+}
+
 interface DataWriter {
   set<TName extends CollectionName>(ref: DocRef<TName>, data: WriteDoc<TName>): void
   merge<TName extends CollectionName>(ref: DocRef<TName>, data: Partial<WriteDoc<TName>>): void
@@ -110,6 +116,7 @@ export type {
   DataWriter,
   DocRef,
   FailHandler,
+  GameRoom,
   QuerySpec,
   ReceiveDoc,
   ReceiveDocs,

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
+import type { ProjectileShot } from '@/shared/data/presence.dto.ts'
 import type { PositionSample } from '@/shared/types.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
 
@@ -71,6 +72,31 @@ describe('PresenceAdapter between two teammates', () => {
 
     bob.presence.setInGame(false)
     await waitFor(() => received.at(-1)?.x === 6)
+    stop()
+  })
+
+  test('projectiles reach Bob with a sequence, honour the cooldown, and pause in a game', async () => {
+    const received: ProjectileShot[] = []
+    const stop = bob.presence.watchProjectiles((uid, shot) => {
+      if (uid === alice.uid) {
+        received.push(shot)
+      }
+    })
+    expect(alice.presence.throwProjectile({ k: 'snow', x: 3.14159, y: 2, a: -90 })).toBe(true)
+    expect(alice.presence.throwProjectile({ k: 'fire', x: 3, y: 2, a: 0 })).toBe(false)
+    await waitFor(() => received.length === 1)
+    expect(received[0]).toMatchObject({ k: 'snow', x: 3.14, y: 2, a: 270 })
+    expect(received[0]?.t).toBeGreaterThan(0)
+
+    bob.presence.setInGame(true)
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(alice.presence.throwProjectile({ k: 'water', x: 1, y: 1, a: 45 })).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(received).toHaveLength(1)
+
+    bob.presence.setInGame(false)
+    await waitFor(() => received.at(-1)?.k === 'water')
+    expect(received.at(-1)?.n).toBeGreaterThan(received[0]!.n)
     stop()
   })
 

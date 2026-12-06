@@ -6,6 +6,7 @@ import type {
   HostApi,
   KernelContext,
   KernelEventsApi,
+  KernelServices,
   ScopedSlotsApi,
 } from '@/kernel/types.ts'
 import type { Dispose, KernelEvents } from '@/shared/types.ts'
@@ -14,13 +15,20 @@ class FeatureScope {
   readonly pluginId: string
   private readonly events: EventBusContract<KernelEvents>
   private readonly host: FeatureHostTarget
+  private readonly services: KernelServices
   private readonly trackedDisposers: Dispose[] = []
   private teardownCallback: Dispose | undefined
 
-  constructor(pluginId: string, events: EventBusContract<KernelEvents>, host: FeatureHostTarget) {
+  constructor(
+    pluginId: string,
+    events: EventBusContract<KernelEvents>,
+    host: FeatureHostTarget,
+    services: KernelServices,
+  ) {
     this.pluginId = pluginId
     this.events = events
     this.host = host
+    this.services = services
   }
 
   start(plugin: FeaturePlugin): void {
@@ -53,6 +61,8 @@ class FeatureScope {
       events: this.createScopedEvents(),
       slots: this.createScopedSlots(),
       host: this.createScopedHost(),
+      session: this.services.session,
+      team: this.services.team,
     }
   }
 
@@ -85,7 +95,7 @@ class FeatureScope {
       openModal: (entry) => this.host.openModal(entry),
       closeModal: () => this.host.closeModal(),
       toggleSidebar: (sidebarId) => this.host.toggleSidebar(sidebarId),
-      launchGame: (gameId, roomId) => this.host.launchGame(gameId, roomId),
+      launchGame: (gameId, roomId, playerId) => this.host.launchGame(gameId, roomId, playerId),
       exitGame: () => this.host.exitGame(),
       toast: (message, options) => this.host.toast(this.pluginId, message, options),
     }
