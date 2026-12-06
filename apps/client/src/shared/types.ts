@@ -4,14 +4,25 @@ type Uid = string
 
 type HexColor = `#${string}`
 
+type AvatarHairStyle = 'short' | 'long' | 'none'
+
 type Facing = 'up' | 'down' | 'left' | 'right'
+
+type SlotName = 'stage' | 'sidebar' | 'topbar' | 'modal'
+
+type ToastTone = 'info' | 'success' | 'warning' | 'error'
+
+type SlotComponent = ComponentType<Record<string, never>>
+
+type Dispose = () => void
+
+type MountFn<TRuntime = void> = (container: HTMLElement, runtime: TRuntime) => Dispose
 
 interface GridPosition {
   x: number
   y: number
 }
 
-/** Compact RTDB keys: f = facing, m = moving, t = sender time in ms. */
 interface PositionSample {
   x: number
   y: number
@@ -20,12 +31,17 @@ interface PositionSample {
   t: number
 }
 
+interface PortalSpec {
+  id: string
+  label: string
+}
+
 interface AvatarSpec {
   skin: HexColor
   hair: HexColor
   shirt: HexColor
   pants: HexColor
-  hairStyle: 'short' | 'long' | 'none'
+  hairStyle: AvatarHairStyle
 }
 
 interface User {
@@ -33,10 +49,6 @@ interface User {
   displayName: string
   avatar: AvatarSpec
 }
-
-type SlotName = 'stage' | 'sidebar' | 'topbar' | 'modal'
-
-type ToastTone = 'info' | 'success' | 'warning' | 'error'
 
 interface ToastRequest {
   message: string
@@ -55,23 +67,13 @@ interface KernelEvents {
   'ui:toast': ToastRequest
 }
 
-interface PortalSpec {
-  id: string
-  label: string
-}
-
-type SlotComponent = ComponentType<Record<string, never>>
-
-type Dispose = () => void
-
-type MountFn<R = void> = (container: HTMLElement, runtime: R) => Dispose
-
-interface Readable<T> {
-  get(): T
-  subscribe(listener: (value: T) => void): () => void
+interface Readable<TValue> {
+  get(): TValue
+  subscribe(listener: (value: TValue) => void): Dispose
 }
 
 export type {
+  AvatarHairStyle,
   AvatarSpec,
   Dispose,
   Facing,

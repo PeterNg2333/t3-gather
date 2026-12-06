@@ -2,6 +2,8 @@
   "styleNotes": [
     "apps/client follows a microkernel layout: shared/, kernel/, engine/, ui/, plugins/ (docs/ARCHITECTURE.md §4).",
     "Import boundaries between layers are enforced by dependency-cruiser in apps/client/.dependency-cruiser.cjs (`pnpm lint:deps`); this policy checks file layout.",
+    "File naming: use PascalCase only for modules and UI components (e.g. *.tsx, LobbyScene.ts); use server-like lowercase naming with role suffixes (*.dto.ts, *.helper.ts, *.service.ts, *.registry.ts, *.resolver.ts, *.scope.ts, *.host.ts, constants.ts, types.ts) for all other files.",
+    "Unit tests live under apps/client/tests/ mirrored by layer/module, keeping apps/client/src/ production-only.",
     "Declare each new plugin folder and engine/ui subfolder in fileStructure when it is added."
   ],
   "ignore": ["poc/**"],
@@ -13,9 +15,26 @@
       "index.css": {},
       "shared": {
         "$accepts": ["*.ts", "*.tsx"],
-        "/": { "components": { "/": {} } }
+        "/": {
+          "constants.ts": {},
+          "types.ts": {},
+          "helpers": { "/": {} },
+          "assets": { "/": {} },
+          "lobby": { "/": {} },
+          "components": { "/": {} }
+        }
       },
-      "kernel": { "$accepts": ["*.ts"], "/": { "firebase": { "/": {} } } },
+      "kernel": {
+        "$accepts": ["*.ts"],
+        "/": {
+          "constants.ts": {},
+          "types.ts": {},
+          "event-bus.ts": {},
+          "sdk.ts": {},
+          "host": { "/": {} },
+          "firebase": { "/": {} }
+        }
+      },
       "engine": { "$accepts": ["*.ts"], "/": { "scenes": { "/": {} } } },
       "ui": { "$accepts": ["*.ts", "*.tsx", "*.css"], "/": {} },
       "plugins": {

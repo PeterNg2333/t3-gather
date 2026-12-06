@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
+  Throttler,
   canonicalDmId,
   clamp,
   formatShortTime,
   isHexColor,
   isPluginId,
-  throttle,
-} from './helpers.ts'
+} from '@/shared/helpers/index.ts'
 
 describe('clamp', () => {
   test('keeps values inside the range', () => {
@@ -25,59 +25,57 @@ describe('canonicalDmId', () => {
   })
 })
 
-describe('throttle', () => {
+describe('Throttler', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
 
   test('runs the first call now and the last call at the end of the window', () => {
     vi.useFakeTimers()
-    const fn = vi.fn()
-    const throttled = throttle(fn, 200)
+    const callback = vi.fn()
+    const throttler = new Throttler(callback, 200)
 
-    throttled.call(1)
-    throttled.call(2)
-    throttled.call(3)
-    expect(fn.mock.calls).toEqual([[1]])
+    throttler.call(1)
+    throttler.call(2)
+    throttler.call(3)
+    expect(callback.mock.calls).toEqual([[1]])
 
     vi.advanceTimersByTime(200)
-    expect(fn.mock.calls).toEqual([[1], [3]])
+    expect(callback.mock.calls).toEqual([[1], [3]])
 
     vi.advanceTimersByTime(500)
-    throttled.call(4)
-    expect(fn.mock.calls).toEqual([[1], [3], [4]])
+    throttler.call(4)
+    expect(callback.mock.calls).toEqual([[1], [3], [4]])
   })
 
   test('cancel drops the pending call', () => {
     vi.useFakeTimers()
-    const fn = vi.fn()
-    const throttled = throttle(fn, 200)
+    const callback = vi.fn()
+    const throttler = new Throttler(callback, 200)
 
-    throttled.call(1)
-    throttled.call(2)
-    throttled.cancel()
+    throttler.call(1)
+    throttler.call(2)
+    throttler.cancel()
     vi.advanceTimersByTime(500)
-    expect(fn.mock.calls).toEqual([[1]])
+    expect(callback.mock.calls).toEqual([[1]])
   })
 })
 
 describe('formatShortTime', () => {
-  // 2026-12-06 23:30 JST = 14:30 UTC
-  const now = Date.UTC(2026, 11, 6, 14, 30)
+  const referenceTimestamp = Date.UTC(2026, 11, 6, 14, 30)
 
   test('shows the time for the same JST day', () => {
-    expect(formatShortTime(Date.UTC(2026, 11, 6, 5, 5), now)).toBe('14:05')
+    expect(formatShortTime(Date.UTC(2026, 11, 6, 5, 5), referenceTimestamp)).toBe('14:05')
   })
 
   test('shows the date for another JST day, even when UTC says the same day', () => {
-    // now: Dec 7 01:00 JST (Dec 6 16:00 UTC); message: Dec 6 19:00 JST (Dec 6 10:00 UTC)
     expect(formatShortTime(Date.UTC(2026, 11, 6, 10, 0), Date.UTC(2026, 11, 6, 16, 0))).toBe(
       'Dec 6',
     )
   })
 
   test('accepts another time zone', () => {
-    expect(formatShortTime(Date.UTC(2026, 11, 6, 5, 5), now, 'UTC')).toBe('05:05')
+    expect(formatShortTime(Date.UTC(2026, 11, 6, 5, 5), referenceTimestamp, 'UTC')).toBe('05:05')
   })
 })
 

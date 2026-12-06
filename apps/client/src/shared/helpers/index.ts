@@ -1,0 +1,55 @@
+import { DEFAULT_TIME_ZONE, HEX_COLOR_PATTERN, PLUGIN_ID_PATTERN } from '@/shared/constants.ts'
+import type { HexColor } from '@/shared/types.ts'
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value))
+
+const canonicalDmId = (firstUserId: string, secondUserId: string): string => {
+  if (firstUserId === secondUserId) {
+    throw new Error('canonicalDmId: a user cannot DM themselves')
+  }
+
+  const [lowerUserId, higherUserId] =
+    firstUserId < secondUserId ? [firstUserId, secondUserId] : [secondUserId, firstUserId]
+
+  return `dm_${lowerUserId}_${higherUserId}`
+}
+
+const formatShortTime = (
+  timestampMs: number,
+  referenceMs = Date.now(),
+  timeZone = DEFAULT_TIME_ZONE,
+): string => {
+  const dayFormatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+
+  if (dayFormatter.format(timestampMs) === dayFormatter.format(referenceMs)) {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(timestampMs)
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    month: 'short',
+    day: 'numeric',
+  }).format(timestampMs)
+}
+
+const isHexColor = (value: unknown): value is HexColor =>
+  typeof value === 'string' && HEX_COLOR_PATTERN.test(value)
+
+const isPluginId = (value: unknown): value is string =>
+  typeof value === 'string' && PLUGIN_ID_PATTERN.test(value)
+
+export { canonicalDmId, clamp, formatShortTime, isHexColor, isPluginId }
+export { Throttler } from './throttler.ts'
+export type { Throttled } from './throttler.ts'
+export { describeZodIssue, formatSchemaProblems } from './zod.helper.ts'
