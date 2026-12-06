@@ -1,12 +1,20 @@
 import type { Facing, GridPosition } from '@/shared/types.ts'
-import {
-  FACING_DELTAS,
-  FLOOR_SYMBOL,
-  PORTAL_SYMBOL_PATTERN,
-  SPAWN_SYMBOL,
-  WALL_SYMBOL,
-} from './constants.ts'
 import type { Portal, TileKind, TileMapSpec } from './types.ts'
+
+const WORLD_CONFIG = {
+  symbols: {
+    wall: '#',
+    floor: '.',
+    spawn: 'S',
+    portalPattern: /^[A-Z]$/,
+  },
+  facingDeltas: {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+  },
+} as const
 
 interface ParseAccumulator {
   spawn: GridPosition | null
@@ -74,7 +82,7 @@ class World {
   }
 
   step(from: GridPosition, facing: Facing): GridPosition {
-    const delta = FACING_DELTAS[facing]
+    const delta = WORLD_CONFIG.facingDeltas[facing]
     const targetX = from.x + delta.x
     const targetY = from.y + delta.y
 
@@ -130,15 +138,15 @@ class World {
     spec: TileMapSpec,
     accumulator: ParseAccumulator,
   ): TileKind {
-    if (symbol === WALL_SYMBOL) {
+    if (symbol === WORLD_CONFIG.symbols.wall) {
       return 'wall'
     }
 
-    if (symbol === FLOOR_SYMBOL) {
+    if (symbol === WORLD_CONFIG.symbols.floor) {
       return 'floor'
     }
 
-    if (symbol === SPAWN_SYMBOL) {
+    if (symbol === WORLD_CONFIG.symbols.spawn) {
       if (accumulator.spawn !== null) {
         throw new Error(`World: duplicate spawn ("S") at row ${rowIndex}, col ${columnIndex}`)
       }
@@ -146,7 +154,7 @@ class World {
       return 'floor'
     }
 
-    if (PORTAL_SYMBOL_PATTERN.test(symbol)) {
+    if (WORLD_CONFIG.symbols.portalPattern.test(symbol)) {
       return this.registerPortalTile(symbol, rowIndex, columnIndex, spec, accumulator)
     }
 

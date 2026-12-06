@@ -1,7 +1,23 @@
 import type Phaser from 'phaser'
 import type { Dispose, Facing } from '@/shared/types.ts'
-import { DIRECTION_KEY_MAP, EDITABLE_TAG_NAMES, SCENE_SHUTDOWN_EVENT } from './constants.ts'
 import type { DirectionInputContract } from './types.ts'
+
+const INPUT_CONFIG = {
+  shutdownEvent: 'shutdown',
+  editableTags: new Set<string>(['INPUT', 'TEXTAREA', 'SELECT']),
+  directionKeys: {
+    arrowup: 'up',
+    w: 'up',
+    arrowdown: 'down',
+    s: 'down',
+    arrowleft: 'left',
+    a: 'left',
+    arrowright: 'right',
+    d: 'right',
+  },
+} as const
+
+type DirectionKey = keyof typeof INPUT_CONFIG.directionKeys
 
 interface KeyboardEventSource {
   addEventListener(type: string, listener: EventListener): void
@@ -39,7 +55,7 @@ class DirectionInput implements DirectionInputContract {
     this.eventSource.addEventListener('keydown', this.handleKeyDownListener)
     this.eventSource.addEventListener('keyup', this.handleKeyUpListener)
     this.eventSource.addEventListener('blur', this.handleBlurListener)
-    this.scene.events.once(SCENE_SHUTDOWN_EVENT, this.handleSceneShutdown)
+    this.scene.events.once(INPUT_CONFIG.shutdownEvent, this.handleSceneShutdown)
   }
 
   direction(): Facing | null {
@@ -47,7 +63,7 @@ class DirectionInput implements DirectionInputContract {
     if (latestKey === undefined) {
       return null
     }
-    return DIRECTION_KEY_MAP[latestKey] ?? null
+    return INPUT_CONFIG.directionKeys[latestKey as DirectionKey] ?? null
   }
 
   onPress(key: string, listener: () => void): Dispose {
@@ -73,7 +89,7 @@ class DirectionInput implements DirectionInputContract {
     this.eventSource.removeEventListener('keydown', this.handleKeyDownListener)
     this.eventSource.removeEventListener('keyup', this.handleKeyUpListener)
     this.eventSource.removeEventListener('blur', this.handleBlurListener)
-    this.scene.events.off(SCENE_SHUTDOWN_EVENT, this.handleSceneShutdown)
+    this.scene.events.off(INPUT_CONFIG.shutdownEvent, this.handleSceneShutdown)
 
     this.clearHeldDirections()
     this.pressListeners.clear()
@@ -85,7 +101,7 @@ class DirectionInput implements DirectionInputContract {
     }
 
     const normalizedKey = event.key.toLowerCase()
-    if (normalizedKey in DIRECTION_KEY_MAP) {
+    if (normalizedKey in INPUT_CONFIG.directionKeys) {
       this.recordDirectionKeyDown(normalizedKey)
     }
 
@@ -151,7 +167,7 @@ class DirectionInput implements DirectionInputContract {
     }
 
     if (typeof element.tagName === 'string') {
-      return EDITABLE_TAG_NAMES.has(element.tagName.toUpperCase())
+      return INPUT_CONFIG.editableTags.has(element.tagName.toUpperCase())
     }
 
     return false

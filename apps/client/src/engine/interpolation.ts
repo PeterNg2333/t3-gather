@@ -1,12 +1,5 @@
 import type { Dispose, Facing, GridPosition, PositionSample } from '@/shared/types.ts'
-import {
-  DEFAULT_REMOTE_SNAP_TILES,
-  DEFAULT_REMOTE_SPEED_TILES_PER_SEC,
-  DEFAULT_STEP_DURATION_MS,
-  DEFAULT_WALK_FRAME_MS,
-  MS_PER_SECOND,
-  WALK_CYCLE_FRAMES,
-} from './constants.ts'
+import { WALK_CYCLE_FRAMES } from './constants.ts'
 import type {
   LocalMotionOptions,
   MotionState,
@@ -15,6 +8,14 @@ import type {
   WalkFrame,
 } from './types.ts'
 import type { World } from './world.ts'
+
+const MOTION_CONFIG = {
+  stepDurationMs: 150,
+  remoteSpeedTilesPerSec: 6.67,
+  remoteSnapTiles: 3,
+  walkFrameMs: 120,
+  msPerSecond: 1000,
+} as const
 
 interface ActiveStep {
   from: GridPosition
@@ -35,7 +36,7 @@ class LocalMotion {
   private currentState: MotionState
 
   constructor(world: World, startTile: GridPosition, options: LocalMotionOptions = {}) {
-    const stepMs = options.stepMs ?? DEFAULT_STEP_DURATION_MS
+    const stepMs = options.stepMs ?? MOTION_CONFIG.stepDurationMs
     if (stepMs <= 0) {
       throw new Error('LocalMotion: stepMs must be positive')
     }
@@ -186,9 +187,9 @@ class RemoteMotion {
   private currentState: MotionState
 
   constructor(initialSample: PositionSample, options: RemoteMotionOptions = {}) {
-    const speedTilesPerSec = options.speedTilesPerSec ?? DEFAULT_REMOTE_SPEED_TILES_PER_SEC
-    const snapTiles = options.snapTiles ?? DEFAULT_REMOTE_SNAP_TILES
-    const walkFrameMs = options.walkFrameMs ?? DEFAULT_WALK_FRAME_MS
+    const speedTilesPerSec = options.speedTilesPerSec ?? MOTION_CONFIG.remoteSpeedTilesPerSec
+    const snapTiles = options.snapTiles ?? MOTION_CONFIG.remoteSnapTiles
+    const walkFrameMs = options.walkFrameMs ?? MOTION_CONFIG.walkFrameMs
 
     if (speedTilesPerSec <= 0) {
       throw new Error('RemoteMotion: speedTilesPerSec must be positive')
@@ -258,7 +259,7 @@ class RemoteMotion {
       return
     }
 
-    const maxTravelDistance = (this.speedTilesPerSec * deltaMs) / MS_PER_SECOND
+    const maxTravelDistance = (this.speedTilesPerSec * deltaMs) / MOTION_CONFIG.msPerSecond
     if (distance > this.snapTiles || distance <= maxTravelDistance) {
       this.currentState.px = this.targetX
       this.currentState.py = this.targetY

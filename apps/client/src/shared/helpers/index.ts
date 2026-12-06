@@ -1,5 +1,7 @@
-import { DEFAULT_TIME_ZONE, HEX_COLOR_PATTERN, PLUGIN_ID_PATTERN } from '@/shared/constants.ts'
+import { SHARED_PATTERNS } from '@/shared/constants.ts'
 import type { HexColor } from '@/shared/types.ts'
+
+const DEFAULT_TIME_ZONE = 'Asia/Tokyo'
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
@@ -44,10 +46,10 @@ const formatShortTime = (
 }
 
 const isHexColor = (value: unknown): value is HexColor =>
-  typeof value === 'string' && HEX_COLOR_PATTERN.test(value)
+  typeof value === 'string' && SHARED_PATTERNS.hexColor.test(value)
 
 const isPluginId = (value: unknown): value is string =>
-  typeof value === 'string' && PLUGIN_ID_PATTERN.test(value)
+  typeof value === 'string' && SHARED_PATTERNS.pluginId.test(value)
 
 export { canonicalDmId, clamp, formatShortTime, isHexColor, isPluginId }
 export { Throttler } from './throttler.ts'

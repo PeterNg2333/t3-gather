@@ -1,13 +1,13 @@
 import * as z from 'zod/mini'
-import { ASSET_FILTER_VALUES, ASSET_KEY_PATTERN } from '@/shared/constants.ts'
+import { ASSET_FILTERS, SHARED_PATTERNS } from '@/shared/constants.ts'
 import { formatSchemaProblems, isHexColor } from '@/shared/helpers/index.ts'
 import type { HexColor } from '@/shared/types.ts'
 
-const AssetKeySchema = z.string().check(z.regex(ASSET_KEY_PATTERN))
+const AssetKeySchema = z.string().check(z.regex(SHARED_PATTERNS.assetKey))
 const AssetUrlSchema = z.string().check(z.minLength(1))
 const PositiveNumberSchema = z.number().check(z.positive())
 const FrameIndexSchema = z.int().check(z.gte(0))
-const AssetFilterSchema = z.optional(z.enum(ASSET_FILTER_VALUES))
+const AssetFilterSchema = z.optional(z.enum(ASSET_FILTERS))
 const ColorSchema = z.custom<HexColor>(isHexColor)
 
 const AssetSourceSchema = z.discriminatedUnion('kind', [
@@ -65,7 +65,7 @@ const AssetManifestSchema = z.strictObject({
 
 const AssetRefSchema = z.union([FrameRefSchema, z.strictObject({ animation: AssetKeySchema })])
 
-type AssetFilter = (typeof ASSET_FILTER_VALUES)[number]
+type AssetFilter = (typeof ASSET_FILTERS)[number]
 type AssetSource = z.infer<typeof AssetSourceSchema>
 type FrameRef = z.infer<typeof FrameRefSchema>
 type AnimationSpec = z.infer<typeof AnimationSpecSchema>

@@ -1,4 +1,4 @@
-import { KERNEL_OWNED_EVENTS } from '@/kernel/constants.ts'
+import { KERNEL_HOST_CONFIG } from '@/kernel/constants.ts'
 import type {
   EventBusContract,
   FeatureHostTarget,
@@ -59,7 +59,7 @@ class FeatureScope {
   private createScopedEvents(): KernelEventsApi {
     return {
       emit: (eventType, payload) => {
-        if (KERNEL_OWNED_EVENTS.has(eventType)) {
+        if (KERNEL_HOST_CONFIG.ownedEvents.has(eventType)) {
           console.warn(`[pluginHost] "${this.pluginId}" may not emit "${eventType}"`)
           return
         }

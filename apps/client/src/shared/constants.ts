@@ -1,21 +1,17 @@
-const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/
-const PLUGIN_ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/
-const DEFAULT_TIME_ZONE = 'Asia/Tokyo'
+const SHARED_PATTERNS = {
+  hexColor: /^#[0-9a-f]{6}$/,
+  pluginId: /^[a-z][a-z0-9-]{0,63}$/,
+  assetKey: /^[a-z0-9][a-z0-9.-]{0,63}$/,
+} as const
 
-const ASSET_KEY_PATTERN = /^[a-z0-9][a-z0-9.-]{0,63}$/
-const ASSET_FILTER_VALUES = ['smooth', 'pixel'] as const
+const ASSET_FILTERS = ['smooth', 'pixel'] as const
 
-const FALLBACK_KEY_PREFIX = 'fallback.'
-const TILE_SLOTS = ['floor', 'wall', 'portal'] as const
-const ALL_FALLBACK_ITEMS = ['manifest', 'tileSize', ...TILE_SLOTS] as const
+const AVATAR_PATTERNS = ['none', 'stripes', 'dots', 'check'] as const
 
-export {
-  ALL_FALLBACK_ITEMS,
-  ASSET_FILTER_VALUES,
-  ASSET_KEY_PATTERN,
-  DEFAULT_TIME_ZONE,
-  FALLBACK_KEY_PREFIX,
-  HEX_COLOR_PATTERN,
-  PLUGIN_ID_PATTERN,
-  TILE_SLOTS,
-}
+const LOBBY_FALLBACK = {
+  keyPrefix: 'fallback.',
+  tileSlots: ['floor', 'wall', 'portal'],
+  allItems: ['manifest', 'tileSize', 'floor', 'wall', 'portal'],
+} as const
+
+export { ASSET_FILTERS, AVATAR_PATTERNS, LOBBY_FALLBACK, SHARED_PATTERNS }

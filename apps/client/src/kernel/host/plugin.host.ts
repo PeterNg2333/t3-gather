@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import { DEFAULT_SKIN_ID, ROOM_ID_PATTERN } from '@/kernel/constants.ts'
+import { KERNEL_HOST_CONFIG } from '@/kernel/constants.ts'
 import type {
   AnyGamePlugin,
   EventBusContract,
@@ -118,7 +118,7 @@ class PluginHost implements PluginHostContract {
       throw new Error(`launchGame: unknown game "${gameId}"`)
     }
 
-    if (!ROOM_ID_PATTERN.test(roomId)) {
+    if (!KERNEL_HOST_CONFIG.roomIdPattern.test(roomId)) {
       throw new Error(`launchGame: invalid room ID "${roomId}"`)
     }
 
@@ -230,8 +230,8 @@ class PluginHost implements PluginHostContract {
       return requestedSkinId
     }
 
-    if (registeredSkins[DEFAULT_SKIN_ID]) {
-      return DEFAULT_SKIN_ID
+    if (registeredSkins[KERNEL_HOST_CONFIG.defaultSkinId]) {
+      return KERNEL_HOST_CONFIG.defaultSkinId
     }
 
     const firstRegisteredSkinId = Object.keys(registeredSkins)[0]

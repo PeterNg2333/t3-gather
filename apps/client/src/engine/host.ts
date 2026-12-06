@@ -1,7 +1,11 @@
 import type Phaser from 'phaser'
 import type { MountFn } from '@/shared/types.ts'
-import { DEFAULT_HOST_BACKGROUND, MIN_CANVAS_SIZE_PX } from './constants.ts'
 import type { MountPhaserOptions, PhaserHandle, PhaserHostOptions } from './types.ts'
+
+const HOST_CONFIG = {
+  defaultBackground: '#101820',
+  minCanvasSizePx: 1,
+} as const
 
 type PhaserNamespace = typeof Phaser
 type PhaserLoader = () => Promise<PhaserNamespace>
@@ -107,9 +111,9 @@ class PhaserHost implements PhaserHandle {
     const config: Phaser.Types.Core.GameConfig = {
       type: phaser.AUTO,
       parent: this.container,
-      width: Math.max(MIN_CANVAS_SIZE_PX, this.container.clientWidth),
-      height: Math.max(MIN_CANVAS_SIZE_PX, this.container.clientHeight),
-      backgroundColor: this.options.background ?? DEFAULT_HOST_BACKGROUND,
+      width: Math.max(HOST_CONFIG.minCanvasSizePx, this.container.clientWidth),
+      height: Math.max(HOST_CONFIG.minCanvasSizePx, this.container.clientHeight),
+      backgroundColor: this.options.background ?? HOST_CONFIG.defaultBackground,
       banner: false,
       audio: { noAudio: true },
       scale: { mode: phaser.Scale.RESIZE },

@@ -1,14 +1,15 @@
-import {
-  TOAST_DEFAULT_DURATION_MS,
-  TOAST_MAX_DURATION_MS,
-  TOAST_MAX_LENGTH,
-  TOAST_MIN_DURATION_MS,
-  TOAST_RATE_LIMIT_COUNT,
-  TOAST_RATE_LIMIT_WINDOW_MS,
-} from '@/kernel/constants.ts'
 import type { EventBusContract, ToastOptions } from '@/kernel/types.ts'
 import { clamp } from '@/shared/helpers/index.ts'
 import type { KernelEvents } from '@/shared/types.ts'
+
+const TOAST_CONFIG = {
+  maxLength: 200,
+  defaultDurationMs: 4000,
+  minDurationMs: 1000,
+  maxDurationMs: 10_000,
+  rateLimitCount: 3,
+  rateLimitWindowMs: 5000,
+} as const
 
 class ToastService {
   private readonly events: EventBusContract<KernelEvents>
@@ -40,10 +41,10 @@ class ToastService {
   private tryConsumeQuota(source: string, now: number): boolean {
     const previousTimestamps = this.timestampsBySource.get(source) ?? []
     const activeWindowTimestamps = previousTimestamps.filter(
-      (timestamp) => now - timestamp < TOAST_RATE_LIMIT_WINDOW_MS,
+      (timestamp) => now - timestamp < TOAST_CONFIG.rateLimitWindowMs,
     )
 
-    if (activeWindowTimestamps.length >= TOAST_RATE_LIMIT_COUNT) {
+    if (activeWindowTimestamps.length >= TOAST_CONFIG.rateLimitCount) {
       this.timestampsBySource.set(source, activeWindowTimestamps)
       return false
     }
@@ -53,15 +54,15 @@ class ToastService {
   }
 
   private truncateMessage(message: string): string {
-    if (message.length <= TOAST_MAX_LENGTH) {
+    if (message.length <= TOAST_CONFIG.maxLength) {
       return message
     }
-    return `${message.slice(0, TOAST_MAX_LENGTH - 1)}…`
+    return `${message.slice(0, TOAST_CONFIG.maxLength - 1)}…`
   }
 
   private normalizeDuration(durationMs?: number): number {
-    const requestedDuration = durationMs ?? TOAST_DEFAULT_DURATION_MS
-    return clamp(requestedDuration, TOAST_MIN_DURATION_MS, TOAST_MAX_DURATION_MS)
+    const requestedDuration = durationMs ?? TOAST_CONFIG.defaultDurationMs
+    return clamp(requestedDuration, TOAST_CONFIG.minDurationMs, TOAST_CONFIG.maxDurationMs)
   }
 }
 

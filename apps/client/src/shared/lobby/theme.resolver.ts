@@ -6,7 +6,7 @@ import {
   validateManifest,
 } from '@/shared/assets/manifest.dto.ts'
 import type { AnimationSpec, AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
-import { ALL_FALLBACK_ITEMS, FALLBACK_KEY_PREFIX, TILE_SLOTS } from '@/shared/constants.ts'
+import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
 import { NameTagSchema, TileRefSchema, TileSizeSchema } from './theme.dto.ts'
 import type { LobbyTheme, ResolvedTheme, TileSlot } from './theme.dto.ts'
@@ -24,7 +24,7 @@ class ThemeResolver {
     if (manifestProblems.length > 0) {
       return {
         theme: fallbackTheme,
-        fallbacks: [...ALL_FALLBACK_ITEMS],
+        fallbacks: [...LOBBY_FALLBACK.allItems],
         problems: manifestProblems,
       }
     }
@@ -78,7 +78,9 @@ class ThemeResolver {
       collector,
     )
 
-    const usedAnyTileFallback = TILE_SLOTS.some((slot) => collector.fallbacks.includes(slot))
+    const usedAnyTileFallback = LOBBY_FALLBACK.tileSlots.some((slot) =>
+      collector.fallbacks.includes(slot),
+    )
     if (usedAnyTileFallback) {
       this.mergeFallbackManifest(resolvedManifest, fallbackTheme.manifest)
     }
@@ -185,22 +187,22 @@ class ThemeResolver {
 
   private prefixSingleReference(reference: AssetRef): AssetRef {
     if ('animation' in reference) {
-      return { animation: `${FALLBACK_KEY_PREFIX}${reference.animation}` }
+      return { animation: `${LOBBY_FALLBACK.keyPrefix}${reference.animation}` }
     }
-    return { ...reference, asset: `${FALLBACK_KEY_PREFIX}${reference.asset}` }
+    return { ...reference, asset: `${LOBBY_FALLBACK.keyPrefix}${reference.asset}` }
   }
 
   private prefixAnimationFrames(frames: AnimationSpec['frames']): AnimationSpec['frames'] {
     if (Array.isArray(frames)) {
       return frames.map((frame) => ({
         ...frame,
-        asset: `${FALLBACK_KEY_PREFIX}${frame.asset}`,
+        asset: `${LOBBY_FALLBACK.keyPrefix}${frame.asset}`,
       }))
     }
 
     return {
       ...frames,
-      asset: `${FALLBACK_KEY_PREFIX}${frames.asset}`,
+      asset: `${LOBBY_FALLBACK.keyPrefix}${frames.asset}`,
     }
   }
 
@@ -209,14 +211,14 @@ class ThemeResolver {
     fallbackManifest: AssetManifest,
   ): void {
     for (const [assetKey, assetSource] of Object.entries(fallbackManifest.assets)) {
-      targetManifest.assets[`${FALLBACK_KEY_PREFIX}${assetKey}`] = assetSource
+      targetManifest.assets[`${LOBBY_FALLBACK.keyPrefix}${assetKey}`] = assetSource
     }
 
     const fallbackAnimations = fallbackManifest.animations ?? {}
     for (const [animationKey, animationSpec] of Object.entries(fallbackAnimations)) {
       targetManifest.animations = {
         ...targetManifest.animations,
-        [`${FALLBACK_KEY_PREFIX}${animationKey}`]: {
+        [`${LOBBY_FALLBACK.keyPrefix}${animationKey}`]: {
           ...animationSpec,
           frames: this.prefixAnimationFrames(animationSpec.frames),
         },

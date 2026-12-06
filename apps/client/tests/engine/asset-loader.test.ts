@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { describe, expect, test, vi } from 'vitest'
 import { AssetLoader } from '@/engine/asset-loader.ts'
-import { PHASER_FILTER_NEAREST } from '@/engine/constants.ts'
+import { PHASER_CONSTANTS } from '@/engine/constants.ts'
 import type { AssetManifest } from '@/shared/assets/manifest.dto.ts'
 
 interface FakeTexture {
@@ -188,10 +188,10 @@ describe('AssetLoader', () => {
     expect(fake.load.atlas).toHaveBeenCalledWith('theme:default:ui', '/ui.png', '/ui.json')
 
     expect(fake.textures.get('theme:default:hero')?.setFilter).toHaveBeenCalledWith(
-      PHASER_FILTER_NEAREST,
+      PHASER_CONSTANTS.filterNearest,
     )
     expect(fake.textures.get('theme:default:portal')?.setFilter).toHaveBeenCalledWith(
-      PHASER_FILTER_NEAREST,
+      PHASER_CONSTANTS.filterNearest,
     )
     expect(fake.textures.get('theme:default:floor')?.setFilter).not.toHaveBeenCalled()
     expect(fake.textures.get('theme:default:ui')?.setFilter).not.toHaveBeenCalled()

@@ -7,16 +7,23 @@ import type {
   AssetSource,
 } from '@/shared/assets/manifest.dto.ts'
 import { clamp } from '@/shared/helpers/index.ts'
-import {
-  DEFAULT_ANIMATION_REPEAT,
-  DEFAULT_ASSET_RESOLUTION,
-  MAX_ASSET_RESOLUTION,
-  NAMESPACE_SEPARATOR,
-  PHASER_FILE_LOAD_ERROR_EVENT,
-  PHASER_FILTER_NEAREST,
-  PHASER_LOAD_COMPLETE_EVENT,
-} from './constants.ts'
-import type { AssetLoadFailure, LoadManifestOptions, ResolvedAssetRef } from './types.ts'
+import { PHASER_CONSTANTS } from './constants.ts'
+import type { LoadManifestOptions, ResolvedAssetRef } from './types.ts'
+
+const ASSET_LOADER_CONFIG = {
+  defaultResolution: 1,
+  maxResolution: 3,
+  namespaceSeparator: ':',
+  events: {
+    complete: 'complete',
+    fileLoadError: 'loaderror',
+  },
+} as const
+
+interface AssetLoadFailure {
+  key: string
+  url: string
+}
 
 class AssetLoader {
   queueManifest(
@@ -39,7 +46,7 @@ class AssetLoader {
     }
 
     if (queuedCount > 0) {
-      scene.load.once(PHASER_LOAD_COMPLETE_EVENT, () => {
+      scene.load.once(ASSET_LOADER_CONFIG.events.complete, () => {
         this.applyTextureFilters(scene, manifest, options.namespace)
       })
     } else {
@@ -67,7 +74,7 @@ class AssetLoader {
       }
 
       const onLoadComplete = (): void => {
-        scene.load.off(PHASER_FILE_LOAD_ERROR_EVENT, onFileLoadError)
+        scene.load.off(ASSET_LOADER_CONFIG.events.fileLoadError, onFileLoadError)
 
         if (failures.length > 0) {
           const failureSummary = failures
@@ -80,8 +87,8 @@ class AssetLoader {
         resolve()
       }
 
-      scene.load.on(PHASER_FILE_LOAD_ERROR_EVENT, onFileLoadError)
-      scene.load.once(PHASER_LOAD_COMPLETE_EVENT, onLoadComplete)
+      scene.load.on(ASSET_LOADER_CONFIG.events.fileLoadError, onFileLoadError)
+      scene.load.once(ASSET_LOADER_CONFIG.events.complete, onLoadComplete)
       scene.load.start()
     })
   }
@@ -105,7 +112,7 @@ class AssetLoader {
         key: namespacedKey,
         frames,
         frameRate: animationSpec.frameRate,
-        repeat: animationSpec.repeat ?? DEFAULT_ANIMATION_REPEAT,
+        repeat: animationSpec.repeat ?? PHASER_CONSTANTS.defaultAnimationRepeat,
         yoyo: animationSpec.yoyo ?? false,
       })
     }
@@ -128,7 +135,7 @@ class AssetLoader {
 
   unloadNamespace(scene: Phaser.Scene, namespace: string): void {
     this.assertNonEmptyNamespace(namespace)
-    const prefix = `${namespace}${NAMESPACE_SEPARATOR}`
+    const prefix = `${namespace}${ASSET_LOADER_CONFIG.namespaceSeparator}`
 
     const registeredAnimations = scene.anims.toJSON().anims
     for (const animation of registeredAnimations) {
@@ -161,19 +168,27 @@ class AssetLoader {
 
   private resolveResolution(requestedResolution?: number): number {
     if (requestedResolution !== undefined) {
-      return clamp(requestedResolution, DEFAULT_ASSET_RESOLUTION, MAX_ASSET_RESOLUTION)
+      return clamp(
+        requestedResolution,
+        ASSET_LOADER_CONFIG.defaultResolution,
+        ASSET_LOADER_CONFIG.maxResolution,
+      )
     }
 
     const devicePixelRatio =
       typeof window !== 'undefined' && typeof window.devicePixelRatio === 'number'
         ? window.devicePixelRatio
-        : DEFAULT_ASSET_RESOLUTION
+        : ASSET_LOADER_CONFIG.defaultResolution
 
-    return clamp(devicePixelRatio, DEFAULT_ASSET_RESOLUTION, MAX_ASSET_RESOLUTION)
+    return clamp(
+      devicePixelRatio,
+      ASSET_LOADER_CONFIG.defaultResolution,
+      ASSET_LOADER_CONFIG.maxResolution,
+    )
   }
 
   private prefixKey(namespace: string, assetKey: string): string {
-    return `${namespace}${NAMESPACE_SEPARATOR}${assetKey}`
+    return `${namespace}${ASSET_LOADER_CONFIG.namespaceSeparator}${assetKey}`
   }
 
   private queueAssetSource(
@@ -228,7 +243,7 @@ class AssetLoader {
 
       scene.textures
         .get(namespacedKey)
-        .setFilter(PHASER_FILTER_NEAREST as Phaser.Textures.FilterMode)
+        .setFilter(PHASER_CONSTANTS.filterNearest as Phaser.Textures.FilterMode)
     }
   }
 
