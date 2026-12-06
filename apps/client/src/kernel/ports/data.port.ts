@@ -1,0 +1,121 @@
+import type { GameRoom } from '@/kernel/types.ts'
+import type { ConversationDoc, MessageDoc, UserStateDoc } from '@/shared/data/conversation.dto.ts'
+import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
+import type { MemberDoc } from '@/shared/data/member.dto.ts'
+import type { Dispose } from '@/shared/types.ts'
+
+const SERVER_TIME: unique symbol = Symbol('server-time')
+
+type ServerTime = typeof SERVER_TIME
+
+interface CollectionDocs {
+  members: MemberDoc
+  conversations: ConversationDoc
+  messages: MessageDoc
+  userState: UserStateDoc
+  gameRooms: GameRoomDoc
+  invitations: InvitationDoc
+}
+
+type CollectionName = keyof CollectionDocs
+
+type NestedCollectionName = 'messages'
+
+type CollectionRef<TName extends CollectionName = CollectionName> =
+  TName extends NestedCollectionName
+    ? { collection: TName; parentId: string }
+    : { collection: TName }
+
+type DocRef<TName extends CollectionName = CollectionName> = CollectionRef<TName> & { id: string }
+
+type Writable<TValue> = TValue extends number
+  ? TValue | ServerTime
+  : TValue extends readonly (infer TItem)[]
+    ? Writable<TItem>[]
+    : TValue extends object
+      ? { [TKey in keyof TValue]: Writable<TValue[TKey]> }
+      : TValue
+
+type WriteDoc<TName extends CollectionName> = Writable<CollectionDocs[TName]>
+
+type WhereOperator = '==' | '!=' | '<' | '<=' | '>' | '>=' | 'array-contains' | 'in'
+
+interface WhereClause<TName extends CollectionName> {
+  field: keyof CollectionDocs[TName] & string
+  op: WhereOperator
+  value: unknown
+}
+
+type QuerySpec<TName extends CollectionName = CollectionName> = CollectionRef<TName> & {
+  where?: readonly WhereClause<TName>[]
+  orderBy?: { field: keyof CollectionDocs[TName] & string; direction?: 'asc' | 'desc' }
+  limit?: number
+}
+
+interface StoredDoc<TValue> {
+  id: string
+  data: TValue
+}
+
+type ReceiveDoc<TName extends CollectionName> = (doc: CollectionDocs[TName] | null) => void
+
+type ReceiveDocs<TName extends CollectionName> = (
+  docs: readonly StoredDoc<CollectionDocs[TName]>[],
+) => void
+
+type FailHandler = (error: Error) => void
+
+interface DataWriter {
+  set<TName extends CollectionName>(ref: DocRef<TName>, data: WriteDoc<TName>): void
+  merge<TName extends CollectionName>(ref: DocRef<TName>, data: Partial<WriteDoc<TName>>): void
+}
+
+interface DataTransaction extends DataWriter {
+  get<TName extends CollectionName>(ref: DocRef<TName>): Promise<CollectionDocs[TName] | null>
+}
+
+interface DataPort {
+  watchDoc<TName extends CollectionName>(
+    ref: DocRef<TName>,
+    receive: ReceiveDoc<TName>,
+    fail: FailHandler,
+  ): Dispose
+  watchQuery<TName extends CollectionName>(
+    query: QuerySpec<TName>,
+    receive: ReceiveDocs<TName>,
+    fail: FailHandler,
+  ): Dispose
+  set<TName extends CollectionName>(ref: DocRef<TName>, data: WriteDoc<TName>): Promise<void>
+  merge<TName extends CollectionName>(
+    ref: DocRef<TName>,
+    data: Partial<WriteDoc<TName>>,
+  ): Promise<void>
+  add<TName extends CollectionName>(
+    ref: CollectionRef<TName>,
+    data: WriteDoc<TName>,
+  ): Promise<string>
+  batch(write: (writer: DataWriter) => void): Promise<void>
+  transact<TResult>(run: (transaction: DataTransaction) => Promise<TResult>): Promise<TResult>
+  openGameRoom<TState extends object>(gameId: string, roomId: string): GameRoom<TState>
+}
+
+export { SERVER_TIME }
+export type {
+  CollectionDocs,
+  CollectionName,
+  CollectionRef,
+  DataPort,
+  DataTransaction,
+  DataWriter,
+  DocRef,
+  FailHandler,
+  QuerySpec,
+  ReceiveDoc,
+  ReceiveDocs,
+  ServerTime,
+  StoredDoc,
+  WhereClause,
+  WhereOperator,
+  Writable,
+  WriteDoc,
+}

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { AVATAR_PATTERNS } from './constants.ts'
+import type { AVATAR_PATTERNS, DATA_VALUES } from './constants.ts'
 
 type Uid = string
 
@@ -7,7 +7,7 @@ type HexColor = `#${string}`
 
 type AvatarPattern = (typeof AVATAR_PATTERNS)[number]
 
-type Facing = 'up' | 'down' | 'left' | 'right'
+type Facing = (typeof DATA_VALUES.facings)[number]
 
 type SlotName = 'stage' | 'sidebar' | 'topbar' | 'modal'
 

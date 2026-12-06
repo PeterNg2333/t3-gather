@@ -2,6 +2,7 @@ const SHARED_PATTERNS = {
   hexColor: /^#[0-9a-f]{6}$/,
   pluginId: /^[a-z][a-z0-9-]{0,63}$/,
   assetKey: /^[a-z0-9][a-z0-9.-]{0,63}$/,
+  roomId: /^[A-Za-z0-9-]{1,64}$/,
 } as const
 
 const ASSET_FILTERS = ['smooth', 'pixel'] as const
@@ -14,4 +15,14 @@ const LOBBY_FALLBACK = {
   allItems: ['manifest', 'tileSize', 'floor', 'wall', 'portal'],
 } as const
 
-export { ASSET_FILTERS, AVATAR_PATTERNS, LOBBY_FALLBACK, SHARED_PATTERNS }
+const DATA_VALUES = {
+  teamConversationId: 'team-general',
+  conversationTypes: ['group', 'dm'],
+  invitationStatuses: ['pending', 'accepted', 'declined'],
+  presenceAreas: ['lobby', 'game'],
+  facings: ['up', 'down', 'left', 'right'],
+  displayNameMaxLength: 80,
+  messageMaxLength: 2000,
+} as const
+
+export { ASSET_FILTERS, AVATAR_PATTERNS, DATA_VALUES, LOBBY_FALLBACK, SHARED_PATTERNS }
