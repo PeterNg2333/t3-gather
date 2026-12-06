@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **Revision 7. Steps 1–3 implemented on branch `feat/milestone-1`; Steps 4–17 to follow.** |
+| Status | **Implemented (all Steps 1–17 complete on branch `feat/milestone-1`).** |
 | Scope | `apps/client` only. No Firebase, React UI shell, lobby plugin, or chat. |
 | Source of truth | [ARCHITECTURE.md](../ARCHITECTURE.md) §3–§5 and §9; [PLAN.md](../PLAN.md) Phase 1; PoC code under [`poc/prototype/`](../../poc/prototype/) |
 | Baseline commit | `330c215` (clean `main`) |
@@ -21,6 +21,17 @@
 | 5 | 2026-12-06 | **Games can call HTML** (§3.6). New `toast()` for the lobby (`ctx.host.toast`) and games (`runtime.actions.toast`). **D18:** a scene game may add an optional React `overlay` (for complex panels such as a shop), talking to its Phaser scene through a per-game typed `channel`. Milestone 1 defines the types and the `toast` path; `ui/` renders overlays and toasts in 2b. `mountPhaser` gains a `dom` option for Phaser DOM elements. |
 | 6 | 2026-12-06 | **Toolchain aligned with the libraries used across your other projects.** Added zod (`zod/mini` in `shared/`), immer, Tailwind CSS 4, clsx, lucide-react, Prettier, Vitest, and Playwright, plus the `@/` path alias. **D5:** the guard runs on Vitest and resolves `@/…` instead of rejecting it. **D6:** pure functions get Vitest unit tests; the demo gets a Playwright test. **D19:** stay a single client package; plugins are folders, not workspace packages. **D20:** which layer may use which library. Step 1 done and measured (Phaser chunk 323 KB gzip). |
 | 7 | 2026-12-06 | **D5:** the hand-written guard is replaced by **dependency-cruiser** (`.dependency-cruiser.cjs`, `pnpm lint:deps`), **ESLint** (full flat config), and the **SkillFoundry `mc-check` file-structure policy** (`checkignore.json`). The negative fixture and `tests/boundaries*` are gone. Steps 2 and 3 done. |
+| 8 | 2026-12-06 | **Implemented (Steps 4–17 complete).** Key implementation adjustments recorded below. |
+
+### Implementation notes & deviations from earlier draft
+
+- **OOP & file naming (`AGENTS.md`)**: Implemented layers as focused OOP classes (`EventBus`, `PluginHost`, `FeatureScope`, `SlotRegistry`, `ToastService`, `ThemeResolver`, `World`, `LocalMotion`, `RemoteMotion`, `AssetLoader`, `PhaserHost`, `DirectionInput`, `AvatarService`, `LobbyScene`, `LobbyEntityLayer`) using `PascalCase` only for UI components/scene modules and `kebab-case` with role suffixes (`*.dto.ts`, `*.helper.ts`, `*.service.ts`, `*.registry.ts`, `*.resolver.ts`, `*.scope.ts`, `*.host.ts`, `*.layer.ts`) elsewhere. Zero inline comments enforced via `eslint-plugin-no-comments`.
+- **Test layout**: All Vitest unit tests live in `apps/client/tests/{shared,kernel,engine,plugins}/` so `apps/client/src/` remains production-only.
+- **Image/sprite-sheet avatars & real PNG sprites**: Replaced ASCII pixel-art templates (`pixelAvatar.ts`) with an image/sprite-sheet `AvatarService` (`src/engine/avatar.ts`) supporting compliant PNG/WebP/JPEG/SVG imports plus tint/pattern overlays. Generated real transparent PNG sprites for both skins (`default` portal spritesheet + avatar, `dev-night` avatar) alongside crisp SVG tiles and frame-list portals.
+- **Phaser 4 runtime findings fixed in engine & Vite**:
+  - `AssetLoader` normalizes URL-encoded `data:image/svg+xml,...` URLs to base64 because Phaser 4's `XHRLoader` invokes `atob` on all `data:` URLs; `vite.config.ts` also opts `.svg` out of inlining so production builds emit every SVG as a hashed asset.
+  - `PhaserHost` aligns `game.domContainer` (`top: 0; left: 0`) on postBoot so `this.add.dom(...)` elements align over the canvas, and uses two-argument `.then(onFulfilled, onRejected)` so errors inside `onReady` surface instead of being swallowed.
+  - `PluginHost` exposes `getInitialState()` and bound arrow store methods (`getState`, `getInitialState`, `subscribe`) so React views consume it directly with Zustand's `useStore(host, selector)`.
 
 This report proposes how to build Milestone 1 one step at a time. Each step lists its purpose, the files it changes, what goes in them, how to verify it, and a **review checkpoint** where you approve it before the next step starts. Section 11 collects the design decisions that need an explicit yes or no.
 

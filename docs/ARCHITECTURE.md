@@ -11,8 +11,8 @@ T3 Gather is a **Microkernel platform** sized for a **~30-person company team**:
 1. **Minimal, Fixed Kernel (`kernel/`)**: Owns *only* platform plumbing and shared base models—auth, event bus, Firebase sync wrappers (Firestore + RTDB), and plugin host. **Zero business features** live inside `kernel/`, and **no duplicate `memory/` mock backend** lives in `src/`.
 2. **Everything Business Is a Plugin (`plugins/`)**: Lobby, Group/Inbox Chat (teammates only, no Agent), Game Mini-Apps (QQ Farm, Gomoku), and UI Skins (Default, Seer Starship, Pokemon-style) all consume the single `kernel/sdk.ts` contract.
 3. **Engine vs. React UI Separation (`engine/` vs. `ui/`)**:
-   - **`engine/`** is a pure TypeScript 2D spatial engine (non-React) driving 60fps Canvas rendering, tile collision, pixel walk cycles, and 100ms→60fps client step interpolation.
-   - **`ui/`** is a thin React 19 Workbench providing the auth gate and layout slots (`stage`, `sidebar`, `topbar`, `modal`) where plugins mount.
+   - **`engine/`** is a Phaser-based 2D game kit (non-React, aliased to Phaser 4.2.1's Arcade-physics build in `vite.config.ts`) driving scene hosting (`mountPhaser`), manifest-based asset/animation loading, focus-safe keyboard input, tile collision, image/sprite-sheet avatars, 5Hz→60fps client movement interpolation, and `LobbyScene`.
+   - **`ui/`** is a thin React 19 Workbench providing the auth gate, layout slots (`stage`, `sidebar`, `topbar`, `modal`) supporting both React components and framework-neutral `mount(container, runtime)` surfaces, game overlays, and the toast area.
 4. **One-Stop Serverless Firebase Backend (`apps/firestore/`) + GitHub Actions CI/CD**: Firebase Auth (company Google Workspace Sign-In) + Cloud Firestore (durable state & atomic transactions) + Firebase RTDB (managed WebSocket for ephemeral presence & coordinates), deployed together in one command (`firebase deploy --only firestore,database,hosting`). Fits within Firebase's Spark free tier with zero admin APIs and zero Cloud Functions needed for v1.
 
 ---
@@ -23,11 +23,11 @@ React is **not** a Backend-for-Frontend (BFF); it is purely the declarative UI l
 
 | Layer | Technology | Owns | Explicitly Excludes |
 | --- | --- | --- | --- |
-| **`shared/`** | Pure TypeScript (+ stateless React primitives in `shared/components/`) | Stateless shared types (`types.ts`), pure helpers (`helpers.ts`), reusable dumb UI components | Zustand stores, Firebase SDK, business logic, upward imports |
-| **`kernel/`** | TypeScript + `zustand/vanilla` + Firebase SDK (inside `kernel/firebase/`) | Shared core stores (`auth`, `members`, `presence`, `pluginHost` owning slots/skin/sidebar/modal/activeGame), `EventBus`, `sdk.ts`, Firebase Auth / Firestore / RTDB wrappers | Business logic (lobby, chat, games), React runtime imports |
-| **`engine/`** | Pure TypeScript + HTML5 Canvas 2D | 60fps loop + Canvas rendering, tilemap & collision, **≤5Hz network → 60fps client step interpolation**, 2D pixel avatar rendering, portal triggers | React, Zustand, Firebase SDK, chat/auth business logic |
-| **`ui/`** | React 19 + `zustand` | **UI Entry Point (`ui/index.tsx`)** rendering slots owned by `pluginHost`, Auth gate (`SignInView.tsx`), `:root[data-skin="<id>"]` theme application | Duplicate slot/skin state, 60fps animation loops, direct Firebase calls, plugin business rules |
-| **`plugins/`** | TypeScript + React + isolated per-plugin `zustand` stores | All user-facing features: `lobby`, `chat` (Group + DM, no Agent), `games/*` (QQ Farm, etc.), `skins/*` (visual themes & lobby art) | Direct Firebase SDK imports, importing sibling plugins or their stores, modifying `kernel/` |
+| **`shared/`** | Pure TypeScript + `zod/mini` (+ stateless React primitives in `shared/components/`) | Stateless shared types (`types.ts`), constants, pure helpers (`helpers/`), asset manifest & lobby theme DTOs/resolver (`assets/`, `lobby/`), reusable dumb UI components | Zustand stores, Firebase SDK, runtime React outside `shared/components/` (type-only `import type` from `react` is allowed), business logic, upward imports |
+| **`kernel/`** | TypeScript + `zustand/vanilla` + `zod/mini` + Firebase SDK (inside `kernel/firebase/`) | Shared core stores (`auth`, `members`, `presence`, `PluginHost` owning slots/skin/sidebar/modal/activeGame/toast), `EventBus`, `sdk.ts`, Firebase Auth / Firestore / RTDB wrappers | Business logic (lobby, chat, games), runtime React imports (type-only `import type` from `react` is allowed) |
+| **`engine/`** | TypeScript + Phaser 4.2.1 (Arcade-physics build alias) | `PhaserHost`/`mountPhaser`, manifest `AssetLoader` (SVG, image, spritesheet, atlas, animations), focus-safe `DirectionInput`, `World` tilemap & collision, **≤5Hz network → 60fps client step interpolation**, image/sprite-sheet `AvatarService`, `LobbyScene`, public `kit.ts` facade | React, Zustand, Zod, Firebase SDK, chat/auth business logic |
+| **`ui/`** | React 19 + `zustand` + Tailwind CSS 4 | **UI Entry Point (`ui/index.tsx`)** rendering slots (`Component` or `mount`), game overlays + typed per-game `channel`, toast area, Auth gate (`SignInView.tsx`), `:root[data-skin="<id>"]` theme tokens | Duplicate slot/skin state, 60fps animation loops, direct Firebase calls, `engine/` or `plugins/` imports |
+| **`plugins/`** | TypeScript + React (panels/overlays) or Phaser via `engine/kit.ts` (scene games) + data-only skins | All user-facing features: `lobby`, `chat` (Group + DM, no Agent), `games/*` (`layout: 'scene' | 'panel'`), `skins/*` (data + real SVG/PNG/WebP resources only) | Direct Firebase SDK imports, importing sibling plugins or their stores, modifying `kernel/`, non-kit `engine/` imports outside `plugins/lobby/` |
 | **`apps/firestore/`** | Firebase Auth, Firestore Rules, RTDB Rules | Company Google verified-email allowlist, reactive state sync, atomic transactions, security rules enforcement | Exposed admin/approval APIs, unnecessary Cloud Functions |
 
 ---
@@ -41,42 +41,53 @@ t3-gather/
 │       └── deploy.yml                    # CI/CD: check → rules/integration tests → build rules → build → deploy → live smoke
 ├── apps/
 │   ├── client/
-│   │   ├── src/
-│   │   │   ├── main.tsx                  # Composition entry: boot kernel, discover plugins, mount ui/
+│   │   ├── .dependency-cruiser.cjs       # Declarative layer & library boundary rules (`pnpm lint:deps`)
+│   │   ├── eslint.config.js              # ESLint flat config (TS, React hooks/refresh, no-comments)
+│   │   ├── vite.config.ts                # Vite + Tailwind 4 + Phaser Arcade-build alias + Vitest config
+│   │   ├── src/                          # Production code only (PascalCase for UI/scenes, kebab-case otherwise)
+│   │   │   ├── main.tsx                  # Composition entry (temporary Milestone 1 demo; mounts ui/ in 2b)
+│   │   │   ├── index.css                 # Base styles & CSS tokens
 │   │   │   │
 │   │   │   ├── shared/                   # Stateless Shared Layer (Zero stores, zero Firebase, zero upward imports)
-│   │   │   │   ├── types.ts              # Shared domain & plugin types (User, AvatarSpec, GridPosition, Plugin contracts)
-│   │   │   │   ├── helpers.ts            # Pure stateless helpers (canonicalDmId, throttle, clamp, formatShortTime)
+│   │   │   │   ├── constants.ts          # Shared immutable constants
+│   │   │   │   ├── types.ts              # Shared domain & event types (User, AvatarSpec, GridPosition, KernelEvents)
+│   │   │   │   ├── helpers/              # Pure stateless helpers (index.ts, throttler.ts, zod.helper.ts)
+│   │   │   │   ├── assets/               # AssetManifest DTO schemas & validator (manifest.dto.ts)
+│   │   │   │   ├── lobby/                # LobbyTheme DTO & fallback resolver (theme.dto.ts, theme.resolver.ts)
 │   │   │   │   └── components/           # Reusable dumb React UI primitives (added only when shared across 2+ plugins)
 │   │   │   │
 │   │   │   ├── kernel/                   # Fixed Minimal Core (zustand/vanilla stores + EventBus + Firebase)
-│   │   │   │   ├── sdk.ts                # Single public contract re-exporting shared/ + kernel service interfaces
-│   │   │   │   ├── eventBus.ts           # Typed cross-plugin event bus (emit / on)
-│   │   │   │   ├── pluginHost.ts         # Plugin registry, UI slots, active Skin & Game Zustand vanilla store
-│   │   │   │   └── firebase/             # Real Firebase adapters (Auth + Firestore + RTDB)
-│   │   │   │       ├── auth.ts           # Firebase App init + Google Sign-In
-│   │   │   │       ├── firestore.ts      # Firestore doc/collection subscriptions + atomic transactions
-│   │   │   │       └── presence.ts       # RTDB WebSocket presence + onDisconnect + serverTimeOffset
+│   │   │   │   ├── constants.ts          # Kernel host/toast configuration constants
+│   │   │   │   ├── types.ts              # Plugin contracts (Feature, Game, Skin, Runtime, SlotEntry, HostApi)
+│   │   │   │   ├── sdk.ts                # Single public contract re-exporting shared/ + kernel factories/types
+│   │   │   │   ├── event-bus.ts          # Typed cross-plugin EventBus (emit / on / clear)
+│   │   │   │   ├── host/                 # PluginHost (plugin.host.ts, feature.scope.ts, slot.registry.ts, toast.service.ts)
+│   │   │   │   └── firebase/             # Real Firebase adapters (Milestone 2a: auth, firestore, presence)
 │   │   │   │
-│   │   │   ├── engine/                   # Pure Frontend 2D Spatial Engine (Zero React/Zustand/Firebase)
+│   │   │   ├── engine/                   # Phaser 4.2.1 2D Game Kit (Zero React/Zustand/Zod/Firebase)
+│   │   │   │   ├── constants.ts          # Engine & Phaser constants
+│   │   │   │   ├── types.ts              # Engine contracts (WorldMap, MotionState, LobbyEntity, PhaserHandle)
 │   │   │   │   ├── world.ts              # Logical tile grid, collision, interactive portal zones
-│   │   │   │   ├── interpolation.ts      # 100ms network coords -> smooth 60fps client step interpolation
-│   │   │   │   ├── pixelAvatar.ts        # 2D pixel character sprite composition & walk frames (shared with editor)
-│   │   │   │   └── renderer.ts           # 60fps rAF loop + Canvas 2D renderer calling active Skin art callbacks
+│   │   │   │   ├── interpolation.ts      # LocalMotion & RemoteMotion (5Hz network -> 60fps smoothing)
+│   │   │   │   ├── asset-loader.ts       # Manifest-driven Phaser loader (SVG, image, spritesheet, atlas, anims)
+│   │   │   │   ├── host.ts               # PhaserHost lifecycle & mountPhaser() helper
+│   │   │   │   ├── input.ts              # Focus-safe DirectionInput (no global capture)
+│   │   │   │   ├── avatar.ts             # Image/sprite-sheet AvatarService & compliance validation
+│   │   │   │   ├── kit.ts                # Public engine facade imported by mini-game plugins
+│   │   │   │   └── scenes/               # LobbyScene.ts & lobby-entity.layer.ts
 │   │   │   │
-│   │   │   ├── ui/                       # React 19 UI Entry Point: Switcher + Auth Gate (reads pluginHost store)
-│   │   │   │   ├── index.tsx             # UI Entry Point (Kernel Provider + Auth gate + Skin/Stage/Sidebar/Modal switcher)
-│   │   │   │   └── SignInView.tsx        # Google Sign-In & restricted-team-access view
+│   │   │   ├── ui/                       # React 19 UI Entry Point (Milestone 2b: index.tsx, SignInView.tsx)
 │   │   │   │
-│   │   │   └── plugins/                  # Isolated Business Features (each owns its own private Zustand store)
-│   │   │       ├── lobby/                # 2D Launch Hall plugin (wires engine/ + RTDB presence + portals + avatar editor)
-│   │   │       ├── chat/                 # Team Group Chat + 1-on-1 Direct Inbox plugin (no Agent)
+│   │   │   └── plugins/                  # Isolated Business Features & Data-Only Skins
+│   │   │       ├── lobby/                # Milestone 2b: 2D Launch Hall plugin
+│   │   │       ├── chat/                 # Milestone 2b: Team Group Chat + 1-on-1 Direct Inbox (no Agent)
 │   │   │       ├── skins/
-│   │   │       │   └── default/          # Built-in default 2D pixel lobby skin
-│   │   │       └── games/                # Added in Milestone 4 (e.g., qq-farm/, gomoku/)
+│   │   │       │   ├── default/          # Built-in default skin (plugin.ts + SVG tiles + PNG portal/avatar)
+│   │   │       │   └── dev-night/        # Temporary second skin proving theme swap & frame-list animations
+│   │   │       └── games/                # Milestone 4: scene & panel mini-games (e.g., qq-farm/, gomoku/)
 │   │   │
-│   │   └── tests/
-│   │       └── boundaries.test.mjs       # Static architecture boundary guard (prevents illegal imports)
+│   │   ├── tests/                        # Vitest unit tests mirrored by layer (shared/, kernel/, engine/, plugins/)
+│   │   └── e2e/                          # Playwright browser tests (smoke.spec.ts, demo.spec.ts)
 │   │
 │   └── firestore/                        # One-stop Firebase deploy (Rules, Indexes & Emulator Integration Tests)
 │       ├── allowlist.example.json        # Tracked template (no real emails)
@@ -87,9 +98,12 @@ t3-gather/
 │       ├── firestore.indexes.json        # Composite indexes
 │       ├── build-rules.mjs               # Compiles ALLOWLIST_EMAILS into .generated/ rules before deploy
 │       └── tests/                        # Firebase Emulator multi-client integration & negative security tests
+├── checkignore.json                      # `mc-check` file-structure allowlist for apps/client/src/
 └── docs/
     ├── ARCHITECTURE.md
-    └── PLAN.md
+    ├── PLAN.md
+    └── plans/
+        └── milestone-1-implementation-plan.md
 ```
 
 ---
@@ -119,16 +133,20 @@ t3-gather/
                        +-------------------+
 ```
 
-### Enforced Static Rules (`apps/client/tests/boundaries.test.mjs`)
+### Enforced Static Rules (`.dependency-cruiser.cjs`, `eslint.config.js`, `checkignore.json`)
 
-0. **Root `src/` allowlist**: Only `main.tsx` and `index.css` live directly at `apps/client/src/`; no stray Firebase or app files outside the 5 layers.
-1. **`shared/`** is strictly stateless—never imports `zustand`, `firebase/*`, `kernel/`, `engine/`, `ui/`, or `plugins/` (only `shared/components/` may runtime-import `react`).
+0. **Root `src/` allowlist (`checkignore.json`)**: Only `main.tsx` and `index.css` live directly at `apps/client/src/`; production code stays strictly in the 5 layers while unit tests live in `apps/client/tests/`.
+1. **`shared/`** is strictly stateless—never imports `zustand`, `immer`, `firebase/*`, `kernel/`, `engine/`, `ui/`, or `plugins/`. Type-only `react` imports (`import type`) are permitted; runtime `react` is restricted to `shared/components/`. Uses `zod/mini` only.
 2. **`kernel/`**:
-   - Pure `kernel/` (excluding `kernel/firebase/`) never imports `react`, React `zustand` (uses `zustand/vanilla` only), `firebase/*`, `ui/`, `engine/`, or `plugins/`.
-   - `kernel/firebase/` never imports `react`, `ui/`, `engine/`, or `plugins/`.
-3. **`engine/`** never imports `react`, `zustand`, `firebase/*`, `ui/`, `kernel/`, or `plugins/` (imports only `engine/` and `shared/`).
-4. **`ui/`** never imports `firebase/*`, `kernel/firebase/*`, or plugin internals.
-5. **`plugins/*`** only imports from `kernel/sdk.ts` and `shared/` (plus `engine/` for `plugins/lobby` and `engine/pixelAvatar.ts` for any plugin drawing avatars). Plugins **never** import `firebase/*`, `ui/`, or sibling plugins (nor another plugin's Zustand store); dynamic `import()`, `import.meta.glob()`, and unmapped `@/` aliases are checked as well. Cross-plugin communication uses `EventBus`.
+   - Pure `kernel/` (excluding `kernel/firebase/`) never imports runtime `react` (type-only `import type` is allowed), React `zustand` (uses `zustand/vanilla` + `immer` only), `firebase/*`, `ui/`, `engine/`, or `plugins/`. Uses `zod/mini` only.
+   - `kernel/firebase/` never imports runtime `react`, `ui/`, `engine/`, or `plugins/`.
+3. **`engine/`** never imports `react`, `react-dom`, `zustand`, `immer`, `zod`, `clsx`, `lucide-react`, `firebase/*`, `ui/`, `kernel/`, or `plugins/` (imports only `engine/`, `shared/`, and `phaser`).
+4. **`ui/`** never imports `firebase/*`, `kernel/firebase/*`, `engine/`, or `plugins/` (reads kernel state via `kernel/sdk.ts`).
+5. **`plugins/*`** only imports `kernel/sdk.ts` from `kernel/` and `shared/`:
+   - **`phaser`** may be imported only in canvas code (`engine/`, `plugins/lobby/`, `plugins/games/`, and `main.tsx`) and is aliased to Phaser's Arcade-physics build in `vite.config.ts` (saves ~32 KB gzip; loaded lazily in its own chunk).
+   - **Games** (`plugins/games/*`) may import **only `engine/kit.ts`** from `engine/` (never internal engine files), plus `phaser` for `layout: 'scene'` games.
+   - **Skins** (`plugins/skins/*`) are **data and resource files only** (`.svg`, `.png`, `.webp` imported with `?url`): no `engine/`, no `shared/components/`, and no `node_modules/` packages.
+   - Plugins **never** import `firebase/*`, `ui/`, or sibling plugins. Cross-plugin communication uses `EventBus`.
 
 ---
 
@@ -136,9 +154,20 @@ t3-gather/
 
 All plugins register via manifests discovered automatically at build time (`import.meta.glob`):
 
-- **Feature Plugin** (`plugins/lobby`, `plugins/chat`): `setup(ctx: KernelContext): () => void` registers UI into Workbench slots (`stage`, `sidebar`, `topbar`, `modal`) and communicates with other plugins via `ctx.events` (`game:launch`, `chat:open-dm`, `chat:unread-changed`).
-- **Game Plugin** (`plugins/games/<id>/plugin.ts`): Declares `id`, `name`, `icon`, `layout: 'panel' | 'scene'`, optional `lobbyPortal`, optional `capabilities` (`defaultRoomId`, `visitLabel`, `supportsInvite`), and a `React.lazy` `View` receiving `GameRuntimeContext` (`me`, `teammates`, `location`, `now()`, `openRoom<T>()`, `events`, `actions`). Adding a game requires **zero edits** to `kernel/`, `engine/`, `ui/`, or `apps/firestore/` rules.
-- **UI / Skin Plugin** (`plugins/skins/<id>/plugin.ts`): Declares `id`, `name`, CSS `tokens`, optional lazy `loadStyles()`, and `lobbyArt` Canvas render callbacks (`renderFloorTile`, `renderWallTile`, `renderPortal`, optional `renderAvatarFrame`). Switching skins changes visuals without touching walkability or portal logic.
+```text
+React shell (ui/)  ── supplies a <div> container ──▶  mount(container, runtime) -> Dispose
+                                                         │
+                                                         ├── Lobby stage slot (LobbyScene via mountPhaser)
+                                                         └── layout: 'scene' games (kit.mountPhaser + Phaser)
+```
+
+- **Feature Plugin** (`plugins/lobby`, `plugins/chat`): `setup(ctx: KernelContext): Dispose` registers entries into Workbench slots (`stage`, `sidebar`, `topbar`, `modal`)—each slot entry accepts either `{ Component }` (React) or `{ mount }` (framework-neutral `MountFn`)—communicates via `ctx.events`, and can send rate-limited notifications via `ctx.host.toast()`.
+- **Game Plugin** (`plugins/games/<id>/plugin.ts`): Declares `id`, `name`, `icon`, `defaultRoomId`, optional `lobbyPortal`, `visitLabel`, `supportsInvite`, and one of two layouts:
+  - `layout: 'scene'`: `load(): Promise<GameModule<TChannel>>` returning `{ mount }` (built with `kit.mountPhaser()` and zero React), plus an optional lazy React `overlay` component communicating with the scene through a per-game typed `channel` (`EventBusContract<TChannel>`).
+  - `layout: 'panel'`: a lazy React `View` receiving `GameRuntimeContext` (`me`, `teammates`, `location`, `now()`, `openRoom<T>()`, `events`, `actions`, `channel`).
+  - **Three ways a game can show HTML**: (1) optional React `overlay` + typed `channel` for rich panels (e.g. a shop), (2) Phaser DOM elements via `mountPhaser({ dom: true })` + `this.add.dom(...)` for small world-anchored labels, and (3) `runtime.actions.toast(message, options)` routed to `ui:toast` with kernel-assigned `source` and rate limiting (3 per source per 5 s, 200-char cap).
+  - Adding a game requires **zero edits** to `kernel/`, `engine/`, `ui/`, or `apps/firestore/` rules.
+- **UI / Skin Plugin** (`plugins/skins/<id>/plugin.ts`): Data-only manifest declaring `id`, `name`, CSS `tokens`, optional lazy `loadStyles()`, and `lobby: LobbyTheme` containing an `AssetManifest` (`svg`, `image`, `spritesheet`, `atlas`, plus range or frame-list `animations`) and tile/portal/nameTag references. Switching skins swaps textures cleanly by namespace and falls back per missing item to the default skin without touching walkability or portal logic.
 
 ---
 
@@ -207,29 +236,26 @@ All plugins register via manifests discovered automatically at build time (`impo
 
 ## 8. Testing Strategy (High-ROI Only — No Filler Unit Tests)
 
-We intentionally avoid low-value unit tests ("tests for the sake of coverage") and invest in **3 high-signal automated layers**:
+We intentionally avoid low-value UI snapshot tests and invest in **4 high-signal automated layers**:
 
-1. **Static Boundary Guard (`apps/client/tests/boundaries.test.mjs`)**: Verifies strict import isolation across `kernel/`, `engine/`, `ui/`, and `plugins/` in <1s.
-2. **Firebase Emulator Integration & Negative Security Suite (`apps/firestore/tests/`)**: Runs real multi-client Auth + Firestore + RTDB emulators verifying:
-   - Unauthenticated and non-allowlisted Google accounts (including spoofed display names) are blocked on **both** Firestore and RTDB.
-   - Presence multi-tab join, live coordinate sync, and `onDisconnect` cleanup.
-   - Group chat persistence and strict DM privacy isolation (3rd colleague blocked).
-   - Concurrent `gameRooms` transactions (`revision + 1` conflict retry and stale overwrite rejection).
-3. **End-to-End & Post-Deploy Smoke Checks**:
-   - Local/CI E2E verifying real browser boot, 2D lobby render, avatar movement, chat, and portal game mount.
+1. **Static Architecture & Code Guard (`corepack pnpm lint` + `mc-check`)**: `dependency-cruiser` verifies layer and library boundaries across all imports, ESLint enforces code/comment/hook rules, and `checkignore.json` locks down `apps/client/src/` layout.
+2. **Pure Logic Unit Tests (`corepack pnpm test`)**: Fast Vitest Node-environment tests under `apps/client/tests/` covering pure domain logic (`validateManifest`, `ThemeResolver`, helpers, `EventBus`, `PluginHost`, `World`, `LocalMotion`/`RemoteMotion`, `AssetLoader`, `PhaserHost`, `DirectionInput`, `AvatarService`, `LobbyScene`, skin manifests).
+3. **Browser End-to-End Tests (`corepack pnpm test:e2e`)**: Playwright Chromium suite under `apps/client/e2e/` verifying real browser boot, lobby canvas rendering, keyboard walking, focus guard, runtime skin switching & persistence, portal mini-game mount/dispose, DOM elements, and toasts.
+4. **Firebase Emulator Integration & Post-Deploy Smoke (Milestone 3)**:
+   - Multi-client Auth + Firestore + RTDB emulator suite (`apps/firestore/tests/`) verifying allowlist rejection, presence `onDisconnect`, DM privacy, and atomic `gameRooms` `revision + 1` transactions.
    - Live post-deploy smoke in GitHub Actions verifying Hosting HTTP `200`, Security Headers (`CSP`/`HSTS`), and unauthenticated DB rejection (`401`/`403`).
 
 ---
 
 ## 9. Phased Implementation Plan
 
-### Milestone 1 — Minimal Kernel Core, Shared Layer, 2D Engine & Hardened Boundary Guard
-- Install `zustand` in `@t3-gather/client` and replace scaffold `App.tsx`/`firebase.ts`
-- `apps/client/src/shared/{types,helpers}.ts`
-- `apps/client/src/kernel/{sdk,eventBus,pluginHost}.ts` (single owner of slots, skin, sidebar, modal, activeGame)
-- `apps/client/src/engine/{world,interpolation,pixelAvatar,renderer}.ts`
-- `apps/client/tests/boundaries.test.mjs` (including negative self-test fixture)
-- **DoD**: `corepack pnpm check`, `corepack pnpm build`, and `boundaries.test.mjs` pass cleanly.
+### Milestone 1 — Minimal Kernel Core, Shared Layer, Phaser Game Kit, Theme Skins & Boundary Guard (Completed)
+- Installed toolchain (`phaser@^4.2.1` aliased to Arcade-physics build, `zustand`, `zod`, `immer`, `clsx`, `lucide-react`, Tailwind 4, Vitest, Playwright, Prettier, ESLint, `dependency-cruiser`) and removed scaffold `App.tsx`/`firebase.ts`
+- `apps/client/src/shared/` (`constants.ts`, `types.ts`, `helpers/`, `assets/manifest.dto.ts`, `lobby/theme.{dto,resolver}.ts`)
+- `apps/client/src/kernel/` (`constants.ts`, `types.ts`, `event-bus.ts`, `sdk.ts`, `host/{plugin.host,feature.scope,slot.registry,toast.service}.ts`)
+- `apps/client/src/engine/` (`constants.ts`, `types.ts`, `world.ts`, `interpolation.ts`, `asset-loader.ts`, `host.ts`, `input.ts`, `avatar.ts`, `kit.ts`, `scenes/{LobbyScene,lobby-entity.layer}.ts`)
+- Pulled forward `apps/client/src/plugins/skins/default/` and added temporary `dev-night/` (SVG tiles + PNG portal/avatar sprites) plus a temporary playable browser demo in `apps/client/src/main.tsx` (replaced in Milestone 2b by `plugins/lobby/` and `ui/`)
+- **DoD**: `corepack pnpm check`, `build`, `lint`, `test`, `test:e2e`, `format:check`, and `mc-check` file-structure all pass cleanly.
 
 ### Milestone 2a — Firebase Adapters & Local Emulator Wiring
 - `apps/client/src/kernel/firebase/{auth,firestore,presence}.ts` (split `/status` + `/pos`, kernel-owned presence connect & pre-signOut cleanup, emulator auto-connect in dev)

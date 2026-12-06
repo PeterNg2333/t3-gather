@@ -13,8 +13,8 @@ See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the full Microkernel architectur
 
 Build the production application in this sequence:
 
-1. **Milestone 1 — Minimal Microkernel, Shared Layer, 2D Engine & Hardened Boundary Guard**
-   - Install `zustand`, replace scaffold `App.tsx`/`firebase.ts`, implement stateless `shared/` (`types`, `helpers`), `kernel/` (`sdk`, `eventBus`, single-owner `pluginHost` on `zustand/vanilla`), pure TS 2D `engine/` (`world`, `interpolation`, `pixelAvatar`, `renderer`), and hardened static boundary guard.
+1. **Milestone 1 — Minimal Microkernel, Shared Layer, Phaser Game Kit, Theme Resources & Boundary Guard (Completed)** — see [Milestone 1 Implementation Plan](plans/milestone-1-implementation-plan.md)
+   - Implemented stateless `shared/` (`types`, `helpers`, asset manifest & lobby theme DTOs/resolver), `kernel/` (`sdk`, `EventBus`, single-owner `PluginHost` on `zustand/vanilla` with rate-limited `toast`), Phaser 4.2.1 Arcade-build `engine/` game kit (`World`, `LocalMotion`/`RemoteMotion`, `AssetLoader`, `PhaserHost`/`mountPhaser`, `DirectionInput`, image-based `AvatarService`, `LobbyScene`, `kit.ts`), data-only theme skins (`plugins/skins/default` + temporary `dev-night` with SVG & PNG assets), temporary browser demo in `main.tsx`, static boundary enforcement (`dependency-cruiser`, ESLint, `mc-check`), Vitest unit tests (`apps/client/tests/`), and Playwright E2E (`apps/client/e2e/`).
 2. **Milestone 2a — Firebase Adapters & Local Emulator Wiring**
    - `kernel/firebase/` (`auth`, `firestore`, split `/status` + `/pos` RTDB `presence`), `firebase.json` emulators block, and `apps/firestore/build-rules.mjs` compiling into gitignored `.generated/`.
 3. **Milestone 2b — React UI Entry Point, Default Skin, Launch Lobby & Group/Inbox Chat**
