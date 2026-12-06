@@ -6,7 +6,8 @@ import {
   cropAssetKey,
   soilAssetKey,
 } from '@/plugins/games/qq-farm/assets.manifest.ts'
-import { CROP_IDS, SOIL_TIER_ORDER } from '@/plugins/games/qq-farm/catalog.ts'
+import { CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
+import { SOIL_TIER_ORDER } from '@/plugins/games/qq-farm/model/land.catalog.ts'
 import qqFarmPlugin from '@/plugins/games/qq-farm/plugin.ts'
 import { validateManifest } from '@/shared/assets/manifest.dto.ts'
 import { SHARED_PATTERNS } from '@/shared/constants.ts'
@@ -29,10 +30,10 @@ describe('qq-farm plugin manifest and assets', () => {
     }
   })
 
-  test('validates all 56 WebP assets against AssetManifest schema and key rules', () => {
+  test('validates farm assets and excludes the decorative field background', () => {
     expect(validateManifest(FARM_ASSET_MANIFEST)).toEqual([])
     const keys = Object.keys(FARM_ASSET_URLS)
-    expect(keys.length).toBe(56)
+    expect(keys).not.toContain('background')
     for (const key of keys) {
       expect(SHARED_PATTERNS.assetKey.test(key)).toBe(true)
       expect(FARM_ASSET_MANIFEST.assets[key]?.kind).toBe('image')

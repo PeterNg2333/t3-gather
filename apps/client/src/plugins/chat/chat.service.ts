@@ -92,6 +92,10 @@ const createChatService = ({ account, onSaid, onError }: ChatServiceOptions): Ch
     if (next === current) {
       return
     }
+    if (next && next.me.uid === current?.me.uid && next.data === current.data) {
+      current = next
+      return
+    }
     listeners.splice(0).forEach((stop) => stop())
     feeds.forEach((stop) => stop())
     feeds.clear()

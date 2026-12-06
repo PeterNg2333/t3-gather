@@ -3,6 +3,7 @@ import { ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
 import type { AnimationSpec, AssetManifest } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
+import { LobbyLayoutSchema } from './layout.dto.ts'
 import {
   AVATAR_SLOT,
   collectArtProblems,
@@ -17,6 +18,7 @@ import {
   ProjectileKindSchema,
   TileSizeSchema,
   ZoomSchema,
+  WallHeightSchema,
 } from './theme.dto.ts'
 import type { LobbyTheme, ResolvedTheme } from './theme.dto.ts'
 
@@ -50,6 +52,13 @@ class ThemeResolver {
     }
 
     const theme: LobbyTheme = {
+      layout: this.resolveOptionalField(
+        'layout',
+        rawTheme.layout,
+        LobbyLayoutSchema,
+        fallbackTheme.layout,
+        collector,
+      ),
       manifest: collector.manifest,
       tileSize: this.pickOrFallback(
         'tileSize',
@@ -106,6 +115,13 @@ class ThemeResolver {
         REF_SLOT,
         rawTheme.wallFace,
         fallbackTheme.wallFace,
+        collector,
+      ),
+      wallHeight: this.resolveOptionalField(
+        'wallHeight',
+        rawTheme.wallHeight,
+        WallHeightSchema,
+        fallbackTheme.wallHeight,
         collector,
       ),
       objects: this.resolveArtMap(

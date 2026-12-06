@@ -1,0 +1,38 @@
+import { useSyncExternalStore } from 'react'
+import { PROJECTILE_KINDS } from '@/shared/constants.ts'
+import type { LobbyService } from './lobby.service.ts'
+
+const LobbyControls = ({ lobby }: { lobby: LobbyService }) => {
+  const selected = useSyncExternalStore(lobby.subscribe, () => lobby.get().projectile)
+  return (
+    <section
+      aria-label="Office controls"
+      className="flex items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-xs text-white shadow-lg"
+    >
+      <span className="hidden sm:inline">
+        {selected ? 'Click / Space to throw · Esc to move' : 'Click to move · WASD / arrows'}
+      </span>
+      <button
+        type="button"
+        aria-pressed={selected === null}
+        onClick={() => lobby.selectProjectile(null)}
+        className={`rounded-full px-2 py-1 ${selected === null ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
+      >
+        Move
+      </button>
+      {PROJECTILE_KINDS.map((kind, index) => (
+        <button
+          key={kind}
+          type="button"
+          aria-pressed={selected === kind}
+          onClick={() => lobby.selectProjectile(kind)}
+          className={`rounded-full px-2 py-1 capitalize ${selected === kind ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
+        >
+          {index + 1} {kind}
+        </button>
+      ))}
+    </section>
+  )
+}
+
+export { LobbyControls }

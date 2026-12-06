@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import firebaseJsonText from '../../../../../firebase.json?raw'
+import firebaseJsonText from '@repo/firebase.json?raw'
 import { resolveFirebaseConfig } from '@/kernel/firebase/config.resolver.ts'
 import { DEMO_PROJECT, FIREBASE_EMULATOR } from '@/kernel/firebase/constants.ts'
 

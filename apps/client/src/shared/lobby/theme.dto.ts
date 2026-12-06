@@ -3,12 +3,14 @@ import { AssetRefSchema, ColorSchema } from '@/shared/assets/manifest.dto.ts'
 import type { AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK, PROJECTILE_KINDS, SHARED_PATTERNS } from '@/shared/constants.ts'
 import type { HexColor, ProjectileKind } from '@/shared/types.ts'
+import type { LobbyLayout } from './layout.dto.ts'
 
 const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.minLength(1))])
 const TileSizeSchema = z.int().check(z.positive())
 const ZoomSchema = z
   .number()
   .check(z.gte(LOBBY_FALLBACK.zoomRange.min), z.lte(LOBBY_FALLBACK.zoomRange.max))
+const WallHeightSchema = z.number().check(z.gte(0), z.lte(3))
 const ArtKeySchema = z.string().check(z.regex(SHARED_PATTERNS.assetKey))
 const ProjectileKindSchema = z.enum(PROJECTILE_KINDS)
 const NameTagSchema = z.strictObject({
@@ -53,6 +55,7 @@ interface LobbyAvatarDirections {
 type LobbyAvatarArt = AssetRef | LobbyAvatarDirections
 
 interface LobbyTheme {
+  layout?: LobbyLayout
   manifest: AssetManifest
   tileSize: number
   floor: AssetRef | AssetRef[]
@@ -62,6 +65,7 @@ interface LobbyTheme {
   nameTag?: LobbyNameTagStyle
   floors?: Record<string, AssetRef | AssetRef[]>
   wallFace?: AssetRef
+  wallHeight?: number
   objects?: Record<string, AssetRef>
   portals?: Record<string, AssetRef>
   projectiles?: Partial<Record<ProjectileKind, LobbyProjectileArt>>
@@ -84,6 +88,7 @@ export {
   TileRefSchema,
   TileSizeSchema,
   ZoomSchema,
+  WallHeightSchema,
 }
 export type {
   LobbyAvatarArt,

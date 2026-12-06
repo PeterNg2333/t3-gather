@@ -1,0 +1,32 @@
+{
+  "name": "@t3-gather/t3-link",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#constants": "./constants.mjs",
+    "#endpoint": "./endpoint.helper.mjs",
+    "#http": "./http.host.mjs",
+    "#oauth": "./oauth-memory.provider.mjs",
+    "#t3": "./t3.connection.mjs"
+  },
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env.local server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-no-comments": "^1.2.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
+  }
+}

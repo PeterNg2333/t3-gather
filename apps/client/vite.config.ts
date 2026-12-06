@@ -5,9 +5,25 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 const phaserDir = dirname(createRequire(import.meta.url).resolve('phaser/package.json'))
+const buildId = `${process.env.GITHUB_SHA?.slice(0, 12) ?? 'local'}-${Date.now().toString(36)}`
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'build-version',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'version.json',
+          source: JSON.stringify({ id: buildId, commit: process.env.GITHUB_SHA ?? null }),
+        })
+      },
+    },
+  ],
+  define: { 'import.meta.env.VITE_BUILD_ID': JSON.stringify(buildId) },
+  server: { hmr: process.env.T3_E2E !== 'true' },
   resolve: {
     tsconfigPaths: true,
     alias: { phaser: join(phaserDir, 'dist/phaser-arcade-physics.js') },

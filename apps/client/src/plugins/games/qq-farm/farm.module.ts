@@ -1,7 +1,7 @@
 import { mountPhaser } from '@/engine/kit.ts'
 import type { GameModule, GameRuntimeContext } from '@/kernel/sdk.ts'
-import { FarmScene } from './FarmScene.ts'
-import type { FarmChannel } from './channel.types.ts'
+import { FarmScene } from '@/plugins/games/qq-farm/scene/FarmScene.ts'
+import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 
 const farmModule: GameModule<FarmChannel> = {
   mount: mountPhaser<GameRuntimeContext<FarmChannel>>({

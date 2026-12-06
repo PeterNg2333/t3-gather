@@ -23,6 +23,7 @@ const buildTeam = (
       avatar: data.avatar,
       online: roster[id]?.online ?? false,
       location: roster[id]?.location ?? null,
+      t3Active: roster[id]?.online === true && roster[id]?.t3Active === true,
       isSelf: id === selfUid,
     }))
     .sort(compareTeammates)
@@ -51,6 +52,14 @@ class TeamDirectory implements Readable<readonly Teammate[]> {
 
   private follow(session: SessionPort | null): void {
     if (session === this.current) {
+      return
+    }
+    if (
+      session &&
+      session.data === this.current?.data &&
+      session.presence === this.current.presence
+    ) {
+      this.current = session
       return
     }
     this.current = session

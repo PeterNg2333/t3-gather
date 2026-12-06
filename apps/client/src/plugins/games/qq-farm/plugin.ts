@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import { defineGame } from '@/kernel/sdk.ts'
-import type { FarmChannel } from './channel.types.ts'
-import { FARM_DEFAULT_ROOM_ID, FARM_PLUGIN_ID } from './constants.ts'
+import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
+import { FARM_DEFAULT_ROOM_ID, FARM_PLUGIN_ID } from '@/plugins/games/qq-farm/model/constants.ts'
 
 const qqFarmPlugin = defineGame<FarmChannel>({
   kind: 'game',
@@ -14,7 +14,7 @@ const qqFarmPlugin = defineGame<FarmChannel>({
   lobbyPortal: { label: 'QQ Farm' },
   layout: 'scene',
   load: () => import('./farm.module.ts').then((module) => module.farmModule),
-  overlay: lazy(() => import('./FarmOverlay.tsx')),
+  overlay: lazy(() => import('@/plugins/games/qq-farm/overlay/FarmOverlay.tsx')),
 })
 
 export { qqFarmPlugin }

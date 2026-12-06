@@ -4,6 +4,7 @@ Minimal React 19 + TypeScript + Vite + Firebase workspace for the production bui
 
 - Frontend app: [`apps/client/`](apps/client/)
 - Firebase / Firestore rules & indexes: [`apps/firestore/`](apps/firestore/)
+- Optional local T3 activity helper: [`apps/t3-link/`](apps/t3-link/) ([setup](docs/t3-link.md))
 - Production roadmap: [docs/PLAN.md](docs/PLAN.md)
 - Archived prototypes and PoCs: [`poc/`](poc/)
 
@@ -24,7 +25,7 @@ Requires **Node >= 22.16.0** and **Java 21+** (for the Firestore and Realtime Da
    corepack pnpm emulators
    ```
 
-   This compiles baseline rules from `apps/firestore/*.tmpl*` into gitignored `apps/firestore/.generated/`. Allowlist sources are resolved in order: `ALLOWLIST_EMAILS` env → gitignored `apps/firestore/allowlist.local.json` → `apps/firestore/allowlist.example.json` (emulator mode only; production `corepack pnpm rules:build` refuses `example.com`).
+   This compiles rules from `apps/firestore/*.tmpl*` into gitignored `apps/firestore/.generated/`. Emulator mode always uses the tracked example policy, independently of production credentials. Production uses `ALLOWLIST_EMAILS` / `ALLOWLIST_DOMAINS` or gitignored `apps/firestore/allowlist.local.json`; production builds reject example domains.
 
 2. In a second terminal, start the client dev server:
 
@@ -51,3 +52,33 @@ corepack pnpm test:e2e
 corepack pnpm build
 corepack pnpm start
 ```
+
+The browser suite signs in eight independent Google-emulator accounts and checks office movement, projectile hits, group chat, private messages, and shared farm persistence. It starts and stops its own emulators; stop manually running emulators before invoking it.
+
+## Cloud verification
+
+After deployment, save each real Google account once in the opened Chrome window:
+
+```powershell
+corepack pnpm e2e:cloud:login personal
+corepack pnpm e2e:cloud:login work
+corepack pnpm test:e2e:cloud
+```
+
+Firebase login state, including IndexedDB, is saved under gitignored `.state/cloud/`. Each account uses a separate browser context. A missing session fails the cloud check with setup instructions; emulator success does not count as a cloud sign-in result.
+
+To check a feature locally against real Firebase, start Vite with `VITE_FIREBASE_EMULATORS=false` and run the saved-session smoke with `E2E_CLOUD_URL=http://127.0.0.1:5173`. The test copies the saved browser state in memory to the local origin; saved credentials and the public deployment are unchanged.
+
+## Deployment
+
+The [Firebase guide](apps/firestore/README.md) documents exact-email and exact-domain admission, deployment variables, and GitHub Actions Workload Identity Federation. The workflow verifies every branch push and pull request. Only `main` deploys through the `production` environment after checks pass; feature branches run CI only.
+
+For an authorized local deployment with the production policy and `apps/client/.env.local` configured:
+
+```powershell
+corepack pnpm rules:build
+corepack pnpm build
+corepack pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project t3-gather-daddc576
+```
+
+New builds publish `/version.json`. Open Gather tabs offer a Reload button when the version changes; ongoing games are not reloaded automatically.

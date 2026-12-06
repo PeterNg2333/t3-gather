@@ -1,0 +1,162 @@
+import { expect, test, vi } from 'vitest'
+import { createEventBus, readableOf } from '@/kernel/sdk.ts'
+import type { GameRoom, GameRuntimeContext, KernelEvents, User } from '@/kernel/sdk.ts'
+import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
+import type { FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
+import { FarmSession } from '@/plugins/games/qq-farm/scene/farm-session.service.ts'
+
+const player: User = { uid: 'alice', displayName: 'Alice', avatar: { presetId: 'default' } }
+
+const setupSession = () => {
+  let now = 1_700_000_000_000
+  let state: FarmRoomState | null = null
+  let receive: ((state: FarmRoomState | null) => void) | undefined
+  const unsubscribe = vi.fn(() => {
+    receive = undefined
+  })
+  const room: GameRoom<FarmRoomState> = {
+    subscribe: (listener) => {
+      receive = listener
+      listener(state)
+      return unsubscribe
+    },
+    transact: vi.fn(async (change) => {
+      state = change(state, { player, now })
+      receive?.(state)
+    }),
+  }
+  const events = createEventBus<KernelEvents>()
+  const channel = createEventBus<FarmChannel>()
+  const runtime: GameRuntimeContext<FarmChannel> = {
+    me: player,
+    teammates: readableOf([]),
+    location: { gameId: 'qq-farm', roomId: 'team-farm', playerId: 'bob' },
+    now: () => now,
+    openRoom: <TState>() => room as unknown as GameRoom<TState>,
+    events,
+    channel,
+    actions: { exit: vi.fn(), visit: vi.fn(), invite: vi.fn(), chat: vi.fn(), toast: vi.fn() },
+  }
+  const changed = vi.fn()
+  const feedback = vi.fn()
+  const session = new FarmSession(runtime, changed, feedback)
+  return {
+    session,
+    runtime,
+    room,
+    events,
+    channel,
+    unsubscribe,
+    changed,
+    feedback,
+    advance: (ms: number) => {
+      now += ms
+    },
+    now: () => now,
+  }
+}
+
+test('visiting opens the shared team room and disposes subscriptions and commands', async () => {
+  const fake = setupSession()
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  expect(fake.session.snapshot.ownerId).toBe('bob')
+  expect(fake.session.snapshot.selectedTool).toBe('steal')
+  expect(fake.session.snapshot.roomState?.players.alice).toBeDefined()
+  expect(fake.session.snapshot.statusMessage).toBe('Farm ready.')
+  fake.channel.emit('farm:set-owner', { ownerId: 'alice' })
+  expect(fake.session.snapshot.selectedTool).toBe('smart')
+  fake.session.dispose()
+  fake.session.dispose()
+  expect(fake.unsubscribe).toHaveBeenCalledOnce()
+  fake.changed.mockClear()
+  fake.channel.emit('farm:set-owner', { ownerId: 'carol' })
+  fake.channel.emit('farm:dispatch', { action: { type: 'plant', cropId: 'radish', plotIndex: 0 } })
+  expect(fake.changed).not.toHaveBeenCalled()
+  expect(fake.session.snapshot.ownerId).toBe('alice')
+})
+
+test('only consecutive fresh linked activity samples earn vouchers; idle and stale gaps do not', async () => {
+  const fake = setupSession()
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  const original = fake.session.snapshot.roomState!.players.alice.vouchers
+  fake.advance(3_600_000)
+  await fake.session.dispatch({ type: 'claim-t3-vouchers' })
+  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(original)
+  fake.events.emit('t3:activity', { active: true, at: fake.now() })
+  fake.advance(36_000)
+  fake.events.emit('t3:activity', { active: true, at: fake.now() })
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(original + 1)
+  fake.advance(120_000)
+  fake.events.emit('t3:activity', { active: true, at: fake.now() })
+  fake.events.emit('t3:activity', { active: false, at: fake.now() })
+  fake.advance(36_000)
+  fake.events.emit('t3:activity', { active: true, at: fake.now() - 120_000 })
+  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(original + 1)
+  fake.session.dispose()
+})
+
+test('an action resolving after scene disposal never publishes UI feedback', async () => {
+  const fake = setupSession()
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  let finish: (() => void) | undefined
+  vi.mocked(fake.room.transact).mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve
+      }),
+  )
+  const pending = fake.session.dispatch({ type: 'buy-seed', cropId: 'radish', quantity: 1 })
+  fake.session.dispose()
+  fake.changed.mockClear()
+  finish!()
+  await pending
+  expect(fake.changed).not.toHaveBeenCalled()
+  expect(fake.runtime.actions.toast).not.toHaveBeenCalled()
+})
+
+test('fertilizing returns to contextual interaction and rejected actions never play effects', async () => {
+  const fake = setupSession()
+  const notices = vi.fn()
+  fake.channel.on('farm:notice', notices)
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  fake.channel.emit('farm:set-owner', { ownerId: 'alice' })
+  await fake.session.dispatch({ type: 'plant', cropId: 'radish', plotIndex: 0 })
+  fake.channel.emit('farm:set-tool', { tool: 'fertilize-normal' })
+  await fake.session.dispatch({ type: 'fertilize', kind: 'normal', plotIndex: 0 })
+  expect(fake.session.snapshot.selectedTool).toBe('smart')
+  expect(fake.session.snapshot.roomState?.players.alice.items.fertilizerNormal).toBe(0)
+  fake.feedback.mockClear()
+  await fake.session.dispatch({ type: 'fertilize', kind: 'normal', plotIndex: 0 })
+  expect(fake.feedback).not.toHaveBeenCalled()
+  expect(notices).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error' }))
+  expect(fake.session.snapshot.busy).toBe(false)
+  fake.session.dispose()
+})
+
+test('language selection persists across farm sessions without changing the shared room', async () => {
+  let saved: string | null = null
+  vi.stubGlobal('localStorage', {
+    getItem: () => saved,
+    setItem: (_key: string, value: string) => {
+      saved = value
+    },
+  })
+  const fake = setupSession()
+  try {
+    fake.session.start()
+    await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+    const calls = vi.mocked(fake.room.transact).mock.calls.length
+    fake.channel.emit('farm:set-locale', { locale: 'tc' })
+    expect(fake.session.snapshot.locale).toBe('tc')
+    expect(vi.mocked(fake.room.transact).mock.calls).toHaveLength(calls)
+    expect(setupSession().session.snapshot.locale).toBe('tc')
+  } finally {
+    fake.session.dispose()
+    vi.unstubAllGlobals()
+  }
+})

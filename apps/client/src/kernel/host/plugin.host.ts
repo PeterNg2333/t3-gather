@@ -128,6 +128,7 @@ class PluginHost implements PluginHostContract {
     this.exitGame()
     this.store.setState({
       activeGame: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
+      sidebar: null,
     })
     this.events.emit('game:launch', { gameId, roomId })
   }

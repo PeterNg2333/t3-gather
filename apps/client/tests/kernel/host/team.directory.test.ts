@@ -19,6 +19,7 @@ describe('TeamDirectory', () => {
         sessionCount: 1,
         location: { area: 'game', gameId: 'qq-farm', roomId: 'team-farm' },
         lastSeen: 5,
+        t3Active: true,
       },
     })
 
@@ -33,6 +34,8 @@ describe('TeamDirectory', () => {
       gameId: 'qq-farm',
       roomId: 'team-farm',
     })
+    expect(team.get()[1]?.t3Active).toBe(true)
+    expect(team.get()[0]?.t3Active).toBe(false)
   })
 
   test('clears the team and stops listening on sign-out', () => {

@@ -8,5 +8,6 @@
     "frank@example.com",
     "grace@example.com",
     "heidi@example.com"
-  ]
+  ],
+  "domains": ["team.example.com"]
 }

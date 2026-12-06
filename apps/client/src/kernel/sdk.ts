@@ -36,12 +36,29 @@ const createKernel = ({
   const team = new TeamDirectory(session)
   const host = new PluginHost({ events, initialSkinId, session, team })
   const games = new GameRuntimeService({ host, events, session, team })
+  let t3Active = false
+  const publishT3Activity = () => {
+    const current = session.get()
+    if (current) {
+      void current.presence
+        .setT3Activity(t3Active)
+        .catch((error) => console.warn('T3 activity presence failed', error))
+    }
+  }
+  const stopT3Activity = events.on('t3:activity', ({ active }) => {
+    t3Active = active
+    publishT3Activity()
+  })
+  const stopT3Session = session.subscribe(publishT3Activity)
+  publishT3Activity()
   return {
     events,
     host,
     team,
     games,
     dispose: () => {
+      stopT3Activity()
+      stopT3Session()
       games.dispose()
       host.dispose()
       team.dispose()
@@ -60,6 +77,7 @@ export type * from '@/shared/data/game.dto.ts'
 export type * from '@/shared/data/member.dto.ts'
 export type * from '@/shared/data/presence.dto.ts'
 export type * from '@/shared/lobby/theme.dto.ts'
+export type * from '@/shared/lobby/layout.dto.ts'
 export type * from '@/shared/types.ts'
 export type * from '@/kernel/ports/auth.port.ts'
 export type * from '@/kernel/ports/data.port.ts'

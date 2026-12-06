@@ -54,6 +54,43 @@ describe('PresenceAdapter between two teammates', () => {
     await waitFor(() => bob.presence.roster.get()[alice.uid]?.online === true)
   })
 
+  test('T3 activity reaches teammates and survives location changes and reconnects', async () => {
+    await alice.presence.setT3Activity(true)
+    await waitFor(() => bob.presence.roster.get()[alice.uid]?.t3Active === true)
+    await alice.presence.setLocation({ area: 'lobby' })
+    await waitFor(() => bob.presence.roster.get()[alice.uid]?.location?.area === 'lobby')
+    expect(bob.presence.roster.get()[alice.uid]?.t3Active).toBe(true)
+
+    const { database } = await alice.client.connectData()
+    goOffline(database)
+    await waitFor(() => bob.presence.roster.get()[alice.uid]?.online === false)
+    expect(bob.presence.roster.get()[alice.uid]?.t3Active).toBe(false)
+    goOnline(database)
+    await waitFor(() => bob.presence.roster.get()[alice.uid]?.t3Active === true)
+    await alice.presence.setT3Activity(false)
+  })
+
+  test('any active tab marks the teammate active until that tab stops', async () => {
+    const other = await openTab('alice')
+    try {
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.sessionCount === 2)
+      await alice.presence.setT3Activity(true)
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.t3Active === true)
+      await other.presence.setT3Activity(false)
+      expect(bob.presence.roster.get()[alice.uid]?.t3Active).toBe(true)
+      await alice.presence.setT3Activity(false)
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.t3Active === false)
+      await other.presence.setT3Activity(true)
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.t3Active === true)
+      await other.presence.stop()
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.sessionCount === 1)
+      expect(bob.presence.roster.get()[alice.uid]?.t3Active).toBe(false)
+    } finally {
+      await other.presence.stop()
+      await other.client.dispose()
+    }
+  })
+
   test('positions reach Bob with server time, and pause while Bob is in a game', async () => {
     const received: PositionSample[] = []
     const stop = bob.presence.watchPositions((uid, sample) => {
@@ -101,7 +138,10 @@ describe('PresenceAdapter between two teammates', () => {
   })
 
   test('stopping presence takes Alice offline for Bob', async () => {
+    await alice.presence.setT3Activity(true)
+    await waitFor(() => bob.presence.roster.get()[alice.uid]?.t3Active === true)
     await alice.presence.stop()
     await waitFor(() => bob.presence.roster.get()[alice.uid]?.online === false)
+    expect(bob.presence.roster.get()[alice.uid]?.t3Active).toBe(false)
   })
 })

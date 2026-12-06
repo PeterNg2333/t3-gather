@@ -5,7 +5,7 @@ import type { WorldMap } from '@/engine/types.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
-import { LOBBY_LAYOUT } from './lobby-layout.helper.ts'
+import { LOBBY_LAYOUT, wallPlacement } from './lobby-layout.helper.ts'
 
 const TILE_LAYER_CONFIG = {
   variantHash: { x: 73_856_093, y: 19_349_663 },
@@ -26,6 +26,7 @@ class LobbyTileLayer {
   private readonly assetLoader: AssetLoader
   private readonly renderTexture: Phaser.GameObjects.RenderTexture
   private readonly animatedSprites: Phaser.GameObjects.Sprite[] = []
+  private readonly raisedWalls: Phaser.GameObjects.GameObject[] = []
 
   constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
     this.scene = scene
@@ -43,6 +44,7 @@ class LobbyTileLayer {
 
   render(theme: LobbyTheme, namespace: string): void {
     this.destroyAnimated()
+    this.destroyRaisedWalls()
     this.renderTexture.clear()
 
     const { width, height } = this.world
@@ -57,6 +59,7 @@ class LobbyTileLayer {
 
   destroy(): void {
     this.destroyAnimated()
+    this.destroyRaisedWalls()
     this.renderTexture.destroy()
   }
 
@@ -69,6 +72,7 @@ class LobbyTileLayer {
     }
 
     const showsFace = this.world.tileAt(x, y + 1) !== 'wall'
+    if (showsFace && y < this.world.height - 1) this.addStandingWall(theme, namespace, x, y)
     if (showsFace && theme.wallFace) {
       this.placeVisual(theme.wallFace, namespace, x, y)
       return
@@ -89,6 +93,57 @@ class LobbyTileLayer {
       )
       this.stamp(faceKey, undefined, x, y)
     }
+  }
+
+  private addStandingWall(theme: LobbyTheme, namespace: string, x: number, y: number): void {
+    const placement = wallPlacement(x, y, this.tileSize, theme.wallHeight)
+    if (placement.faceHeight <= 0) return
+    const roof = this.pickVariant(theme.wall, x, y)
+    const face = theme.wallFace ?? roof
+    this.addWallImage(
+      face,
+      namespace,
+      placement.x,
+      placement.y,
+      placement.faceHeight,
+      placement.depth,
+    )
+    this.addWallImage(
+      roof,
+      namespace,
+      placement.x,
+      placement.y - placement.faceHeight,
+      placement.capHeight,
+      placement.depth + 0.0001,
+    )
+    const shadow = this.scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.decorBase)
+    shadow
+      .fillStyle(0x000000, 0.18)
+      .fillRect(x * this.tileSize, placement.y, this.tileSize, this.tileSize * 0.18)
+    this.raisedWalls.push(shadow)
+  }
+
+  private addWallImage(
+    reference: AssetRef,
+    namespace: string,
+    x: number,
+    y: number,
+    height: number,
+    depth: number,
+  ): void {
+    const resolved = this.assetLoader.resolveRef(reference, namespace)
+    if (!('texture' in resolved)) return
+    const image = this.scene.add
+      .image(x, y, resolved.texture, resolved.frame)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(this.tileSize, height)
+      .setDepth(depth)
+    this.raisedWalls.push(image)
+  }
+
+  private destroyRaisedWalls(): void {
+    this.raisedWalls.forEach((wall) => wall.destroy())
+    this.raisedWalls.length = 0
   }
 
   private placeVisual(reference: AssetRef, namespace: string, tileX: number, tileY: number): void {

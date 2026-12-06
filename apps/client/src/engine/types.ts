@@ -2,6 +2,12 @@ import type Phaser from 'phaser'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
+  LobbyLayout,
+  LobbyObject,
+  LobbyTileRect,
+  LobbyZone,
+} from '@/shared/lobby/layout.dto.ts'
+import type {
   AvatarPattern,
   AvatarSpec,
   Dispose,
@@ -16,33 +22,13 @@ type TileKind = 'wall' | 'floor' | 'portal'
 
 type WalkFrame = 0 | 1 | 2
 
-interface TileRect {
-  x: number
-  y: number
-  w: number
-  h: number
-}
+type TileRect = LobbyTileRect
+type MapObjectSpec = LobbyObject
+type MapZoneSpec = LobbyZone
+type TileMapSpec = LobbyLayout
 
-interface MapObjectSpec extends TileRect {
-  asset: string
-  solid?: boolean
-}
-
-interface MapObject extends TileRect {
-  asset: string
+interface MapObject extends LobbyObject {
   solid: boolean
-}
-
-interface MapZoneSpec extends TileRect {
-  label: string
-}
-
-interface TileMapSpec {
-  rows: readonly string[]
-  portals: Readonly<Record<string, PortalSpec>>
-  floors?: Readonly<Record<string, string>>
-  objects?: readonly MapObjectSpec[]
-  zones?: readonly MapZoneSpec[]
 }
 
 interface TilePoint {
@@ -58,6 +44,7 @@ interface WorldMap {
   readonly width: number
   readonly height: number
   readonly spawn: GridPosition
+  readonly spawnPoints?: readonly GridPosition[]
   readonly portals: readonly Portal[]
   readonly objects: readonly MapObject[]
   readonly zones: readonly MapZoneSpec[]
@@ -66,6 +53,7 @@ interface WorldMap {
   tileAt(x: number, y: number): TileKind
   floorAt(x: number, y: number): string | null
   portalAt(x: number, y: number): Portal | null
+  objectAt(x: number, y: number): MapObject | null
   step(from: GridPosition, facing: Facing): GridPosition
 }
 

@@ -50,18 +50,29 @@
         "$description": "One folder per plugin; files never sit directly here",
         "/": {
           "chat": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "lobby": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "auto-update": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "t3-link": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "games": {
             "/": {
               "qq-farm": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
-                  "assets": { "$accepts": ["*.webp"], "/": {} }
+                  "model": { "/": {} },
+                  "actions": { "/": {} },
+                  "scene": { "/": {} },
+                  "overlay": { "/": { "farm.css": {} } },
+                  "assets": { "$accepts": ["*.webp"], "/": { "farm-art.md": {} } }
                 }
               }
             }
           },
           "skins": {
             "/": {
+              "pokemon": {
+                "$accepts": ["*.ts"],
+                "/": { "assets": { "$accepts": ["*.svg"], "/": {} } }
+              },
               "default": {
                 "$accepts": ["*.ts"],
                 "/": {

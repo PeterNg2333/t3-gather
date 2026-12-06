@@ -67,6 +67,7 @@ interface KernelEvents {
   'chat:open-dm': { uid: Uid }
   'chat:unread-changed': { total: number }
   'chat:said': { uid: Uid; text: string; at: number }
+  't3:activity': { active: boolean; at: number }
   'ui:toast': ToastRequest
 }
 

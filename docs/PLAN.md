@@ -4,6 +4,8 @@ All core proof-of-concept experiments (encrypted shared agent, team presence/cha
 
 See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the full Microkernel architecture, security model, and one-stop GitHub Actions CI/CD design.
 
+Current checkpoint (2026-12-07 JST): the initial office/chat/shooting/farming MVP and Pokémon skin are deployed at https://t3-gather-daddc576.web.app. Compact preview dialogs, a horizontal lobby with click movement and three-quarter depth, live read-only T3 activity, and main-only CI/CD are implemented locally. The latest illustrated Farm UI and Gather dropup are integrated and locally verified; feature branches run CI only, with production releases restricted to main. See the [follow-up checkpoint](plans/milestone-2b-mvp-plan.md#5-compact-preview-and-activation-follow-up--2026-12-07-jst).
+
 ## Phase 0 — Archive PoCs and Reset Workspace (Completed)
 
 1. Archived previous prototype implementation into [`poc/prototype/`](../poc/prototype/).

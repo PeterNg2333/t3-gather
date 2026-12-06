@@ -1,0 +1,14 @@
+{
+  "title": "Firebase CLI deployment support",
+  "description": "Existing RTDB rules deployment and API metadata checks for the T3 Gather production workflow.",
+  "stage": "GA",
+  "includedPermissions": [
+    "firebasedatabase.instances.get",
+    "firebasedatabase.instances.list",
+    "firebasedatabase.instances.update",
+    "serviceusage.operations.get",
+    "serviceusage.services.get",
+    "serviceusage.services.list",
+    "serviceusage.services.use"
+  ]
+}

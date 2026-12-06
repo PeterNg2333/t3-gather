@@ -23,6 +23,7 @@ class SessionService implements Readable<SessionPort | null> {
   private openUid: string | null = null
   private openSequence = 0
   private active: DataServices | null = null
+  private stopMember: Dispose = () => {}
 
   constructor(options: SessionOptions) {
     this.options = options
@@ -79,6 +80,28 @@ class SessionService implements Readable<SessionPort | null> {
       services.presence.start()
       auth.setAccess('granted')
       this.store.setState({ me, data: services.data, presence: services.presence }, true)
+      this.stopMember = services.data.watchDoc(
+        { collection: 'members', id: me.uid },
+        (member) => {
+          if (!member || this.active !== services) return
+          if (
+            member.displayName === me.displayName &&
+            JSON.stringify(member.avatar) === JSON.stringify(me.avatar)
+          )
+            return
+          me = { uid: me.uid, displayName: member.displayName, avatar: member.avatar }
+          this.store.setState({ me, data: services.data, presence: services.presence }, true)
+        },
+        (error) => {
+          if (this.active !== services) return
+          if ((error as { code?: string }).code === FIRESTORE_ERRORS.permissionDenied) {
+            auth.setAccess('denied', error.message)
+            void this.close()
+          } else {
+            console.warn('Profile subscription failed', error)
+          }
+        },
+      )
     } catch (error) {
       if (sequence !== this.openSequence) {
         return
@@ -109,6 +132,8 @@ class SessionService implements Readable<SessionPort | null> {
 
   private async close(): Promise<void> {
     this.openSequence += 1
+    this.stopMember()
+    this.stopMember = () => {}
     const active = this.active
     this.active = null
     this.store.setState(null, true)

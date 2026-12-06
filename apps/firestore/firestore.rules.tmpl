@@ -6,11 +6,17 @@ service cloud.firestore {
       return {{ALLOWED_EMAIL_HASHES}};
     }
 
+    function allowedDomains() {
+      return {{ALLOWED_DOMAINS}};
+    }
+
     function isAllowed() {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true
-        && hashing.sha256(request.auth.token.email.lower().toUtf8()).toHexString().lower() in allowedEmailHashes();
+        && (hashing.sha256(request.auth.token.email.lower().toUtf8()).toHexString().lower() in allowedEmailHashes()
+          || (request.auth.token.email.split('@').size() == 2
+            && request.auth.token.email.lower().split('@')[1] in allowedDomains()));
     }
 
     function isSelf(uid) {
@@ -26,7 +32,8 @@ service cloud.firestore {
     }
 
     function isDmId(conversationId) {
-      return conversationId.matches('^dm_[A-Za-z0-9]+_[A-Za-z0-9]+$');
+      return conversationId.matches('^dm_[A-Za-z0-9]+_[A-Za-z0-9]+$')
+        && conversationId.split('_')[1] < conversationId.split('_')[2];
     }
 
     function dmParticipants(conversationId) {
@@ -41,7 +48,8 @@ service cloud.firestore {
 
     function hasValidParticipants(conversationId) {
       return conversationId == 'team-general'
-        || request.resource.data.participantIds.toSet() == dmParticipants(conversationId);
+        || (request.resource.data.participantIds.size() == 2
+          && request.resource.data.participantIds.toSet() == dmParticipants(conversationId));
     }
 
     function isValidConversation(conversationId) {
@@ -78,26 +86,42 @@ service cloud.firestore {
         && data.roomId.matches('^[A-Za-z0-9-]{1,64}$')
         && roomDocId == data.gameId + '__' + data.roomId
         && data.schemaVersion is int
+        && data.schemaVersion >= 1
         && data.revision is int
         && data.updatedBy == request.auth.uid
         && data.updatedAt == request.time
         && data.state is map;
     }
 
+    function isValidAvatar(avatar) {
+      return avatar is map
+        && avatar.keys().hasOnly(['presetId', 'customImageUrl', 'tint', 'pattern'])
+        && avatar.presetId is string
+        && avatar.presetId.size() > 0
+        && avatar.presetId.size() <= 64
+        && (!('customImageUrl' in avatar) || (avatar.customImageUrl is string
+          && avatar.customImageUrl.size() <= 2048 && avatar.customImageUrl.matches('^https://.+$')))
+        && (!('tint' in avatar) || (avatar.tint is string && avatar.tint.matches('^#[0-9a-f]{6}$')))
+        && (!('pattern' in avatar) || avatar.pattern in ['none', 'stripes', 'dots', 'check']);
+    }
+
+    function isValidProfile() {
+      return hasOnlyKeys(['displayName', 'avatar', 'createdAt', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80
+        && isValidAvatar(request.resource.data.avatar)
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /members/{uid} {
       allow read: if isAllowed();
       allow create: if isSelf(uid)
-        && hasOnlyKeys(['displayName', 'avatar', 'createdAt', 'updatedAt'])
-        && request.resource.data.displayName is string
-        && request.resource.data.avatar is map
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && isValidProfile()
+        && request.resource.data.createdAt == request.time;
       allow update: if isSelf(uid)
-        && hasOnlyKeys(['displayName', 'avatar', 'createdAt', 'updatedAt'])
-        && request.resource.data.displayName is string
-        && request.resource.data.avatar is map
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.updatedAt == request.time;
+        && isValidProfile()
+        && request.resource.data.createdAt == resource.data.createdAt;
     }
 
     match /userState/{uid} {

@@ -15,19 +15,19 @@ Core platform layers (`kernel/`, `engine/`, `ui/`, `main.tsx`, `apps/firestore/`
 
 `GameRuntimeContext.openRoom<TState>(roomId)` provides single-document optimistic-concurrency transactions (`revision + 1`) backed by `gameRooms/qq-farm__{roomId}`.
 
-| Approach | Cross-Player Atomicity (Steal / Dog Bite / Help Rewards) | Storage Budget (30 Teammates) | Verdict |
-| --- | --- | --- | --- |
+| Approach                                  | Cross-Player Atomicity (Steal / Dog Bite / Help Rewards)                                                                                                    | Storage Budget (30 Teammates)                                        | Verdict      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------ |
 | **Single Shared Team Room (`team-farm`)** | Single atomic `transact((state, turn) => nextState)` — coins, vouchers, crops, penalties, and both activity logs update together with zero partial failures | ~5.5 KB/player × 30 ≈ **165 KB** (well within Firestore's 1 MiB cap) | **Selected** |
-| Per-Player Rooms (`farm-{uid}`) | Requires two independent room transactions; network drop or retry can desync stolen loot or dog-bite coins | ~5.5 KB/doc | Rejected |
+| Per-Player Rooms (`farm-{uid}`)           | Requires two independent room transactions; network drop or retry can desync stolen loot or dog-bite coins                                                  | ~5.5 KB/doc                                                          | Rejected     |
 
 ### Determinism Under Transaction Retries
 
-All state transitions in `farm.service.ts` are pure functions `(current, action, turn) => nextState`:
+All state transitions in `actions/farm.service.ts` are pure functions `(current, action, turn) => nextState`:
 
 - Timestamps come exclusively from `turn.now`.
 - Natural field hazards (dryness, weeds, pests) are derived deterministically from `(plotId, plantedAt, cropId, season)` and cleared timestamps, requiring no background server cron.
 - Guard dog catch rolls use a deterministic FNV-1a hash of `(ownerId, visitorUid, plotId, plantedAt, season, turn.now)` — never `Math.random()`.
-- T3 online time accrual uses bounded elapsed deltas (`maxHeartbeatDeltaMs = 5 min`) derived strictly from `turn.now`.
+- T3 work time accrual uses explicit observed intervals, bounded by `turn.now` and `maxHeartbeatDeltaMs = 5 min`, with a persisted high-water mark to prevent overlapping browser tabs from counting the same time twice.
 - State schema is validated with `zod/mini` (`schemaVersion: 1`) and `roomId` is sanitized to `^[A-Za-z0-9-]{1,64}$`.
 
 ## 3. Classic QQ Farm Mechanics & Single-Knob `FARM_TUNING`
@@ -43,6 +43,7 @@ const FARM_TUNING = {
 ```
 
 Scaling helpers:
+
 - `scaleTime(classicSeconds, ratio)` → `Math.max(10, Math.round(classicSeconds * ratio))`
 - `scaleLevel(classicLevel, ratio)` → `Math.max(1, Math.ceil(classicLevel * ratio))`
 - `scaleCost(classicCost, ratio)` → `Math.max(1, Math.round(classicCost * ratio))`
@@ -54,16 +55,16 @@ Scaling helpers:
 
 Growth is driven deterministically by `runtime.now()`, advancing through 4 visual stages (`seed` → `sprout` → `growing` → `mature`) plus post-harvest `withered` stubble (`+3 XP` to plow). Multi-season crops (Strawberry, Watermelon) automatically enter Season 2 regrowth (`reMatureSeconds`) when Season 1 is harvested without re-buying seeds or plowing.
 
-| Crop | Unlock Lv | Min Soil | Seasons | First / Regrow Time | Seed Cost | Base Yield/Season | Sell Price | Harvest XP/Season |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| White Radish | 1 | Ordinary | 1 | 5 h | 125 | 15 | 17 | 15 |
-| Carrot | 1 | Ordinary | 1 | 6.5 h | 163 | 18 | 21 | 18 |
-| Sweet Corn | 2 | Ordinary | 1 | 7 h | 175 | 19 | 23 | 19 |
-| Strawberry | 5 | Ordinary | 2 | 12 h / 5.5 h (17.5 h) | 605 | 12 | 27 | 20 |
-| Sunflower | 6 | Ordinary | 1 | 8 h | 240 | 20 | 26 | 22 |
-| Watermelon | 6 | Red | 2 | 14 h / 6.5 h (20.5 h) | 708 | 14 | 29 | 23 |
-| Golden Pumpkin | 8 | Red | 1 | 11 h | 325 | 25 | 30 | 27 |
-| Golden Rose | 10 | Black | 1 | 13.5 h | 480 | 23 | 36 | 32 |
+| Crop           | Unlock Lv | Min Soil | Seasons | First / Regrow Time   | Seed Cost | Base Yield/Season | Sell Price | Harvest XP/Season |
+| -------------- | --------- | -------- | ------- | --------------------- | --------- | ----------------- | ---------- | ----------------- |
+| White Radish   | 1         | Ordinary | 1       | 5 h                   | 125       | 15                | 17         | 15                |
+| Carrot         | 1         | Ordinary | 1       | 6.5 h                 | 163       | 18                | 21         | 18                |
+| Sweet Corn     | 2         | Ordinary | 1       | 7 h                   | 175       | 19                | 23         | 19                |
+| Strawberry     | 5         | Ordinary | 2       | 12 h / 5.5 h (17.5 h) | 605       | 12                | 27         | 20                |
+| Sunflower      | 6         | Ordinary | 1       | 8 h                   | 240       | 20                | 26         | 22                |
+| Watermelon     | 6         | Red      | 2       | 14 h / 6.5 h (20.5 h) | 708       | 14                | 29         | 23                |
+| Golden Pumpkin | 8         | Red      | 1       | 11 h                  | 325       | 25                | 30         | 27                |
+| Golden Rose    | 10        | Black    | 1       | 13.5 h                | 480       | 23                | 36         | 32                |
 
 ### 3.2 Starting Wallet, Fixed XP & Level Formula
 
@@ -99,9 +100,13 @@ Growth is driven deterministically by `runtime.now()`, advancing through 4 visua
 Real-money top-ups are replaced by **T3 Vouchers (`vouchers`)** earned from active time spent in T3:
 
 - **Accrual Rate**: `100` T3 Vouchers per hour (`36 s` per voucher), stored deterministically per player in `t3Time: { lastHeartbeatAt, accruedMs, dailyEarned, dailyDayKey }`.
+- **Activity Source**: while QQ Farm is mounted, `scene/farm-session.service.ts` listens for the kernel's `t3:activity` event from the local T3 link. Two consecutive active samples create an observed interval. Browser-tab visibility does not gate this signal, so working in native T3 can earn vouchers while the farm tab is hidden.
 - **Anti-Abuse Guardrails**:
-  - Each `t3-heartbeat` / `claim-t3-vouchers` clamps elapsed time to at most `5 minutes` (`300_000 ms`) so sleeping tabs or clock jumps cannot farm vouchers.
+  - `t3-heartbeat` carries `{ activeSince, observedAt }`; only the part after the persisted `lastHeartbeatAt` is credited, capped at `5 minutes` (`300_000 ms`).
+  - Inactive samples, stale samples, and gaps over `60 seconds` break continuity. Reopening the game cannot award time retroactively.
+  - `claim-t3-vouchers` and the reward display use only recorded activity progress; wall-clock time alone never awards vouchers.
   - Daily cap of `1,200` vouchers per UTC day (12 h/day).
+- **MVP Limit**: activity is collected only while the QQ Farm game is mounted. Exiting QQ Farm stops collection; time spent in T3 while the game is closed is not credited later.
 - **Voucher / Premium Shop Items**:
   - **Normal Fertilizer** (`150` coins): trims `1 hour` (once per season).
   - **Fast Fertilizer** (`20` T3 Vouchers): trims `2.5 hours`, **unlimited uses per season**.
@@ -110,6 +115,6 @@ Real-money top-ups are replaced by **T3 Vouchers (`vouchers`)** earned from acti
 
 ## 5. Visual Resources & Architecture
 
-- **Assets**: 56 original 2.5D sunlit isometric WebP graphics under `apps/client/src/plugins/games/qq-farm/assets/`, validated via `validateManifest` and loaded via `AssetLoader` (`namespace: 'game:qq-farm'`).
-- **Phaser Scene (`FarmScene.ts`)**: Mounted via `mountPhaser()`, rendering background, 6×3 isometric soil plots, crop stages, season badges, hazard overlays, Shiba & Spotted Guard Dog kennels, tooltips, animations, and 30s active T3 heartbeat.
-- **Lazy React Overlay (`FarmOverlay.tsx`)**: Communicates via typed `EventBusContract<FarmChannel>` for dual-currency HUD (Coins + T3 Vouchers + live T3 Online Reward widget), classic tool dock, Coin & Voucher Market, Barn, Friends/Log, and Land/Soil panels.
+- **Assets**: 59 original 2.5D sunlit isometric WebP graphics under `apps/client/src/plugins/games/qq-farm/assets/`, validated via `validateManifest` and loaded via `AssetLoader` (`namespace: 'game:qq-farm'`).
+- **Phaser Scene (`scene/FarmScene.ts`)**: Mounted via `mountPhaser()`. Its field view renders the background, 6×3 isometric soil plots, crop stages, season badges, hazard overlays, Shiba & Spotted Guard Dog kennels, tooltips, and animations. `FarmSession` owns shared-room transactions and disposes room, channel, and T3-activity subscriptions on exit.
+- **Lazy React Overlay (`overlay/FarmOverlay.tsx`)**: Communicates via typed `EventBusContract<FarmChannel>` for the dual-currency HUD, verified T3 work reward progress, classic tool dock, Coin & Voucher Market, Barn, Friends/Log, and Land/Soil panels. Plots have directly aligned keyboard-accessible controls. Contextual seed, tool, land, dog and reward dialogs keep the field clear; English is the default, with a persisted Traditional Chinese option. The Gather dock collapses to a bottom-right dropup while playing. See [art provenance and prompts](../../apps/client/src/plugins/games/qq-farm/assets/farm-art.md).

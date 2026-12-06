@@ -17,13 +17,13 @@ interface StatusScreenProps {
 const StatusScreen = ({ icon: Icon, title, busy = false, action, children }: StatusScreenProps) => (
   <main
     aria-busy={busy}
-    className="grid h-full place-items-center bg-(--surface) p-4 text-(--text)"
+    className="grid h-full min-h-0 place-items-center overflow-auto bg-(--surface) p-4 text-(--text)"
   >
-    <section className="w-[min(440px,100%)] rounded-3xl border border-white/10 bg-black/25 p-8 text-center shadow-2xl backdrop-blur">
-      <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-white/10 text-(--accent)">
-        <Icon aria-hidden size={28} className={busy ? 'animate-spin' : undefined} />
+    <section className="w-[min(360px,100%)] rounded-3xl border border-white/10 bg-black/25 p-6 text-center shadow-2xl backdrop-blur">
+      <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-white/10 text-(--accent)">
+        <Icon aria-hidden size={24} className={busy ? 'animate-spin' : undefined} />
       </span>
-      <h1 className="mt-5 text-xl font-semibold">{title}</h1>
+      <h1 className="mt-4 text-lg font-semibold">{title}</h1>
       {children && <div className="mt-3 space-y-3 text-sm text-white/70">{children}</div>}
       {action && (
         <button

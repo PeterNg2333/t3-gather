@@ -3,7 +3,7 @@ import { useHostState } from '@/ui/shell.hooks.ts'
 import { SlotView } from '@/ui/SlotView.tsx'
 import { Dock } from './Dock.tsx'
 import { ModalHost } from './ModalHost.tsx'
-import { SidebarPanel } from './SidebarPanel.tsx'
+import { PanelDialog } from './PanelDialog.tsx'
 
 const Workbench = () => {
   const stage = useHostState((state) => state.slots.stage)
@@ -11,8 +11,8 @@ const Workbench = () => {
   const overlays = useHostState((state) => state.slots.modal)
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-(--surface) text-(--text)">
-      <div className="relative min-w-0 flex-1">
+    <div className="relative h-full w-full overflow-hidden bg-(--surface) text-(--text)">
+      <div className="relative h-full w-full">
         <main aria-label="Office" className="absolute inset-0">
           {stage.map((entry) => (
             <SlotView
@@ -43,7 +43,7 @@ const Workbench = () => {
         <GameLayer />
         <Dock />
       </div>
-      <SidebarPanel />
+      <PanelDialog />
       {overlays.map((entry) => (
         <SlotView key={`${entry.pluginId}/${entry.id}`} entry={entry} className="contents" />
       ))}

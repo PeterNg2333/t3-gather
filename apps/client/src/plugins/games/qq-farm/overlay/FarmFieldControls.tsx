@@ -1,0 +1,59 @@
+import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
+import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
+import { fieldLayout, plotPosition } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
+import { useFarmLocale } from './locale.context.ts'
+interface FarmFieldControlsProps {
+  snapshot: FarmUiSnapshot
+  now: number
+  width: number
+  height: number
+  onInteract(index: number): void
+}
+const FarmFieldControls = ({
+  snapshot,
+  now,
+  width,
+  height,
+  onInteract,
+}: FarmFieldControlsProps) => {
+  const { locale, t } = useFarmLocale()
+  const farm = snapshot.roomState?.players[snapshot.ownerId]
+  const next = farm?.plots.findIndex((plot) => !plot.unlocked)
+  const plots = farm?.plots.filter((plot) => plot.unlocked || plot.index === next) ?? []
+  const layout = fieldLayout(width, height, plots.length)
+  return (
+    <div className="farm-field-controls" role="group" aria-label={t('selectPlot')}>
+      {plots.map((plot) => {
+        const pos = plotPosition(plot.index, layout)
+        const stage = plot.unlocked ? evaluatePlot(plot, now).stage : 'locked'
+        const hasCrop = stage !== 'empty' && stage !== 'locked' && stage !== 'seed'
+        const label =
+          t('plot', { n: plot.index + 1 }) +
+          ': ' +
+          (plot.cropId ? cropName(locale, plot.cropId) + ' · ' : '') +
+          t(stage)
+        return (
+          <button
+            key={plot.id}
+            type="button"
+            className={'farm-plot-hit' + (hasCrop ? ' has-crop' : '')}
+            aria-label={label}
+            data-plot={plot.index}
+            data-stage={stage}
+            disabled={snapshot.busy}
+            onClick={() => onInteract(plot.index)}
+            style={{
+              left: layout.x + pos.x * layout.scale,
+              top: layout.y + (pos.y - (hasCrop ? 27 : 0)) * layout.scale,
+              width: 138 * layout.scale,
+              height: (hasCrop ? 126 : 72) * layout.scale,
+              zIndex: Math.round(pos.y) + 200,
+            }}
+          />
+        )
+      })}
+    </div>
+  )
+}
+export { FarmFieldControls }

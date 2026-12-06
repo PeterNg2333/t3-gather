@@ -1,0 +1,56 @@
+import { ROOM_LIMITS } from '@/plugins/games/qq-farm/model/constants.ts'
+import {
+  FarmRoomStateSchema,
+  admitPlayer,
+  normalizeRoomState,
+} from '@/plugins/games/qq-farm/model/state.dto.ts'
+import type { FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
+import { CARE_HANDLERS } from './care.reducer.ts'
+import { FIELD_HANDLERS } from './field.reducer.ts'
+import { LAND_HANDLERS } from './land.reducer.ts'
+import { RAID_HANDLERS } from './raid.reducer.ts'
+import { SHOP_HANDLERS } from './shop.reducer.ts'
+import { T3_HANDLERS } from './t3.reducer.ts'
+import type {
+  FarmActionHandler,
+  FarmActionHandlers,
+  FarmActionType,
+  FarmTransitionResult,
+  FarmTurn,
+} from './types.ts'
+
+const FARM_ACTION_HANDLERS: FarmActionHandlers<FarmActionType> = {
+  ...T3_HANDLERS,
+  ...SHOP_HANDLERS,
+  ...FIELD_HANDLERS,
+  ...LAND_HANDLERS,
+  ...CARE_HANDLERS,
+  ...RAID_HANDLERS,
+}
+
+const applyFarmTransition = (
+  current: FarmRoomState | null,
+  action: FarmAction,
+  turn: FarmTurn,
+): FarmTransitionResult => {
+  const state = normalizeRoomState(current)
+  const { player, now } = turn
+  const displayName = player.displayName.slice(0, ROOM_LIMITS.maxNameLength)
+  const self = state.players[player.uid] ?? admitPlayer(state, player.uid, displayName, now)
+  self.displayName = displayName
+  const handle = FARM_ACTION_HANDLERS[action.type] as FarmActionHandler<FarmActionType>
+  const feedback = handle({ state, self, player, now }, action)
+  if (!FarmRoomStateSchema.safeParse(state).success) {
+    throw new Error('That farm action was rejected because it would corrupt the farm room.')
+  }
+  return { state, feedback }
+}
+
+const changeFarm = (
+  current: FarmRoomState | null,
+  action: FarmAction,
+  turn: FarmTurn,
+): FarmRoomState => applyFarmTransition(current, action, turn).state
+
+export { applyFarmTransition, changeFarm }
+export type { FarmTransitionResult, FarmTurn }

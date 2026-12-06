@@ -1,4 +1,4 @@
-import { describe, expect, test, vi, type Mock } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 vi.mock('phaser', () => {
   class FakePhaserScene {
@@ -9,187 +9,19 @@ vi.mock('phaser', () => {
   return { default: { Scene: FakePhaserScene } }
 })
 
-import { AssetLoader } from '@/engine/asset-loader.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
-import type { LobbyEntity } from '@/engine/types.ts'
 import { World } from '@/engine/world.ts'
-import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 
-interface FakeObject {
-  kind: string
-  depth: number
-  x: number
-  y: number
-  destroyed: boolean
-  [method: string]: unknown
-}
-
-const fn = (target: FakeObject, method: string): Mock => target[method] as Mock
-
-const createFake = (kind: string, props: Record<string, unknown> = {}): FakeObject => {
-  const state: FakeObject = {
-    kind,
-    depth: 0,
-    x: 0,
-    y: 0,
-    destroyed: false,
-    width: 40,
-    height: 14,
-    displayHeight: 32,
-    scale: 1,
-    ...props,
-  }
-  const proxy: FakeObject = new Proxy(state, {
-    get: (target, key: string) => {
-      if (key in target || key === 'then') {
-        return target[key]
-      }
-      target[key] = vi.fn((...args: unknown[]) => {
-        if (key === 'setDepth') target.depth = args[0] as number
-        if (key === 'setPosition') Object.assign(target, { x: args[0], y: args[1] })
-        if (key === 'destroy') target.destroyed = true
-        return proxy
-      })
-      return target[key]
-    },
-  })
-  return proxy
-}
-
-const createTheme = (prefix: string, background: `#${string}`): LobbyTheme => ({
-  manifest: {
-    assets: {
-      floor: { kind: 'svg', url: `/${prefix}/floor.svg`, width: 32, height: 32 },
-      'floor-alt': { kind: 'svg', url: `/${prefix}/floor-alt.svg`, width: 32, height: 32 },
-      wall: { kind: 'svg', url: `/${prefix}/wall.svg`, width: 32, height: 32 },
-      portal: {
-        kind: 'spritesheet',
-        url: `/${prefix}/portal.png`,
-        frameWidth: 32,
-        frameHeight: 32,
-        frameCount: 4,
-      },
-      hero: { kind: 'image', url: `/${prefix}/hero.png` },
-      walker: {
-        kind: 'spritesheet',
-        url: `/${prefix}/walker.png`,
-        frameWidth: 32,
-        frameHeight: 48,
-        frameCount: 12,
-      },
-    },
-    animations: {
-      'portal-spin': { frames: { asset: 'portal', start: 0, end: 3 }, frameRate: 6 },
-    },
-  },
-  tileSize: 32,
-  floor: [{ asset: 'floor' }, { asset: 'floor-alt' }],
-  wall: { asset: 'wall' },
-  portal: { animation: 'portal-spin' },
-  background,
-  nameTag: { color: '#ffffff', background },
-  avatars: { walker: { asset: 'walker' } },
-})
-
-const createStubLoader = (loadManifestNow = vi.fn(async () => {})) =>
-  ({
-    queueManifest: vi.fn(),
-    createAnimations: vi.fn(),
-    loadManifestNow,
-    resolveRef: vi.fn((ref, namespace) => new AssetLoader().resolveRef(ref, namespace)),
-    unloadNamespace: vi.fn(),
-  }) as unknown as AssetLoader
-
-const attachFakePhaserRuntime = (scene: LobbyScene) => {
-  const created: FakeObject[] = []
-  const frameTotals = new Map<string, number>([['theme:1:walker', 13]])
-  const shutdownHandlers = new Set<() => void>()
-  const make = (kind: string, props?: Record<string, unknown>) => {
-    const fake = createFake(kind, props)
-    created.push(fake)
-    return fake
-  }
-
-  const camera = createFake('camera', {
-    width: 64,
-    height: 48,
-    getWorldPoint: vi.fn((x: number, y: number) => ({ x: x * 2, y: y * 2 })),
-  })
-  const input = createFake('input')
-  const scale = createFake('scale')
-
-  Object.assign(scene, {
-    cameras: { main: camera },
-    input,
-    scale,
-    time: { now: 0, delayedCall: vi.fn() },
-    tweens: { add: vi.fn(), killTweensOf: vi.fn() },
-    textures: {
-      exists: vi.fn((key: string) => frameTotals.has(key)),
-      get: vi.fn((key: string) => ({
-        frameTotal: frameTotals.get(key) ?? 1,
-        get: () => ({ width: 32, height: 32 }),
-      })),
-    },
-    make: {
-      graphics: vi.fn(() =>
-        createFake('graphics', {
-          generateTexture: vi.fn((key: string) => frameTotals.set(key, 1)),
-        }),
-      ),
-    },
-    add: {
-      renderTexture: vi.fn(() => make('renderTexture', { texture: createFake('texture') })),
-      sprite: vi.fn(() => make('sprite')),
-      image: vi.fn(() => make('image')),
-      text: vi.fn(() => make('text')),
-      graphics: vi.fn(() => make('graphics')),
-      container: vi.fn(() => make('container')),
-      particles: vi.fn(() => make('particles')),
-    },
-    events: {
-      once: vi.fn((eventName: string, handler: () => void) => {
-        if (eventName === 'shutdown') {
-          shutdownHandlers.add(handler)
-        }
-      }),
-    },
-  })
-
-  return {
-    camera,
-    input,
-    scale,
-    ofKind: (kind: string) => created.filter((item) => item.kind === kind),
-    renderTexture: () => created.find((item) => item.kind === 'renderTexture') as FakeObject,
-    triggerShutdown: () => {
-      for (const handler of Array.from(shutdownHandlers)) {
-        shutdownHandlers.delete(handler)
-        handler()
-      }
-    },
-  }
-}
-
-const createWorld = () =>
-  new World({
-    rows: ['####', '#SA#', '####'],
-    portals: { A: { id: 'farm', label: 'Farm' } },
-  })
-
-const createEntity = (
-  id: string,
-  px: number,
-  py: number,
-  extra: Partial<LobbyEntity> = {},
-): LobbyEntity => ({
-  id,
-  spec: { presetId: 'default' },
-  motion: { px, py, facing: 'down', moving: false, frame: 0 },
-  label: id,
-  ...extra,
-})
+import {
+  fn,
+  createTheme,
+  createStubLoader,
+  attachFakePhaserRuntime,
+  createWorld,
+  createEntity,
+  type FakeObject,
+} from './lobby-scene.fixture.ts'
 
 describe('LobbyScene', () => {
   test('renders floors, wall faces, and portals, zooms the camera, and clamps frame delta', () => {
@@ -211,7 +43,7 @@ describe('LobbyScene', () => {
       namespace: 'theme:1',
     })
     expect(fn(runtime.camera, 'setZoom')).toHaveBeenCalledWith(2)
-    expect(fn(runtime.camera, 'setBounds')).toHaveBeenCalledWith(0, 0, 128, 96)
+    expect(fn(runtime.camera, 'setBounds')).toHaveBeenCalledWith(0, -20, 128, 116)
     expect(fn(runtime.camera, 'setBackgroundColor')).toHaveBeenCalledWith('#101820')
     expect(fn(runtime.renderTexture(), 'stamp')).toHaveBeenCalledTimes(14)
     expect(fn(runtime.renderTexture(), 'render')).toHaveBeenCalledOnce()
@@ -294,6 +126,29 @@ describe('LobbyScene', () => {
     const [, walkerSprite] = runtime.ofKind('sprite')
     expect(fn(walkerSprite, 'setTexture')).toHaveBeenLastCalledWith('theme:1:walker', 8)
     expect(fn(walkerSprite, 'setScale')).toHaveBeenLastCalledWith(1)
+  })
+
+  test('raises facades above the floor and occludes avatars behind tall furniture', () => {
+    const world = new World({
+      rows: ['#######', '#S....#', '#.....#', '#.....#', '#######'],
+      portals: {},
+      objects: [{ asset: 'tree', x: 3, y: 2, w: 1, h: 1, solid: false, layer: 'world' }],
+    })
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene({ world, theme, fallbackTheme: theme }, createStubLoader())
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    const facade = runtime
+      .ofKind('image')
+      .find((image) => fn(image, 'setDisplaySize').mock.calls.some(([, height]) => height === 40))!
+    expect(facade).toBeDefined()
+    expect(fn(facade, 'setOrigin')).toHaveBeenCalledWith(0.5, 1)
+    scene.setEntities([createEntity('behind', 3, 1)])
+    const [tree, avatar] = runtime.ofKind('sprite')
+    expect(avatar.depth).toBeLessThan(tree.depth)
+    scene.setEntities([createEntity('behind', 3, 3)])
+    expect(avatar.depth).toBeGreaterThan(tree.depth)
+    expect(fn(tree, 'setOrigin')).toHaveBeenCalledWith(0.5, 1)
   })
 
   test('flies projectiles into the first other entity and reports the hit', () => {

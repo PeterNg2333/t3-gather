@@ -1,0 +1,198 @@
+import { describe, expect, test } from 'vitest'
+import { member } from '@tests/kernel/host/session.fixture.ts'
+import { INTERACTIVE_LAYOUT, setup } from './lobby.fixture.ts'
+
+describe('lobby service', () => {
+  test('starts in movement mode and never throws until shooting is selected', () => {
+    const { lobby, kernel, throwProjectile } = setup()
+    expect(lobby.get().projectile).toBeNull()
+    lobby.throwProjectile({ x: 20, y: 10 })
+    expect(throwProjectile).not.toHaveBeenCalled()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('opening a panel blocks movement and shots', () => {
+    const { lobby, kernel, throwProjectile } = setup()
+    lobby.update(16, null)
+    const before = lobby.get().motion!
+    kernel.host.toggleSidebar('people')
+    lobby.selectProjectile('fire')
+    lobby.update(150, 'right')
+    lobby.throwProjectile()
+    expect(lobby.get().motion!.px).toBe(before.px)
+    expect(throwProjectile).not.toHaveBeenCalled()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('floor clicks move by default, keyboard cancels the route, and shooting is opt-in', () => {
+    const { lobby, kernel, throwProjectile } = setup(INTERACTIVE_LAYOUT)
+    lobby.click({ x: 8, y: 1 })
+    expect(lobby.get().routeTarget).toEqual({ x: 8, y: 1 })
+    lobby.update(150, 'down')
+    lobby.update(300, null)
+    expect(lobby.get().motion).toMatchObject({ px: 1, py: 2 })
+    expect(lobby.get().routeTarget).toBeNull()
+    expect(throwProjectile).not.toHaveBeenCalled()
+    lobby.selectProjectile('fire')
+    lobby.click({ x: 8, y: 2 })
+    expect(throwProjectile).toHaveBeenCalledWith(expect.objectContaining({ k: 'fire' }))
+    expect(lobby.get().routeTarget).toBeNull()
+    lobby.selectProjectile(null)
+    lobby.click({ x: 4, y: 2 })
+    lobby.update(450, null)
+    expect(lobby.get().motion).toMatchObject({ px: 4, py: 2 })
+    expect(throwProjectile).toHaveBeenCalledTimes(1)
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('declared objects approach an edge before seat, cafe, and game interactions', () => {
+    const { lobby, kernel, renderer, throwProjectile } = setup(INTERACTIVE_LAYOUT)
+    lobby.click({ x: 5, y: 2 })
+    expect(lobby.get().interaction).toBeNull()
+    lobby.update(1000, null)
+    expect(lobby.get().interaction).toBe('Shared table')
+    const seated = lobby.get().motion!
+    expect(seated.py).toBe(1)
+    expect(lobby.world.isWalkable(seated.px, seated.py)).toBe(true)
+    expect(lobby.get().entities[0].bubble).toBe('Seated · Shared table')
+    lobby.click({ x: 2, y: 4 })
+    lobby.update(1500, null)
+    expect(lobby.get().interaction).toBe('Cafe')
+    expect(renderer.reaction).toHaveBeenCalledWith('alice', 'water')
+    expect(lobby.get().entities[0].bubble).toBe('Coffee break')
+    lobby.click({ x: 7, y: 3 })
+    lobby.update(1500, null)
+    expect(kernel.host.getState().activeGame?.gameId).toBe('qq-farm')
+    expect(throwProjectile).not.toHaveBeenCalled()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('panels cancel a click route and layout changes preserve a valid current tile', () => {
+    const alternate = {
+      ...INTERACTIVE_LAYOUT,
+      rows: [
+        '############',
+        '#..........#',
+        '#..........#',
+        '#..........#',
+        '#.......S..#',
+        '############',
+      ],
+    }
+    const { lobby, kernel } = setup(INTERACTIVE_LAYOUT, alternate)
+    lobby.click({ x: 4, y: 1 })
+    lobby.update(450, null)
+    lobby.click({ x: 8, y: 1 })
+    kernel.host.toggleSidebar('chat')
+    lobby.update(600, 'right')
+    expect(lobby.get().motion).toMatchObject({ px: 4, py: 1 })
+    expect(lobby.get().routeTarget).toBeNull()
+    kernel.host.toggleSidebar('chat')
+    kernel.host.setSkin('alternate')
+    expect(lobby.world.width).toBe(12)
+    expect(lobby.get().motion).toMatchObject({ px: 4, py: 1 })
+    expect(lobby.get().layoutRevision).toBe(1)
+    expect(lobby.get().routeTarget).toBeNull()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('publishes local movement and interpolates only online teammates in the lobby', () => {
+    const { fake, kernel, lobby, publishPosition, position } = setup()
+    fake.setMembers([
+      { id: 'alice', data: member('Alice') },
+      { id: 'bob', data: member('Bob') },
+    ])
+    fake.setRoster({
+      bob: {
+        uid: 'bob',
+        online: true,
+        sessionCount: 1,
+        location: { area: 'lobby' },
+        lastSeen: null,
+      },
+    })
+    position('bob', { x: 23, y: 17, f: 'left', m: false, t: 1000 })
+    lobby.update(150, 'right')
+    expect(publishPosition).toHaveBeenCalledWith(expect.objectContaining({ f: 'right', t: 1000 }))
+    expect(lobby.get().entities.map((entity) => entity.id)).toEqual(['alice', 'bob'])
+    fake.setRoster({
+      bob: {
+        uid: 'bob',
+        online: true,
+        sessionCount: 1,
+        location: { area: 'game', gameId: 'qq-farm', roomId: 'team-farm' },
+        lastSeen: null,
+      },
+    })
+    lobby.update(16, null)
+    expect(lobby.get().entities.map((entity) => entity.id)).toEqual(['alice'])
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('respects transport cooldown and does not replay own or stale projectiles', () => {
+    const { lobby, kernel, renderer, throwProjectile, shot } = setup()
+    lobby.selectProjectile('water')
+    lobby.update(16, null)
+    lobby.throwProjectile({ x: 100, y: lobby.get().motion!.py })
+    expect(throwProjectile).toHaveBeenCalledWith(expect.objectContaining({ k: 'water', a: 0 }))
+    expect(renderer.projectile).toHaveBeenCalledTimes(1)
+    throwProjectile.mockReturnValue(false)
+    lobby.throwProjectile()
+    shot('alice', { k: 'fire', x: 23, y: 17, a: 0, t: 1000, n: 1 })
+    shot('bob', { k: 'fire', x: 23, y: 17, a: 0, t: 1, n: 1 })
+    expect(renderer.projectile).toHaveBeenCalledTimes(1)
+    shot('bob', { k: 'snow', x: 23, y: 17, a: 90, t: 1000, n: 2 })
+    expect(renderer.projectile).toHaveBeenLastCalledWith({
+      ownerId: 'bob',
+      kind: 'snow',
+      x: 23,
+      y: 17,
+      angleDeg: 90,
+    })
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('snow freezes only the victim client for one second and bubbles expire', () => {
+    const { lobby, kernel, setNow } = setup()
+    lobby.update(16, null)
+    const start = lobby.get().motion!
+    lobby.hit('bob', 'snow')
+    lobby.update(150, 'right')
+    expect(lobby.get().motion!.px).toBe(start.px + 1)
+    lobby.hit('alice', 'snow')
+    const frozen = lobby.get().motion!
+    kernel.events.emit('chat:said', { uid: 'alice', text: 'Hello!', at: 1000 })
+    lobby.update(150, 'right')
+    expect(lobby.get().frozen).toBe(true)
+    expect(lobby.get().motion!.px).toBe(frozen.px)
+    expect(lobby.get().entities[0].bubble).toBe('Hello!')
+    setNow(2000)
+    lobby.update(150, 'right')
+    expect(lobby.get().frozen).toBe(false)
+    expect(lobby.get().motion!.px).toBe(frozen.px + 1)
+    setNow(6000)
+    lobby.update(16, null)
+    expect(lobby.get().entities[0].bubble).toBeUndefined()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('sign-out and disposal release presence listeners', () => {
+    const { lobby, kernel, fake, stopPosition, stopProjectile, publishPosition } = setup()
+    fake.signOut()
+    expect(stopPosition).toHaveBeenCalledTimes(1)
+    expect(stopProjectile).toHaveBeenCalledTimes(1)
+    lobby.update(100, 'down')
+    expect(publishPosition).not.toHaveBeenCalled()
+    expect(lobby.get().motion).toBeNull()
+    lobby.dispose()
+    kernel.dispose()
+  })
+})

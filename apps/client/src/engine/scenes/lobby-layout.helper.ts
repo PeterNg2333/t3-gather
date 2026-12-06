@@ -3,6 +3,7 @@ import type { GridPosition } from '@/shared/types.ts'
 
 const LOBBY_LAYOUT = {
   artBasePx: 32,
+  wall: { heightTiles: 1.25, capTiles: 0.35 },
   depth: {
     floor: 0,
     zoneArea: 1,
@@ -48,14 +49,28 @@ const entityPlacement = (point: TilePoint, tileSize: number): Placement => ({
 
 const objectPlacement = (object: MapObject, tileSize: number): Placement => {
   const bottomTiles = object.y + object.h
+  const worldLayer = object.layer === 'world' || (object.layer !== 'floor' && object.solid)
   return {
     x: (object.x + object.w / 2) * tileSize,
     y: bottomTiles * tileSize,
-    depth: object.solid
+    depth: worldLayer
       ? sortDepth(bottomTiles)
       : LOBBY_LAYOUT.depth.decorBase + bottomTiles * LOBBY_LAYOUT.depth.decorPerTile,
   }
 }
+
+const wallPlacement = (
+  x: number,
+  y: number,
+  tileSize: number,
+  height: number = LOBBY_LAYOUT.wall.heightTiles,
+) => ({
+  x: (x + 0.5) * tileSize,
+  y: (y + 1) * tileSize,
+  depth: sortDepth(y + 1),
+  faceHeight: height * tileSize,
+  capHeight: LOBBY_LAYOUT.wall.capTiles * tileSize,
+})
 
 const boundingRect = (tiles: readonly GridPosition[]): TileRect => {
   const xs = tiles.map((tile) => tile.x)
@@ -74,5 +89,6 @@ export {
   sortDepth,
   tileToWorld,
   worldToTile,
+  wallPlacement,
 }
 export type { Placement }

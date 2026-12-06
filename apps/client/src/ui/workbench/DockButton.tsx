@@ -49,7 +49,7 @@ const DockButton = ({
     style={style}
     onClick={onClick}
     className={clsx(
-      'relative grid size-10 place-items-center rounded-xl transition hover:bg-white/10 hover:text-white',
+      'relative grid size-9 shrink-0 place-items-center rounded-xl transition hover:bg-white/10 hover:text-white sm:size-10',
       pressed ? 'bg-white/15 text-white' : 'text-white/75',
     )}
   >

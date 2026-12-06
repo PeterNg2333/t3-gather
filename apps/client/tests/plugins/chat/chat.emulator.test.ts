@@ -12,7 +12,7 @@ import {
   signInTestUser,
   waitFor,
   type TestUserName,
-} from '../../kernel/firebase/emulator.helper.ts'
+} from '@tests/kernel/firebase/emulator.helper.ts'
 
 type Said = KernelEvents['chat:said']
 

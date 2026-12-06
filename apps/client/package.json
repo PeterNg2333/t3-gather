@@ -2,6 +2,9 @@
   "name": "@t3-gather/client",
   "private": true,
   "type": "module",
+  "imports": {
+    "#e2e/*": "./e2e/*"
+  },
   "scripts": {
     "dev": "vite",
     "build": "pnpm check && vite build",
@@ -10,6 +13,8 @@
     "test": "vitest run --project unit",
     "test:watch": "vitest --project unit",
     "test:e2e": "playwright test",
+    "test:e2e:cloud": "playwright test --config playwright-cloud.config.ts",
+    "e2e:cloud:login": "node scripts/e2e-cloud-login.mjs",
     "test:emulator": "vitest run --project emulator",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

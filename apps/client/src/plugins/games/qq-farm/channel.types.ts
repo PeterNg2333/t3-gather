@@ -1,7 +1,15 @@
 import type { Uid } from '@/kernel/sdk.ts'
-import type { CropId, FarmAction, FarmRoomState, FarmTool } from './types.ts'
+import type { FarmLocale } from '@/plugins/games/qq-farm/model/locale.helper.ts'
+import type {
+  CropId,
+  FarmAction,
+  FarmActionFeedback,
+  FarmRoomState,
+  FarmTool,
+} from '@/plugins/games/qq-farm/model/types.ts'
 
 interface FarmUiSnapshot {
+  locale: FarmLocale
   roomState: FarmRoomState | null
   ownerId: Uid
   selectedTool: FarmTool
@@ -19,7 +27,27 @@ interface FarmChannel {
   'farm:set-seed': { cropId: CropId }
   'farm:set-owner': { ownerId: Uid }
   'farm:dispatch': { action: FarmAction }
-  'farm:open-panel': { panel: 'shop' | 'barn' | 'friends' | 'soil' | 'log' | null }
+  'farm:open-panel': { panel: FarmPanel; plotIndex?: number }
+  'farm:set-locale': { locale: FarmLocale }
+  'farm:interact': { plotIndex: number }
+  'farm:panel-state': { open: boolean }
+  'farm:feedback': { action: FarmAction; result: FarmActionFeedback }
+  'farm:notice': { message: string; tone: FarmUiSnapshot['statusTone'] }
 }
 
-export type { FarmChannel, FarmUiSnapshot }
+type FarmPanel =
+  | 'shop'
+  | 'barn'
+  | 'friends'
+  | 'soil'
+  | 'log'
+  | 'seeds'
+  | 'tools'
+  | 'dog'
+  | 'menu'
+  | 'rewards'
+  | 'plot'
+  | 'confirm-clear'
+  | null
+
+export type { FarmChannel, FarmUiSnapshot, FarmPanel }

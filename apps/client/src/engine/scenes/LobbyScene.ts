@@ -9,7 +9,7 @@ import { ThemeResolver } from '@/shared/lobby/theme.resolver.ts'
 import type { ProjectileKind } from '@/shared/types.ts'
 import { LobbyDecorLayer } from './lobby-decor.layer.ts'
 import { LobbyEntityLayer } from './lobby-entity.layer.ts'
-import { worldToTile } from './lobby-layout.helper.ts'
+import { LOBBY_LAYOUT, worldToTile } from './lobby-layout.helper.ts'
 import { LobbyProjectileLayer } from './lobby-projectile.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
@@ -200,14 +200,18 @@ class LobbyScene extends Phaser.Scene {
     const camera = this.cameras.main
     const zoom = this.activeTheme.zoom ?? LOBBY_FALLBACK.zoom
     const mapWidth = this.config.world.width * this.tileSize
-    const mapHeight = this.config.world.height * this.tileSize
+    const wallHeight = this.activeTheme.wallHeight ?? LOBBY_LAYOUT.wall.heightTiles
+    const topPadding = Math.ceil(
+      Math.max(0, wallHeight + LOBBY_LAYOUT.wall.capTiles - 1) * this.tileSize,
+    )
+    const mapHeight = this.config.world.height * this.tileSize + topPadding
     const viewWidth = camera.width / zoom
     const viewHeight = camera.height / zoom
 
     camera.setZoom(zoom)
     camera.setBounds(
       Math.min(0, (mapWidth - viewWidth) / 2),
-      Math.min(0, (mapHeight - viewHeight) / 2),
+      -topPadding + Math.min(0, (mapHeight - viewHeight) / 2),
       Math.max(mapWidth, viewWidth),
       Math.max(mapHeight, viewHeight),
     )

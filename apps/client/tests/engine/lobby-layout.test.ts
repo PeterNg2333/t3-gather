@@ -34,6 +34,14 @@ describe('lobby layout', () => {
     expect(rugDepth).toBeGreaterThan(objectPlacement({ ...rug, y: 0 }, tileSize).depth)
   })
 
+  test('walkable tall props occlude by feet when their layer is declared as world', () => {
+    const tree = { asset: 'tree', x: 3, y: 4, w: 2, h: 1, solid: false, layer: 'world' as const }
+    const treePlacement = objectPlacement(tree, tileSize)
+    expect(treePlacement.y).toBe(5 * tileSize)
+    expect(entityPlacement({ x: 3, y: 3 }, tileSize).depth).toBeLessThan(treePlacement.depth)
+    expect(entityPlacement({ x: 3, y: 5 }, tileSize).depth).toBeGreaterThan(treePlacement.depth)
+  })
+
   test('converts between tile-centre and world coordinates', () => {
     expect(tileToWorld({ x: 2, y: 3 }, tileSize)).toEqual({ x: 80, y: 112 })
     expect(worldToTile({ x: 80, y: 112 }, tileSize)).toEqual({ x: 2, y: 3 })

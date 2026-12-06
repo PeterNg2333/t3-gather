@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest'
 import { createKernel, defineGame, type GameRuntimeContext } from '@/kernel/sdk.ts'
+import { createFakeSession } from '@tests/kernel/host/session.fixture.ts'
 
 describe('createKernel', () => {
   test('the host and plugins share one event bus', () => {
@@ -14,6 +15,37 @@ describe('createKernel', () => {
       durationMs: 4000,
       source: 'main',
     })
+  })
+
+  test('publishes T3 activity through the current session and stops after disposal', () => {
+    const fake = createFakeSession()
+    const kernel = createKernel({ initialSkinId: 'default', session: fake.readable })
+    expect(fake.presence.setT3Activity).toHaveBeenLastCalledWith(false)
+
+    kernel.events.emit('t3:activity', { active: true, at: 1 })
+    expect(fake.presence.setT3Activity).toHaveBeenLastCalledWith(true)
+    fake.signOut()
+    kernel.events.emit('t3:activity', { active: false, at: 2 })
+    expect(fake.presence.setT3Activity).toHaveBeenCalledTimes(2)
+    fake.signIn()
+    expect(fake.presence.setT3Activity).toHaveBeenLastCalledWith(false)
+
+    kernel.dispose()
+    kernel.events.emit('t3:activity', { active: true, at: 3 })
+    expect(fake.presence.setT3Activity).toHaveBeenCalledTimes(3)
+  })
+
+  test('reports a failed T3 presence write without an unhandled rejection', async () => {
+    const fake = createFakeSession()
+    const kernel = createKernel({ initialSkinId: 'default', session: fake.readable })
+    const error = new Error('Disconnected')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    fake.presence.setT3Activity.mockRejectedValueOnce(error)
+    kernel.events.emit('t3:activity', { active: true, at: 1 })
+    await Promise.resolve()
+    expect(warn).toHaveBeenCalledWith('T3 activity presence failed', error)
+    warn.mockRestore()
+    kernel.dispose()
   })
 })
 

@@ -1,0 +1,186 @@
+import { CARE_REWARDS, FERTILIZER_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
+import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
+import { formatDurationShort } from '@/plugins/games/qq-farm/model/format.helper.ts'
+import {
+  computeGrowthDurationMs,
+  evaluatePlot,
+} from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { SOIL_CATALOG, soilTierRank } from '@/plugins/games/qq-farm/model/land.catalog.ts'
+import type { FertilizerKind, PlayerItems, PlotState } from '@/plugins/games/qq-farm/model/types.ts'
+import { appendLog, grantXp } from './ledger.helper.ts'
+import { CLEARED_PLOT, WITHERED_PLOT, requirePlot, restartPlot } from './plot.helper.ts'
+import type { FarmActionHandlers } from './types.ts'
+
+interface FertilizerSpec {
+  stock: keyof PlayerItems
+  missingMessage: string
+  exhaustedMessage: (plot: PlotState) => string | null
+  apply: (plot: PlotState) => void
+  message: string
+  floatingText: string
+}
+
+const NORMAL_TRIM = formatDurationShort(FERTILIZER_CONFIG.normalReductionMs)
+const FAST_TRIM = formatDurationShort(FERTILIZER_CONFIG.fastReductionMs)
+
+const FERTILIZERS: Readonly<Record<FertilizerKind, FertilizerSpec>> = {
+  normal: {
+    stock: 'fertilizerNormal',
+    missingMessage: 'Buy Normal Fertilizer in the Market first.',
+    exhaustedMessage: (plot) =>
+      plot.normalFertUsed
+        ? 'Normal Fertilizer can only be used once per season. Use Fast Fertilizer for more!'
+        : null,
+    apply: (plot) => {
+      plot.reducedMs += FERTILIZER_CONFIG.normalReductionMs
+      plot.normalFertUsed = true
+    },
+    message: `Applied Normal Fertilizer! Trimmed ${NORMAL_TRIM} of growth time.`,
+    floatingText: `-${NORMAL_TRIM}!`,
+  },
+  fast: {
+    stock: 'fertilizerFast',
+    missingMessage: 'Buy Fast Fertilizer with T3 Vouchers in the Market first.',
+    exhaustedMessage: () => null,
+    apply: (plot) => {
+      plot.reducedMs += FERTILIZER_CONFIG.fastReductionMs
+    },
+    message: `Applied Fast Fertilizer! Trimmed ${FAST_TRIM} of growth time.`,
+    floatingText: `-${FAST_TRIM} Fast!`,
+  },
+  instant: {
+    stock: 'fertilizerInstant',
+    missingMessage: 'Buy Instant Fertilizer with T3 Vouchers in the Market first.',
+    exhaustedMessage: () => null,
+    apply: (plot) => {
+      plot.reducedMs = computeGrowthDurationMs(plot)
+    },
+    message: 'Instant Fertilizer bloomed! Your crop is ripe right now!',
+    floatingText: 'Instant Ripe!',
+  },
+}
+
+const PLANT_BLOCKERS: readonly [(plot: PlotState) => boolean, string][] = [
+  [(plot) => !plot.unlocked, 'Expand this locked plot first.'],
+  [(plot) => plot.withered, 'Plow the withered stubble with the shovel first.'],
+  [(plot) => plot.cropId !== null, 'This plot already has a growing crop.'],
+]
+
+const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertilize'> = {
+  plant: ({ self, player, now }, action) => {
+    const plot = requirePlot(self, action.plotIndex)
+    const blocker = PLANT_BLOCKERS.find(([isBlocked]) => isBlocked(plot))
+    if (blocker) {
+      throw new Error(blocker[1])
+    }
+    const crop = CROP_CATALOG[action.cropId]
+    if (self.level < crop.unlockLevel) {
+      throw new Error(`${crop.name} unlocks at Farm Lv.${crop.unlockLevel}.`)
+    }
+    if (soilTierRank(plot.soil) < soilTierRank(crop.minSoil)) {
+      throw new Error(`${crop.name} requires ${SOIL_CATALOG[crop.minSoil].name} or higher.`)
+    }
+    if (self.seeds[action.cropId] > 0) {
+      self.seeds[action.cropId] -= 1
+    } else if (action.autoBuy !== false && self.coins >= crop.seedCost) {
+      self.coins -= crop.seedCost
+    } else {
+      throw new Error(`Not enough ${crop.name} seeds or coins (${crop.seedCost} coins).`)
+    }
+    restartPlot(plot, { cropId: action.cropId, season: 1, plantedAt: now, withered: false })
+    grantXp(self, CARE_REWARDS.plantXp, now, player)
+    return {
+      message: `Planted ${crop.name} (+${CARE_REWARDS.plantXp} XP)! Growth continues offline.`,
+      tone: 'success',
+      floatingText: `Planted +${CARE_REWARDS.plantXp} XP`,
+      plotIndex: action.plotIndex,
+    }
+  },
+  harvest: ({ self, player, now }, action) => {
+    const plot = requirePlot(self, action.plotIndex)
+    const cropId = plot.unlocked && !plot.withered ? plot.cropId : null
+    if (!cropId) {
+      throw new Error('No mature crop on this plot.')
+    }
+    const crop = CROP_CATALOG[cropId]
+    const conditions = evaluatePlot(plot, now)
+    if (conditions.stage !== 'mature') {
+      throw new Error(`${crop.name} is still growing.`)
+    }
+    const harvested = conditions.remainingYield
+    const xpGain = Math.round(crop.harvestXp * SOIL_CATALOG[plot.soil].xpMultiplier)
+    const season = conditions.season
+    const hasMoreSeasons = season < crop.seasons
+    self.barn[cropId] += harvested
+    restartPlot(
+      plot,
+      hasMoreSeasons
+        ? { cropId, season: season + 1, plantedAt: now, withered: false }
+        : WITHERED_PLOT,
+    )
+    const levels = grantXp(self, xpGain, now, player)
+    const harvestLabel = `Harvested ${harvested}× ${crop.name}${crop.seasons > 1 ? ` (Season ${season}/${crop.seasons})` : ''}`
+    const summary = `${harvestLabel} (+${xpGain} XP).`
+    appendLog(self, now, 'harvest', player, summary)
+    return {
+      message:
+        levels > 0
+          ? `${harvestLabel} and leveled up to Lv.${self.level}!`
+          : hasMoreSeasons
+            ? `${harvestLabel}! Season ${season + 1} is now regrowing.`
+            : summary,
+      tone: 'success',
+      floatingText: `+${harvested} ${crop.name}`,
+      plotIndex: action.plotIndex,
+    }
+  },
+  plow: ({ self, player, now }, action) => {
+    const plot = requirePlot(self, action.plotIndex)
+    if (!plot.unlocked) {
+      throw new Error('Expand this locked plot first.')
+    }
+    if (!plot.withered && !plot.cropId) {
+      throw new Error('This plot is already clear and ready to plant.')
+    }
+    const wasWithered = plot.withered
+    restartPlot(plot, CLEARED_PLOT)
+    if (wasWithered) {
+      grantXp(self, CARE_REWARDS.plowXp, now, player)
+    }
+    return {
+      message: wasWithered
+        ? `Plowed stubble (+${CARE_REWARDS.plowXp} XP). Ready to plant!`
+        : 'Cleared plot. Ready to plant!',
+      tone: 'info',
+      floatingText: wasWithered ? `+${CARE_REWARDS.plowXp} XP` : 'Cleared',
+      plotIndex: action.plotIndex,
+    }
+  },
+  fertilize: ({ self, now }, action) => {
+    const plot = requirePlot(self, action.plotIndex)
+    if (!plot.unlocked || !plot.cropId || plot.withered) {
+      throw new Error('Choose a growing crop to fertilize.')
+    }
+    if (evaluatePlot(plot, now).stage === 'mature') {
+      throw new Error('This crop is already ripe and ready to harvest.')
+    }
+    const fertilizer = FERTILIZERS[action.kind]
+    const exhausted = fertilizer.exhaustedMessage(plot)
+    if (exhausted) {
+      throw new Error(exhausted)
+    }
+    if (self.items[fertilizer.stock] <= 0) {
+      throw new Error(fertilizer.missingMessage)
+    }
+    self.items[fertilizer.stock] -= 1
+    fertilizer.apply(plot)
+    return {
+      message: fertilizer.message,
+      tone: 'success',
+      floatingText: fertilizer.floatingText,
+      plotIndex: action.plotIndex,
+    }
+  },
+}
+
+export { FIELD_HANDLERS }

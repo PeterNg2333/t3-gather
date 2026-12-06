@@ -129,12 +129,38 @@ describe('buildRoster', () => {
         sessionCount: 2,
         location: { area: 'game', gameId: 'gomoku', roomId: 'main' },
         lastSeen: 20,
+        t3Active: false,
       },
-      bob: { uid: 'bob', online: false, sessionCount: 0, location: null, lastSeen: 7 },
+      bob: {
+        uid: 'bob',
+        online: false,
+        sessionCount: 0,
+        location: null,
+        lastSeen: 7,
+        t3Active: false,
+      },
     })
   })
 
   test('returns an empty roster for an empty database', () => {
     expect(buildRoster(null)).toEqual({})
+  })
+
+  test('aggregates T3 activity across live tabs and defaults absent or offline activity to false', () => {
+    const roster = buildRoster({
+      active: {
+        sessions: {
+          older: { location: { area: 'lobby' }, lastSeen: 1, t3Active: true },
+          newest: { location: { area: 'lobby' }, lastSeen: 2, t3Active: false },
+        },
+      },
+      idle: { sessions: { tab: { location: { area: 'lobby' }, lastSeen: 1 } } },
+      offline: { lastSeen: 5 },
+      invalid: { sessions: { tab: { location: { area: 'lobby' }, lastSeen: 1, t3Active: 'yes' } } },
+    })
+    expect(roster.active?.t3Active).toBe(true)
+    expect(roster.idle?.t3Active).toBe(false)
+    expect(roster.offline?.t3Active).toBe(false)
+    expect(roster.invalid).toBeUndefined()
   })
 })

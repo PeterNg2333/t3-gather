@@ -15,7 +15,7 @@ const member = (displayName: string): MemberDoc => ({
 
 const createFakeSession = (uid = 'alice') => {
   const roster = createStore<Roster>()(() => ({}))
-  let receiveMembers: ReceiveDocs<'members'> = () => {}
+  let receiveMembers!: ReceiveDocs<'members'>
   const stopMembers = vi.fn()
   const data = {
     watchQuery: vi.fn((_query, receive) => {
@@ -29,6 +29,7 @@ const createFakeSession = (uid = 'alice') => {
     roster: { get: () => roster.getState(), subscribe: (listener) => roster.subscribe(listener) },
     now: () => 1_000,
     setLocation: vi.fn(async () => {}),
+    setT3Activity: vi.fn(async () => {}),
     setInGame: vi.fn(),
   } satisfies Partial<PresencePort>
   const session: SessionPort = {
@@ -48,6 +49,7 @@ const createFakeSession = (uid = 'alice') => {
     presence,
     stopMembers,
     signOut: () => store.setState(null, true),
+    signIn: () => store.setState(session, true),
     setRoster: (next: Roster) => roster.setState(next, true),
     setMembers: (docs: readonly StoredDoc<MemberDoc>[]) => receiveMembers(docs),
   }

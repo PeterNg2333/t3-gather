@@ -64,6 +64,8 @@ class LobbyDecorLayer {
 
   private addObject(theme: LobbyTheme, namespace: string, object: MapObject): void {
     const placement = objectPlacement(object, this.tileSize)
+    if (placement.depth >= LOBBY_LAYOUT.depth.sortBase)
+      this.addShadow(object, placement.x, placement.y)
     const reference = theme.objects?.[object.asset]
     const sprite = reference
       ? addArtSprite(
@@ -76,6 +78,19 @@ class LobbyDecorLayer {
 
     sprite.setOrigin(0.5, 1).setScale(artScale(this.tileSize)).setDepth(placement.depth)
     this.items.push(sprite)
+  }
+
+  private addShadow(object: MapObject, x: number, y: number): void {
+    const shadow = this.scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.decorBase)
+    shadow
+      .fillStyle(0x000000, 0.16)
+      .fillEllipse(
+        x,
+        y - this.tileSize * 0.12,
+        object.w * this.tileSize * 0.9,
+        this.tileSize * 0.34,
+      )
+    this.items.push(shadow)
   }
 
   private ensurePlaceholder(object: MapObject): string {

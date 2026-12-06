@@ -26,12 +26,14 @@ const DockMenu = ({ anchor, label, icon, children }: DockMenuProps) => {
       <div
         id={popoverId}
         popover="auto"
-        style={{ positionAnchor: anchorName, positionArea: 'top', margin: '0 0 14px' }}
-        className="min-w-60 rounded-2xl border-0 bg-[#1c2035] p-1.5 text-white shadow-2xl ring-1 ring-white/10"
+        style={{
+          positionAnchor: anchorName,
+          positionArea: 'top',
+          positionTryFallbacks: 'flip-inline',
+          margin: '0 0 10px',
+        }}
+        className="max-h-[calc(100dvh-5rem)] min-w-52 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border-0 bg-(--surface) p-1.5 text-(--text) shadow-2xl ring-1 ring-white/10"
       >
-        <p className="px-2.5 pt-1.5 pb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">
-          {label}
-        </p>
         <div role="menu" aria-label={label} className="flex flex-col gap-0.5">
           {children(popoverId)}
         </div>

@@ -23,6 +23,7 @@ interface Teammate extends User {
   online: boolean
   location: PresenceLocation | null
   isSelf: boolean
+  t3Active?: boolean
 }
 
 interface EventBusContract<TEvents> {

@@ -44,10 +44,13 @@ class GameRuntimeService {
     if (!session) {
       return null
     }
-    const { host, events, team } = this.options
+    const { host, events, team, session: currentSession } = this.options
     const { gameId, roomId, playerId } = active
     return {
-      me: session.me,
+      get me() {
+        const player = currentSession.get()?.me
+        return player?.uid === session.me.uid ? player : session.me
+      },
       teammates: team,
       location: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
       now: () => session.presence.now(),

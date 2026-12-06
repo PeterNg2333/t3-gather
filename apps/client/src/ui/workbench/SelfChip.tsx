@@ -15,10 +15,13 @@ const SelfChip = () => {
   }
 
   return (
-    <section aria-label="Your profile" className="flex items-center gap-2.5 py-1 pr-2 pl-1.5">
+    <section
+      aria-label="Your profile"
+      className="flex shrink-0 items-center gap-2 py-1 pr-1 pl-1 sm:pr-2"
+    >
       <span
         aria-hidden
-        className="relative grid size-9 place-items-center rounded-full text-sm font-bold text-white shadow-inner"
+        className="relative grid size-8 place-items-center rounded-full text-sm font-bold text-white shadow-inner sm:size-9"
         style={{ backgroundColor: avatarColor(profile) }}
       >
         {avatarInitial(profile.displayName)}
@@ -29,13 +32,11 @@ const SelfChip = () => {
           )}
         />
       </span>
-      <span className="flex flex-col leading-tight">
-        <span className="max-w-36 truncate text-sm font-semibold text-white">
+      <span>
+        <span className="sr-only sm:not-sr-only sm:block sm:max-w-28 sm:truncate sm:text-sm sm:font-semibold sm:text-white">
           {profile.displayName}
         </span>
-        <span className="text-[11px] text-white/55">
-          {profile.online ? 'Online' : 'Connecting…'}
-        </span>
+        <span className="sr-only">{profile.online ? 'Online' : 'Connecting…'}</span>
       </span>
     </section>
   )

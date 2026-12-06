@@ -7,6 +7,7 @@ interface RosterEntry {
   sessionCount: number
   location: PresenceLocation | null
   lastSeen: number | null
+  t3Active?: boolean
 }
 
 type Roster = Readonly<Record<Uid, RosterEntry>>
@@ -21,6 +22,7 @@ interface PresencePort {
   readonly roster: Readable<Roster>
   now(): number
   setLocation(location: PresenceLocation): Promise<void>
+  setT3Activity(active: boolean): Promise<void>
   publishPosition(sample: PositionSample): void
   watchPositions(receive: ReceivePosition): Dispose
   throwProjectile(shot: ProjectileThrow): boolean

@@ -1,0 +1,28 @@
+import type { LobbyEntity, MotionState, ProjectileLaunch } from '@/engine/types.ts'
+import type { GridPosition, ProjectileKind, Readable } from '@/kernel/sdk.ts'
+
+interface LobbySnapshot {
+  motion: MotionState | null
+  projectile: ProjectileKind | null
+  routeTarget: GridPosition | null
+  interaction: string | null
+  layoutRevision: number
+  portal: string | null
+  frozen: boolean
+  lastHit: ProjectileKind | null
+  hitCount: number
+  entities: readonly LobbyEntity[]
+  locateUid: string | null
+}
+
+interface LobbyRenderer {
+  projectile(launch: ProjectileLaunch): void
+  reaction(uid: string, kind: ProjectileKind): void
+}
+
+interface LobbyState extends Readable<LobbySnapshot> {
+  selectProjectile(kind: ProjectileKind | null): void
+  locate(uid: string): void
+}
+
+export type { LobbyRenderer, LobbySnapshot, LobbyState }

@@ -81,4 +81,12 @@ describe('GameRuntimeService', () => {
     expect(kernel.host.getState().activeGame).toBeNull()
     expect(kernel.games.create({ gameId: 'qq-farm', roomId: 'team-farm' })).toBeNull()
   })
+
+  test('launching a farm visit dismisses the originating panel dialog', () => {
+    const { kernel } = bootKernel()
+    kernel.host.toggleSidebar('people')
+    kernel.host.launchGame('qq-farm', 'team-farm', 'bob')
+    expect(kernel.host.getState().sidebar).toBeNull()
+    kernel.dispose()
+  })
 })

@@ -1,11 +1,11 @@
-import { OUTSIDER, emailOf, signInAs } from './support/auth.ts'
-import { expect, test } from './support/fixtures.ts'
+import { OUTSIDER, emailOf, signInAs } from '#e2e/support/auth.ts'
+import { expect, test } from '#e2e/support/fixtures.ts'
 
 test('dev mode starts signed out against the emulators', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByRole('heading', { name: 'T3 Gather' })).toBeVisible()
-  await expect(page.getByText('Emulator mode')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Emulator mode', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled()
 })
 

@@ -1,0 +1,86 @@
+import { PhaserHost } from '@/engine/host.ts'
+import { DirectionInput } from '@/engine/input.ts'
+import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
+import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
+import type { LobbyService } from './lobby.service.ts'
+
+const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {
+  const state = ctx.host.getState()
+  const fallback = state.skins.default?.lobby
+  const theme = state.skins[state.skinId]?.lobby ?? fallback
+  if (!theme || !fallback) {
+    ctx.host.toast('The office skin could not be loaded.', { tone: 'error' })
+    return () => {}
+  }
+  let input: DirectionInput | null = null
+  let detach: Dispose | null = null
+  let skinId = state.skinId
+  let ready = false
+  class OfficeScene extends LobbyScene {
+    override create(): void {
+      super.create()
+      input = new DirectionInput(this)
+      for (const [key, kind] of [
+        ['1', 'fire'],
+        ['2', 'water'],
+        ['3', 'snow'],
+      ] as const) {
+        input.onPress(key, () => lobby.selectProjectile(kind))
+      }
+      input.onPress(' ', () => lobby.throwProjectile())
+      input.onPress('escape', () => lobby.selectProjectile(null))
+      input.onPress('e', () => lobby.enterPortal())
+      detach = lobby.attach({
+        projectile: (launch) => this.spawnProjectile(launch),
+        reaction: (uid, kind) => this.playReaction(uid, kind),
+      })
+    }
+  }
+  const sceneWorld = lobby.world
+  const scene = new OfficeScene({
+    world: sceneWorld,
+    theme,
+    fallbackTheme: fallback,
+    onFrame: (delta) => {
+      lobby.update(delta, input?.direction() ?? null)
+      scene.setEntities(lobby.get().entities)
+    },
+    onPointerDown: (point) => lobby.click(point),
+    onProjectileHit: (uid, kind) => lobby.hit(uid, kind),
+  })
+  const handle = new PhaserHost(container, {
+    scenes: [scene],
+    label: 'Office map',
+    onError: (error) => ctx.host.toast(`Office: ${error.message}`, { tone: 'error' }),
+  })
+  const syncHost = () => {
+    if (lobby.paused) handle.pause()
+    else handle.resume()
+    if (!ready) return
+    if (sceneWorld !== lobby.world) return
+    const next = ctx.host.getState()
+    if (skinId === next.skinId) return
+    skinId = next.skinId
+    const theme = next.skins[skinId]?.lobby
+    if (theme)
+      void scene.setTheme(theme).catch((error: Error) => {
+        ctx.host.toast(`Office skin: ${error.message}`, { tone: 'error' })
+      })
+  }
+  const stopHost = ctx.host.subscribe(syncHost)
+  void handle.ready.then(
+    () => {
+      ready = true
+      syncHost()
+    },
+    () => {},
+  )
+  return () => {
+    stopHost()
+    detach?.()
+    input?.destroy()
+    handle.destroy()
+  }
+}
+
+export { mountLobby }

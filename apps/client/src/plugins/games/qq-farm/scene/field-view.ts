@@ -1,0 +1,136 @@
+import Phaser from 'phaser'
+import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
+import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import type {
+  CropId,
+  FarmAction,
+  FarmActionFeedback,
+  PlayerFarm,
+} from '@/plugins/games/qq-farm/model/types.ts'
+import { fieldLayout, plotPosition, type FieldLayout } from './field-layout.helper.ts'
+import { renderFarmPlot } from './plot-view.ts'
+import { playFarmEffect } from './action-effects.ts'
+
+class FarmFieldView {
+  private readonly terrain: Phaser.GameObjects.Image
+  private readonly field: Phaser.GameObjects.Container
+  private readonly effects: Phaser.GameObjects.Container
+  private snapshot: FarmUiSnapshot | null = null
+  private signature = ''
+  private layout: FieldLayout = fieldLayout(390, 700, 7)
+  private crops = new Map<number, CropId>()
+  private motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  selected = 0
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly me: string,
+    private readonly texture: (asset: FarmAssetKey) => string,
+    private readonly select: (index: number) => void,
+  ) {
+    this.terrain = scene.add.image(0, 0, texture('meadow-square')).setOrigin(0)
+    this.field = scene.add.container(0, 0)
+    this.effects = scene.add.container(0, 0).setDepth(60)
+  }
+  render(snapshot: FarmUiSnapshot, now: number): void {
+    const ownerChanged = this.snapshot?.ownerId !== snapshot.ownerId
+    if (ownerChanged) {
+      this.selected = 0
+      this.crops.clear()
+      this.effects.removeAll(true)
+    }
+    this.snapshot = { ...snapshot }
+    const farm = snapshot.roomState?.players[snapshot.ownerId]
+    const { width, height } = this.scene.scale
+    const signature = [
+      width,
+      height,
+      snapshot.ownerId,
+      snapshot.locale,
+      this.motion.matches,
+      this.selected,
+      farm ? this.appearance(farm, now) : '',
+    ].join('|')
+    if (signature === this.signature) return
+    this.signature = signature
+    this.terrain
+      .setTexture(this.texture(width / height >= 1.4 ? 'meadow-wide' : 'meadow-square'))
+      .setDisplaySize(width, height)
+    this.field.removeAll(true)
+    if (!farm) return
+    this.renderPlots(snapshot, farm, now)
+  }
+
+  private renderPlots(snapshot: FarmUiSnapshot, farm: PlayerFarm, now: number): void {
+    const { width, height } = this.scene.scale
+    const next = farm.plots.findIndex((plot) => !plot.unlocked)
+    const plots = farm.plots.filter((plot) => plot.unlocked || plot.index === next)
+    this.layout = fieldLayout(width, height, plots.length)
+    this.field.setPosition(this.layout.x, this.layout.y).setScale(this.layout.scale)
+    for (const plot of plots) {
+      if (plot.cropId) this.crops.set(plot.index, plot.cropId)
+      renderFarmPlot(this.scene, this.field, plot, {
+        own: snapshot.ownerId === this.me,
+        now,
+        selected: plot.index === this.selected,
+        nextExpandable: plot.index === next,
+        visitorSeat: snapshot.roomState?.players[this.me]?.seat,
+        texture: this.texture,
+        layout: this.layout,
+        reducedMotion: this.motion.matches,
+        hover: () => undefined,
+        select: (index) => {
+          this.selected = index
+          this.select(index)
+        },
+      })
+    }
+    this.field.sort('depth')
+  }
+  tick(now: number): void {
+    if (this.snapshot) this.render(this.snapshot, now)
+  }
+  moveSelection(index: number, now: number): void {
+    const farm = this.snapshot?.roomState?.players[this.snapshot.ownerId]
+    const count = farm?.plots.filter((p) => p.unlocked).length ?? 0
+    this.selected = Phaser.Math.Clamp(index, 0, Math.min(count, 17))
+    if (this.snapshot) this.render(this.snapshot, now)
+  }
+  get columns(): number {
+    return this.layout.columns
+  }
+  showFeedback(action: FarmAction, feedback: FarmActionFeedback): void {
+    if (!this.snapshot || !('plotIndex' in action)) return
+    const owner = 'ownerId' in action ? action.ownerId : this.me
+    if (owner !== this.snapshot.ownerId) return
+    const pos = plotPosition(action.plotIndex, this.layout)
+    playFarmEffect(this.scene, this.effects, action, feedback, {
+      x: this.field.x + pos.x * this.field.scaleX,
+      y: this.field.y + pos.y * this.field.scaleY,
+      scale: this.layout.scale,
+      crop: action.type === 'plant' ? action.cropId : (this.crops.get(action.plotIndex) ?? null),
+      locale: this.snapshot.locale,
+      texture: this.texture,
+      reducedMotion: this.motion.matches,
+    })
+  }
+  private appearance(farm: PlayerFarm, now: number): string {
+    return farm.plots
+      .map((plot) => {
+        const { stage, season, dry, weeds, pests } = evaluatePlot(plot, now)
+        return [
+          plot.cropId,
+          stage,
+          season,
+          dry,
+          weeds,
+          pests,
+          plot.soil,
+          plot.unlocked,
+          plot.stolenCount,
+        ].join(':')
+      })
+      .join('|')
+  }
+}
+export { FarmFieldView }

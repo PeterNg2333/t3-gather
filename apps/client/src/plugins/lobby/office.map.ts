@@ -1,0 +1,166 @@
+﻿import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
+import { LOBBY_CONFIG } from './constants.ts'
+
+const officeMap = (): LobbyLayout => {
+  const { width, height } = LOBBY_CONFIG
+  const cells = Array.from({ length: height }, () => Array<string>(width).fill('.'))
+  const fill = (x: number, y: number, w: number, h: number, symbol: string) => {
+    for (let row = y; row < y + h; row += 1) {
+      for (let column = x; column < x + w; column += 1) cells[row][column] = symbol
+    }
+  }
+  fill(0, 0, width, 1, '#')
+  fill(0, height - 1, width, 1, '#')
+  fill(0, 0, 1, height, '#')
+  fill(width - 1, 0, 1, height, '#')
+  fill(1, 1, 15, 5, 'c')
+  fill(17, 1, 14, 5, 'c')
+  fill(16, 1, 1, 5, '#')
+  fill(1, 6, 30, 1, '#')
+  fill(7, 6, 2, 1, '.')
+  fill(23, 6, 2, 1, '.')
+  fill(1, 10, 9, 5, 'l')
+  fill(11, 10, 10, 5, 'm')
+  fill(22, 10, 9, 5, 'g')
+  fill(10, 10, 1, 5, '#')
+  fill(21, 10, 1, 5, '#')
+  fill(14, 8, 1, 1, 'S')
+  fill(26, 12, 2, 2, 'F')
+
+  const objects: LobbyObject[] = []
+  for (const [team, columns] of [
+    ['product', [2, 6, 10]],
+    ['cx', [18, 22, 26]],
+  ] as const) {
+    columns.forEach((x, index) => {
+      objects.push({
+        id: `${team}-desk-${index}`,
+        asset: 'desk-pc',
+        x,
+        y: 3,
+        w: 2,
+        h: 2,
+        solid: true,
+        interaction: {
+          kind: 'seat',
+          label: `${team === 'product' ? 'Product' : 'CX'} desk`,
+          facing: 'up',
+        },
+      })
+      objects.push({
+        id: `${team}-chair-${index}`,
+        asset: 'chair',
+        layer: 'world',
+        x,
+        y: 5,
+        w: 1,
+        h: 1,
+        interaction: { kind: 'seat', label: 'Desk chair', facing: 'up' },
+      })
+    })
+  }
+  objects.push(
+    {
+      id: 'lounge-sofa',
+      asset: 'sofa',
+      x: 2,
+      y: 11,
+      w: 3,
+      h: 2,
+      solid: true,
+      interaction: { kind: 'seat', label: 'Lounge sofa', facing: 'down' },
+    },
+    {
+      id: 'lounge-table',
+      asset: 'round-table',
+      x: 6,
+      y: 11,
+      w: 2,
+      h: 2,
+      solid: true,
+      interaction: { kind: 'seat', label: 'Lounge table', facing: 'up' },
+    },
+    {
+      id: 'lounge-chair',
+      asset: 'armchair',
+      layer: 'world',
+      x: 2,
+      y: 14,
+      w: 1,
+      h: 1,
+      interaction: { kind: 'seat', label: 'Lounge chair', facing: 'up' },
+    },
+    {
+      id: 'coffee',
+      asset: 'coffee-counter',
+      x: 12,
+      y: 11,
+      w: 3,
+      h: 2,
+      solid: true,
+      interaction: { kind: 'reaction', label: 'Coffee break', text: 'Coffee time ☕' },
+    },
+    {
+      id: 'cafe-table',
+      asset: 'round-table',
+      x: 17,
+      y: 11,
+      w: 2,
+      h: 2,
+      solid: true,
+      interaction: { kind: 'seat', label: 'Cafe table', facing: 'up' },
+    },
+    {
+      asset: 'chair',
+      layer: 'world',
+      x: 17,
+      y: 13,
+      w: 1,
+      h: 1,
+      interaction: { kind: 'seat', label: 'Cafe chair', facing: 'up' },
+    },
+    {
+      asset: 'chair',
+      layer: 'world',
+      x: 19,
+      y: 12,
+      w: 1,
+      h: 1,
+      interaction: { kind: 'seat', label: 'Cafe chair', facing: 'left' },
+    },
+    { asset: 'tree', x: 23, y: 12, w: 2, h: 1, solid: true },
+    { asset: 'bookshelf', x: 13, y: 4, w: 2, h: 1, solid: true },
+    { asset: 'plant-tall', x: 28, y: 9, w: 1, h: 1, solid: true },
+    { asset: 'window', x: 5, y: 0, w: 2, h: 1, layer: 'world' },
+    { asset: 'window', x: 22, y: 0, w: 2, h: 1, layer: 'world' },
+    { asset: 'plant-small', x: 29, y: 14, w: 1, h: 1, solid: true },
+    {
+      id: 'farm-entry',
+      asset: 'rug',
+      x: 26,
+      y: 12,
+      w: 2,
+      h: 2,
+      interaction: { kind: 'game', label: 'QQ Farm', gameId: 'qq-farm' },
+    },
+  )
+  return {
+    rows: cells.map((row) => row.join('')),
+    floors: { c: 'floor-carpet', m: 'floor-meeting', l: 'floor-lounge', g: 'floor-grass' },
+    portals: { F: { id: 'qq-farm', label: 'QQ Farm' } },
+    spawnPoints: Array.from({ length: 15 }, (_, index) => ({
+      x: 12 + (index % 5),
+      y: 7 + Math.floor(index / 5),
+    })),
+    objects,
+    zones: [
+      { label: 'Product team', x: 1, y: 1, w: 14, h: 1 },
+      { label: 'CX team', x: 17, y: 1, w: 13, h: 1 },
+      { label: 'Lounge', x: 1, y: 10, w: 8, h: 1 },
+      { label: 'Cafe', x: 11, y: 10, w: 9, h: 1 },
+      { label: 'Garden', x: 22, y: 10, w: 8, h: 1 },
+    ],
+  }
+}
+
+export { officeMap }

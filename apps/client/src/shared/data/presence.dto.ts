@@ -11,6 +11,7 @@ const PresenceLocationSchema = z.discriminatedUnion('area', [
 const StatusSessionSchema = z.object({
   location: PresenceLocationSchema,
   lastSeen: EpochMsSchema,
+  t3Active: z.optional(z.boolean()),
 })
 
 const UserStatusSchema = z.object({

@@ -1,0 +1,68 @@
+import type { Uid } from '@/kernel/sdk.ts'
+import type { FarmChannel, FarmPanel } from '@/plugins/games/qq-farm/channel.types.ts'
+import type { CropId, FarmAction, FarmTool } from '@/plugins/games/qq-farm/model/types.ts'
+import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
+import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import { useFarmOverlayState } from './farm-overlay-state.hooks.ts'
+
+const useFarmOverlay = (runtime: GameRuntimeContext<FarmChannel>) => {
+  const state = useFarmOverlayState(runtime)
+  const { snapshot, teammates, panel, setPanel, setNotice } = state
+  const t = (key: Parameters<typeof farmText>[1], values?: Record<string, string | number>) =>
+    farmText(snapshot.locale, key, values)
+  const myFarm = snapshot.roomState?.players[runtime.me.uid]
+  const viewedFarm = snapshot.roomState?.players[snapshot.ownerId]
+  const own = snapshot.ownerId === runtime.me.uid
+  const selectedPlot =
+    panel.plotIndex === undefined ? undefined : viewedFarm?.plots[panel.plotIndex]
+  const close = (): void => setPanel({ name: null })
+  const open = (name: FarmPanel): void => setPanel({ name })
+  const dispatch = (action: FarmAction): void => runtime.channel.emit('farm:dispatch', { action })
+  const selectTool = (tool: FarmTool): void => runtime.channel.emit('farm:set-tool', { tool })
+  const plant = (cropId: CropId): void => {
+    runtime.channel.emit('farm:set-seed', { cropId })
+    if (selectedPlot) {
+      dispatch({ type: 'plant', plotIndex: selectedPlot.index, cropId, autoBuy: true })
+      selectTool('smart')
+    }
+    close()
+  }
+  const visit = (uid: Uid): void => {
+    close()
+    runtime.channel.emit('farm:set-owner', { ownerId: uid })
+    runtime.actions.visit(uid)
+  }
+  const invite = (uid: Uid): void => {
+    const name = teammates.find((mate) => mate.uid === uid)?.displayName ?? ''
+    void runtime.actions
+      .invite(uid)
+      .then(() => setNotice({ message: t('invited', { name }), tone: 'success' }))
+      .catch(() => setNotice({ message: t('inviteFailed'), tone: 'error' }))
+  }
+  return {
+    snapshot,
+    teammates,
+    panel,
+    now: state.now,
+    size: state.size,
+    notice: state.notice,
+    root: state.root,
+    myFarm,
+    viewedFarm,
+    own,
+    selectedPlot,
+    close,
+    open,
+    dispatch,
+    selectTool,
+    plant,
+    visit,
+    invite,
+  }
+}
+
+type FarmOverlayModel = ReturnType<typeof useFarmOverlay>
+
+export { useFarmOverlay }
+export type { FarmOverlayModel }
+export type { Notice } from './farm-overlay-state.hooks.ts'

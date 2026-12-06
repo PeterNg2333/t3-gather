@@ -23,6 +23,7 @@ const buildRoster = (value: unknown): Roster => {
         sessionCount: sessions.length,
         location: sessions[0]?.location ?? null,
         lastSeen: lastSeen > 0 ? lastSeen : null,
+        t3Active: sessions.some((session) => session.t3Active === true),
       }
       return [[uid, entry]]
     }),

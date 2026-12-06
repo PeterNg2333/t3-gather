@@ -88,6 +88,7 @@ describe('FirestoreAdapter between two teammates', () => {
   test('read cursors merge per conversation', async () => {
     const alice = player('alice')
     const ref = { collection: 'userState', id: alice.uid } as const
+    await alice.data.set(ref, { readCursors: {} })
     await alice.data.merge(ref, { readCursors: { 'team-general': SERVER_TIME } })
     await alice.data.merge(ref, { readCursors: { other: 5 } })
     let cursors: Record<string, number> = {}

@@ -1,0 +1,37 @@
+import { Users } from 'lucide-react'
+import { createElement } from 'react'
+import { defineFeature } from '@/kernel/sdk.ts'
+import { LOBBY_CONFIG } from './constants.ts'
+import { LobbyControls } from './LobbyControls.tsx'
+import { LobbyService } from './lobby.service.ts'
+import { LobbyStage } from './LobbyStage.tsx'
+import { PeoplePanel } from './PeoplePanel.tsx'
+
+const lobbyPlugin = defineFeature({
+  kind: 'feature',
+  id: LOBBY_CONFIG.pluginId,
+  setup: (ctx) => {
+    const lobby = new LobbyService(ctx)
+    ctx.slots.register('stage', {
+      id: 'office',
+      order: 0,
+      Component: () => createElement(LobbyStage, { ctx, lobby }),
+    })
+    ctx.slots.register('topbar', {
+      id: 'office-controls',
+      order: 0,
+      Component: () => createElement(LobbyControls, { lobby }),
+    })
+    ctx.slots.register('sidebar', {
+      id: LOBBY_CONFIG.peopleId,
+      order: 20,
+      label: 'People',
+      icon: Users,
+      Component: () => createElement(PeoplePanel, { ctx, lobby }),
+    })
+    return () => lobby.dispose()
+  },
+})
+
+export { lobbyPlugin }
+export default lobbyPlugin

@@ -1,0 +1,93 @@
+import type { User } from '@/kernel/sdk.ts'
+import {
+  CARE_REWARDS,
+  PROGRESSION_CONFIG,
+  ROOM_LIMITS,
+} from '@/plugins/games/qq-farm/model/constants.ts'
+import { utcDayKey, xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import type { ActivityKind, CurrencyKind, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
+
+interface LevelGatedPrice {
+  coins: number
+  vouchers: number
+  unlockLevel: number
+  locked: string
+  coinShortfall: string
+  voucherShortfall: string
+}
+
+const appendLog = (
+  farm: PlayerFarm,
+  now: number,
+  kind: ActivityKind,
+  actor: User,
+  message: string,
+): void => {
+  farm.log.unshift({
+    id: `${now}-${kind}-${actor.uid}-${farm.log.length}`,
+    at: now,
+    kind,
+    actorUid: actor.uid,
+    actorName: actor.displayName.slice(0, ROOM_LIMITS.maxNameLength),
+    message: message.slice(0, ROOM_LIMITS.maxLogMessageLength),
+  })
+  farm.log.length = Math.min(farm.log.length, PROGRESSION_CONFIG.maxActivityLogEntries)
+}
+
+const grantXp = (farm: PlayerFarm, xpGain: number, now: number, actor: User): number => {
+  if (xpGain <= 0) {
+    return 0
+  }
+  farm.xp += xpGain
+  let levelsGained = 0
+  while (farm.xp >= xpForNextLevel(farm.level)) {
+    farm.xp -= xpForNextLevel(farm.level)
+    farm.level += 1
+    levelsGained += 1
+    const coinBonus = farm.level * PROGRESSION_CONFIG.levelUpCoinPerLevel
+    farm.coins += coinBonus
+    appendLog(
+      farm,
+      now,
+      'level-up',
+      actor,
+      `Reached Farm Lv.${farm.level}! Earned +${coinBonus} bonus coins.`,
+    )
+  }
+  return levelsGained
+}
+
+const grantVisitorHelpReward = (visitor: PlayerFarm, now: number, actor: User): boolean => {
+  const today = utcDayKey(now)
+  if (visitor.dailyHelps.dayKey !== today) {
+    visitor.dailyHelps = { dayKey: today, count: 0 }
+  }
+  if (visitor.dailyHelps.count >= CARE_REWARDS.dailyVisitorHelpCap) {
+    return false
+  }
+  visitor.dailyHelps.count += 1
+  visitor.coins += CARE_REWARDS.visitorHelpCoins
+  grantXp(visitor, CARE_REWARDS.visitorHelpXp, now, actor)
+  return true
+}
+
+const spend = (farm: PlayerFarm, currency: CurrencyKind, amount: number, shortfall: string) => {
+  if (farm[currency] < amount) {
+    throw new Error(shortfall)
+  }
+  farm[currency] -= amount
+}
+
+const spendLevelGated = (farm: PlayerFarm, currency: CurrencyKind, price: LevelGatedPrice) => {
+  if (currency === 'vouchers') {
+    spend(farm, 'vouchers', price.vouchers, price.voucherShortfall)
+    return
+  }
+  if (farm.level < price.unlockLevel) {
+    throw new Error(price.locked)
+  }
+  spend(farm, 'coins', price.coins, price.coinShortfall)
+}
+
+export { appendLog, grantVisitorHelpReward, grantXp, spend, spendLevelGated }
+export type { LevelGatedPrice }

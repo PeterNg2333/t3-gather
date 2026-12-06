@@ -3,6 +3,7 @@ import { AuthAdapter } from '@/kernel/firebase/auth.adapter.ts'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { SessionService } from '@/kernel/firebase/session.service.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
+import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
 
 interface Account {
@@ -49,6 +50,22 @@ describe('SessionService', () => {
     await signInTestUser(mallory.client, 'mallory')
     await waitFor(() => mallory.auth.get().access === 'denied')
     expect(mallory.session.get()).toBeNull()
+  })
+
+  test('profile edits update the live session without replacing its data or presence', async () => {
+    const before = alice.session.get()!
+    await before.data.merge(
+      { collection: 'members', id: before.me.uid },
+      {
+        displayName: 'Alice Updated',
+        avatar: { presetId: 'avatar-2' },
+        updatedAt: SERVER_TIME,
+      },
+    )
+    await waitFor(() => alice.session.get()?.me.displayName === 'Alice Updated', 2000)
+    expect(alice.session.get()?.me.avatar.presetId).toBe('avatar-2')
+    expect(alice.session.get()?.data).toBe(before.data)
+    expect(alice.session.get()?.presence).toBe(before.presence)
   })
 
   test('signing out closes the session before Firebase signs out', async () => {

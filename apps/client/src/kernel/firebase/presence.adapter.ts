@@ -59,6 +59,7 @@ class PresenceAdapter implements PresencePort {
   private offsetMs = 0
   private started = false
   private inGame = false
+  private t3Active = false
   private shotSequence = 0
   private lastShotAt = Number.NEGATIVE_INFINITY
 
@@ -135,7 +136,14 @@ class PresenceAdapter implements PresencePort {
   async setLocation(location: PresenceLocation): Promise<void> {
     this.location = location
     if (this.started) {
-      await set(this.sessionRef, { location, lastSeen: serverTimestamp() })
+      await this.writeSession()
+    }
+  }
+
+  async setT3Activity(active: boolean): Promise<void> {
+    this.t3Active = active
+    if (this.started) {
+      await this.writeSession()
     }
   }
 
@@ -188,10 +196,18 @@ class PresenceAdapter implements PresencePort {
       await onDisconnect(this.sessionRef).remove()
       await onDisconnect(this.lastSeenRef).set(serverTimestamp())
       await onDisconnect(this.fxRef).remove()
-      await set(this.sessionRef, { location: this.location, lastSeen: serverTimestamp() })
+      await this.writeSession()
     } catch (error) {
       console.warn('Presence session registration failed', error)
     }
+  }
+
+  private writeSession(): Promise<void> {
+    return set(this.sessionRef, {
+      location: this.location,
+      lastSeen: serverTimestamp(),
+      t3Active: this.t3Active,
+    })
   }
 
   private attachPositions(receive: ReceivePosition): Dispose {

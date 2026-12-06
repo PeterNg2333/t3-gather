@@ -34,6 +34,7 @@ class World implements WorldMap {
   readonly width: number
   readonly height: number
   readonly spawn: GridPosition
+  readonly spawnPoints: readonly GridPosition[]
   readonly portals: readonly Portal[]
   readonly objects: readonly MapObject[]
   readonly zones: readonly MapZoneSpec[]
@@ -86,6 +87,11 @@ class World implements WorldMap {
       this.assertFootprint(`zone ${index} ("${zone.label}")`, zone)
       return { ...zone }
     })
+    this.spawnPoints = spec.spawnPoints ?? [this.spawn]
+    for (const point of this.spawnPoints) {
+      if (!this.isWalkable(point.x, point.y))
+        throw new Error('World: spawn points must be walkable.')
+    }
   }
 
   isInside(x: number, y: number): boolean {
@@ -122,6 +128,17 @@ class World implements WorldMap {
       return null
     }
     return this.portalLookup.get(this.toCoordinateKey(x, y)) ?? null
+  }
+
+  objectAt(x: number, y: number): MapObject | null {
+    return (
+      [...this.objects]
+        .reverse()
+        .find(
+          (object) =>
+            x >= object.x && x < object.x + object.w && y >= object.y && y < object.y + object.h,
+        ) ?? null
+    )
   }
 
   step(from: GridPosition, facing: Facing): GridPosition {
