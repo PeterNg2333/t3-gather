@@ -38,7 +38,14 @@
         }
       },
       "engine": { "$accepts": ["*.ts"], "/": { "scenes": { "/": {} } } },
-      "ui": { "$accepts": ["*.ts", "*.tsx", "*.css"], "/": {} },
+      "ui": {
+        "$accepts": ["*.ts", "*.tsx", "*.css"],
+        "/": {
+          "auth": { "/": {} },
+          "game": { "/": {} },
+          "workbench": { "/": {} }
+        }
+      },
       "plugins": {
         "$description": "One folder per plugin; files never sit directly here",
         "/": {
