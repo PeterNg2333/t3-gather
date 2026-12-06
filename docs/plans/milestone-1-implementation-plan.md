@@ -733,6 +733,7 @@ export interface Readable<T> {
 | File | Action | Change |
 | --- | --- | --- |
 | `apps/client/src/kernel/eventBus.ts` | Add | About 50 lines. |
+| `apps/client/src/kernel/eventBus.test.ts` | Add | 5 unit tests. |
 
 **API**
 
@@ -740,8 +741,9 @@ export interface Readable<T> {
 export interface EventBus<E> {
   emit<K extends keyof E>(type: K, payload: E[K]): void
   on<K extends keyof E>(type: K, handler: (payload: E[K]) => void): () => void
+  clear(): void // removes every handler; ui/ calls it when a game's channel is disposed (D18)
 }
-export function createEventBus<E>(): EventBus<E>
+const createEventBus = <E>(): EventBus<E> => …
 ```
 
 **Behavior**
@@ -750,8 +752,13 @@ export function createEventBus<E>(): EventBus<E>
 - Handlers are copied before dispatch, so subscribing or unsubscribing inside a handler does not skip or repeat anyone.
 - A handler that throws is logged with `console.error` and does **not** stop the remaining handlers.
 - `on()` returns an unsubscribe function; calling it twice is harmless.
+- `clear()` drops every handler.
 
-> **Checkpoint 5:** event bus semantics approved.
+**Why not a library.** `mitt` (the usual choice) has no error isolation and no unsubscribe return value; wrapping it to add both is as long as the 40-line bus itself.
+
+**Tests.** `eventBus.test.ts`: order, unsubscribe twice, changes during dispatch, a failing handler, `clear()`.
+
+> **Checkpoint 5:** ✅ event bus semantics approved.
 
 ---
 
