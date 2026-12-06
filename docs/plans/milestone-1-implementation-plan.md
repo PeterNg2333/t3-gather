@@ -2,12 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **Draft (revision 5), awaiting review. No code has been written.** |
+| Status | **Revision 6. Step 1 implemented on branch `feat/milestone-1` (not committed); Steps 2–17 awaiting review.** |
 | Scope | `apps/client` only. No Firebase, React UI shell, lobby plugin, or chat. |
 | Source of truth | [ARCHITECTURE.md](../ARCHITECTURE.md) §3–§5 and §9; [PLAN.md](../PLAN.md) Phase 1; PoC code under [`poc/prototype/`](../../poc/prototype/) |
 | Baseline commit | `330c215` (clean `main`) |
-| New dependencies | `zustand@^5.1.0`, `phaser@^4.2.1` (runtime, aliased to its smaller Arcade-physics build, D17); no new dev dependencies |
-| Definition of done | `corepack pnpm check`, `corepack pnpm build`, and `corepack pnpm test` (boundary guard) all pass, and the browser demo works |
+| New runtime dependencies | `phaser@^4.2.1` (aliased to its Arcade-physics build, D17), `zustand@^5.1.0`, `zod@^4.6.7`, `immer@^11.2.14`, `clsx@^2.1.1`, `lucide-react@^1.88.0` |
+| New dev dependencies | `tailwindcss@^4.3.5`, `@tailwindcss/vite@^4.3.5`, `vitest@^5.1.2`, `@playwright/test@^1.65.2`, `prettier@^3.10.2`, `@types/node@^22` |
+| Definition of done | `corepack pnpm check`, `build`, `test` (Vitest: boundary guard + unit tests), `test:e2e` (Playwright), and `format:check` all pass, and the browser demo works |
 
 ### Revision history
 
@@ -18,6 +19,7 @@
 | 3 | 2026-12-06 | **Built on what the PoC proved.** Phaser (the PoC farm already used Phaser 3.90) instead of PixiJS. Theme plugins ship **real resources**: SVG images, raster images, sprite sheets, texture atlases, and animations, all described by one data-only asset manifest. `plugins/skins/default` and a temporary second skin are pulled forward so theme switching is proven in Milestone 1. Steps renumbered 1–17. |
 | 4 | 2026-12-06 | **D16:** the lobby and every mini game share one framework-neutral `mount(container, runtime)` contract; React only supplies a `<div>` and calls `mount`. Scene games are written without React; `kit.mountPhaser()` builds the `mount` function. **D17:** `phaser` is aliased to Phaser's Arcade-physics build (measured: 312 KB gzip instead of 344 KB). Measured library sizes added (§3.7). |
 | 5 | 2026-12-06 | **Games can call HTML** (§3.6). New `toast()` for the lobby (`ctx.host.toast`) and games (`runtime.actions.toast`). **D18:** a scene game may add an optional React `overlay` (for complex panels such as a shop), talking to its Phaser scene through a per-game typed `channel`. Milestone 1 defines the types and the `toast` path; `ui/` renders overlays and toasts in 2b. `mountPhaser` gains a `dom` option for Phaser DOM elements. |
+| 6 | 2026-12-06 | **Toolchain aligned with the libraries used across your other projects.** Added zod (`zod/mini` in `shared/`), immer, Tailwind CSS 4, clsx, lucide-react, Prettier, Vitest, and Playwright, plus the `@/` path alias. **D5:** the guard runs on Vitest and resolves `@/…` instead of rejecting it. **D6:** pure functions get Vitest unit tests; the demo gets a Playwright test. **D19:** stay a single client package; plugins are folders, not workspace packages. **D20:** which layer may use which library. Step 1 done and measured (Phaser chunk 323 KB gzip). |
 
 This report proposes how to build Milestone 1 one step at a time. Each step lists its purpose, the files it changes, what goes in them, how to verify it, and a **review checkpoint** where you approve it before the next step starts. Section 11 collects the design decisions that need an explicit yes or no.
 
@@ -54,7 +56,7 @@ Milestone 1 builds the parts every later feature depends on:
   - pixel avatars generated from an `AvatarSpec`,
   - the grid world, movement smoothing, and the lobby scene.
 - **`plugins/skins/default/`** and a temporary **`plugins/skins/dev-night/`**: data and resource files only. They prove a theme can mix SVG tiles and sprite-sheet animations, and that switching themes at runtime works.
-- **`tests/boundaries.test.mjs`**: a static test that fails when a layer imports something it must not, including where `phaser` may be used.
+- **`tests/boundaries.test.ts`** (Vitest): a static test that fails when a layer imports something it must not, including where `phaser` and each library may be used. Pure functions get small Vitest unit tests next to their source, and the demo gets a Playwright test (D6).
 - **A temporary browser demo** in `main.tsx`: walk around a lobby, press `T` to switch themes, and step on a portal to open a tiny mini game built only from `engine/kit.ts`. Milestone 2b replaces it with the real lobby plugin.
 
 The work is ordered so the boundary guard exists **before** any layer code. Every file added after Step 3 is checked by it.
@@ -476,19 +478,36 @@ Steps are grouped into four phases. You can approve step by step or phase by pha
 
 ### Phase A: Foundation
 
-#### Step 1: Tooling baseline
+#### Step 1: Tooling baseline ✅ implemented (revision 6)
 
-**Purpose.** Add the runtime dependencies, make type-only imports explicit, and add a `test` script.
+**Purpose.** Add the runtime libraries, styling, formatting, and test tools; make type-only imports explicit; add the `@/` alias.
 
 **Files changed**
 
 | File | Action | Change |
 | --- | --- | --- |
-| `apps/client/package.json` | Modify | Add `"zustand": "^5.1.0"` and `"phaser": "^4.2.1"` to `dependencies`. Add script `"test": "node --test tests/"`. |
-| `package.json` (root) | Modify | Add script `"test": "pnpm --filter @t3-gather/client test"`. |
-| `apps/client/tsconfig.json` | Modify | Add `"verbatimModuleSyntax": true`. |
-| `apps/client/vite.config.ts` | Modify | Add the Phaser alias (D17, below). About 6 lines. |
-| `pnpm-lock.yaml` | Modify | Updated by `corepack pnpm add zustand@^5.1.0 phaser@^4.2.1 --filter @t3-gather/client`. |
+| `apps/client/package.json` | Modify | Runtime: `phaser`, `zustand`, `zod`, `immer`, `clsx`, `lucide-react`. Dev: `tailwindcss`, `@tailwindcss/vite`, `vitest`, `@playwright/test`, `prettier`, `@types/node`. Scripts: `check` (two tsconfigs), `build` (`pnpm check && vite build`), `test` (`vitest run`), `test:watch`, `test:e2e` (`playwright test`), `format`, `format:check`. |
+| `package.json` (root) | Modify | Add `test`, `test:e2e`, `format`, `format:check`, each forwarding to the client. |
+| `apps/client/tsconfig.json` | Modify | Add `"verbatimModuleSyntax": true` and `"paths": { "@/*": ["./src/*"] }`. |
+| `apps/client/tsconfig.node.json` | Add | Typechecks `vite.config.ts`, `playwright.config.ts`, `tests/`, and `e2e/` with Node types, so Node types never leak into `src/`. |
+| `apps/client/vite.config.ts` | Modify | Tailwind plugin; `resolve.tsconfigPaths: true` (Vite 8 reads `paths` itself, so no `vite-tsconfig-paths` or `tsc-alias`); Phaser alias (D17); Vitest `test` block (`src/**/*.test.ts`, `tests/**/*.test.ts`, Node environment). |
+| `apps/client/playwright.config.ts` | Add | Chromium only; starts `vite` on port 5174 for the run; reuses a running server locally. |
+| `apps/client/e2e/smoke.spec.ts` | Add | Page loads, `#root` is not empty, no page errors. |
+| `apps/client/.prettierrc.json`, `.prettierignore` | Add | No semicolons, single quotes, trailing commas, width 100, `endOfLine: auto` (the checkout uses CRLF through `core.autocrlf`). |
+| `apps/client/src/index.css` | Modify | `@import 'tailwindcss';` first; formatted by Prettier. |
+| `.gitignore` | Modify | `test-results/`, `playwright-report/`. |
+| `pnpm-lock.yaml` | Modify | Generated. |
+
+**Library roles** (enforced per layer by the guard, D20)
+
+| Library | Used for | Where |
+| --- | --- | --- |
+| `zod` | Validating anything that crosses a trust boundary: skin and game manifests, plugin IDs, later Firestore documents | `zod/mini` in `shared/` and `kernel/` (smaller, tree-shakes); full `zod` in `ui/` and plugins |
+| `zustand` | The kernel store (`zustand/vanilla`) and React bindings | `kernel/` vanilla only; `ui/` and plugins may use hooks |
+| `immer` | Readable nested updates in stores (`zustand/middleware/immer`) | `kernel/`, `ui/`, plugins |
+| `tailwindcss`, `clsx`, `lucide-react` | React UI styling, class composition, icons | `ui/`, React parts of plugins (overlays, panels). Never `shared/`, `kernel/`, `engine/`, or skins |
+| `phaser` | Canvas surfaces | `engine/`, `plugins/lobby`, `plugins/games/*` |
+| `vitest`, `@playwright/test` | Tests | `*.test.ts` files and `e2e/` only |
 
 **Why `verbatimModuleSyntax`.** It forces `import type { … }` for type-only imports, which TypeScript removes from the build. The guard relies on this to tell "uses React's types" (allowed in `kernel/` and `shared/`, decision D1) from "loads React at runtime" (forbidden there).
 
@@ -508,13 +527,16 @@ export default defineConfig({
 
 Code keeps writing `import Phaser from 'phaser'`, and TypeScript keeps using Phaser's own type definitions; only the bundled file changes. The Arcade build is a UMD file rather than ESM; Vite converts it. The unminified file is used so Vite's own minifier and source maps apply.
 
-**Verify.**
+**Verify (results).**
 
-- `corepack pnpm check` still passes.
-- **Phaser spike** (throwaway, not committed): a five-line scene that loads one SVG, one sprite sheet, and runs a tween confirms that Phaser 4 boots under Vite 8, that the Arcade build includes the loader, SVG, animations, and tweens we rely on (D10, D17), and that `pnpm build` produces a Phaser chunk of about 312 KB gzip.
-- If the alias causes any problem, remove it and use the default build (+32 KB gzip). Nothing else depends on it.
+- `corepack pnpm check` passes with both tsconfigs.
+- **Phaser spike** (throwaway, removed): a scene loading one SVG, one 4-frame sprite sheet, an animation, and a tween, opened in headless Chrome, reported `{"version":"4.2.1","svg":true,"sheetFrames":5,"anim":true,"tweens":1,"renderer":2,"matter":false}`: Phaser 4 boots under Vite 8 on WebGL, and the Arcade build has everything we rely on and no Matter.js. `pnpm build` put Phaser in its own chunk `phaser-arcade-physics-*.js`: **1,256 KB, 323 KB gzip** (Vite's minifier; the 312 KB in §3.7 is Phaser's own `.min.js`).
+- **Probe** (throwaway, removed): a Vitest test imported `@/probe/value.ts`, parsed with `zod/mini`, and updated with `immer`; a build rendered a Tailwind class. All passed.
+- `corepack pnpm test:e2e`: the smoke test passes (Playwright 1.65.2 uses the Chromium already installed on this machine).
+- `prettier --check .` flags only `App.tsx` and `firebase.ts`, which Step 2 deletes.
+- If the Phaser alias causes any problem, remove it and use the default build (+32 KB gzip). Nothing else depends on it.
 
-> **Checkpoint 1:** dependencies and scripts approved.
+> **Checkpoint 1:** ✅ dependencies and scripts approved (revision 6).
 
 ---
 
@@ -529,12 +551,12 @@ Code keeps writing `import Phaser from 'phaser'`, and TypeScript keeps using Pha
 | `apps/client/src/App.tsx` | Delete | Replaced by the composition root. |
 | `apps/client/src/firebase.ts` | Delete | Moves to `kernel/firebase/auth.ts` in 2a. `.env.example` and the `firebase` dependency stay. |
 | `apps/client/src/main.tsx` | Modify | Temporary minimal root that renders "T3 Gather: kernel booting". Step 16 replaces it with the demo. |
-| `apps/client/src/index.css` | Modify | Remove `.app`; add full-height layout for the demo canvas and status panel. |
+| `apps/client/src/index.css` | Modify | Remove `.app` and the `body` margin (Tailwind's base styles reset it); keep `@import 'tailwindcss';` and the root font settings. Layout for the demo uses Tailwind classes in `main.tsx`. |
 | `apps/client/src/vite-env.d.ts` | **Not added** | `tsconfig.json` already has `"types": ["vite/client"]`, which types `?url` imports. |
 
 **Side effect.** The "Firebase configured" message disappears until 2a. Nothing else used it.
 
-**Verify.** `corepack pnpm check` and `corepack pnpm build` pass.
+**Verify.** `corepack pnpm check`, `build`, `test:e2e` (smoke test), and `format:check` pass.
 
 > **Checkpoint 2:** scaffold removal approved.
 
@@ -548,19 +570,22 @@ Code keeps writing `import Phaser from 'phaser'`, and TypeScript keeps using Pha
 
 | File | Action | Change |
 | --- | --- | --- |
-| `apps/client/tests/boundaries.test.mjs` | Add | The guard and its tests (about 280 lines). |
-| `apps/client/tests/fixtures/violations/src/**` | Add | A small fake `src/` tree that breaks each rule on purpose (about 16 tiny files). |
+| `apps/client/tests/boundaries/guard.ts` | Add | The guard itself: collect, parse, classify, check (about 260 lines). Kept separate so the test file stays readable. |
+| `apps/client/tests/boundaries.test.ts` | Add | The three Vitest tests below (about 40 lines). |
+| `apps/client/tests/fixtures/violations/src/**` | Add | A small fake `src/` tree that breaks each rule on purpose (about 22 tiny files). |
+| `apps/client/tsconfig.node.json` | Modify | Exclude `tests/fixtures/**`: the fixture contains intentional errors and is read as text, never compiled. |
+| `apps/client/vite.config.ts` | Modify | Exclude `tests/fixtures/**` from Vitest's `include`. |
 
 **How it works**
 
-1. **Collect files.** Walk `src/` for `.ts`, `.tsx`, `.mts`, `.js`, `.jsx`. Fail if zero files are found.
+1. **Collect files.** Walk `src/` for `.ts`, `.tsx`, `.mts`, `.js`, `.jsx`. Fail if zero files are found. Test files (`*.test.ts`) follow the same layer rules as their neighbours and may additionally import `vitest`.
 2. **Parse imports with the TypeScript compiler API** (already a dev dependency). It collects:
    - `import … from 'x'` and `export … from 'x'`, recording whether the whole clause is type-only,
    - `import('x')` dynamic imports,
    - `import.meta.glob('pattern')` and `import.meta.glob(['a', 'b'])`, resolving the pattern's fixed prefix,
    - `require('x')`, for completeness.
 3. **Classify the importing file** into a unit: `main`, `shared`, `shared/components`, `kernel`, `kernel/firebase`, `engine`, `ui`, `plugin:lobby`, `plugin:game:<name>`, `plugin:skin:<name>`, or `plugin:<name>`.
-4. **Resolve each specifier.** Relative paths resolve to a unit and, for `engine/` and `kernel/`, to the exact file, so `engine/kit.ts` and `kernel/sdk.ts` can be told apart from internals. Packages map to `react`, `react-dom`, `zustand`, `zustand/vanilla`, `firebase`, `phaser`, or "other". `@/…` is reported as an **unmapped alias**.
+4. **Resolve each specifier.** Relative paths resolve to a unit and, for `engine/` and `kernel/`, to the exact file, so `engine/kit.ts` and `kernel/sdk.ts` can be told apart from internals. **`@/…` is rewritten to `src/…`** (the same mapping as `tsconfig.json`) and then checked exactly like a relative path, so the alias cannot be used to skip a rule. Packages map to a known name (`react`, `react-dom`, `zustand`, `zustand/vanilla`, `zustand/middleware/immer`, `firebase`, `phaser`, `zod`, `zod/mini`, `immer`, `clsx`, `lucide-react`, `vitest`) or **unknown**. An unknown package is a violation unless it is listed for that plugin in the guard's `PLUGIN_PACKAGES` allowlist (D19).
 5. **Resource imports** (`.svg`, `.png`, `.webp`, `.jpg`, `.json`, with or without `?url`) are allowed only from the importer's **own folder**. A skin cannot reach into another skin's or a game's assets.
 6. **Check against the rule table** below. Each violation reports `file:line`, the specifier, and the rule broken.
 7. **Root allowlist.** Any file directly in `src/` other than `main.tsx` and `index.css`, or any directory other than the five layers, is a violation.
@@ -569,17 +594,20 @@ Code keeps writing `import Phaser from 'phaser'`, and TypeScript keeps using Pha
 
 | Importer | May import | Must not import |
 | --- | --- | --- |
-| `shared/` | `shared/`, **types** from `react` | `zustand*`, `firebase`, `phaser`, `kernel/`, `engine/`, `ui/`, `plugins/`, React at runtime |
-| `shared/components/` | the above + `react` at runtime | same as `shared/` except runtime React |
-| `kernel/` (pure) | `kernel/`, `shared/`, `zustand/vanilla`, **types** from `react` | `zustand` (React bindings), `firebase`, `phaser`, `engine/`, `ui/`, `plugins/`, React at runtime |
-| `kernel/firebase/` | `kernel/`, `shared/`, `firebase`, `zustand/vanilla` | `react`, `phaser`, `engine/`, `ui/`, `plugins/` |
-| `engine/` | `engine/`, `shared/`, `phaser` | `react`, `zustand*`, `firebase`, `kernel/`, `ui/`, `plugins/` |
-| `ui/` | `ui/`, `kernel/sdk.ts`, `shared/`, `react`, `react-dom`, `zustand` | `firebase`, `phaser`, other `kernel/` files, `engine/`, `plugins/` |
-| `plugins/lobby` | own folder, `kernel/sdk.ts`, `shared/`, **all of `engine/`**, `phaser`, `react`, `zustand` | `firebase`, other `kernel/` files, `ui/`, sibling plugins |
-| `plugins/games/<name>` | own folder, `kernel/sdk.ts`, `shared/`, **`engine/kit.ts`**, `phaser`, `react`, `zustand` | `firebase`, engine internals, other `kernel/` files, `ui/`, sibling plugins |
-| `plugins/skins/<name>` | own folder (code + resources), `kernel/sdk.ts`, `shared/` | `phaser`, `engine/`, `react`, `firebase`, `ui/`, sibling plugins (skins are data + resources, D12) |
-| other `plugins/<name>` (chat, …) | own folder, `kernel/sdk.ts`, `shared/`, `engine/kit.ts`, `react`, `zustand` | `firebase`, `phaser`, engine internals, other `kernel/` files, `ui/`, sibling plugins |
+| `shared/` | `shared/`, `zod/mini`, **types** from `react` | full `zod`, `zustand*`, `immer`, UI libraries, `firebase`, `phaser`, `kernel/`, `engine/`, `ui/`, `plugins/`, React at runtime |
+| `shared/components/` | the above + `react`, `clsx`, `lucide-react` at runtime | same as `shared/` except runtime React and the UI libraries |
+| `kernel/` (pure) | `kernel/`, `shared/`, `zustand/vanilla`, `zustand/middleware/immer`, `immer`, `zod/mini`, **types** from `react` | `zustand` (React bindings), full `zod`, UI libraries, `firebase`, `phaser`, `engine/`, `ui/`, `plugins/`, React at runtime |
+| `kernel/firebase/` | the `kernel/` list + `firebase` | `react`, UI libraries, `phaser`, `engine/`, `ui/`, `plugins/` |
+| `engine/` | `engine/`, `shared/`, `phaser` | `react`, `zustand*`, `immer`, `zod`, UI libraries, `firebase`, `kernel/`, `ui/`, `plugins/` |
+| `ui/` | `ui/`, `kernel/sdk.ts`, `shared/`, `react`, `react-dom`, `zustand`, `immer`, `zod`, UI libraries | `firebase`, `phaser`, other `kernel/` files, `engine/`, `plugins/` |
+| `plugins/lobby` | own folder, `kernel/sdk.ts`, `shared/`, **all of `engine/`**, `phaser`, `react`, `zustand`, `immer`, `zod`, UI libraries | `firebase`, other `kernel/` files, `ui/`, sibling plugins |
+| `plugins/games/<name>` | own folder, `kernel/sdk.ts`, `shared/`, **`engine/kit.ts`**, `phaser`, `react`, `zustand`, `immer`, `zod`, UI libraries, its `PLUGIN_PACKAGES` entries | `firebase`, engine internals, other `kernel/` files, `ui/`, sibling plugins |
+| `plugins/skins/<name>` | own folder (code + resources), `kernel/sdk.ts`, `shared/` | `phaser`, `engine/`, `react`, every library, `firebase`, `ui/`, sibling plugins (skins are data + resources, D12) |
+| other `plugins/<name>` (chat, …) | own folder, `kernel/sdk.ts`, `shared/`, `engine/kit.ts`, `react`, `zustand`, `immer`, `zod`, UI libraries, its `PLUGIN_PACKAGES` entries | `firebase`, `phaser`, engine internals, other `kernel/` files, `ui/`, sibling plugins |
 | `main.tsx` | everything | nothing (it is the composition root) |
+| any `*.test.ts` | its layer's list + `vitest` | its layer's list |
+
+"UI libraries" means `clsx` and `lucide-react`. Tailwind needs no import: it is plain class names, scanned from source files at build time.
 
 **Negative fixture.** `tests/fixtures/violations/src/` contains one file per rule, for example:
 
@@ -592,7 +620,14 @@ Code keeps writing `import Phaser from 'phaser'`, and TypeScript keeps using Pha
 - `plugins/chat/bad-sibling.ts`: `import { y } from '../lobby/store.ts'`
 - `plugins/chat/bad-dynamic.ts`: `await import('firebase/firestore')`
 - `plugins/chat/bad-glob.ts`: `import.meta.glob('../lobby/*.ts')`
-- `plugins/chat/bad-alias.ts`: `import { z } from '@/kernel/pluginHost'`
+- `plugins/chat/bad-alias.ts`: `import { z } from '@/kernel/pluginHost.ts'` (the alias resolves to a kernel internal, so it is rejected for that reason)
+- `plugins/chat/ok-alias.ts`: `import { defineFeature } from '@/kernel/sdk.ts'` (**allowed**; proves the alias works)
+- `plugins/chat/bad-unknown-package.ts`: `import confetti from 'canvas-confetti'` (not in `PLUGIN_PACKAGES`)
+- `shared/bad-full-zod.ts`: `import { z } from 'zod'` (`shared/` must use `zod/mini`)
+- `shared/ok-zod-mini.ts`: `import * as z from 'zod/mini'` (**allowed**)
+- `engine/bad-icons.ts`: `import { Star } from 'lucide-react'`
+- `kernel/bad-vitest.ts`: `import { test } from 'vitest'` (only test files may)
+- `kernel/ok.test.ts`: `import { test } from 'vitest'` (**allowed**)
 - `plugins/games/demo/bad-internal.ts`: `import { createWorld } from '../../../engine/world.ts'` (games use `kit.ts`)
 - `plugins/games/demo/ok-kit.ts`: imports `engine/kit.ts`, `phaser`, and `./assets/star.svg?url` (**allowed**)
 - `plugins/skins/neon/bad-phaser.ts`: `import Phaser from 'phaser'`
@@ -625,8 +660,12 @@ The test asserts the guard reports **exactly** the expected violations: nothing 
 | File | Action | Change |
 | --- | --- | --- |
 | `apps/client/src/shared/types.ts` | Add | About 110 lines of types. |
-| `apps/client/src/shared/assets.ts` | Add | About 130 lines: manifest and theme types (§4.2–§4.3) plus `validateManifest()` and `resolveTheme()`. |
+| `apps/client/src/shared/assets.ts` | Add | About 140 lines: `zod/mini` schemas for the manifest and theme (§4.2–§4.3), types inferred from them with `z.infer`, plus `validateManifest()` and `resolveTheme()`. |
 | `apps/client/src/shared/helpers.ts` | Add | About 60 lines of pure functions. |
+| `apps/client/src/shared/assets.test.ts` | Add | About 80 lines: valid manifest, each kind of problem, theme fallback. |
+| `apps/client/src/shared/helpers.test.ts` | Add | About 50 lines: `canonicalDmId`, `throttle` (fake timers), `formatShortTime` in JST, the two regexes. |
+
+**Why zod here.** Skin and game manifests are the first data the app accepts from code it does not control directly. One schema gives both the TypeScript type and the runtime check, so they cannot drift apart. `zod/mini` is used because `shared/` ends up in the entry chunk: it has the same checks with a function-style API that tree-shakes.
 
 **`types.ts` contents (sketch)**
 
@@ -700,7 +739,7 @@ export interface Readable<T> {
 
 | Function | Behavior |
 | --- | --- |
-| `validateManifest(manifest)` | Returns a list of readable problems (bad keys, missing assets in animations, out-of-range frames, non-positive sizes). Empty list = valid. |
+| `validateManifest(manifest)` | Accepts `unknown`. Runs the `zod/mini` schema (shapes, key pattern, positive sizes, non-empty URLs), then the cross-reference checks a schema cannot express (animations point at existing assets, sheet ranges inside `frameCount`). Returns readable problems with their path, for example `assets.portal.frameWidth: must be positive`. Empty list = valid. |
 | `resolveTheme(theme, fallback)` | Returns a complete `LobbyTheme` plus the list of items taken from `fallback`. Items whose references do not validate are replaced, not passed on. |
 
 **`helpers.ts` contents**
@@ -1618,20 +1657,27 @@ If a skin imports Phaser:
 
 | # | File | Action | Step | Approx. lines |
 | --- | --- | --- | --- | --- |
-| 1 | `package.json` | Modify | 1 | +1 |
+| 1 | `package.json` | Modify | 1 | +4 scripts |
 | 2 | `pnpm-lock.yaml` | Modify | 1 | generated |
-| 3 | `apps/client/package.json` | Modify | 1 | +3 |
-| 4 | `apps/client/tsconfig.json` | Modify | 1 | +1 |
-| 4a | `apps/client/vite.config.ts` | Modify | 1 | +6 (Phaser alias, D17) |
+| 3 | `apps/client/package.json` | Modify | 1 | +12 dependencies, +6 scripts |
+| 4 | `apps/client/tsconfig.json` | Modify | 1 | +2 |
+| 4a | `apps/client/vite.config.ts` | Modify | 1, 3 | ~25 (Tailwind, alias, Phaser D17, Vitest) |
+| 4b | `apps/client/tsconfig.node.json` | Add | 1, 3 | ~15 |
+| 4c | `apps/client/playwright.config.ts` | Add | 1 | ~25 |
+| 4d | `apps/client/e2e/smoke.spec.ts` | Add | 1 | ~12 |
+| 4e | `apps/client/.prettierrc.json`, `apps/client/.prettierignore` | Add | 1 | ~10 |
+| 4f | `.gitignore` | Modify | 1 | +2 |
 | 5 | `apps/client/src/App.tsx` | Delete | 2 | −12 |
 | 6 | `apps/client/src/firebase.ts` | Delete | 2 | −26 |
 | 7 | `apps/client/src/main.tsx` | Modify | 2, 16 | ~170 |
-| 8 | `apps/client/src/index.css` | Modify | 2, 16 | ~50 |
-| 9 | `apps/client/tests/boundaries.test.mjs` | Add | 3 | ~280 |
-| 10 | `apps/client/tests/fixtures/violations/src/**` (about 16 files) | Add | 3 | ~55 total |
+| 8 | `apps/client/src/index.css` | Modify | 1, 2, 16 | ~20 (layout moves to Tailwind classes) |
+| 9 | `apps/client/tests/boundaries/guard.ts` + `tests/boundaries.test.ts` | Add | 3 | ~260 + ~40 |
+| 10 | `apps/client/tests/fixtures/violations/src/**` (about 22 files) | Add | 3 | ~70 total |
 | 11 | `apps/client/src/shared/types.ts` | Add | 4 | ~110 |
-| 12 | `apps/client/src/shared/assets.ts` | Add | 4 | ~130 |
+| 12 | `apps/client/src/shared/assets.ts` | Add | 4 | ~140 |
 | 13 | `apps/client/src/shared/helpers.ts` | Add | 4 | ~60 |
+| 13a | Unit tests: `shared/assets.test.ts`, `shared/helpers.test.ts`, `kernel/eventBus.test.ts`, `kernel/pluginHost.test.ts`, `engine/world.test.ts`, `engine/interpolation.test.ts`, `engine/pixelAvatar.test.ts` | Add | 4–12 | ~400 total |
+| 13b | `apps/client/e2e/demo.spec.ts` | Add | 16 | ~60 |
 | 14 | `apps/client/src/kernel/eventBus.ts` | Add | 5 | ~50 |
 | 15 | `apps/client/src/kernel/pluginHost.ts` | Add | 6 | ~230 |
 | 16 | `apps/client/src/kernel/sdk.ts` | Add | 7 | ~110 |
@@ -1661,14 +1707,24 @@ If a skin imports Phaser:
 
 | Check | Command | Expected |
 | --- | --- | --- |
-| Typecheck | `corepack pnpm check` | 0 errors |
-| Production build | `corepack pnpm build` | Succeeds; Phaser is in its own chunk (about 312 KB gzip with the D17 alias), not the entry chunk; SVG/PNG files appear as hashed assets; no `firebase` code in the bundle |
-| Boundary guard | `corepack pnpm test` | 3/3 tests pass in under 1 s |
+| Typecheck | `corepack pnpm check` | 0 errors in `src/` and in configs, tests, and `e2e/` |
+| Production build | `corepack pnpm build` | Succeeds; Phaser is in its own chunk (323 KB gzip measured in Step 1), not the entry chunk; SVG/PNG files appear as hashed assets; no `firebase` code in the bundle |
+| Unit tests + boundary guard | `corepack pnpm test` | All Vitest tests pass in a few seconds |
 | Guard catches regressions | Add a bad import, run `corepack pnpm test`, revert | Fails with `file:line` and rule |
+| End-to-end | `corepack pnpm test:e2e` | Smoke and demo specs pass in Chromium |
+| Formatting | `corepack pnpm format:check` | No files reported |
 | Manual demo | `corepack pnpm dev` | Every row in §8.1 behaves as described |
 | No stray files | `git status` | Only the files in §9 changed |
 
-**Testing approach.** ARCHITECTURE.md §8 says to skip low-value unit tests. Milestone 1 relies on the boundary guard, strict typechecking, and the demo. Browser end-to-end tests arrive with the lobby in 2b. The pure functions (`step`, `validateManifest`, `resolveTheme`, `buildAvatarPixels`, motion `update`) are written so tests can be added cheaply (D6). `validateManifest` is the strongest candidate, since every theme and game depends on it.
+**Testing approach (D6, revision 6).** Three layers, each cheap:
+
+| Layer | Tool | What it covers | Added in |
+| --- | --- | --- | --- |
+| Static | Vitest + TypeScript compiler API | Layer and library boundaries (Step 3) | Step 3 |
+| Unit | Vitest, Node environment, next to the source as `*.test.ts` | Pure logic only: `validateManifest`, `resolveTheme`, helpers, event bus, plugin host (boot, failure isolation, toast rate limit, game launch rules), `step`, motion `update`, `buildAvatarPixels`. No Phaser, no DOM | Steps 4–12, one test file per source file listed in §9 row 13a |
+| End-to-end | Playwright, Chromium | The app boots without errors (Step 1); the demo: walk with the keyboard, switch theme with `T`, enter the portal, open and close the mini game, see a toast. Assertions read the React status panel, not canvas pixels | Steps 1 and 16 |
+
+Phaser scenes are not unit-tested: they are covered by the demo spec and the manual checks in §8.1. ARCHITECTURE.md §8 ("skip low-value unit tests") is updated in Step 17 to describe this split.
 
 ---
 
@@ -1680,8 +1736,8 @@ If a skin imports Phaser:
 | **D2** | Where does the Milestone 1 demo live? | **In `main.tsx`**, replaced in 2b. | Start a minimal `plugins/lobby` now. |
 | **D3** | Remote movement smoothing | **Chase the latest target**, snapping on big gaps. | Buffered interpolation (~250 ms behind); smoother, adds lag. |
 | **D4** | Event list | **Closed list** in `shared/types.ts`. | Declaration merging so plugins add events (Milestone 4). |
-| **D5** | Guard implementation | **`node:test` + TypeScript compiler API**; no new dependencies. | `dependency-cruiser` or ESLint rules. |
-| **D6** | Unit tests | **None in Milestone 1**, per ARCHITECTURE.md §8; `validateManifest` first if we add any. | Add 3–4 small tests now. |
+| **D5** | Guard implementation | ✅ **Vitest + TypeScript compiler API**; `@/…` is resolved to `src/…` and checked like a relative path (approved in revision 6). | `dependency-cruiser` or ESLint rules. |
+| **D6** | Tests | ✅ **Vitest unit tests for pure functions; Playwright for the demo** (§10, approved in revision 6). | No unit tests (revision 5). |
 | **D7** | Lobby tile size on screen | **32 px**. SVG tiles are rasterised for that size; pixel-art sheets use `filter: 'pixel'`. | 48 px for more detail. |
 | **D8** | Plugin failure at boot | **Record in `failed`, skip that plugin, keep booting.** | Stop the app in development. |
 | **D9** | Engine | **Phaser**, as proven by the PoC farm; covers SVG, images, sprite sheets, atlases, animations, tweens, cameras, input, and Tiled maps. | Excalibur 1.0 (TypeScript-first, smaller community); PixiJS (rendering only). |
@@ -1694,6 +1750,8 @@ If a skin imports Phaser:
 | **D16** | How React and game surfaces connect | **One framework-neutral `mount(container, runtime) → Dispose` contract** for the lobby's stage surface and `layout: 'scene'` games; `kit.mountPhaser()` builds it; React only supplies a `<div>`. `layout: 'panel'` games remain React `View`s (§3.4). | Each game ships a React `View` that starts Phaser itself, as in the PoC (every game author writes React lifecycle code). |
 | **D17** | Phaser build | **Alias `phaser` to `dist/phaser-arcade-physics.js`** (no Matter.js): about 312 KB gzip instead of 344 KB, same API (§3.7). | Default full build; simpler config, +32 KB gzip. |
 | **D18** | React panels for scene games | **Optional `overlay` (lazy React component) on `layout: 'scene'` games, talking to the scene through a per-game typed `channel`** created by `ui/` and cleared on dispose (§3.6). Milestone 1 defines the types; `ui/` renders overlays in 2b; first real use in Milestone 4. Toasts (`ctx.host.toast`, `runtime.actions.toast`) are part of the same change, rate-limited and labelled with the caller's ID by the kernel. | Scene games draw every panel inside Phaser (as the PoC farm did), or use plain DOM in their container (way 2). Both remain allowed. |
+| **D19** | Repository structure | ✅ **Keep the existing pnpm workspace (`apps/client`, `apps/firestore`) and keep plugins as folders inside `apps/client`**, not one workspace package each. A plugin that needs its own library (for example a physics engine for one game) adds it to `apps/client/package.json`, lists it for that plugin in the guard's `PLUGIN_PACKAGES`, and loads it through the plugin's lazy `load()`, so it lands only in that plugin's chunk. Revisit when plugins are written outside this repo, need independent versions, or need conflicting versions of a library; then move `shared/` + `kernel/sdk.ts` + `engine/kit.ts` into a `packages/sdk` first. | One workspace package per plugin (`packages/plugin-*`): stronger dependency isolation, but a `package.json`, exports, and tsconfig per plugin, and a risk of two copies of React, Phaser, or zustand. |
+| **D20** | Which layer may use which library | ✅ **As in the Step 1 "Library roles" table and the Step 3 rule table**: `zod/mini` in `shared/` and `kernel/`; full `zod`, Tailwind, `clsx`, `lucide-react` only in React code (`ui/`, plugin overlays and panels); `immer` in `kernel/`, `ui/`, plugins; nothing in skins (approved in revision 6). | Allow every library everywhere and rely on review. |
 
 ---
 
@@ -1702,7 +1760,7 @@ If a skin imports Phaser:
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
 | Phaser 4 differs from the PoC's Phaser 3.90 | Port effort, unknown issues | Step 1 spike; D10 offers 3.90 as the fallback. Phaser is used only in `engine/`, the lobby, and game plugins. |
-| Phaser bundle size | Slower first load | Measured at 312 KB gzip / 250 KB Brotli with the D17 build; loaded with `import()` in its own chunk; in 2b only after sign-in; cached long-term. Checked in the build output (§10). |
+| Phaser bundle size | Slower first load | Measured at 312 KB gzip / 250 KB Brotli for the D17 file, 323 KB gzip as built by Vite (Step 1); loaded with `import()` in its own chunk; in 2b only after sign-in; cached long-term. Checked in the build output (§10). |
 | The Arcade-build alias (D17) misbehaves (UMD conversion, missing feature) | Build or runtime error | Step 1 spike checks loader, SVG, sprite sheets, animations, and tweens with the alias; removing the alias falls back to the full build with no other changes. |
 | A Matter.js-physics game is wanted later | The Arcade build lacks it | That game can import Matter.js itself inside its own folder, or we drop the alias (+32 KB gzip). |
 | Scene games miss data changes because they do not re-render (D16) | Stale teammate list in a game | `GameRuntimeContext` passes changing data as `Readable<T>` with `subscribe()`; scenes subscribe in `create()` and unsubscribe on shutdown, like the PoC farm's room subscription. |
@@ -1723,6 +1781,10 @@ If a skin imports Phaser:
 | Shared types or the kit change later | Edits across layers | Checkpoints 4, 7, and 14 settle them early. |
 | The guard misses an import form | Layer leaks go unnoticed | AST parsing; the negative fixture covers each form; "zero files scanned" fails. |
 | `verbatimModuleSyntax` breaks existing imports | Typecheck errors | Only `firebase.ts` had mixed imports, and it is deleted in Step 2. |
+| Full `zod` grows the entry chunk | Slower first load | `shared/` and `kernel/` use `zod/mini` (D20, enforced by the guard); full `zod` only in lazily loaded React code. |
+| Tailwind misses classes written in plugin folders | Unstyled panels | Tailwind 4 scans every source file under `apps/client` automatically; class names must be complete strings (combine them with `clsx`, never build them from pieces). |
+| A plugin-only library is imported by other code | Hidden coupling, larger bundles | `PLUGIN_PACKAGES` allowlist in the guard (D19); unknown packages fail the test. |
+| Playwright needs a matching browser | E2E fails on a new machine or in CI | `npx playwright install chromium` once; Milestone 3 CI installs it in the workflow. |
 
 ---
 

@@ -10,6 +10,10 @@
     "dev": "pnpm --filter @t3-gather/client dev",
     "build": "pnpm --filter @t3-gather/client build",
     "check": "pnpm --filter @t3-gather/client check",
-    "start": "pnpm --filter @t3-gather/client start"
+    "start": "pnpm --filter @t3-gather/client start",
+    "test": "pnpm --filter @t3-gather/client test",
+    "test:e2e": "pnpm --filter @t3-gather/client test:e2e",
+    "format": "pnpm --filter @t3-gather/client format",
+    "format:check": "pnpm --filter @t3-gather/client format:check"
   }
 }
