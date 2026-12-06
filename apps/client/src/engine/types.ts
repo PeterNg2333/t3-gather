@@ -34,11 +34,26 @@ interface RemoteMotionOptions {
 
 type StepListener = (tile: GridPosition) => void
 
+interface LoadManifestOptions {
+  namespace: string
+  resolution?: number
+}
+
+type ResolvedAssetRef = { texture: string; frame?: string | number } | { animation: string }
+
+interface AssetLoadFailure {
+  key: string
+  url: string
+}
+
 export type {
+  AssetLoadFailure,
+  LoadManifestOptions,
   LocalMotionOptions,
   MotionState,
   Portal,
   RemoteMotionOptions,
+  ResolvedAssetRef,
   StepListener,
   TileKind,
   TileMapSpec,
