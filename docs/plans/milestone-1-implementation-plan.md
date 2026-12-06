@@ -720,7 +720,7 @@ export interface Readable<T> {
 
 **Verify.** `pnpm check`, `pnpm test`.
 
-> **Checkpoint 4:** shared contracts approved, especially the **asset manifest** and **theme contract**. Every skin and game will be written against them.
+> **Checkpoint 4:** ✅ shared contracts approved, especially the **asset manifest** and **theme contract**. Every skin and game will be written against them.
 
 ---
 
