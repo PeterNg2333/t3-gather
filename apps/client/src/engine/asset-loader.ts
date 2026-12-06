@@ -197,8 +197,10 @@ class AssetLoader {
     source: AssetSource,
     resolution: number,
   ): void {
+    const resolvedUrl = this.normalizeAssetUrl(source.url)
+
     if (source.kind === 'svg') {
-      scene.load.svg(namespacedKey, source.url, {
+      scene.load.svg(namespacedKey, resolvedUrl, {
         width: Math.round(source.width * resolution),
         height: Math.round(source.height * resolution),
       })
@@ -206,12 +208,12 @@ class AssetLoader {
     }
 
     if (source.kind === 'image') {
-      scene.load.image(namespacedKey, source.url)
+      scene.load.image(namespacedKey, resolvedUrl)
       return
     }
 
     if (source.kind === 'atlas') {
-      scene.load.atlas(namespacedKey, source.url, source.dataUrl)
+      scene.load.atlas(namespacedKey, resolvedUrl, this.normalizeAssetUrl(source.dataUrl))
       return
     }
 
@@ -223,7 +225,25 @@ class AssetLoader {
       frameConfig.endFrame = source.frameCount - 1
     }
 
-    scene.load.spritesheet(namespacedKey, source.url, frameConfig)
+    scene.load.spritesheet(namespacedKey, resolvedUrl, frameConfig)
+  }
+
+  private normalizeAssetUrl(url: string): string {
+    if (!url.startsWith('data:') || url.includes(';base64,')) {
+      return url
+    }
+
+    const commaIndex = url.indexOf(',')
+    if (commaIndex === -1 || typeof btoa !== 'function') {
+      return url
+    }
+
+    const header = url.slice(5, commaIndex)
+    const mimeType = header.split(';')[0] || 'text/plain'
+    const decodedPayload = decodeURIComponent(url.slice(commaIndex + 1))
+    const utf8Bytes = new TextEncoder().encode(decodedPayload)
+    const binaryString = Array.from(utf8Bytes, (byte) => String.fromCharCode(byte)).join('')
+    return `data:${mimeType};base64,${btoa(binaryString)}`
   }
 
   private applyTextureFilters(

@@ -136,6 +136,10 @@ class PhaserHost implements PhaserHandle {
     }
 
     this.configureCanvasAccessibility(bootedGame.canvas)
+    if (bootedGame.domContainer) {
+      bootedGame.domContainer.style.top = '0'
+      bootedGame.domContainer.style.left = '0'
+    }
 
     if (this.isPaused) {
       bootedGame.pause()
@@ -186,11 +190,12 @@ const mountPhaser =
       loadPhaser,
     )
 
-    handle.ready
-      .then(() => {
+    handle.ready.then(
+      () => {
         options.onReady?.(handle, runtime)
-      })
-      .catch(() => {})
+      },
+      () => {},
+    )
 
     return () => {
       handle.destroy()

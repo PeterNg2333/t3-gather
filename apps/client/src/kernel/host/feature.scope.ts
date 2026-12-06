@@ -79,6 +79,7 @@ class FeatureScope {
   private createScopedHost(): HostApi {
     return {
       getState: () => this.host.getState(),
+      getInitialState: () => this.host.getInitialState(),
       subscribe: (listener) => this.trackDisposer(this.host.subscribe(listener)),
       setSkin: (skinId) => this.host.setSkin(skinId),
       openModal: (entry) => this.host.openModal(entry),

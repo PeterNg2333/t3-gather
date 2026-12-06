@@ -45,7 +45,7 @@ class DirectionInput implements DirectionInputContract {
     this.scene = scene
     this.eventSource = eventSource
 
-    this.scene.input.keyboard?.disableGlobalCapture()
+    this.scene.input?.keyboard?.disableGlobalCapture()
 
     this.handleKeyDownListener = (event) => this.handleKeyDown(event as KeyboardEvent)
     this.handleKeyUpListener = (event) => this.handleKeyUp(event as KeyboardEvent)

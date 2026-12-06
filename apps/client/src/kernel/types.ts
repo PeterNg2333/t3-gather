@@ -132,7 +132,8 @@ interface PluginHostState {
 
 interface HostApi {
   getState(): PluginHostState
-  subscribe(listener: (state: PluginHostState) => void): Dispose
+  getInitialState(): PluginHostState
+  subscribe(listener: (state: PluginHostState, previousState: PluginHostState) => void): Dispose
   setSkin(skinId: string): void
   openModal(entry: ModalEntry): void
   closeModal(): void

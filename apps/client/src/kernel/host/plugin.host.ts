@@ -53,13 +53,13 @@ class PluginHost implements PluginHostContract {
     this.toastService = new ToastService(this.events)
   }
 
-  getState(): PluginHostState {
-    return this.store.getState()
-  }
+  readonly getState = (): PluginHostState => this.store.getState()
 
-  subscribe(listener: (state: PluginHostState) => void): Dispose {
-    return this.store.subscribe(listener)
-  }
+  readonly getInitialState = (): PluginHostState => this.store.getInitialState()
+
+  readonly subscribe = (
+    listener: (state: PluginHostState, previousState: PluginHostState) => void,
+  ): Dispose => this.store.subscribe(listener)
 
   boot(plugins: readonly Plugin[]): void {
     if (this.hasBooted) {

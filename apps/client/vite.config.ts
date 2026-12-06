@@ -12,6 +12,9 @@ export default defineConfig({
     tsconfigPaths: true,
     alias: { phaser: join(phaserDir, 'dist/phaser-arcade-physics.js') },
   },
+  build: {
+    assetsInlineLimit: (filePath) => (filePath.endsWith('.svg') ? false : undefined),
+  },
   test: {
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     environment: 'node',

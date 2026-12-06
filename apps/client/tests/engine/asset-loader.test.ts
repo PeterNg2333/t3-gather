@@ -299,4 +299,20 @@ describe('AssetLoader', () => {
       'theme:night:ui-blink',
     ])
   })
+
+  test('normalizes URL-encoded SVG data URLs to base64 for Phaser XHRLoader', () => {
+    const fake = createFakeScene()
+    const rawSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"></svg>'
+    const encodedUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rawSvg)}`
+
+    loader.queueManifest(
+      fake.scene,
+      { assets: { star: { kind: 'svg', url: encodedUrl, width: 16, height: 16 } } },
+      { namespace: 'game:demo', resolution: 1 },
+    )
+
+    const queuedUrl = fake.load.svg.mock.calls[0]?.[1] as string
+    expect(queuedUrl.startsWith('data:image/svg+xml;base64,')).toBe(true)
+    expect(atob(queuedUrl.split(';base64,')[1])).toBe(rawSvg)
+  })
 })
