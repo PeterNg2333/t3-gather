@@ -29,6 +29,12 @@ const GOOGLE_SIGN_IN = {
   prompt: 'select_account',
 } as const
 
+const GAME_ROOMS = {
+  idSeparator: '__',
+  schemaVersion: 1,
+  maxAttempts: 5,
+} as const
+
 const FIRESTORE_ERRORS = {
   permissionDenied: 'permission-denied',
 } as const
@@ -38,6 +44,7 @@ export {
   FIREBASE_EMULATOR,
   FIREBASE_ENV_FLAGS,
   FIRESTORE_ERRORS,
+  GAME_ROOMS,
   GOOGLE_SIGN_IN,
   POSITION_SYNC,
   RTDB_PATHS,

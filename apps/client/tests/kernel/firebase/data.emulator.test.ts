@@ -1,0 +1,199 @@
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
+import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
+import {
+  SERVER_TIME,
+  type DataPort,
+  type StoredDoc,
+  type WriteDoc,
+} from '@/kernel/ports/data.port.ts'
+import type { InvitationDoc } from '@/shared/data/game.dto.ts'
+import type { MemberDoc } from '@/shared/data/member.dto.ts'
+import { canonicalDmId } from '@/shared/helpers/index.ts'
+import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
+
+interface Player {
+  client: FirebaseClient
+  data: DataPort
+  uid: string
+}
+
+interface Counter {
+  count: number
+}
+
+const players: Partial<Record<TestUserName, Player>> = {}
+
+const player = (name: TestUserName): Player => {
+  const found = players[name]
+  if (!found) {
+    throw new Error(`${name} is not signed in`)
+  }
+  return found
+}
+
+const memberFor = (name: string): WriteDoc<'members'> => ({
+  displayName: name,
+  avatar: { presetId: 'default' },
+  createdAt: SERVER_TIME,
+  updatedAt: SERVER_TIME,
+})
+
+beforeAll(async () => {
+  const names: TestUserName[] = ['alice', 'bob', 'carol', 'mallory']
+  await Promise.all(
+    names.map(async (name) => {
+      const client = createTestClient(`data-${name}`)
+      const uid = await signInTestUser(client, name)
+      const { firestore } = await client.connectData()
+      const data = new FirestoreAdapter(firestore, {
+        player: () => ({ uid, displayName: name, avatar: { presetId: 'default' } }),
+        now: () => Date.now(),
+      })
+      players[name] = { client, data, uid }
+    }),
+  )
+})
+
+afterAll(() => Promise.all(Object.values(players).map((entry) => entry.client.dispose())))
+
+describe('FirestoreAdapter between two teammates', () => {
+  test('a member profile written by Alice reaches Bob with server timestamps as ms', async () => {
+    const alice = player('alice')
+    await alice.data.set({ collection: 'members', id: alice.uid }, memberFor('Alice'))
+    let members: readonly StoredDoc<MemberDoc>[] = []
+    const stop = player('bob').data.watchQuery(
+      { collection: 'members' },
+      (docs) => {
+        members = docs
+      },
+      (error) => {
+        throw error
+      },
+    )
+    await waitFor(() => members.some((entry) => entry.id === alice.uid))
+    stop()
+    const profile = members.find((entry) => entry.id === alice.uid)?.data
+    expect(profile?.displayName).toBe('Alice')
+    expect(profile?.createdAt).toBeGreaterThan(0)
+  })
+
+  test('read cursors merge per conversation', async () => {
+    const alice = player('alice')
+    const ref = { collection: 'userState', id: alice.uid } as const
+    await alice.data.merge(ref, { readCursors: { 'team-general': SERVER_TIME } })
+    await alice.data.merge(ref, { readCursors: { other: 5 } })
+    let cursors: Record<string, number> = {}
+    const stop = alice.data.watchDoc(
+      ref,
+      (doc) => {
+        cursors = doc?.readCursors ?? {}
+      },
+      (error) => {
+        throw error
+      },
+    )
+    await waitFor(() => Object.keys(cursors).length === 2)
+    stop()
+    expect(cursors.other).toBe(5)
+    expect(cursors['team-general']).toBeGreaterThan(0)
+  })
+
+  test('an invitation from Alice can be accepted by Bob only', async () => {
+    const [alice, bob] = [player('alice'), player('bob')]
+    const inviteId = await alice.data.add(
+      { collection: 'invitations' },
+      {
+        fromUid: alice.uid,
+        toUid: bob.uid,
+        gameId: 'gomoku',
+        roomId: 'main',
+        status: 'pending',
+        createdAt: SERVER_TIME,
+      },
+    )
+    let pending: readonly StoredDoc<InvitationDoc>[] = []
+    const stop = bob.data.watchQuery(
+      {
+        collection: 'invitations',
+        where: [
+          { field: 'toUid', op: '==', value: bob.uid },
+          { field: 'status', op: '==', value: 'pending' },
+        ],
+      },
+      (docs) => {
+        pending = docs
+      },
+      (error) => {
+        throw error
+      },
+    )
+    await waitFor(() => pending.some((entry) => entry.id === inviteId))
+    const ref = { collection: 'invitations', id: inviteId } as const
+    await expect(alice.data.merge(ref, { status: 'accepted' })).rejects.toMatchObject({
+      code: 'permission-denied',
+    })
+    await bob.data.merge(ref, { status: 'accepted' })
+    await waitFor(() => pending.every((entry) => entry.id !== inviteId))
+    stop()
+  })
+
+  test('a DM and its first message are written atomically and stay private', async () => {
+    const [alice, bob, carol] = [player('alice'), player('bob'), player('carol')]
+    const conversationId = canonicalDmId(alice.uid, bob.uid)
+    const messageId = alice.data.newId()
+    await alice.data.batch((writer) => {
+      writer.set(
+        { collection: 'conversations', id: conversationId },
+        {
+          type: 'dm',
+          participantIds: [alice.uid, bob.uid],
+          lastMessageText: 'hi',
+          lastMessageAt: SERVER_TIME,
+        },
+      )
+      writer.set(
+        { collection: 'messages', parentId: conversationId, id: messageId },
+        { senderId: alice.uid, body: 'hi', createdAt: SERVER_TIME },
+      )
+    })
+    const bobView = await bob.data.transact((transaction) =>
+      transaction.get({ collection: 'messages', parentId: conversationId, id: messageId }),
+    )
+    expect(bobView?.body).toBe('hi')
+    for (const outsider of [carol, player('mallory')]) {
+      await expect(
+        outsider.data.transact((transaction) =>
+          transaction.get({ collection: 'conversations', id: conversationId }),
+        ),
+      ).rejects.toMatchObject({ code: 'permission-denied' })
+    }
+  })
+
+  test('concurrent game room turns never lose an update', async () => {
+    const [alice, bob] = [player('alice'), player('bob')]
+    const roomId = `race-${Date.now()}`
+    const rooms = [alice, bob].map((entry) => entry.data.openGameRoom<Counter>('gomoku', roomId))
+    const increment = (state: Counter | null): Counter => ({ count: (state?.count ?? 0) + 1 })
+    await Promise.all(
+      rooms.flatMap((room) => Array.from({ length: 5 }, () => room.transact(increment))),
+    )
+    const latest = await alice.data.transact((transaction) =>
+      transaction.get({ collection: 'gameRooms', id: `gomoku__${roomId}` }),
+    )
+    expect(latest?.revision).toBe(10)
+    expect(latest?.state).toEqual({ count: 10 })
+    expect([alice.uid, bob.uid]).toContain(latest?.updatedBy)
+  })
+
+  test('a non-allowlisted account cannot write a profile', async () => {
+    const mallory = player('mallory')
+    await expect(
+      mallory.data.set({ collection: 'members', id: mallory.uid }, memberFor('Mallory')),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  test('game room IDs are validated before any network call', () => {
+    expect(() => player('alice').data.openGameRoom('gomoku', 'bad room')).toThrow(/room ID/)
+  })
+})

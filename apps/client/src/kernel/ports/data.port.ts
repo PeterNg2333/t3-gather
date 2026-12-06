@@ -94,9 +94,10 @@ interface DataPort {
     ref: CollectionRef<TName>,
     data: WriteDoc<TName>,
   ): Promise<string>
+  newId(): string
   batch(write: (writer: DataWriter) => void): Promise<void>
   transact<TResult>(run: (transaction: DataTransaction) => Promise<TResult>): Promise<TResult>
-  openGameRoom<TState extends object>(gameId: string, roomId: string): GameRoom<TState>
+  openGameRoom<TState>(gameId: string, roomId: string): GameRoom<TState>
 }
 
 export { SERVER_TIME }

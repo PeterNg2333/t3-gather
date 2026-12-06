@@ -1,0 +1,35 @@
+import type * as z from 'zod/mini'
+import type { CollectionDocs, CollectionName, CollectionRef } from '@/kernel/ports/data.port.ts'
+import {
+  ConversationDocSchema,
+  MessageDocSchema,
+  UserStateDocSchema,
+} from '@/shared/data/conversation.dto.ts'
+import { GameRoomDocSchema, InvitationDocSchema } from '@/shared/data/game.dto.ts'
+import { MemberDocSchema } from '@/shared/data/member.dto.ts'
+
+type CollectionSchemas = { [TName in CollectionName]: z.ZodMiniType<CollectionDocs[TName]> }
+
+const COLLECTION_SCHEMAS: CollectionSchemas = {
+  members: MemberDocSchema,
+  conversations: ConversationDocSchema,
+  messages: MessageDocSchema,
+  userState: UserStateDocSchema,
+  gameRooms: GameRoomDocSchema,
+  invitations: InvitationDocSchema,
+}
+
+const COLLECTION_PARENTS: Partial<Record<CollectionName, CollectionName>> = {
+  messages: 'conversations',
+}
+
+const collectionSegments = (ref: CollectionRef): [string, ...string[]] => {
+  const parent = COLLECTION_PARENTS[ref.collection]
+  return parent && 'parentId' in ref ? [parent, ref.parentId, ref.collection] : [ref.collection]
+}
+
+const schemaFor = <TName extends CollectionName>(
+  ref: CollectionRef<TName>,
+): z.ZodMiniType<CollectionDocs[TName]> => COLLECTION_SCHEMAS[ref.collection as TName]
+
+export { collectionSegments, schemaFor }
