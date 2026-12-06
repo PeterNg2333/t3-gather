@@ -1,13 +1,7 @@
-// Layer boundaries for apps/client/src (ARCHITECTURE.md §4, Milestone 1 plan Step 3).
-// Run with `pnpm lint:deps`. Paths are relative to apps/client.
-
-/** Matches an installed package, wherever pnpm put it. */
 const pkg = (...names) => `node_modules/(${names.join('|')})/`
 
-/** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
-    // --- Layers -----------------------------------------------------------
     {
       name: 'shared-is-the-bottom',
       comment: 'shared/ may import only shared/ (shared/components/ adds React UI).',
@@ -87,7 +81,6 @@ module.exports = {
       to: { path: '^src/main[.]tsx$' },
     },
 
-    // --- Libraries per layer (D20) -----------------------------------------
     {
       name: 'firebase-only-in-adapter',
       severity: 'error',
@@ -177,7 +170,6 @@ module.exports = {
       },
     },
 
-    // --- Hygiene -------------------------------------------------------------
     {
       name: 'not-to-unresolvable',
       comment: 'A typo, a missing package, or an unmapped alias.',

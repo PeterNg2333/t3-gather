@@ -583,6 +583,7 @@ Code keeps writing `import Phaser from 'phaser'`, and TypeScript keeps using Pha
 | --- | --- | --- |
 | Layer imports, public entry points (`kernel/sdk.ts`, `engine/kit.ts`), sibling plugins, libraries per layer, React type-only in `shared/` and `kernel/`, unresolvable or undeclared packages, cycles (warning) | dependency-cruiser | `pnpm lint:deps` |
 | Code quality, hooks rules, `import type` | ESLint | `pnpm lint` (runs both) |
+| No comments, except tool directives (`eslint-*`, `@bypass`) | ESLint `eslint-plugin-no-comments` (`disallowComments`) | `pnpm lint` |
 | Which files and folders may exist in `src/` | SkillFoundry `mc-check` (`file-structure`) | `$mc-check file structure` |
 
 **Why not the mc `dependency-boundaries` check.** It runs dependency-cruiser too, but the checker generates its own configuration with only `name`/`from`/`to`/`circular`/`severity` (no `pathNot`, no type-only exceptions) and without `doNotFollow`, so it follows imports into Phaser and Firebase sources; a run on this project did not finish within 100 seconds. Our own config takes about 3 seconds. If the checker later accepts a dependency-cruiser config file, `mc-check` can point at `.dependency-cruiser.cjs` and nothing else changes.
@@ -839,7 +840,8 @@ const ctx: KernelContext = {
 
 | File | Action | Change |
 | --- | --- | --- |
-| `apps/client/src/kernel/sdk.ts` | Add | About 110 lines. |
+| `apps/client/src/kernel/sdk.ts` | Add | About 20 lines: `defineFeature`, `defineGame`, `defineSkin`, `createKernel`, `createEventBus` (for `ui/` game channels), and type re-exports of `shared/` and `kernel/contracts.ts`. The contract types themselves live in `contracts.ts` (Step 6). |
+| `apps/client/src/kernel/sdk.test.ts` | Add | `createKernel` wiring, and a type test that `defineGame<C>` gives the scene a `GameRuntimeContext<C>`. |
 
 **Contents**
 
