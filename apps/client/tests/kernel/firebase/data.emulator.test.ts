@@ -60,7 +60,14 @@ afterAll(() => Promise.all(Object.values(players).map((entry) => entry.client.di
 describe('FirestoreAdapter between two teammates', () => {
   test('a member profile written by Alice reaches Bob with server timestamps as ms', async () => {
     const alice = player('alice')
-    await alice.data.set({ collection: 'members', id: alice.uid }, memberFor('Alice'))
+    const ref = { collection: 'members', id: alice.uid } as const
+    await alice.data.transact(async (transaction) => {
+      if (await transaction.get(ref)) {
+        transaction.merge(ref, { displayName: 'Alice', updatedAt: SERVER_TIME })
+      } else {
+        transaction.set(ref, memberFor('Alice'))
+      }
+    })
     let members: readonly StoredDoc<MemberDoc>[] = []
     const stop = player('bob').data.watchQuery(
       { collection: 'members' },

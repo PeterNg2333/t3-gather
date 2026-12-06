@@ -2,11 +2,25 @@ import type { FirebaseApp } from 'firebase/app'
 import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
 import { FIREBASE_EMULATOR } from '@/kernel/firebase/constants.ts'
-import type { UsableFirebaseConfig } from '@/kernel/firebase/types.ts'
+import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
+import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
+import type { TabActivity, UsableFirebaseConfig } from '@/kernel/firebase/types.ts'
+import type { User } from '@/shared/types.ts'
 
 interface DataHandles {
   firestore: Firestore
   database: Database
+}
+
+interface DataServicesOptions {
+  uid: string
+  tab: TabActivity
+  player(): User
+}
+
+interface DataServices {
+  data: FirestoreAdapter
+  presence: PresenceAdapter
 }
 
 const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHandles => {
@@ -20,5 +34,14 @@ const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHa
   return { firestore, database }
 }
 
-export { openDataHandles }
-export type { DataHandles }
+const createDataServices = (handles: DataHandles, options: DataServicesOptions): DataServices => {
+  const presence = new PresenceAdapter(handles.database, { uid: options.uid, tab: options.tab })
+  const data = new FirestoreAdapter(handles.firestore, {
+    player: options.player,
+    now: () => presence.now(),
+  })
+  return { data, presence }
+}
+
+export { createDataServices, openDataHandles }
+export type { DataHandles, DataServices, DataServicesOptions }

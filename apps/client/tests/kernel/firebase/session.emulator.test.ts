@@ -1,0 +1,66 @@
+import { afterAll, describe, expect, test } from 'vitest'
+import { AuthAdapter } from '@/kernel/firebase/auth.adapter.ts'
+import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
+import { SessionService } from '@/kernel/firebase/session.service.ts'
+import type { TabActivity } from '@/kernel/firebase/types.ts'
+import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
+
+interface Account {
+  client: FirebaseClient
+  auth: AuthAdapter
+  session: SessionService
+}
+
+const activeTab: TabActivity = { isActive: () => true, onChange: () => () => {} }
+const accounts: Account[] = []
+
+const openAccount = (name: TestUserName): Account => {
+  const client = createTestClient(`session-${name}`)
+  const auth = new AuthAdapter(client)
+  const account = { client, auth, session: new SessionService({ client, auth, tab: activeTab }) }
+  accounts.push(account)
+  return account
+}
+
+afterAll(async () => {
+  for (const { client, auth, session } of accounts) {
+    await session.dispose()
+    auth.dispose()
+    await client.dispose()
+  }
+})
+
+describe('SessionService', () => {
+  const alice = openAccount('alice')
+  const bob = openAccount('bob')
+  const mallory = openAccount('mallory')
+
+  test('an allowlisted sign-in creates the member, grants access, and goes online', async () => {
+    const uid = await signInTestUser(alice.client, 'alice')
+    await waitFor(() => alice.session.get() !== null)
+    expect(alice.auth.get().access).toBe('granted')
+    expect(alice.session.get()?.me).toMatchObject({ uid, avatar: { presetId: 'default' } })
+
+    await signInTestUser(bob.client, 'bob')
+    await waitFor(() => bob.session.get()?.presence.roster.get()[uid]?.online === true)
+  })
+
+  test('a non-allowlisted sign-in is denied and gets no services', async () => {
+    await signInTestUser(mallory.client, 'mallory')
+    await waitFor(() => mallory.auth.get().access === 'denied')
+    expect(mallory.session.get()).toBeNull()
+  })
+
+  test('signing out closes the session before Firebase signs out', async () => {
+    const uid = alice.auth.get().user?.uid ?? ''
+    await alice.auth.signOut()
+    expect(alice.session.get()).toBeNull()
+    await waitFor(() => bob.session.get()?.presence.roster.get()[uid]?.online === false)
+  })
+
+  test('signing in again reuses the existing member profile', async () => {
+    await signInTestUser(alice.client, 'alice')
+    await waitFor(() => alice.session.get() !== null)
+    expect(alice.auth.get().access).toBe('granted')
+  })
+})

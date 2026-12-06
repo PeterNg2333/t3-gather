@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { StrictMode, useEffect, useRef, useState } from 'react'
+import { StrictMode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useStore } from 'zustand'
 import type * as MotionModule from '@/engine/interpolation.ts'
@@ -7,6 +7,11 @@ import type * as KitModule from '@/engine/kit.ts'
 import type * as LobbySceneModule from '@/engine/scenes/LobbyScene.ts'
 import type { DirectionInputContract, PhaserHandle, TileMapSpec } from '@/engine/types.ts'
 import type * as WorldModule from '@/engine/world.ts'
+import {
+  createDocumentTabActivity,
+  createFirebaseBackend,
+  type FirebaseBackend,
+} from '@/kernel/firebase/index.ts'
 import { createEventBus, createKernel } from '@/kernel/sdk.ts'
 import type {
   AssetManifest,
@@ -15,6 +20,8 @@ import type {
   GameRuntimeContext,
   NoChannel,
   Plugin,
+  PresencePort,
+  Roster,
 } from '@/kernel/sdk.ts'
 import './index.css'
 
@@ -63,6 +70,13 @@ interface EngineBundle {
   lobbyScene: typeof LobbySceneModule
 }
 
+const firebaseBackend = createFirebaseBackend({
+  env: import.meta.env,
+  tab: createDocumentTabActivity(document),
+})
+
+const EMPTY_ROSTER: Roster = {}
+
 const pluginModules = import.meta.glob<{ default: Plugin }>('./plugins/**/plugin.ts', {
   eager: true,
 })
@@ -98,6 +112,7 @@ class DemoController {
     this.cleanups.push(
       this.events.on('portal:enter', ({ portalId }) => {
         this.lobbyHandle?.pause()
+        this.presence()?.setInGame(true)
         this.setSnapshot({ lastEvent: `portal:enter ${portalId}`, activePortalId: portalId })
       }),
       this.events.on('skin:changed', ({ skinId }) => {
@@ -178,6 +193,7 @@ class DemoController {
     this.miniGameUnmount = null
     this.setSnapshot({ activePortalId: null })
     this.lobbyHandle?.resume()
+    this.presence()?.setInGame(false)
   }
 
   dispose(): void {
@@ -266,11 +282,18 @@ class DemoController {
           this.setSnapshot({ lobbyReady: true })
         }
         localMotion.setDirection(this.lobbyInput.direction())
+        const localState = localMotion.update(deltaMs)
+        this.presence()?.publishPosition({
+          ...localMotion.tile,
+          f: localState.facing,
+          m: localState.moving,
+          t: 0,
+        })
         scene.setEntities([
           {
             id: 'local',
             spec: { presetId: 'default' },
-            motion: localMotion.update(deltaMs),
+            motion: localState,
             label: 'You',
             isSelf: true,
           },
@@ -437,6 +460,10 @@ class DemoController {
     }
   }
 
+  private presence(): PresencePort | undefined {
+    return firebaseBackend.status === 'ready' ? firebaseBackend.session.get()?.presence : undefined
+  }
+
   private activeSkin() {
     const { skins, skinId } = this.host.getState()
     return skins[skinId] ?? Object.values(skins)[0]
@@ -468,6 +495,53 @@ class DemoController {
     this.snapshot = { ...this.snapshot, ...partial }
     this.uiListeners.forEach((listener) => listener())
   }
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+const FirebaseSession = ({ backend }: { backend: FirebaseBackend }) => {
+  const auth = useSyncExternalStore(backend.auth.subscribe, backend.auth.get)
+  const session = useSyncExternalStore(backend.session.subscribe, backend.session.get)
+  const subscribeRoster = useCallback(
+    (listener: () => void) => session?.presence.roster.subscribe(listener) ?? (() => {}),
+    [session],
+  )
+  const roster = useSyncExternalStore(
+    subscribeRoster,
+    () => session?.presence.roster.get() ?? EMPTY_ROSTER,
+  )
+  const signedIn = auth.status === 'signed-in'
+  const onlineCount = Object.values(roster).filter((entry) => entry.online).length
+
+  return (
+    <>
+      <dl className="demo-list">
+        <div className="demo-row">
+          <dt>firebase:</dt>
+          <dd data-testid="firebase-status">
+            {backend.mode} · {auth.status}
+            {signedIn ? ` (${auth.access})` : ''}
+          </dd>
+        </div>
+        <div className="demo-row">
+          <dt>online:</dt>
+          <dd>{onlineCount}</dd>
+        </div>
+        {auth.error && (
+          <div className="demo-row">
+            <dt>auth error:</dt>
+            <dd>{auth.error}</dd>
+          </div>
+        )}
+      </dl>
+      <button
+        type="button"
+        className="demo-btn"
+        onClick={() => void (signedIn ? backend.auth.signOut() : backend.auth.signInWithGoogle())}
+      >
+        {signedIn ? 'Sign out' : 'Sign in with Google'}
+      </button>
+    </>
+  )
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -538,6 +612,11 @@ const DemoApp = ({ controller }: { controller: DemoController }) => {
             </dd>
           </div>
         </dl>
+        {firebaseBackend.status === 'ready' ? (
+          <FirebaseSession backend={firebaseBackend} />
+        ) : (
+          <p data-testid="firebase-status">firebase: not configured</p>
+        )}
         <input
           type="text"
           placeholder="Focus test (keys stay here)"
@@ -572,5 +651,6 @@ reactRoot.render(
 
 import.meta.hot?.dispose(() => {
   demoController.dispose()
+  void (firebaseBackend.status === 'ready' ? firebaseBackend.dispose() : undefined)
   reactRoot.unmount()
 })

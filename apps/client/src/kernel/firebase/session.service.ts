@@ -1,0 +1,126 @@
+import { createStore, type StoreApi } from 'zustand/vanilla'
+import type { AuthAdapter } from '@/kernel/firebase/auth.adapter.ts'
+import { FIRESTORE_ERRORS, SESSION_DEFAULTS } from '@/kernel/firebase/constants.ts'
+import type { DataServices } from '@/kernel/firebase/data.layer.ts'
+import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
+import type { TabActivity } from '@/kernel/firebase/types.ts'
+import type { AuthSnapshot, AuthUser } from '@/kernel/ports/auth.port.ts'
+import { SERVER_TIME, type DataPort } from '@/kernel/ports/data.port.ts'
+import type { PresencePort } from '@/kernel/ports/presence.port.ts'
+import { DATA_VALUES } from '@/shared/constants.ts'
+import type { Dispose, Readable, User } from '@/shared/types.ts'
+
+interface SessionServices {
+  me: User
+  data: DataPort
+  presence: PresencePort
+}
+
+interface SessionOptions {
+  client: FirebaseClient
+  auth: AuthAdapter
+  tab: TabActivity
+}
+
+class SessionService implements Readable<SessionServices | null> {
+  private readonly options: SessionOptions
+  private readonly store: StoreApi<SessionServices | null>
+  private readonly cleanups: Dispose[]
+  private openUid: string | null = null
+  private openSequence = 0
+  private active: DataServices | null = null
+
+  constructor(options: SessionOptions) {
+    this.options = options
+    this.store = createStore<SessionServices | null>()(() => null)
+    this.cleanups = [
+      options.auth.subscribe((snapshot) => this.follow(snapshot)),
+      options.auth.beforeSignOut(() => {
+        this.openUid = null
+        return this.close()
+      }),
+    ]
+    this.follow(options.auth.get())
+  }
+
+  readonly get = (): SessionServices | null => this.store.getState()
+
+  readonly subscribe = (listener: (services: SessionServices | null) => void): Dispose =>
+    this.store.subscribe((services) => listener(services))
+
+  async dispose(): Promise<void> {
+    this.cleanups.splice(0).forEach((cleanup) => cleanup())
+    this.openUid = null
+    await this.close()
+  }
+
+  private follow(snapshot: AuthSnapshot): void {
+    const user = snapshot.status === 'signed-in' ? snapshot.user : null
+    const uid = user?.uid ?? null
+    if (uid === this.openUid) {
+      return
+    }
+    this.openUid = uid
+    void this.close().then(() => (user ? this.open(user) : undefined))
+  }
+
+  private async open(user: AuthUser): Promise<void> {
+    const { client, auth, tab } = this.options
+    const sequence = ++this.openSequence
+    const fallbackName = (user.displayName || user.email?.split('@')[0] || SESSION_DEFAULTS.name)
+      .trim()
+      .slice(0, DATA_VALUES.displayNameMaxLength)
+    let me: User = { uid: user.uid, displayName: fallbackName, avatar: SESSION_DEFAULTS.avatar }
+    try {
+      const [handles, layer] = await Promise.all([
+        client.connectData(),
+        import('@/kernel/firebase/data.layer.ts'),
+      ])
+      const services = layer.createDataServices(handles, { uid: user.uid, tab, player: () => me })
+      me = await this.ensureMember(services.data, me)
+      if (sequence !== this.openSequence) {
+        return
+      }
+      this.active = services
+      services.presence.start()
+      auth.setAccess('granted')
+      this.store.setState({ me, data: services.data, presence: services.presence }, true)
+    } catch (error) {
+      if (sequence !== this.openSequence) {
+        return
+      }
+      const code = (error as { code?: unknown } | null)?.code
+      const message = error instanceof Error ? error.message : String(error)
+      auth.setAccess(code === FIRESTORE_ERRORS.permissionDenied ? 'denied' : 'pending', message)
+    }
+  }
+
+  private ensureMember(data: DataPort, me: User): Promise<User> {
+    const ref = { collection: 'members', id: me.uid } as const
+    return data.transact(async (transaction) => {
+      const existing = await transaction.get(ref)
+      if (existing) {
+        transaction.merge(ref, { updatedAt: SERVER_TIME })
+        return { uid: me.uid, displayName: existing.displayName, avatar: existing.avatar }
+      }
+      transaction.set(ref, {
+        displayName: me.displayName,
+        avatar: me.avatar,
+        createdAt: SERVER_TIME,
+        updatedAt: SERVER_TIME,
+      })
+      return me
+    })
+  }
+
+  private async close(): Promise<void> {
+    this.openSequence += 1
+    const active = this.active
+    this.active = null
+    this.store.setState(null, true)
+    await active?.presence.stop()
+  }
+}
+
+export { SessionService }
+export type { SessionServices }

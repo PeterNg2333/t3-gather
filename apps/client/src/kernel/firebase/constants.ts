@@ -36,6 +36,11 @@ const GAME_ROOMS = {
   maxAttempts: 5,
 } as const
 
+const SESSION_DEFAULTS = {
+  name: 'Teammate',
+  avatar: { presetId: 'default' },
+} as const
+
 const FIRESTORE_ERRORS = {
   permissionDenied: 'permission-denied',
 } as const
@@ -49,4 +54,5 @@ export {
   GOOGLE_SIGN_IN,
   PRESENCE_SYNC,
   RTDB_PATHS,
+  SESSION_DEFAULTS,
 }
