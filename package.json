@@ -9,12 +9,12 @@
   "scripts": {
     "dev": "pnpm --filter @t3-gather/client dev",
     "build": "pnpm --filter @t3-gather/client build",
-    "check": "pnpm --filter @t3-gather/client check",
+    "check": "pnpm -r --if-present run check",
     "start": "pnpm --filter @t3-gather/client start",
-    "test": "pnpm --filter @t3-gather/client test",
+    "test": "pnpm -r --if-present run test",
     "test:e2e": "pnpm --filter @t3-gather/client test:e2e",
-    "format": "pnpm --filter @t3-gather/client format",
-    "format:check": "pnpm --filter @t3-gather/client format:check",
-    "lint": "pnpm --filter @t3-gather/client lint"
+    "format": "pnpm -r --if-present run format",
+    "format:check": "pnpm -r --if-present run format:check",
+    "lint": "pnpm -r --if-present run lint"
   }
 }
