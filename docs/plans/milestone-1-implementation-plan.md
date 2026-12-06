@@ -770,7 +770,9 @@ const createEventBus = <E>(): EventBus<E> => …
 
 | File | Action | Change |
 | --- | --- | --- |
-| `apps/client/src/kernel/pluginHost.ts` | Add | About 230 lines (includes rate-limited `toast`). |
+| `apps/client/src/kernel/pluginHost.ts` | Add | About 260 lines (includes rate-limited `toast`). |
+| `apps/client/src/kernel/contracts.ts` | Add | The plugin contract types from Step 7 (`SlotEntry`, `GamePlugin`, `KernelContext`, `PluginHostState`, …). Types only. Kept out of `sdk.ts` so `pluginHost.ts` can use them without an import cycle; `sdk.ts` re-exports them. |
+| `apps/client/src/kernel/pluginHost.test.ts` | Add | 13 unit tests: boot and failure isolation, skin fallback, slots, sidebar and modal, toast defaults and rate limit, kernel-owned events, game launch rules, dispose. |
 
 **State (held in a `zustand/vanilla` store)**
 
@@ -815,9 +817,17 @@ const ctx: KernelContext = {
 }
 ```
 
+**Decisions made while implementing (revision 7).**
+
+- **Kernel-owned events.** A plugin's `ctx.events.emit` refuses `ui:toast`, `skin:changed`, `game:launch`, and `game:exit` with a warning; those go through `ctx.host`, which sets `source` and checks the rules. Without this, a plugin could emit a toast that claims another source.
+- **Stale cached skin.** `boot` falls back to `default`, then to any registered skin, when `initialSkinId` is not registered.
+- **Launching while a game is open** first exits the open game (`game:exit`), then launches.
+- **`boot` runs once**; a second call throws.
+- **No immer here.** Immer freezes state, and the store holds plugin objects such as `React.lazy` components, which React mutates internally. Plain spreads are short enough for these updates.
+
 **Why the host does not touch `localStorage`.** `main.tsx` reads the cached skin ID, passes it in, and subscribes to save changes.
 
-> **Checkpoint 6:** state shape and action rules approved.
+> **Checkpoint 6:** ✅ state shape and action rules approved.
 
 ---
 
