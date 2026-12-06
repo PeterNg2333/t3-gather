@@ -1,0 +1,292 @@
+import type { Dispose, Facing, GridPosition, PositionSample } from '@/shared/types.ts'
+import {
+  DEFAULT_REMOTE_SNAP_TILES,
+  DEFAULT_REMOTE_SPEED_TILES_PER_SEC,
+  DEFAULT_STEP_DURATION_MS,
+  DEFAULT_WALK_FRAME_MS,
+  MS_PER_SECOND,
+  WALK_CYCLE_FRAMES,
+} from './constants.ts'
+import type {
+  LocalMotionOptions,
+  MotionState,
+  RemoteMotionOptions,
+  StepListener,
+  WalkFrame,
+} from './types.ts'
+import type { World } from './world.ts'
+
+interface ActiveStep {
+  from: GridPosition
+  to: GridPosition
+  elapsedMs: number
+  footFrame: 1 | 2
+}
+
+class LocalMotion {
+  private readonly world: World
+  private readonly stepDurationMs: number
+  private readonly stepListeners = new Set<StepListener>()
+
+  private currentTile: GridPosition
+  private heldDirection: Facing | null = null
+  private activeStep: ActiveStep | null = null
+  private nextFootFrame: 1 | 2 = 1
+  private currentState: MotionState
+
+  constructor(world: World, startTile: GridPosition, options: LocalMotionOptions = {}) {
+    const stepMs = options.stepMs ?? DEFAULT_STEP_DURATION_MS
+    if (stepMs <= 0) {
+      throw new Error('LocalMotion: stepMs must be positive')
+    }
+
+    this.world = world
+    this.stepDurationMs = stepMs
+    this.currentTile = { x: startTile.x, y: startTile.y }
+    this.currentState = {
+      px: startTile.x,
+      py: startTile.y,
+      facing: options.initialFacing ?? 'down',
+      moving: false,
+      frame: 0,
+    }
+  }
+
+  get tile(): GridPosition {
+    return { x: this.currentTile.x, y: this.currentTile.y }
+  }
+
+  get state(): MotionState {
+    return { ...this.currentState }
+  }
+
+  setDirection(direction: Facing | null): void {
+    this.heldDirection = direction
+  }
+
+  onStep(listener: StepListener): Dispose {
+    this.stepListeners.add(listener)
+    return () => {
+      this.stepListeners.delete(listener)
+    }
+  }
+
+  update(deltaMs: number): MotionState {
+    if (deltaMs <= 0) {
+      return this.state
+    }
+
+    let remainingMs = deltaMs
+    while (remainingMs > 0) {
+      if (this.activeStep === null && !this.tryStartNextStep()) {
+        this.setIdleState()
+        break
+      }
+
+      remainingMs = this.advanceActiveStep(remainingMs)
+    }
+
+    return this.state
+  }
+
+  private tryStartNextStep(): boolean {
+    if (this.heldDirection === null) {
+      return false
+    }
+
+    this.currentState.facing = this.heldDirection
+    const nextTile = this.world.step(this.currentTile, this.heldDirection)
+    const isBlocked = nextTile.x === this.currentTile.x && nextTile.y === this.currentTile.y
+
+    if (isBlocked) {
+      return false
+    }
+
+    this.activeStep = {
+      from: this.currentTile,
+      to: nextTile,
+      elapsedMs: 0,
+      footFrame: this.nextFootFrame,
+    }
+    this.nextFootFrame = this.nextFootFrame === 1 ? 2 : 1
+    return true
+  }
+
+  private advanceActiveStep(remainingMs: number): number {
+    const step = this.activeStep
+    if (step === null) {
+      return 0
+    }
+
+    const neededMs = this.stepDurationMs - step.elapsedMs
+    if (remainingMs < neededMs) {
+      step.elapsedMs += remainingMs
+      this.syncInterpolatedStep(step)
+      return 0
+    }
+
+    this.completeStep(step)
+    return remainingMs - neededMs
+  }
+
+  private syncInterpolatedStep(step: ActiveStep): void {
+    const progress = step.elapsedMs / this.stepDurationMs
+    const frame: WalkFrame = progress < 0.5 ? step.footFrame : 0
+
+    this.currentState = {
+      px: step.from.x + (step.to.x - step.from.x) * progress,
+      py: step.from.y + (step.to.y - step.from.y) * progress,
+      facing: this.currentState.facing,
+      moving: true,
+      frame,
+    }
+  }
+
+  private completeStep(step: ActiveStep): void {
+    this.currentTile = { x: step.to.x, y: step.to.y }
+    this.activeStep = null
+    this.currentState = {
+      px: this.currentTile.x,
+      py: this.currentTile.y,
+      facing: this.currentState.facing,
+      moving: this.heldDirection !== null,
+      frame: 0,
+    }
+    this.notifyStepListeners(this.currentTile)
+  }
+
+  private setIdleState(): void {
+    this.currentState = {
+      px: this.currentTile.x,
+      py: this.currentTile.y,
+      facing: this.currentState.facing,
+      moving: false,
+      frame: 0,
+    }
+  }
+
+  private notifyStepListeners(reachedTile: GridPosition): void {
+    const snapshot = Array.from(this.stepListeners)
+    for (const listener of snapshot) {
+      listener({ x: reachedTile.x, y: reachedTile.y })
+    }
+  }
+}
+
+class RemoteMotion {
+  private readonly speedTilesPerSec: number
+  private readonly snapTiles: number
+  private readonly walkFrameMs: number
+
+  private targetX: number
+  private targetY: number
+  private remoteMoving: boolean
+  private lastSampleTime: number
+  private walkElapsedMs = 0
+  private currentState: MotionState
+
+  constructor(initialSample: PositionSample, options: RemoteMotionOptions = {}) {
+    const speedTilesPerSec = options.speedTilesPerSec ?? DEFAULT_REMOTE_SPEED_TILES_PER_SEC
+    const snapTiles = options.snapTiles ?? DEFAULT_REMOTE_SNAP_TILES
+    const walkFrameMs = options.walkFrameMs ?? DEFAULT_WALK_FRAME_MS
+
+    if (speedTilesPerSec <= 0) {
+      throw new Error('RemoteMotion: speedTilesPerSec must be positive')
+    }
+    if (snapTiles <= 0) {
+      throw new Error('RemoteMotion: snapTiles must be positive')
+    }
+    if (walkFrameMs <= 0) {
+      throw new Error('RemoteMotion: walkFrameMs must be positive')
+    }
+
+    this.speedTilesPerSec = speedTilesPerSec
+    this.snapTiles = snapTiles
+    this.walkFrameMs = walkFrameMs
+
+    this.targetX = initialSample.x
+    this.targetY = initialSample.y
+    this.remoteMoving = initialSample.m
+    this.lastSampleTime = initialSample.t
+    this.currentState = {
+      px: initialSample.x,
+      py: initialSample.y,
+      facing: initialSample.f,
+      moving: initialSample.m,
+      frame: 0,
+    }
+  }
+
+  get state(): MotionState {
+    return { ...this.currentState }
+  }
+
+  push(sample: PositionSample): void {
+    if (sample.t < this.lastSampleTime) {
+      return
+    }
+
+    this.lastSampleTime = sample.t
+    this.targetX = sample.x
+    this.targetY = sample.y
+    this.remoteMoving = sample.m
+    this.currentState.facing = sample.f
+  }
+
+  update(deltaMs: number): MotionState {
+    if (deltaMs <= 0) {
+      return this.state
+    }
+
+    const deltaX = this.targetX - this.currentState.px
+    const deltaY = this.targetY - this.currentState.py
+    const distance = Math.hypot(deltaX, deltaY)
+
+    this.moveTowardTarget(deltaX, deltaY, distance, deltaMs)
+    this.updateAnimationState(deltaMs)
+
+    return this.state
+  }
+
+  private moveTowardTarget(
+    deltaX: number,
+    deltaY: number,
+    distance: number,
+    deltaMs: number,
+  ): void {
+    if (distance === 0) {
+      return
+    }
+
+    const maxTravelDistance = (this.speedTilesPerSec * deltaMs) / MS_PER_SECOND
+    if (distance > this.snapTiles || distance <= maxTravelDistance) {
+      this.currentState.px = this.targetX
+      this.currentState.py = this.targetY
+      return
+    }
+
+    const travelRatio = maxTravelDistance / distance
+    this.currentState.px += deltaX * travelRatio
+    this.currentState.py += deltaY * travelRatio
+  }
+
+  private updateAnimationState(deltaMs: number): void {
+    const isAtTarget =
+      this.currentState.px === this.targetX && this.currentState.py === this.targetY
+    const isAnimating = !isAtTarget || this.remoteMoving
+
+    if (!isAnimating) {
+      this.walkElapsedMs = 0
+      this.currentState.moving = false
+      this.currentState.frame = 0
+      return
+    }
+
+    this.walkElapsedMs += deltaMs
+    const cycleIndex = Math.floor(this.walkElapsedMs / this.walkFrameMs) % WALK_CYCLE_FRAMES.length
+    this.currentState.moving = true
+    this.currentState.frame = WALK_CYCLE_FRAMES[cycleIndex]
+  }
+}
+
+export { LocalMotion, RemoteMotion }
