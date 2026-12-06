@@ -1,5 +1,13 @@
 import type { Facing, GridPosition } from '@/shared/types.ts'
-import type { Portal, TileKind, TileMapSpec, WorldMap } from './types.ts'
+import type {
+  MapObject,
+  MapZoneSpec,
+  Portal,
+  TileKind,
+  TileMapSpec,
+  TileRect,
+  WorldMap,
+} from './types.ts'
 
 const WORLD_CONFIG = {
   symbols: {
@@ -8,6 +16,7 @@ const WORLD_CONFIG = {
     spawn: 'S',
     portalPattern: /^[A-Z]$/,
   },
+  defaultFloorKey: 'floor',
   facingDeltas: {
     up: { x: 0, y: -1 },
     down: { x: 0, y: 1 },
@@ -26,21 +35,34 @@ class World implements WorldMap {
   readonly height: number
   readonly spawn: GridPosition
   readonly portals: readonly Portal[]
+  readonly objects: readonly MapObject[]
+  readonly zones: readonly MapZoneSpec[]
 
+  private readonly rows: readonly string[]
+  private readonly floorKeys: Readonly<Record<string, string>>
   private readonly grid: readonly (readonly TileKind[])[]
   private readonly portalLookup: ReadonlyMap<string, Portal>
+  private readonly blockedTiles = new Set<string>()
 
   constructor(spec: TileMapSpec) {
     const { width, height } = this.validateDimensions(spec.rows)
     this.width = width
     this.height = height
+    this.rows = spec.rows
+    this.floorKeys = this.validateFloors(spec.floors ?? {})
 
     const accumulator: ParseAccumulator = {
       spawn: null,
       portalTilesBySymbol: new Map(),
     }
 
-    this.grid = spec.rows.map((row, rowIndex) => this.parseRow(row, rowIndex, spec, accumulator))
+    this.grid = spec.rows.map((row, rowIndex) =>
+      row
+        .split('')
+        .map((symbol, columnIndex) =>
+          this.parseCell(symbol, rowIndex, columnIndex, spec, accumulator),
+        ),
+    )
 
     if (accumulator.spawn === null) {
       throw new Error('World: map must contain exactly one spawn ("S"), found none')
@@ -50,6 +72,20 @@ class World implements WorldMap {
     const { portals, portalLookup } = this.buildPortalIndex(spec, accumulator.portalTilesBySymbol)
     this.portals = portals
     this.portalLookup = portalLookup
+
+    this.objects = (spec.objects ?? []).map((object, index) => {
+      this.assertFootprint(`object ${index} ("${object.asset}")`, object)
+      const normalized: MapObject = { ...object, solid: object.solid === true }
+      if (normalized.solid) {
+        this.blockFootprint(`object ${index} ("${object.asset}")`, normalized)
+      }
+      return normalized
+    })
+
+    this.zones = (spec.zones ?? []).map((zone, index) => {
+      this.assertFootprint(`zone ${index} ("${zone.label}")`, zone)
+      return { ...zone }
+    })
   }
 
   isInside(x: number, y: number): boolean {
@@ -64,7 +100,7 @@ class World implements WorldMap {
     if (!this.isInside(x, y)) {
       return false
     }
-    return this.grid[y][x] !== 'wall'
+    return this.grid[y][x] !== 'wall' && !this.blockedTiles.has(this.toCoordinateKey(x, y))
   }
 
   tileAt(x: number, y: number): TileKind {
@@ -72,6 +108,13 @@ class World implements WorldMap {
       return 'wall'
     }
     return this.grid[y][x]
+  }
+
+  floorAt(x: number, y: number): string | null {
+    if (this.tileAt(x, y) === 'wall') {
+      return null
+    }
+    return this.floorKeys[this.rows[y][x]] ?? WORLD_CONFIG.defaultFloorKey
   }
 
   portalAt(x: number, y: number): Portal | null {
@@ -115,20 +158,21 @@ class World implements WorldMap {
     return { width: expectedWidth, height: rows.length }
   }
 
-  private parseRow(
-    row: string,
-    rowIndex: number,
-    spec: TileMapSpec,
-    accumulator: ParseAccumulator,
-  ): TileKind[] {
-    const tiles: TileKind[] = []
-
-    for (let columnIndex = 0; columnIndex < row.length; columnIndex += 1) {
-      const symbol = row[columnIndex]
-      tiles.push(this.parseCell(symbol, rowIndex, columnIndex, spec, accumulator))
+  private validateFloors(floors: Readonly<Record<string, string>>): Record<string, string> {
+    const { symbols } = WORLD_CONFIG
+    for (const [symbol, floorKey] of Object.entries(floors)) {
+      const isReserved =
+        symbol.length !== 1 ||
+        symbol === symbols.wall ||
+        symbol === symbols.spawn ||
+        symbols.portalPattern.test(symbol)
+      if (isReserved || floorKey.length === 0) {
+        throw new Error(
+          `World: floor symbol "${symbol}" must be one character other than "#", "S", or A-Z, mapped to a non-empty key`,
+        )
+      }
     }
-
-    return tiles
+    return { [symbols.floor]: WORLD_CONFIG.defaultFloorKey, ...floors }
   }
 
   private parseCell(
@@ -142,7 +186,7 @@ class World implements WorldMap {
       return 'wall'
     }
 
-    if (symbol === WORLD_CONFIG.symbols.floor) {
+    if (Object.hasOwn(this.floorKeys, symbol)) {
       return 'floor'
     }
 
@@ -191,11 +235,7 @@ class World implements WorldMap {
     const portalLookup = new Map<string, Portal>()
 
     for (const [symbol, tiles] of portalTilesBySymbol.entries()) {
-      const portalSpec = spec.portals[symbol]
-      const portal: Portal = {
-        ...portalSpec,
-        tiles,
-      }
+      const portal: Portal = { ...spec.portals[symbol], tiles }
       portals.push(portal)
 
       for (const tile of tiles) {
@@ -204,6 +244,29 @@ class World implements WorldMap {
     }
 
     return { portals, portalLookup }
+  }
+
+  private assertFootprint(name: string, rect: TileRect): void {
+    const isInteger = [rect.x, rect.y, rect.w, rect.h].every(Number.isInteger)
+    const isInside =
+      rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= this.width && rect.y + rect.h <= this.height
+    if (!isInteger || rect.w < 1 || rect.h < 1 || !isInside) {
+      throw new Error(
+        `World: ${name} needs a whole-tile footprint inside the ${this.width}x${this.height} map`,
+      )
+    }
+  }
+
+  private blockFootprint(name: string, rect: TileRect): void {
+    for (let index = 0; index < rect.w * rect.h; index += 1) {
+      const x = rect.x + (index % rect.w)
+      const y = rect.y + Math.floor(index / rect.w)
+      const coversEntry = (x === this.spawn.x && y === this.spawn.y) || this.portalAt(x, y)
+      if (coversEntry) {
+        throw new Error(`World: solid ${name} covers the spawn or a portal at ${x},${y}`)
+      }
+      this.blockedTiles.add(this.toCoordinateKey(x, y))
+    }
   }
 
   private toCoordinateKey(x: number, y: number): string {

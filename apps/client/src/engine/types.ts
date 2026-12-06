@@ -15,9 +15,33 @@ type TileKind = 'wall' | 'floor' | 'portal'
 
 type WalkFrame = 0 | 1 | 2
 
+interface TileRect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+interface MapObjectSpec extends TileRect {
+  asset: string
+  solid?: boolean
+}
+
+interface MapObject extends TileRect {
+  asset: string
+  solid: boolean
+}
+
+interface MapZoneSpec extends TileRect {
+  label: string
+}
+
 interface TileMapSpec {
   rows: readonly string[]
   portals: Readonly<Record<string, PortalSpec>>
+  floors?: Readonly<Record<string, string>>
+  objects?: readonly MapObjectSpec[]
+  zones?: readonly MapZoneSpec[]
 }
 
 interface Portal extends PortalSpec {
@@ -29,9 +53,12 @@ interface WorldMap {
   readonly height: number
   readonly spawn: GridPosition
   readonly portals: readonly Portal[]
+  readonly objects: readonly MapObject[]
+  readonly zones: readonly MapZoneSpec[]
   isInside(x: number, y: number): boolean
   isWalkable(x: number, y: number): boolean
   tileAt(x: number, y: number): TileKind
+  floorAt(x: number, y: number): string | null
   portalAt(x: number, y: number): Portal | null
   step(from: GridPosition, facing: Facing): GridPosition
 }
@@ -147,6 +174,9 @@ export type {
   LobbyEntity,
   LobbySceneConfig,
   LocalMotionOptions,
+  MapObject,
+  MapObjectSpec,
+  MapZoneSpec,
   MotionState,
   MountPhaserOptions,
   PhaserHandle,
@@ -158,6 +188,7 @@ export type {
   StepListener,
   TileKind,
   TileMapSpec,
+  TileRect,
   WalkFrame,
   WorldMap,
 }
