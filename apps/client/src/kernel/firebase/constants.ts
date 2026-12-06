@@ -21,8 +21,9 @@ const RTDB_PATHS = {
   serverTimeOffset: '.info/serverTimeOffset',
 } as const
 
-const POSITION_SYNC = {
-  intervalMs: 200,
+const PRESENCE_SYNC = {
+  positionIntervalMs: 200,
+  stopTimeoutMs: 2000,
 } as const
 
 const GOOGLE_SIGN_IN = {
@@ -46,6 +47,6 @@ export {
   FIRESTORE_ERRORS,
   GAME_ROOMS,
   GOOGLE_SIGN_IN,
-  POSITION_SYNC,
+  PRESENCE_SYNC,
   RTDB_PATHS,
 }

@@ -1,5 +1,6 @@
 interface Throttled<TArgs extends unknown[]> {
   call(...args: TArgs): void
+  callNow(...args: TArgs): void
   cancel(): void
 }
 
@@ -28,6 +29,11 @@ class Throttler<TArgs extends unknown[]> implements Throttled<TArgs> {
     if (this.pendingTimer === undefined) {
       this.scheduleTrailingRun(Math.max(remainingMs, 0))
     }
+  }
+
+  callNow(...args: TArgs): void {
+    this.cancel()
+    this.execute(args)
   }
 
   cancel(): void {

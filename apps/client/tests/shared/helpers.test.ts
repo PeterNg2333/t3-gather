@@ -59,6 +59,21 @@ describe('Throttler', () => {
     vi.advanceTimersByTime(500)
     expect(callback.mock.calls).toEqual([[1]])
   })
+
+  test('callNow runs at once, drops the pending call, and starts a new window', () => {
+    vi.useFakeTimers()
+    const callback = vi.fn()
+    const throttler = new Throttler(callback, 200)
+
+    throttler.call(1)
+    throttler.call(2)
+    throttler.callNow(3)
+    throttler.call(4)
+    expect(callback.mock.calls).toEqual([[1], [3]])
+
+    vi.advanceTimersByTime(200)
+    expect(callback.mock.calls).toEqual([[1], [3], [4]])
+  })
 })
 
 describe('formatShortTime', () => {

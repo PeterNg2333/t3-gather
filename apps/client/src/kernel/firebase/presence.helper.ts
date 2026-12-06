@@ -1,0 +1,52 @@
+import type { TabActivity } from '@/kernel/firebase/types.ts'
+import type { Roster, RosterEntry } from '@/kernel/ports/presence.port.ts'
+import { UserStatusSchema } from '@/shared/data/presence.dto.ts'
+import type { PositionSample } from '@/shared/types.ts'
+
+const buildRoster = (value: unknown): Roster => {
+  if (typeof value !== 'object' || value === null) {
+    return {}
+  }
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([uid, raw]) => {
+      const parsed = UserStatusSchema.safeParse(raw)
+      if (!parsed.success) {
+        return []
+      }
+      const sessions = Object.values(parsed.data.sessions ?? {}).sort(
+        (first, second) => second.lastSeen - first.lastSeen,
+      )
+      const lastSeen = Math.max(parsed.data.lastSeen ?? 0, sessions[0]?.lastSeen ?? 0)
+      const entry: RosterEntry = {
+        uid,
+        online: sessions.length > 0,
+        sessionCount: sessions.length,
+        location: sessions[0]?.location ?? null,
+        lastSeen: lastSeen > 0 ? lastSeen : null,
+      }
+      return [[uid, entry]]
+    }),
+  )
+}
+
+const quantizeSample = (sample: PositionSample, serverNowMs: number): PositionSample => ({
+  x: Math.round(sample.x),
+  y: Math.round(sample.y),
+  f: sample.f,
+  m: sample.m,
+  t: Math.round(serverNowMs),
+})
+
+const isSameMotion = (first: PositionSample, second: PositionSample): boolean =>
+  first.x === second.x && first.y === second.y && first.f === second.f && first.m === second.m
+
+const createDocumentTabActivity = (target: Document): TabActivity => ({
+  isActive: () => target.visibilityState === 'visible',
+  onChange: (listener) => {
+    const handleChange = () => listener(target.visibilityState === 'visible')
+    target.addEventListener('visibilitychange', handleChange)
+    return () => target.removeEventListener('visibilitychange', handleChange)
+  },
+})
+
+export { buildRoster, createDocumentTabActivity, isSameMotion, quantizeSample }
