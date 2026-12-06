@@ -42,6 +42,7 @@
       "plugins": {
         "$description": "One folder per plugin; files never sit directly here",
         "/": {
+          "chat": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "games": {
             "/": {
               "qq-farm": {
