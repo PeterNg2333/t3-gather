@@ -41,7 +41,22 @@
         "$description": "One folder per plugin; files never sit directly here",
         "/": {
           "games": { "/": {} },
-          "skins": { "/": {} }
+          "skins": {
+            "/": {
+              "default": {
+                "$accepts": ["*.ts"],
+                "/": {
+                  "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }
+                }
+              },
+              "dev-night": {
+                "$accepts": ["*.ts"],
+                "/": {
+                  "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }
+                }
+              }
+            }
+          }
         }
       }
     }
