@@ -9,6 +9,16 @@ const ASSET_FILTERS = ['smooth', 'pixel'] as const
 
 const AVATAR_PATTERNS = ['none', 'stripes', 'dots', 'check'] as const
 
+const PROJECTILE_KINDS = ['fire', 'water', 'snow'] as const
+
+const PROJECTILE_RULES = {
+  rangeTiles: 8,
+  speedTilesPerSec: 10,
+  cooldownMs: 350,
+  hitRadiusTiles: 0.45,
+  frozenMs: 1000,
+} as const
+
 const LOBBY_FALLBACK = {
   keyPrefix: 'fallback.',
   tileSlots: ['floor', 'wall', 'portal'],
@@ -25,4 +35,12 @@ const DATA_VALUES = {
   messageMaxLength: 2000,
 } as const
 
-export { ASSET_FILTERS, AVATAR_PATTERNS, DATA_VALUES, LOBBY_FALLBACK, SHARED_PATTERNS }
+export {
+  ASSET_FILTERS,
+  AVATAR_PATTERNS,
+  DATA_VALUES,
+  LOBBY_FALLBACK,
+  PROJECTILE_KINDS,
+  PROJECTILE_RULES,
+  SHARED_PATTERNS,
+}

@@ -1,5 +1,5 @@
 import * as z from 'zod/mini'
-import { DATA_VALUES } from '@/shared/constants.ts'
+import { DATA_VALUES, PROJECTILE_KINDS } from '@/shared/constants.ts'
 import { EpochMsSchema, GameIdSchema, RoomIdSchema } from '@/shared/data/common.dto.ts'
 import type { PositionSample } from '@/shared/types.ts'
 
@@ -26,9 +26,25 @@ const PositionSampleSchema: z.ZodMiniType<PositionSample> = z.object({
   t: EpochMsSchema,
 })
 
+const ProjectileShotSchema = z.object({
+  k: z.enum(PROJECTILE_KINDS),
+  x: z.number(),
+  y: z.number(),
+  a: z.int().check(z.gte(0), z.lt(360)),
+  t: EpochMsSchema,
+  n: z.int().check(z.gte(0)),
+})
+
 type PresenceLocation = z.infer<typeof PresenceLocationSchema>
 type StatusSession = z.infer<typeof StatusSessionSchema>
 type UserStatus = z.infer<typeof UserStatusSchema>
+type ProjectileShot = z.infer<typeof ProjectileShotSchema>
 
-export { PositionSampleSchema, PresenceLocationSchema, StatusSessionSchema, UserStatusSchema }
-export type { PresenceLocation, StatusSession, UserStatus }
+export {
+  PositionSampleSchema,
+  PresenceLocationSchema,
+  ProjectileShotSchema,
+  StatusSessionSchema,
+  UserStatusSchema,
+}
+export type { PresenceLocation, ProjectileShot, StatusSession, UserStatus }

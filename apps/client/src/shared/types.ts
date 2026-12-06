@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { AVATAR_PATTERNS, DATA_VALUES } from './constants.ts'
+import type { AVATAR_PATTERNS, DATA_VALUES, PROJECTILE_KINDS } from './constants.ts'
 
 type Uid = string
 
@@ -8,6 +8,8 @@ type HexColor = `#${string}`
 type AvatarPattern = (typeof AVATAR_PATTERNS)[number]
 
 type Facing = (typeof DATA_VALUES.facings)[number]
+
+type ProjectileKind = (typeof PROJECTILE_KINDS)[number]
 
 type SlotName = 'stage' | 'sidebar' | 'topbar' | 'modal'
 
@@ -64,6 +66,7 @@ interface KernelEvents {
   'skin:changed': { skinId: string }
   'chat:open-dm': { uid: Uid }
   'chat:unread-changed': { total: number }
+  'chat:said': { uid: Uid; text: string; at: number }
   'ui:toast': ToastRequest
 }
 
@@ -83,6 +86,7 @@ export type {
   MountFn,
   PortalSpec,
   PositionSample,
+  ProjectileKind,
   Readable,
   SlotComponent,
   SlotName,
