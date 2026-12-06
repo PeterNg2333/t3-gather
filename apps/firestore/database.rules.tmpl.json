@@ -1,0 +1,45 @@
+{
+  "rules": {
+    "status": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        "sessions": {
+          "$tabId": {
+            ".validate": "$tabId.matches(/^[A-Za-z0-9-]{1,64}$/) && newData.hasChildren(['location', 'lastSeen'])",
+            "location": {
+              ".validate": "newData.hasChild('area')",
+              "area": { ".validate": "newData.val() === 'lobby' || newData.val() === 'game'" },
+              "gameId": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z0-9-]{0,63}$/)"
+              },
+              "roomId": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9-]{1,64}$/)"
+              },
+              "$other": { ".validate": false }
+            },
+            "lastSeen": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "lastSeen": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "pos": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['x', 'y', 'f', 'm', 't'])",
+        "x": { ".validate": "newData.isNumber()" },
+        "y": { ".validate": "newData.isNumber()" },
+        "f": {
+          ".validate": "newData.isString() && newData.val().matches(/^(up|down|left|right)$/)"
+        },
+        "m": { ".validate": "newData.isBoolean()" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

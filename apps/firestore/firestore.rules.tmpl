@@ -1,0 +1,129 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowedEmailHashes() {
+      return {{ALLOWED_EMAIL_HASHES}};
+    }
+
+    function isAllowed() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && hashing.sha256(request.auth.token.email.lower().toUtf8()).toHexString().lower() in allowedEmailHashes();
+    }
+
+    function isSelf(uid) {
+      return isAllowed() && request.auth.uid == uid;
+    }
+
+    function hasOnlyKeys(keys) {
+      return request.resource.data.keys().hasOnly(keys);
+    }
+
+    function changesOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function isDmId(conversationId) {
+      return conversationId.matches('^dm_[A-Za-z0-9]+_[A-Za-z0-9]+$');
+    }
+
+    function dmParticipants(conversationId) {
+      return conversationId.split('_').toSet().difference(['dm'].toSet());
+    }
+
+    function canAccessConversation(conversationId) {
+      return isAllowed()
+        && (conversationId == 'team-general'
+          || (isDmId(conversationId) && request.auth.uid in dmParticipants(conversationId)));
+    }
+
+    function hasValidParticipants(conversationId) {
+      return conversationId == 'team-general'
+        || request.resource.data.participantIds.toSet() == dmParticipants(conversationId);
+    }
+
+    function isValidGameRoom(roomDocId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['gameId', 'roomId', 'schemaVersion', 'revision', 'updatedAt', 'updatedBy', 'state'])
+        && data.gameId is string
+        && data.gameId.matches('^[a-z][a-z0-9-]{0,63}$')
+        && data.roomId is string
+        && data.roomId.matches('^[A-Za-z0-9-]{1,64}$')
+        && roomDocId == data.gameId + '__' + data.roomId
+        && data.schemaVersion is int
+        && data.revision is int
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time
+        && data.state is map;
+    }
+
+    match /members/{uid} {
+      allow read: if isAllowed();
+      allow create: if isSelf(uid)
+        && hasOnlyKeys(['displayName', 'avatar', 'createdAt', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.avatar is map
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isSelf(uid)
+        && hasOnlyKeys(['displayName', 'avatar', 'createdAt', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.avatar is map
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /userState/{uid} {
+      allow read: if isSelf(uid);
+      allow create, update: if isSelf(uid)
+        && hasOnlyKeys(['readCursors'])
+        && request.resource.data.readCursors is map;
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if canAccessConversation(conversationId);
+      allow list: if isAllowed() && request.auth.uid in resource.data.participantIds;
+      allow create, update: if canAccessConversation(conversationId)
+        && hasOnlyKeys(['type', 'title', 'participantIds', 'lastMessageText', 'lastMessageAt'])
+        && request.resource.data.participantIds is list
+        && hasValidParticipants(conversationId);
+
+      match /messages/{messageId} {
+        allow read: if canAccessConversation(conversationId);
+        allow create: if canAccessConversation(conversationId)
+          && hasOnlyKeys(['senderId', 'body', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.body is string
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+
+    match /gameRooms/{roomDocId} {
+      allow read: if isAllowed();
+      allow create: if isAllowed()
+        && isValidGameRoom(roomDocId)
+        && request.resource.data.revision == 1;
+      allow update: if isAllowed()
+        && isValidGameRoom(roomDocId)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+
+    match /invitations/{inviteId} {
+      allow read: if isAllowed()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if isAllowed()
+        && hasOnlyKeys(['fromUid', 'toUid', 'gameId', 'roomId', 'status', 'createdAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAllowed()
+        && resource.data.toUid == request.auth.uid
+        && changesOnly(['status'])
+        && request.resource.data.status in ['accepted', 'declined'];
+    }
+  }
+}
