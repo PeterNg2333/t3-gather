@@ -1,15 +1,34 @@
 import * as z from 'zod/mini'
 import { AssetRefSchema, ColorSchema } from '@/shared/assets/manifest.dto.ts'
 import type { AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
-import type { LOBBY_FALLBACK } from '@/shared/constants.ts'
-import type { HexColor } from '@/shared/types.ts'
+import { LOBBY_FALLBACK, PROJECTILE_KINDS, SHARED_PATTERNS } from '@/shared/constants.ts'
+import type { HexColor, ProjectileKind } from '@/shared/types.ts'
 
 const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.minLength(1))])
 const TileSizeSchema = z.int().check(z.positive())
+const ZoomSchema = z
+  .number()
+  .check(z.gte(LOBBY_FALLBACK.zoomRange.min), z.lte(LOBBY_FALLBACK.zoomRange.max))
+const ArtKeySchema = z.string().check(z.regex(SHARED_PATTERNS.assetKey))
+const ProjectileKindSchema = z.enum(PROJECTILE_KINDS)
 const NameTagSchema = z.strictObject({
   color: ColorSchema,
   background: ColorSchema,
 })
+const ProjectileArtSchema = z.strictObject({
+  asset: AssetRefSchema,
+  impact: z.optional(AssetRefSchema),
+  color: ColorSchema,
+})
+const AvatarArtSchema = z.union([
+  AssetRefSchema,
+  z.strictObject({
+    down: AssetRefSchema,
+    up: AssetRefSchema,
+    left: AssetRefSchema,
+    right: AssetRefSchema,
+  }),
+])
 
 type TileSlot = (typeof LOBBY_FALLBACK.tileSlots)[number]
 
@@ -17,6 +36,21 @@ interface LobbyNameTagStyle {
   color: HexColor
   background: HexColor
 }
+
+interface LobbyProjectileArt {
+  asset: AssetRef
+  impact?: AssetRef
+  color: HexColor
+}
+
+interface LobbyAvatarDirections {
+  down: AssetRef
+  up: AssetRef
+  left: AssetRef
+  right: AssetRef
+}
+
+type LobbyAvatarArt = AssetRef | LobbyAvatarDirections
 
 interface LobbyTheme {
   manifest: AssetManifest
@@ -26,6 +60,13 @@ interface LobbyTheme {
   portal: AssetRef
   background?: HexColor
   nameTag?: LobbyNameTagStyle
+  floors?: Record<string, AssetRef | AssetRef[]>
+  wallFace?: AssetRef
+  objects?: Record<string, AssetRef>
+  portals?: Record<string, AssetRef>
+  projectiles?: Partial<Record<ProjectileKind, LobbyProjectileArt>>
+  avatars?: Record<string, LobbyAvatarArt>
+  zoom?: number
 }
 
 interface ResolvedTheme {
@@ -34,5 +75,22 @@ interface ResolvedTheme {
   problems: string[]
 }
 
-export { NameTagSchema, TileRefSchema, TileSizeSchema }
-export type { LobbyNameTagStyle, LobbyTheme, ResolvedTheme, TileSlot }
+export {
+  ArtKeySchema,
+  AvatarArtSchema,
+  NameTagSchema,
+  ProjectileArtSchema,
+  ProjectileKindSchema,
+  TileRefSchema,
+  TileSizeSchema,
+  ZoomSchema,
+}
+export type {
+  LobbyAvatarArt,
+  LobbyAvatarDirections,
+  LobbyNameTagStyle,
+  LobbyProjectileArt,
+  LobbyTheme,
+  ResolvedTheme,
+  TileSlot,
+}

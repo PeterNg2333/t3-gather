@@ -1,0 +1,149 @@
+import type Phaser from 'phaser'
+import type { AssetLoader } from '@/engine/asset-loader.ts'
+import { PHASER_CONSTANTS } from '@/engine/constants.ts'
+import type { WorldMap } from '@/engine/types.ts'
+import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
+import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
+import { DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
+import { LOBBY_LAYOUT } from './lobby-layout.helper.ts'
+
+const TILE_LAYER_CONFIG = {
+  variantHash: { x: 73_856_093, y: 19_349_663 },
+  wallFace: {
+    size: 32,
+    top: 10,
+    shade: 0x000000,
+    shadeAlpha: 0.32,
+    edge: 0xffffff,
+    edgeAlpha: 0.2,
+  },
+} as const
+
+class LobbyTileLayer {
+  private readonly scene: Phaser.Scene
+  private readonly world: WorldMap
+  private readonly tileSize: number
+  private readonly assetLoader: AssetLoader
+  private readonly renderTexture: Phaser.GameObjects.RenderTexture
+  private readonly animatedSprites: Phaser.GameObjects.Sprite[] = []
+
+  constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
+    this.scene = scene
+    this.world = world
+    this.tileSize = tileSize
+    this.assetLoader = assetLoader
+    this.renderTexture = scene.add
+      .renderTexture(0, 0, world.width * tileSize, world.height * tileSize)
+      .setOrigin(0, 0)
+      .setDepth(LOBBY_LAYOUT.depth.floor)
+    this.renderTexture.texture.setFilter(
+      PHASER_CONSTANTS.filterNearest as Phaser.Textures.FilterMode,
+    )
+  }
+
+  render(theme: LobbyTheme, namespace: string): void {
+    this.destroyAnimated()
+    this.renderTexture.clear()
+
+    const { width, height } = this.world
+    for (let index = 0; index < width * height; index += 1) {
+      const x = index % width
+      const y = Math.floor(index / width)
+      this.renderTile(theme, namespace, x, y)
+    }
+
+    this.renderTexture.render()
+  }
+
+  destroy(): void {
+    this.destroyAnimated()
+    this.renderTexture.destroy()
+  }
+
+  private renderTile(theme: LobbyTheme, namespace: string, x: number, y: number): void {
+    const floorKey = this.world.floorAt(x, y)
+    if (floorKey !== null) {
+      const floorSource = theme.floors?.[floorKey] ?? theme.floor
+      this.placeVisual(this.pickVariant(floorSource, x, y), namespace, x, y)
+      return
+    }
+
+    const showsFace = this.world.tileAt(x, y + 1) !== 'wall'
+    if (showsFace && theme.wallFace) {
+      this.placeVisual(theme.wallFace, namespace, x, y)
+      return
+    }
+
+    this.placeVisual(this.pickVariant(theme.wall, x, y), namespace, x, y)
+    if (showsFace) {
+      const { size, top, shade, shadeAlpha, edge, edgeAlpha } = TILE_LAYER_CONFIG.wallFace
+      const faceKey = ensureDrawnTexture(
+        this.scene,
+        DRAWN_TEXTURES.wallFace,
+        size,
+        size,
+        (graphics) => {
+          graphics.fillStyle(shade, shadeAlpha).fillRect(0, top, size, size - top)
+          graphics.fillStyle(edge, edgeAlpha).fillRect(0, top, size, 2)
+        },
+      )
+      this.stamp(faceKey, undefined, x, y)
+    }
+  }
+
+  private placeVisual(reference: AssetRef, namespace: string, tileX: number, tileY: number): void {
+    const resolved = this.assetLoader.resolveRef(reference, namespace)
+    if ('animation' in resolved) {
+      const sprite = this.scene.add
+        .sprite((tileX + 0.5) * this.tileSize, (tileY + 0.5) * this.tileSize, '')
+        .setDisplaySize(this.tileSize, this.tileSize)
+        .setDepth(LOBBY_LAYOUT.depth.floor)
+      sprite.play(resolved.animation)
+      this.animatedSprites.push(sprite)
+      return
+    }
+
+    this.stamp(resolved.texture, resolved.frame, tileX, tileY)
+  }
+
+  private stamp(
+    texture: string,
+    frameKey: string | number | undefined,
+    x: number,
+    y: number,
+  ): void {
+    const frame = this.scene.textures.exists(texture)
+      ? this.scene.textures.get(texture).get(frameKey)
+      : null
+    this.renderTexture.stamp(
+      texture,
+      frameKey,
+      (x + 0.5) * this.tileSize,
+      (y + 0.5) * this.tileSize,
+      {
+        originX: 0.5,
+        originY: 0.5,
+        scaleX: frame && frame.width > 0 ? this.tileSize / frame.width : 1,
+        scaleY: frame && frame.height > 0 ? this.tileSize / frame.height : 1,
+      },
+    )
+  }
+
+  private pickVariant(source: AssetRef | AssetRef[], tileX: number, tileY: number): AssetRef {
+    if (!Array.isArray(source)) {
+      return source
+    }
+    const { variantHash } = TILE_LAYER_CONFIG
+    const hash = Math.imul(tileX, variantHash.x) ^ Math.imul(tileY, variantHash.y)
+    return source[(hash >>> 0) % source.length]
+  }
+
+  private destroyAnimated(): void {
+    for (const sprite of this.animatedSprites) {
+      sprite.destroy()
+    }
+    this.animatedSprites.length = 0
+  }
+}
+
+export { LobbyTileLayer }

@@ -1,12 +1,18 @@
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/asset-loader.ts'
 import { AvatarService } from '@/engine/avatar.ts'
-import type { LobbyEntity, LobbySceneConfig } from '@/engine/types.ts'
-import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
+import type { LobbyEntity, LobbySceneConfig, ProjectileLaunch } from '@/engine/types.ts'
+import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { clamp } from '@/shared/helpers/index.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { ThemeResolver } from '@/shared/lobby/theme.resolver.ts'
+import type { ProjectileKind } from '@/shared/types.ts'
+import { LobbyDecorLayer } from './lobby-decor.layer.ts'
 import { LobbyEntityLayer } from './lobby-entity.layer.ts'
+import { worldToTile } from './lobby-layout.helper.ts'
+import { LobbyProjectileLayer } from './lobby-projectile.layer.ts'
+import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
+import { LobbyTileLayer } from './lobby-tile.layer.ts'
 
 const LOBBY_SCENE_CONFIG = {
   sceneKey: 'lobby',
@@ -14,12 +20,20 @@ const LOBBY_SCENE_CONFIG = {
   maxDeltaMs: 100,
   defaultBackground: '#101820',
   namespacePrefix: 'theme:',
-  shutdownEvent: 'shutdown',
-  depth: {
-    tiles: 0,
-    portals: 1,
+  events: {
+    shutdown: 'shutdown',
+    pointerDown: 'pointerdown',
+    resize: 'resize',
   },
 } as const
+
+interface LobbyLayers {
+  tiles: LobbyTileLayer
+  decor: LobbyDecorLayer
+  reactions: LobbyReactionLayer
+  entities: LobbyEntityLayer
+  projectiles: LobbyProjectileLayer
+}
 
 class LobbyScene extends Phaser.Scene {
   private readonly config: LobbySceneConfig
@@ -33,13 +47,8 @@ class LobbyScene extends Phaser.Scene {
   private themeSequence = 1
   private themeSwitchCounter = 0
 
-  private tileLayer: Phaser.GameObjects.RenderTexture | null = null
-  private entityLayer: LobbyEntityLayer | null = null
-  private animatedTileSprites: Phaser.GameObjects.Sprite[] = []
-  private portalSprites: Phaser.GameObjects.Sprite[] = []
-
+  private layers: LobbyLayers | null = null
   private latestEntities: readonly LobbyEntity[] = []
-  private isReady = false
   private isShutdown = false
 
   constructor(
@@ -66,47 +75,62 @@ class LobbyScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.isReady = true
     this.isShutdown = false
-
     this.assetLoader.createAnimations(this, this.activeTheme.manifest, {
       namespace: this.activeNamespace,
     })
-
-    const mapWidthPx = this.config.world.width * this.tileSize
-    const mapHeightPx = this.config.world.height * this.tileSize
-
-    this.cameras.main.setBounds(0, 0, mapWidthPx, mapHeightPx)
     this.cameras.main.setRoundPixels(true)
 
-    this.tileLayer = this.add
-      .renderTexture(0, 0, mapWidthPx, mapHeightPx)
-      .setOrigin(0, 0)
-      .setDepth(LOBBY_SCENE_CONFIG.depth.tiles)
+    const { world } = this.config
+    const reactions = new LobbyReactionLayer(this, this.tileSize)
+    this.layers = {
+      tiles: new LobbyTileLayer(this, world, this.tileSize, this.assetLoader),
+      decor: new LobbyDecorLayer(this, world, this.tileSize, this.assetLoader),
+      reactions,
+      entities: new LobbyEntityLayer(this, this.tileSize, this.avatarService, reactions),
+      projectiles: new LobbyProjectileLayer(this, world, this.tileSize, this.assetLoader),
+    }
 
-    this.entityLayer = new LobbyEntityLayer(
-      this,
-      this.tileSize,
-      this.avatarService,
-      this.config.avatarPresets,
-    )
+    this.applyThemeVisuals(this.layers)
+    this.layers.entities.sync(this.latestEntities, this.activeNamespace)
 
-    this.applyThemeVisuals()
-    this.entityLayer.sync(this.latestEntities, this.activeNamespace)
-    this.events.once(LOBBY_SCENE_CONFIG.shutdownEvent, () => this.handleShutdown())
+    this.input.on(LOBBY_SCENE_CONFIG.events.pointerDown, this.handlePointerDown)
+    this.scale.on(LOBBY_SCENE_CONFIG.events.resize, this.fitCamera)
+    this.events.once(LOBBY_SCENE_CONFIG.events.shutdown, () => this.handleShutdown())
   }
 
   update(_time: number, deltaMs: number): void {
     const clampedDelta = clamp(deltaMs, 0, LOBBY_SCENE_CONFIG.maxDeltaMs)
     this.config.onFrame?.(clampedDelta)
+
+    const layers = this.layers
+    if (!layers) {
+      return
+    }
+
+    if (layers.projectiles.activeCount > 0) {
+      const targets = this.latestEntities.map((entity) => ({
+        id: entity.id,
+        x: entity.motion.px,
+        y: entity.motion.py,
+      }))
+      layers.projectiles.update(clampedDelta, targets, this.config.onProjectileHit)
+    }
+    layers.reactions.update()
+    layers.entities.layout()
   }
 
   setEntities(entities: readonly LobbyEntity[]): void {
     this.latestEntities = entities
-    if (!this.isReady || !this.entityLayer) {
-      return
-    }
-    this.entityLayer.sync(entities, this.activeNamespace)
+    this.layers?.entities.sync(entities, this.activeNamespace)
+  }
+
+  spawnProjectile(launch: ProjectileLaunch): void {
+    this.layers?.projectiles.spawn(launch, this.activeTheme, this.activeNamespace)
+  }
+
+  playReaction(entityId: string, kind: ProjectileKind): void {
+    this.layers?.reactions.play(entityId, kind, this.layers.entities.spriteOf(entityId))
   }
 
   async setTheme(nextTheme: LobbyTheme): Promise<void> {
@@ -133,9 +157,9 @@ class LobbyScene extends Phaser.Scene {
     this.activeTheme = resolvedTheme
     this.activeNamespace = nextNamespace
 
-    if (this.isReady) {
-      this.applyThemeVisuals()
-      this.entityLayer?.sync(this.latestEntities, this.activeNamespace)
+    if (this.layers) {
+      this.applyThemeVisuals(this.layers)
+      this.layers.entities.sync(this.latestEntities, this.activeNamespace)
     }
 
     this.assetLoader.unloadNamespace(this, previousNamespace)
@@ -155,143 +179,57 @@ class LobbyScene extends Phaser.Scene {
     return namespace
   }
 
-  private applyThemeVisuals(): void {
-    const backgroundColor = this.activeTheme.background ?? LOBBY_SCENE_CONFIG.defaultBackground
-    this.cameras.main.setBackgroundColor(backgroundColor)
+  private applyThemeVisuals(layers: LobbyLayers): void {
+    const theme = this.activeTheme
+    const zoom = theme.zoom ?? LOBBY_FALLBACK.zoom
+    this.cameras.main.setBackgroundColor(theme.background ?? LOBBY_SCENE_CONFIG.defaultBackground)
 
-    this.rebuildTileLayer()
-    this.rebuildPortals()
-    this.entityLayer?.setNameTagStyle(this.activeTheme.nameTag)
-  }
-
-  private rebuildTileLayer(): void {
-    if (!this.tileLayer) {
-      return
-    }
-
-    this.destroySpriteList(this.animatedTileSprites)
-    this.tileLayer.clear()
-
-    const { width, height } = this.config.world
-    for (let tileY = 0; tileY < height; tileY += 1) {
-      this.renderTileRow(tileY, width)
-    }
-
-    this.tileLayer.render()
-  }
-
-  private renderTileRow(tileY: number, width: number): void {
-    for (let tileX = 0; tileX < width; tileX += 1) {
-      const tileKind = this.config.world.tileAt(tileX, tileY)
-      const tileSource = tileKind === 'wall' ? this.activeTheme.wall : this.activeTheme.floor
-      const selectedRef = this.pickTileVariant(tileSource, tileX, tileY)
-      this.placeTileVisual(selectedRef, tileX, tileY)
-    }
-  }
-
-  private placeTileVisual(reference: AssetRef, tileX: number, tileY: number): void {
-    const resolved = this.assetLoader.resolveRef(reference, this.activeNamespace)
-    const centerX = (tileX + 0.5) * this.tileSize
-    const centerY = (tileY + 0.5) * this.tileSize
-
-    if ('animation' in resolved) {
-      const sprite = this.add
-        .sprite(centerX, centerY, '')
-        .setDisplaySize(this.tileSize, this.tileSize)
-        .setDepth(LOBBY_SCENE_CONFIG.depth.tiles)
-      sprite.play(resolved.animation)
-      this.animatedTileSprites.push(sprite)
-      return
-    }
-
-    const scale = this.computeStampScale(resolved.texture, resolved.frame)
-    this.tileLayer?.stamp(resolved.texture, resolved.frame, centerX, centerY, {
-      originX: 0.5,
-      originY: 0.5,
-      scaleX: scale.scaleX,
-      scaleY: scale.scaleY,
-    })
-  }
-
-  private computeStampScale(
-    textureKey: string,
-    frameKey?: string | number,
-  ): { scaleX: number; scaleY: number } {
-    if (!this.textures.exists(textureKey)) {
-      return { scaleX: 1, scaleY: 1 }
-    }
-
-    const frame = this.textures.get(textureKey).get(frameKey)
-    const scaleX = frame.width > 0 ? this.tileSize / frame.width : 1
-    const scaleY = frame.height > 0 ? this.tileSize / frame.height : 1
-    return { scaleX, scaleY }
-  }
-
-  private rebuildPortals(): void {
-    this.destroySpriteList(this.portalSprites)
-
-    const resolvedPortal = this.assetLoader.resolveRef(
-      this.activeTheme.portal,
-      this.activeNamespace,
+    layers.projectiles.clear()
+    layers.reactions.clear()
+    layers.tiles.render(theme, this.activeNamespace)
+    layers.decor.render(theme, this.activeNamespace, zoom)
+    layers.entities.setTheme(
+      { ...this.config.avatarPresets, ...theme.avatars },
+      theme.nameTag,
+      zoom,
     )
-
-    for (const portal of this.config.world.portals) {
-      for (const tile of portal.tiles) {
-        this.spawnPortalSprite(resolvedPortal, tile.x, tile.y)
-      }
-    }
+    this.fitCamera()
   }
 
-  private spawnPortalSprite(
-    resolved: ReturnType<AssetLoader['resolveRef']>,
-    tileX: number,
-    tileY: number,
-  ): void {
-    const centerX = (tileX + 0.5) * this.tileSize
-    const centerY = (tileY + 0.5) * this.tileSize
-    const textureKey = 'animation' in resolved ? '' : resolved.texture
-    const frameKey = 'animation' in resolved ? undefined : resolved.frame
+  private readonly fitCamera = (): void => {
+    const camera = this.cameras.main
+    const zoom = this.activeTheme.zoom ?? LOBBY_FALLBACK.zoom
+    const mapWidth = this.config.world.width * this.tileSize
+    const mapHeight = this.config.world.height * this.tileSize
+    const viewWidth = camera.width / zoom
+    const viewHeight = camera.height / zoom
 
-    const sprite = this.add
-      .sprite(centerX, centerY, textureKey, frameKey)
-      .setDisplaySize(this.tileSize, this.tileSize)
-      .setDepth(LOBBY_SCENE_CONFIG.depth.portals)
-
-    if ('animation' in resolved) {
-      sprite.play(resolved.animation)
-    }
-
-    this.portalSprites.push(sprite)
+    camera.setZoom(zoom)
+    camera.setBounds(
+      Math.min(0, (mapWidth - viewWidth) / 2),
+      Math.min(0, (mapHeight - viewHeight) / 2),
+      Math.max(mapWidth, viewWidth),
+      Math.max(mapHeight, viewHeight),
+    )
   }
 
-  private pickTileVariant(source: AssetRef | AssetRef[], tileX: number, tileY: number): AssetRef {
-    if (!Array.isArray(source)) {
-      return source
-    }
-    const hash = Math.imul(tileX, 73_856_093) ^ Math.imul(tileY, 19_349_663)
-    const variantIndex = (hash >>> 0) % source.length
-    return source[variantIndex]
-  }
-
-  private destroySpriteList(sprites: Phaser.GameObjects.Sprite[]): void {
-    for (const sprite of sprites) {
-      sprite.destroy()
-    }
-    sprites.length = 0
+  private readonly handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
+    const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
+    this.config.onPointerDown?.(worldToTile(worldPoint, this.tileSize))
   }
 
   private handleShutdown(): void {
-    this.isReady = false
     this.isShutdown = true
+    this.input.off(LOBBY_SCENE_CONFIG.events.pointerDown, this.handlePointerDown)
+    this.scale.off(LOBBY_SCENE_CONFIG.events.resize, this.fitCamera)
 
-    this.destroySpriteList(this.animatedTileSprites)
-    this.destroySpriteList(this.portalSprites)
-
-    this.entityLayer?.destroy()
-    this.entityLayer = null
-
-    this.tileLayer?.destroy()
-    this.tileLayer = null
+    const layers = this.layers
+    this.layers = null
+    layers?.projectiles.clear()
+    layers?.reactions.clear()
+    layers?.entities.destroy()
+    layers?.decor.destroy()
+    layers?.tiles.destroy()
 
     this.assetLoader.unloadNamespace(this, this.activeNamespace)
   }
