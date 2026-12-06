@@ -558,7 +558,7 @@ Code keeps writing `import Phaser from 'phaser'`, and TypeScript keeps using Pha
 
 **Verify.** `corepack pnpm check`, `build`, `test:e2e` (smoke test), and `format:check` pass.
 
-> **Checkpoint 2:** scaffold removal approved.
+> **Checkpoint 2:** ✅ scaffold removal approved.
 
 ---
 
