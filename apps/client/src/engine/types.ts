@@ -9,6 +9,7 @@ import type {
   GridPosition,
   HexColor,
   PortalSpec,
+  ProjectileKind,
 } from '@/shared/types.ts'
 
 type TileKind = 'wall' | 'floor' | 'portal'
@@ -42,6 +43,11 @@ interface TileMapSpec {
   floors?: Readonly<Record<string, string>>
   objects?: readonly MapObjectSpec[]
   zones?: readonly MapZoneSpec[]
+}
+
+interface TilePoint {
+  x: number
+  y: number
 }
 
 interface Portal extends PortalSpec {
@@ -153,6 +159,16 @@ interface LobbyEntity {
   motion: MotionState
   label?: string
   isSelf?: boolean
+  online?: boolean
+  bubble?: string
+}
+
+interface ProjectileLaunch {
+  ownerId: string
+  kind: ProjectileKind
+  x: number
+  y: number
+  angleDeg: number
 }
 
 interface LobbySceneConfig {
@@ -163,6 +179,8 @@ interface LobbySceneConfig {
   tileSize?: number
   onFrame?(deltaMs: number): void
   onThemeFallback?(missingItems: string[]): void
+  onProjectileHit?(entityId: string, kind: ProjectileKind): void
+  onPointerDown?(tile: TilePoint): void
 }
 
 export type {
@@ -182,12 +200,14 @@ export type {
   PhaserHandle,
   PhaserHostOptions,
   Portal,
+  ProjectileLaunch,
   RemoteMotionOptions,
   ResolvedAssetRef,
   ResolvedAvatarVisual,
   StepListener,
   TileKind,
   TileMapSpec,
+  TilePoint,
   TileRect,
   WalkFrame,
   WorldMap,

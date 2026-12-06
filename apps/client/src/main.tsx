@@ -23,12 +23,13 @@ import type {
   PresencePort,
   Roster,
 } from '@/kernel/sdk.ts'
+import { PROJECTILE_KINDS } from '@/shared/constants.ts'
 import './index.css'
 
 const DEMO = {
   skinKey: 't3-gather:skin',
   defaultSkin: 'default',
-  tileSize: 48,
+  tileSize: 32,
   teammateTickMs: 200,
   starGameId: 'demo-stars',
   starNamespace: 'game:demo-stars',
@@ -38,14 +39,33 @@ const DEMO = {
 const DEMO_MAP: TileMapSpec = {
   rows: [
     '####################',
-    '#..................#',
-    '#..S...............#',
+    '#cccccc.......mmmmm#',
+    '#c.S..c.......mmmmm#',
     '#..........GG......#',
     '#..........GG......#',
-    '#..................#',
+    '#,,,,,.............#',
+    '#,,,,,......####...#',
+    '#,,,,,.............#',
     '####################',
   ],
   portals: { G: { id: 'gomoku', label: 'Gomoku' } },
+  floors: { c: 'carpet', m: 'meeting', ',': 'grass' },
+  objects: [
+    { asset: 'plant-tall', x: 1, y: 1, w: 1, h: 1, solid: true },
+    { asset: 'desk-pc', x: 5, y: 1, w: 2, h: 2, solid: true },
+    { asset: 'meeting-table', x: 15, y: 1, w: 4, h: 2, solid: true },
+    { asset: 'chair', x: 15, y: 3, w: 1, h: 1 },
+    { asset: 'chair', x: 17, y: 3, w: 1, h: 1 },
+    { asset: 'window', x: 9, y: 0, w: 2, h: 1 },
+    { asset: 'rug', x: 6, y: 5, w: 3, h: 2 },
+    { asset: 'sofa', x: 1, y: 6, w: 3, h: 2, solid: true },
+    { asset: 'water-cooler', x: 10, y: 6, w: 1, h: 1, solid: true },
+  ],
+  zones: [
+    { label: 'Product team', x: 1, y: 1, w: 6, h: 2 },
+    { label: 'Meeting room', x: 14, y: 1, w: 5, h: 3 },
+    { label: 'Garden', x: 1, y: 5, w: 5, h: 3 },
+  ],
 }
 
 const STAR_SVG =
@@ -262,6 +282,7 @@ class DemoController {
       }),
     )
 
+    let throwCount = 0
     const scene = new bundle.lobbyScene.LobbyScene({
       world,
       theme: activeSkin.lobby,
@@ -269,6 +290,19 @@ class DemoController {
       tileSize: DEMO.tileSize,
       avatarPresets: { default: { asset: 'avatar-default' } },
       onThemeFallback: (fallbacks) => this.setSnapshot({ fallbacks }),
+      onPointerDown: (tile) => {
+        const origin = localMotion.state
+        scene.spawnProjectile({
+          ownerId: 'local',
+          kind: PROJECTILE_KINDS[throwCount++ % PROJECTILE_KINDS.length],
+          x: origin.px,
+          y: origin.py,
+          angleDeg: Math.round(
+            (Math.atan2(tile.y - origin.py, tile.x - origin.px) * 180) / Math.PI,
+          ),
+        })
+      },
+      onProjectileHit: (entityId, kind) => scene.playReaction(entityId, kind),
       onFrame: (deltaMs) => {
         if (this.lobbyInput === null) {
           this.lobbyInput = new bundle.kit.DirectionInput(scene)
@@ -302,6 +336,15 @@ class DemoController {
             spec: { presetId: 'default', tint: '#fbbf24', pattern: 'stripes' },
             motion: remoteMotion.update(deltaMs),
             label: 'Alex (5Hz)',
+            online: true,
+            bubble: 'Click anywhere to throw!',
+          },
+          {
+            id: 'away',
+            spec: { presetId: 'default', tint: '#a78bfa' },
+            motion: { px: 13, py: 5, facing: 'down', moving: false, frame: 0 },
+            label: 'Sam',
+            online: false,
           },
         ])
       },
