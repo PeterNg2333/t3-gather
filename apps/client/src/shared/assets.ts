@@ -2,14 +2,6 @@ import * as z from 'zod/mini'
 import { isHexColor } from './helpers.ts'
 import type { HexColor } from './types.ts'
 
-/*
- * Data-only resource manifests for skins and games (plan §4).
- * The zod schemas are the single source of truth: the types are inferred from
- * them, and untrusted data is checked against them before it reaches Phaser.
- */
-
-// --- Schemas ---------------------------------------------------------------
-
 const Key = z.string().check(z.regex(/^[a-z0-9][a-z0-9.-]{0,63}$/))
 const Url = z.string().check(z.minLength(1))
 const Size = z.number().check(z.positive())
@@ -56,43 +48,28 @@ const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.m
 const TileSizeSchema = z.int().check(z.positive())
 const NameTagSchema = z.strictObject({ color: Color, background: Color })
 
-// --- Types -------------------------------------------------------------------
-
 type AssetFilter = 'smooth' | 'pixel'
 type AssetSource = z.infer<typeof AssetSourceSchema>
-/** An asset key, optionally with a sprite-sheet index or an atlas frame name. */
 type FrameRef = z.infer<typeof FrameRefSchema>
-/** Frames from separate images (a list) or a range of one sprite sheet. `repeat: -1` loops. */
 type AnimationSpec = z.infer<typeof AnimationSpecSchema>
 type AssetManifest = z.infer<typeof AssetManifestSchema>
-/** What a scene asks for: a still frame or a named animation. */
 type AssetRef = z.infer<typeof AssetRefSchema>
 
-/** What a skin provides for the lobby. The map layout belongs to the lobby, not the theme. */
 interface LobbyTheme {
   manifest: AssetManifest
-  /** Logical pixels per tile in the art, for example 32. */
   tileSize: number
-  /** Several refs: a stable random pick per tile position. */
   floor: AssetRef | AssetRef[]
   wall: AssetRef | AssetRef[]
-  /** Usually an animation. */
   portal: AssetRef
-  /** Colour around the map. */
   background?: HexColor
   nameTag?: { color: HexColor; background: HexColor }
 }
 
 interface ResolvedTheme {
-  /** A complete theme. Items borrowed from the fallback use `fallback.`-prefixed keys. */
   theme: LobbyTheme
-  /** Items that came from the fallback theme. */
   fallbacks: string[]
-  /** Why each fallback was needed. */
   problems: string[]
 }
-
-// --- Validation --------------------------------------------------------------
 
 /* @bypass maintainable/single-use-helper -- zod/mini ships no messages; this table owns the wording. */
 const describeIssue = (issue: z.core.$ZodIssue): string => {
@@ -124,7 +101,6 @@ const describeIssue = (issue: z.core.$ZodIssue): string => {
   }
 }
 
-/** Schema problems as `path: message` lines, with `root` as the first path segment. */
 const schemaProblems = (schema: z.ZodMiniType, value: unknown, root: string): string[] => {
   const result = schema.safeParse(value)
   if (result.success) return []
@@ -133,7 +109,6 @@ const schemaProblems = (schema: z.ZodMiniType, value: unknown, root: string): st
   )
 }
 
-/** Why a frame reference does not fit the asset it points to, or null. */
 const frameProblem = (
   manifest: AssetManifest,
   ref: { asset: string; frame?: number | string },
@@ -152,12 +127,6 @@ const frameProblem = (
   return null
 }
 
-/**
- * Checks a manifest in two passes: the schema (shapes, keys, sizes, URLs), then
- * references a schema cannot see (animations point at existing assets and frames).
- * Returns readable problems such as `manifest.assets.portal.frameWidth: must be greater than 0`.
- * An empty list means valid.
- */
 const validateManifest = (input: unknown): string[] => {
   const shapeProblems = schemaProblems(AssetManifestSchema, input, 'manifest')
   if (shapeProblems.length > 0) return shapeProblems
@@ -181,13 +150,10 @@ const validateManifest = (input: unknown): string[] => {
   return problems
 }
 
-// --- Theme fallback ----------------------------------------------------------
-
 const FALLBACK = 'fallback.'
 const TILE_ITEMS = ['floor', 'wall', 'portal'] as const
 type TileItem = (typeof TILE_ITEMS)[number]
 
-/** Why a floor, wall, or portal value is unusable with this manifest. */
 const tileProblems = (manifest: AssetManifest, item: TileItem, value: unknown): string[] => {
   const shape = schemaProblems(item === 'portal' ? AssetRefSchema : TileRefSchema, value, item)
   if (shape.length > 0) return shape
@@ -205,7 +171,6 @@ const tileProblems = (manifest: AssetManifest, item: TileItem, value: unknown): 
   })
 }
 
-/** Points refs at the `fallback.`-prefixed copies of the fallback's assets. */
 const withFallbackKeys = <T extends AssetRef | AssetRef[]>(item: T): T => {
   const rename = (ref: AssetRef): AssetRef =>
     'animation' in ref
@@ -214,11 +179,6 @@ const withFallbackKeys = <T extends AssetRef | AssetRef[]>(item: T): T => {
   return (Array.isArray(item) ? item.map(rename) : rename(item)) as T
 }
 
-/**
- * Turns possibly broken theme data into a complete `LobbyTheme`. Each item that
- * is missing or invalid is borrowed from `fallback` (the default skin, already
- * valid), so a broken theme never leaves a blank lobby.
- */
 const resolveTheme = (input: unknown, fallback: LobbyTheme): ResolvedTheme => {
   const data = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
 
@@ -232,7 +192,6 @@ const resolveTheme = (input: unknown, fallback: LobbyTheme): ResolvedTheme => {
   const fallbacks: string[] = []
   const problems: string[] = []
 
-  /** The theme's own value when `check` finds nothing wrong; otherwise the fallback's. */
   const pick = <K extends keyof LobbyTheme>(
     item: K,
     check: (value: unknown) => string[],
@@ -273,7 +232,6 @@ const resolveTheme = (input: unknown, fallback: LobbyTheme): ResolvedTheme => {
     nameTag: pick('nameTag', optional(NameTagSchema, 'nameTag'), () => fallback.nameTag),
   }
 
-  // Borrowed tiles point at `fallback.*` keys, so copy the fallback manifest in under that prefix.
   if (TILE_ITEMS.some((item) => fallbacks.includes(item))) {
     for (const [key, source] of Object.entries(fallback.manifest.assets)) {
       manifest.assets[FALLBACK + key] = source
