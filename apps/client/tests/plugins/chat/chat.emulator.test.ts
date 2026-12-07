@@ -115,14 +115,16 @@ describe('chat service between teammates', () => {
     expect(alice.chat.get().selectedId).toBe(dmId)
 
     await alice.chat.send(dmId, 'hi bob')
-    await waitFor(() => unreadCount(bob.chat.get(), dmId) === 1)
+    await waitFor(() => hasMessage(bob, dmId, 'hi bob'))
+    await expect.poll(() => unreadCount(bob.chat.get(), dmId), { timeout: 10_000 }).toBe(1)
     expect(bob.chat.get().dms[dmId]?.participantIds.toSorted()).toEqual(
       [alice.uid, bob.uid].toSorted(),
     )
     expect(totalUnread(alice.chat.get())).toBe(0)
 
     await bob.chat.send(dmId, 'hi alice')
-    await waitFor(() => unreadCount(alice.chat.get(), dmId) === 1)
+    await waitFor(() => hasMessage(alice, dmId, 'hi alice'))
+    await expect.poll(() => unreadCount(alice.chat.get(), dmId), { timeout: 10_000 }).toBe(1)
     expect(unreadCount(bob.chat.get(), dmId)).toBe(0)
 
     alice.chat.setVisible(true)
