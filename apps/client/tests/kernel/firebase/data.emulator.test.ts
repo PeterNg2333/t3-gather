@@ -112,11 +112,11 @@ describe('FirestoreAdapter between two teammates', () => {
     const ref = { collection: 'members', id: alice.uid } as const
     const before = await alice.data.transact((transaction) => transaction.get(ref))
     await alice.data.update(ref, {
-      avatar: { presetId: 'avatar-1', customImageUrl: 'data:image/png;base64,iVBORw0KGgo=' },
+      avatar: { presetId: 'avatar-1', assetId: 'avatar-asset' },
       updatedAt: SERVER_TIME,
     })
     const custom = await player('bob').data.transact((transaction) => transaction.get(ref))
-    expect(custom?.avatar.customImageUrl).toMatch(/^data:image\/png/)
+    expect(custom?.avatar.assetId).toBe('avatar-asset')
     await alice.data.update(ref, { avatar: { presetId: 'avatar-2' }, updatedAt: SERVER_TIME })
     const restored = await player('bob').data.transact((transaction) => transaction.get(ref))
     expect(restored?.avatar).toEqual({ presetId: 'avatar-2' })

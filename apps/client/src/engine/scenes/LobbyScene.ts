@@ -13,6 +13,7 @@ import { LOBBY_LAYOUT, worldToTile } from './lobby-layout.helper.ts'
 import { LobbyProjectileLayer } from './lobby-projectile.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
+import { lobbyCameraZoom } from './lobby-camera.helper.ts'
 
 const LOBBY_SCENE_CONFIG = {
   sceneKey: 'lobby',
@@ -199,7 +200,11 @@ class LobbyScene extends Phaser.Scene {
 
   private readonly fitCamera = (): void => {
     const camera = this.cameras.main
-    const zoom = this.activeTheme.zoom ?? LOBBY_FALLBACK.zoom
+    const zoom = lobbyCameraZoom(
+      camera.width,
+      camera.height,
+      this.activeTheme.zoom ?? LOBBY_FALLBACK.zoom,
+    )
     const mapWidth = this.config.world.width * this.tileSize
     const wallHeight = this.activeTheme.wallHeight ?? LOBBY_LAYOUT.wall.heightTiles
     const topPadding = Math.ceil(

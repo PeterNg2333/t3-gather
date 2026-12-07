@@ -1,97 +1,47 @@
-.gather-bar {
-  position: absolute;
-  inset: auto 12px 12px;
+﻿.gather-bar {
+  position: relative;
+  flex: none;
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  padding: 8px;
-  margin-inline: auto;
+  gap: 6px;
+  width: min(720px, calc(100% - 24px));
+  padding: 6px;
+  margin: 0 auto max(12px, env(safe-area-inset-bottom));
   border: 1px solid #ffffff26;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 97%, transparent);
-  color: var(--text);
-  box-shadow: 0 12px 32px #0006;
-  backdrop-filter: blur(16px);
-}
-.gather-bar:has(.gather-composer[data-open='true']) {
-  width: min(1120px, calc(100% - 24px));
+  border-radius: 18px;
+  background: rgb(16 20 29 / 88%);
+  color: #fff;
+  box-shadow: 0 8px 24px #0004;
+  backdrop-filter: blur(12px);
 }
 .gather-bar-composer {
+  flex: 1;
   min-width: 0;
 }
-.gather-bar-composer:has([data-open='true']) {
-  flex: 1;
-}
-.gather-bar-separator {
-  width: 1px;
-  height: 32px;
-  margin-inline: 4px;
-  background: #ffffff1a;
-}
-.gather-bar-tools {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.gather-bar[data-game='true'] {
-  inset: auto 8px 8px;
-  border-radius: 18px;
-}
-.gather-bar[data-compact='true'] {
-  border-radius: 18px;
-}
-@media (min-width: 761px) and (max-width: 1050px) {
-  .gather-bar:has([data-open='true']) > section[aria-label='Your profile'] > span:last-child {
-    display: none;
-  }
-}
-@media (max-width: 440px) {
-  .gather-bar-tools {
-    gap: 0;
-    padding-inline: 2px;
-  }
-  .gather-bar-tools > span {
-    display: none;
-  }
-}
-@media (max-width: 380px) {
-  .gather-bar-tools {
-    justify-content: flex-start;
-    overflow-x: auto;
-  }
-}
-.gather-game-toggle {
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
+.gather-settings-toggle {
+  display: grid;
   flex: 0 0 44px;
-  width: 44px;
   height: 44px;
-  border: 1px solid #ffffff4d;
-  border-radius: 15px;
-  background: linear-gradient(#34424ae8, #1b2c31ed);
-  color: #fff6dc;
-  box-shadow:
-    inset 0 1px 0 #ffffff26,
-    0 3px 10px #10211640;
+  place-items: center;
+  border-radius: 12px;
+  color: #ffffffc9;
   cursor: pointer;
 }
-.gather-game-toggle:focus-visible {
-  outline: 3px solid #f2d385;
-  outline-offset: 3px;
+.gather-settings-toggle:hover,
+.gather-settings-toggle[aria-expanded='true'] {
+  background: #ffffff1a;
+  color: #fff;
 }
-.gather-game-dock {
+.gather-settings-toggle:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+.gather-settings {
   position: fixed;
   inset: auto 18px 80px auto;
   margin: 0;
-  width: 254px;
+  width: 280px;
   max-width: calc(100vw - 36px);
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
@@ -102,29 +52,28 @@
   color: var(--text);
   box-shadow: 0 8px 32px #12251966;
 }
-.gather-game-dock:popover-open {
+.gather-settings:popover-open {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  animation: gather-dropup 140ms ease-out;
 }
-.gather-game-dock > section {
+.gather-settings > section {
   grid-column: 1 / -1;
   padding-bottom: 10px;
   border-bottom: 1px solid #ffffff1a;
 }
-.gather-game-dock > span {
-  display: none;
-}
-.gather-game-dock > button {
+.gather-settings > button {
   width: 100%;
-  height: 60px;
+  min-height: 64px;
+  height: auto;
   align-content: center;
   gap: 5px;
+  padding: 6px 2px;
 }
-.gather-game-dock > button > span:nth-child(2),
-.gather-game-dock > section > span:last-child > span:first-child {
+.gather-settings > button > span:nth-child(2),
+.gather-settings > section > span:last-child > span {
   position: static;
+  display: block;
   width: auto;
   height: auto;
   clip: auto;
@@ -132,20 +81,15 @@
   overflow: visible;
   margin: 0;
   white-space: normal;
-  font-size: 14px;
+  font-size: 13px;
 }
-@keyframes gather-dropup {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+@media (max-width: 760px), (max-height: 500px) {
+  .gather-bar {
+    margin-bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100% - 16px);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gather-game-dock:popover-open {
-    animation: none;
+  .gather-settings-toggle {
+    flex-basis: 48px;
+    height: 48px;
   }
 }

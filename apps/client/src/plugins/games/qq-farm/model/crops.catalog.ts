@@ -123,7 +123,7 @@ const BASE_CROP_SPECS: Readonly<
     baseYield: 15,
     sellPrice: 17,
     harvestXp: 15,
-    description: 'A dependable starter crop for a half-hour farming round.',
+    description: 'A dependable starter crop ready in five minutes.',
   },
   carrot: {
     id: 'carrot',
@@ -222,7 +222,14 @@ const buildCropCatalog = (
         {
           ...base,
           unlockLevel: scaleLevel(base.unlockLevel, ratio),
-          growthSeconds: FARM_TUNING.roundSeconds,
+          growthSeconds:
+            cropId === 'radish'
+              ? 300
+              : cropId === 'carrot' || cropId === 'daisy'
+                ? 600
+                : cropId === 'corn' || cropId === 'tulip' || cropId === 'cosmos'
+                  ? 900
+                  : FARM_TUNING.roundSeconds,
           reMatureSeconds: base.seasons > 1 ? FARM_TUNING.roundSeconds : 0,
           seedCost: scaleCost(base.seedCost, FARM_TUNING.seedCostRatio),
         },

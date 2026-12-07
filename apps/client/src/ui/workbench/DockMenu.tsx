@@ -49,7 +49,10 @@ const DockMenuItem = ({ menuId, checked, onSelect, children }: DockMenuItemProps
     popoverTargetAction="hide"
     role={checked === undefined ? 'menuitem' : 'menuitemradio'}
     aria-checked={checked}
-    onClick={onSelect}
+    onClick={(event) => {
+      onSelect()
+      event.currentTarget.closest<HTMLElement>('nav[popover]')?.hidePopover()
+    }}
     className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-base outline-none hover:bg-white/10 focus-visible:bg-white/10"
   >
     {children}

@@ -7,6 +7,8 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
   const container = useRef<HTMLDivElement>(null)
   const status = useRef<HTMLOutputElement>(null)
   const waypoint = useRef<HTMLParagraphElement>(null)
+  const arenaPlayers = useRef<HTMLOutputElement>(null)
+  const farmingPlayers = useRef<HTMLOutputElement>(null)
   const layoutRevision = useSyncExternalStore(lobby.subscribe, () => lobby.get().layoutRevision)
   useEffect(() => {
     let disposed = false
@@ -26,12 +28,27 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
       element.dataset.frozen = String(state.frozen)
       element.dataset.lastHit = state.lastHit ?? ''
       element.dataset.hitCount = String(state.hitCount)
+      element.dataset.arena = String(state.arena.active)
+      element.dataset.hp = String(state.arena.hp)
+      element.dataset.maxHp = String(state.arena.maxHp)
       element.dataset.mode = state.projectile ?? 'move'
       element.dataset.routeTarget = state.routeTarget
         ? `${state.routeTarget.x},${state.routeTarget.y}`
         : ''
       element.dataset.interaction = state.interaction ?? ''
       element.dataset.players = state.entities.map((entity) => entity.id).join(',')
+      if (arenaPlayers.current) {
+        arenaPlayers.current.textContent = state.entities
+          .filter((entity) => entity.arena)
+          .map((entity) => `${entity.label}: ${entity.arena!.hp}/${entity.arena!.maxHp} HP`)
+          .join(' · ')
+      }
+      if (farmingPlayers.current) {
+        farmingPlayers.current.textContent = state.entities
+          .filter((entity) => entity.action === 'farm')
+          .map((entity) => `${entity.label} is farming in the garden`)
+          .join(' · ')
+      }
       if (status.current) {
         status.current.textContent = describeLobby(state)
       }
@@ -51,6 +68,8 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
   return (
     <div className="relative h-full w-full">
       <div ref={container} aria-label="Office floor" className="absolute inset-0" />
+      <output ref={arenaPlayers} aria-label="Arena players" className="sr-only" />
+      <output ref={farmingPlayers} aria-label="Farming players" className="sr-only" />
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-xl bg-black/65 px-3 py-2 text-xs text-white">
         <output ref={status} aria-label="Office status">
           Loading office…

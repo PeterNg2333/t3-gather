@@ -70,10 +70,13 @@ class LobbyChromeLayer {
     }
 
     const isOnline = entity.online !== false
-    const nameKey = entity.label ? `${isOnline ? 'on' : 'off'}:${entity.label}` : ''
+    const label = entity.arena
+      ? `${entity.label ?? ''} · ${entity.arena.hp}/${entity.arena.maxHp} HP`
+      : entity.label
+    const nameKey = label ? `${isOnline ? 'on' : 'off'}:${label}` : ''
     if (nameKey !== node.nameKey) {
       node.nameTag?.destroy()
-      node.nameTag = entity.label ? this.buildNameTag(node, entity.label, isOnline) : null
+      node.nameTag = label ? this.buildNameTag(node, label, isOnline) : null
       node.nameKey = nameKey
     }
 

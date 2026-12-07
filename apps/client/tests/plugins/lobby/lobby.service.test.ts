@@ -1,8 +1,74 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { member } from '@tests/kernel/host/session.fixture.ts'
 import { INTERACTIVE_LAYOUT, setup } from './lobby.fixture.ts'
+import type { ReceiveDocs } from '@/kernel/sdk.ts'
+import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 
 describe('lobby service', () => {
+  test('unrelated library uploads preserve movement while deleting referenced artwork restores the scene', () => {
+    const { fake, kernel, lobby } = setup(INTERACTIVE_LAYOUT, INTERACTIVE_LAYOUT)
+    let receiveObjects!: ReceiveDocs<'sceneObjects'>
+    let receiveLibrary!: (library: AssetLibraryDoc | null) => void
+    fake.data.watchQuery.mockImplementation((query, receive) => {
+      if (query.collection === 'sceneObjects') receiveObjects = receive
+      return vi.fn()
+    })
+    Object.assign(fake.data, {
+      watchDoc: (_ref: unknown, receive: typeof receiveLibrary) => {
+        receiveLibrary = receive
+        return () => {}
+      },
+    })
+    kernel.host.setSkin('alternate')
+    const furniture = {
+      id: 'chair-art',
+      name: 'Chair',
+      kind: 'furniture' as const,
+      imageUrl: 'data:image/png;base64,YQ==',
+    }
+    const portrait = {
+      id: 'new-portrait',
+      name: 'Portrait',
+      kind: 'avatar' as const,
+      imageUrl: 'data:image/png;base64,Yg==',
+    }
+    receiveObjects([
+      {
+        id: 'chair',
+        data: {
+          skinId: 'alternate',
+          targetId: 'seat',
+          name: 'Chair cover',
+          assetOwnerId: 'bob',
+          assetId: furniture.id,
+          x: 5,
+          y: 2,
+          w: 2,
+          h: 1,
+          template: 'seat',
+          enabled: true,
+          updatedBy: 'bob',
+          updatedAt: 1,
+        },
+      },
+    ])
+    receiveLibrary({ slots: { '0': furniture }, updatedAt: 1 })
+    expect(lobby.world.objects.find((object) => object.id === 'seat')?.imageUrl).toBe(
+      furniture.imageUrl,
+    )
+    lobby.click({ x: 8, y: 1 })
+    const revision = lobby.get().layoutRevision
+    receiveLibrary({ slots: { '0': furniture, '1': portrait }, updatedAt: 2 })
+    expect(lobby.get().layoutRevision).toBe(revision)
+    expect(lobby.get().routeTarget).toEqual({ x: 8, y: 1 })
+    receiveLibrary({ slots: { '1': portrait }, updatedAt: 3 })
+    expect(lobby.get().layoutRevision).toBe(revision + 1)
+    expect(lobby.get().routeTarget).toBeNull()
+    expect(lobby.world.objects.find((object) => object.id === 'seat')?.imageUrl).toBeUndefined()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
   test('water pushes the local player and publishes the position while remote hits do not move self', () => {
     const { lobby, kernel, publishPosition } = setup(INTERACTIVE_LAYOUT)
     lobby.hit('bob', 'water', { x: 1, y: 0 })
@@ -170,7 +236,8 @@ describe('lobby service', () => {
       },
     })
     lobby.update(16, null)
-    expect(lobby.get().entities.map((entity) => entity.id)).toEqual(['alice'])
+    expect(lobby.get().entities.map((entity) => entity.id)).toEqual(['alice', 'bob'])
+    expect(lobby.get().entities.find((entity) => entity.id === 'bob')?.action).toBe('farm')
     lobby.dispose()
     kernel.dispose()
   })

@@ -69,6 +69,26 @@ const createFakeScene = (shouldFailLoad = false) => {
 }
 
 describe('normalizeAvatarSpec', () => {
+  test('retains quota references and validated runtime action URLs', () => {
+    expect(
+      normalizeAvatarSpec({
+        presetId: 'avatar-3',
+        assetId: 'outfit-1',
+        actionAssetId: 'actions-2',
+        customActionImageUrl: 'data:image/png;base64,aGVsbG8=',
+      }),
+    ).toMatchObject({
+      assetId: 'outfit-1',
+      actionAssetId: 'actions-2',
+      customActionImageUrl: 'data:image/png;base64,aGVsbG8=',
+    })
+    expect(
+      normalizeAvatarSpec({
+        actionAssetId: '../escape',
+        customActionImageUrl: 'javascript:alert(1)',
+      }),
+    ).toEqual({ presetId: 'default', pattern: 'none' })
+  })
   test('sanitizes presetId, safe URLs, hex tint, and pattern', () => {
     expect(
       normalizeAvatarSpec({
@@ -263,5 +283,93 @@ describe('AvatarService', () => {
     expect(fakeSprite.setTexture).toHaveBeenCalledWith('theme:default:avatar-default', undefined)
     expect(fakeSprite.setFlipX).toHaveBeenCalledWith(true)
     expect(fakeSprite.clearTint).toHaveBeenCalledOnce()
+  })
+
+  test('generates all twenty outfit-preserving action frames with bounded cells and farming effects', () => {
+    const source = { width: 96, height: 192 }
+    const frames = new Map<string, number[]>()
+    const decorations: { color: string; rectangle: number[] }[] = []
+    const context = {
+      imageSmoothingEnabled: true,
+      fillStyle: '',
+      save: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      clip: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      scale: vi.fn(),
+      restore: vi.fn(),
+      drawImage: vi.fn(),
+      fillRect: vi.fn((...rectangle: number[]) =>
+        decorations.push({ color: context.fillStyle, rectangle }),
+      ),
+    }
+    const canvas = { width: 256, height: 320, getContext: () => context }
+    const makeCanvas = vi.fn(() => canvas as unknown as HTMLCanvasElement)
+    const generated = {
+      has: (name: string) => frames.has(name),
+      add: (name: string, ...rectangle: number[]) => frames.set(name, rectangle),
+      setFilter: vi.fn(),
+    }
+    const loaded = new Set(['outfit'])
+    const scene = {
+      textures: {
+        exists: (key: string) => loaded.has(key),
+        get: () => ({
+          get: () => ({
+            source: { image: source },
+            cutX: 32,
+            cutY: 96,
+            cutWidth: 32,
+            cutHeight: 48,
+          }),
+        }),
+        addCanvas: vi.fn((key: string) => {
+          loaded.add(key)
+          return generated
+        }),
+      },
+    } as unknown as Phaser.Scene
+    const service = new AvatarService(undefined, makeCanvas)
+    const key = service.ensureDefaultActionSheet(scene, 'outfit', 7)
+    expect(key).toBe('outfit:avatar-actions:7')
+    expect(service.ensureDefaultActionSheet(scene, 'outfit', 7)).toBe(key)
+    expect(makeCanvas).toHaveBeenCalledExactlyOnceWith(256, 320)
+    expect(context.drawImage).toHaveBeenCalledTimes(20)
+    expect(context.drawImage).toHaveBeenNthCalledWith(1, source, 32, 96, 32, 48, -16, -48, 32, 48)
+    expect(context.rect.mock.calls).toEqual(
+      Array.from({ length: 20 }, (_, i) => [(i % 4) * 64, Math.floor(i / 4) * 64, 64, 64]),
+    )
+    expect([...frames.keys()]).toEqual(Array.from({ length: 20 }, (_, i) => String(i)))
+    expect(frames.get('19')).toEqual([0, 192, 256, 64, 64])
+    expect(decorations.filter((item) => item.color === '#56b6cb')).toHaveLength(8)
+    expect(decorations.filter((item) => item.color === '#b7e6f4')).toHaveLength(4)
+    expect(decorations.filter((item) => item.color === '#f397af')).toHaveLength(8)
+    expect(decorations.filter((item) => item.color === '#ffe384')).toHaveLength(8)
+    expect(generated.setFilter).toHaveBeenCalledWith(PHASER_CONSTANTS.filterNearest)
+  })
+
+  test('custom action sheets validate exact dimensions, register twenty frames and share pending loads', async () => {
+    const frames = new Map<string, number[]>()
+    const sheet = {
+      getSourceImage: () => ({ width: 256, height: 320 }),
+      has: (name: string) => frames.has(name),
+      add: (name: string, ...rectangle: number[]) => frames.set(name, rectangle),
+    }
+    const scene = { textures: { get: () => sheet } } as unknown as Phaser.Scene
+    const service = new AvatarService()
+    const load = vi.spyOn(service, 'loadCustomImage').mockResolvedValue('actions')
+    await Promise.all([
+      service.loadActionSheet(scene, '/actions.png'),
+      service.loadActionSheet(scene, '/actions.png'),
+    ])
+    expect(load).toHaveBeenCalledOnce()
+    expect(frames.size).toBe(20)
+    expect(frames.get('12')).toEqual([0, 0, 192, 64, 64])
+    const invalid = {
+      textures: { get: () => ({ getSourceImage: () => ({ width: 64, height: 64 }) }) },
+    } as unknown as Phaser.Scene
+    await expect(service.loadActionSheet(invalid, '/invalid.png')).rejects.toThrow('256 × 320')
   })
 })

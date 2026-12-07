@@ -114,7 +114,8 @@ const PROGRESSION_CONFIG = {
   baseXpPerLevel: BASE_XP_PER_LEVEL,
   xpIncreasePerLevel: 30,
   levelUpCoinPerLevel: 100,
-  maxActivityLogEntries: 25,
+  maxActivityLogEntries: 20,
+  activityLogMaxAgeMs: 7 * 86_400_000,
 } as const
 
 const ROOM_LIMITS = {

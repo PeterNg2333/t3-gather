@@ -1,30 +1,19 @@
 import { useId } from 'react'
-import { ChevronUp, SendHorizontal, X } from 'lucide-react'
+import { SendHorizontal, X } from 'lucide-react'
 import type { ComposerModel } from './composer.hook.ts'
 import { ComposerInput } from './ComposerInput.tsx'
 import { RecipientPicker } from './RecipientPicker.tsx'
 
 const ComposerForm = ({ composer, formId }: { composer: ComposerModel; formId: string }) => {
-  const { busy, recipient, text, query, input, send, cancel, setText, setIndex, setExpanded } =
-    composer
+  const { busy, recipient, text, query, send, cancel } = composer
   const listId = useId()
   return (
     <form id={formId} onSubmit={send} className="gather-composer-form">
-      <button
-        type="button"
-        aria-label="Choose recipient"
-        disabled={busy}
-        className="gather-recipient-button"
-        onClick={() => {
-          setText(text ? `${text} @` : '@')
-          setIndex(0)
-          setExpanded(true)
-          input.current?.focus()
-        }}
-      >
-        <span className="truncate">@{recipient.label}</span>
-        <ChevronUp size={18} aria-hidden className="shrink-0" />
-      </button>
+      {recipient.id !== 'general' && (
+        <span aria-label="Message recipient" className="gather-recipient-label">
+          @{recipient.label}
+        </span>
+      )}
       <ComposerInput composer={composer} listId={listId} />
       {!(busy && recipient.kind !== 'chat') && (
         <button

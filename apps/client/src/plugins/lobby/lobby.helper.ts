@@ -1,6 +1,7 @@
 import type { Facing, GridPosition } from '@/kernel/sdk.ts'
 import type { WorldMap } from '@/engine/types.ts'
 import type { LobbySnapshot } from './types.ts'
+import { ARENA } from '@/shared/lobby/arena.helper.ts'
 
 const facingAngle = (facing: Facing): number => ({ right: 0, down: 90, left: 180, up: 270 })[facing]
 
@@ -21,7 +22,16 @@ const nearbyPortal = (world: WorldMap, tile: GridPosition) =>
 const describeLobby = (state: LobbySnapshot): string => {
   if (state.frozen) return 'Frozen for a moment!'
   if (state.interaction) return state.interaction
-  if (state.portal) return 'Press E to enter Farm'
+  if (state.portal)
+    return state.portal === 'scene-artwork'
+      ? 'Press E to open Art workshop'
+      : state.portal === 'personal-base'
+        ? 'Press E to enter My base'
+        : 'Press E to enter Farm'
+  if (state.arena.active)
+    return state.arena.hp === 0
+      ? 'Knocked out · respawning…'
+      : `Arena · ${state.arena.hp}/${state.arena.maxHp} HP · 1/2/3 to aim · Space to shoot`
   if (!state.motion) return 'Loading office…'
   return `Office · ${state.entities.length} here · ${Math.round(state.motion.px)}, ${Math.round(state.motion.py)}`
 }
@@ -38,6 +48,7 @@ const initialSnapshot = (): LobbySnapshot => ({
   hitCount: 0,
   entities: [],
   locateUid: null,
+  arena: { active: false, hp: ARENA.defaultHp, maxHp: ARENA.defaultHp, respawnAt: 0 },
 })
 
 export { initialSnapshot, aimedAngle, describeLobby, facingAngle, nearbyPortal, spawnFor }

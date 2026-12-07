@@ -11,6 +11,8 @@ import { LAND_HANDLERS } from './land.reducer.ts'
 import { RAID_HANDLERS } from './raid.reducer.ts'
 import { SHOP_HANDLERS } from './shop.reducer.ts'
 import { T3_HANDLERS } from './t3.reducer.ts'
+import { PRODUCTION_HANDLERS } from './production.reducer.ts'
+import { SOCIAL_HANDLERS } from './social.reducer.ts'
 import type {
   FarmActionHandler,
   FarmActionHandlers,
@@ -26,6 +28,8 @@ const FARM_ACTION_HANDLERS: FarmActionHandlers<FarmActionType> = {
   ...LAND_HANDLERS,
   ...CARE_HANDLERS,
   ...RAID_HANDLERS,
+  ...PRODUCTION_HANDLERS,
+  ...SOCIAL_HANDLERS,
 }
 
 const applyFarmTransition = (
@@ -44,7 +48,13 @@ const applyFarmTransition = (
     'cropId' in action ? action.cropId : (state.players[ownerId]?.plots[plotIndex]?.cropId ?? null)
   const handle = FARM_ACTION_HANDLERS[action.type] as FarmActionHandler<FarmActionType>
   const feedback = handle({ state, self, player, now }, action)
-  state.lastAction = { type: action.type, ownerId, plotIndex, cropId }
+  state.lastAction = {
+    type: action.type,
+    ownerId,
+    plotIndex,
+    cropId,
+    ...('productId' in action ? { productId: action.productId } : {}),
+  }
   if (!FarmRoomStateSchema.safeParse(state).success) {
     throw new Error('That farm action was rejected because it would corrupt the farm room.')
   }

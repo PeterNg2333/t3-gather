@@ -18,6 +18,7 @@ const applySceneObjects = (
   const layout = { ...base, objects }
   const applyDocument = ({ id, data }: StoredDoc<SceneObjectDoc>): void => {
     if (!data.enabled || !SceneObjectDocSchema.safeParse(data).success) return
+    if (data.assetId && !data.imageUrl) return
     if (data.targetId) {
       const index = objects.findIndex((object) => object.id === data.targetId)
       if (index >= 0) objects[index] = { ...objects[index], imageUrl: data.imageUrl }

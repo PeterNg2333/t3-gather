@@ -6,7 +6,7 @@ import { aimedAngle, facingAngle, nearbyPortal, spawnFor } from '@/plugins/lobby
 describe('office map', () => {
   test('every walkable office tile is reachable from spawn, including the farm portal', () => {
     const world = new World(officeMap())
-    expect([world.width, world.height]).toEqual([32, 16])
+    expect([world.width, world.height]).toEqual([32, 24])
     expect(world.spawnPoints).toHaveLength(15)
     expect(new Set(world.spawnPoints.map((point) => `${point.x},${point.y}`)).size).toBe(15)
     const visited = new Set<string>()
@@ -25,7 +25,7 @@ describe('office map', () => {
       world.isWalkable(index % world.width, Math.floor(index / world.width)),
     ).filter(Boolean).length
     expect(visited.size).toBe(walkable)
-    expect(world.portals).toHaveLength(1)
+    expect(world.portals).toHaveLength(3)
     expect(world.portals[0].id).toBe('qq-farm')
     expect(world.zones.map((zone) => zone.label)).toEqual([
       'Product team',
@@ -33,6 +33,9 @@ describe('office map', () => {
       'Lounge',
       'Cafe',
       'Garden',
+      'Art workshop',
+      'PvP arena',
+      'Personal bases',
     ])
     for (const uid of Array.from({ length: 15 }, (_, index) => `member-${index}`)) {
       const point = spawnFor(uid, world)

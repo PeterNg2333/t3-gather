@@ -35,6 +35,7 @@ const PROJECTILE_LAYER_CONFIG = {
 } as const
 
 interface ActiveProjectile {
+  launch: ProjectileLaunch
   flight: ProjectileFlight
   sprite: Phaser.GameObjects.Sprite
   trail: Phaser.GameObjects.Particles.ParticleEmitter
@@ -42,7 +43,12 @@ interface ActiveProjectile {
   impact: ResolvedAssetRef | null
 }
 
-type HitListener = (entityId: string, kind: ProjectileKind, direction: TilePoint) => void
+type HitListener = (
+  entityId: string,
+  kind: ProjectileKind,
+  direction: TilePoint,
+  launch?: ProjectileLaunch,
+) => void
 
 class LobbyProjectileLayer {
   private readonly scene: Phaser.Scene
@@ -104,7 +110,7 @@ class LobbyProjectileLayer {
     trail.setDepth(sprite.depth - LOBBY_LAYOUT.depth.overlayBias)
 
     const impact = art?.impact ? this.assetLoader.resolveRef(art.impact, namespace) : null
-    this.active.push({ flight, sprite, trail, color, impact })
+    this.active.push({ launch, flight, sprite, trail, color, impact })
   }
 
   update(deltaMs: number, targets: readonly ProjectileTarget[], onHit?: HitListener): void {
@@ -153,10 +159,15 @@ class LobbyProjectileLayer {
     projectile.sprite.destroy()
     this.playImpact(projectile)
     if (outcome.status === 'hit') {
-      onHit?.(outcome.entityId, projectile.flight.kind, {
-        x: projectile.flight.dirX,
-        y: projectile.flight.dirY,
-      })
+      onHit?.(
+        outcome.entityId,
+        projectile.flight.kind,
+        {
+          x: projectile.flight.dirX,
+          y: projectile.flight.dirY,
+        },
+        projectile.launch,
+      )
     }
   }
 

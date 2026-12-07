@@ -4,6 +4,11 @@ import { isHexColor } from '@/shared/helpers/index.ts'
 import type { AvatarPattern, AvatarSpec, Facing, HexColor } from '@/shared/types.ts'
 import { AssetLoader } from './asset-loader.ts'
 import { PHASER_CONSTANTS } from './constants.ts'
+import {
+  ACTION_PATTERN,
+  AVATAR_ACTIONS,
+  avatarFramePose,
+} from '@/shared/assets/action-pattern.helper.ts'
 import type {
   AvatarDirections,
   AvatarImageMetadata,
@@ -65,6 +70,12 @@ const normalizeAvatarSpec = (input: unknown): AvatarSpec => {
   if (isSafeAvatarUrl(record.customImageUrl)) {
     normalized.customImageUrl = record.customImageUrl.trim()
   }
+  if (isSafeAvatarUrl(record.customActionImageUrl))
+    normalized.customActionImageUrl = record.customActionImageUrl.trim()
+  for (const key of ['assetId', 'actionAssetId'] as const) {
+    if (typeof record[key] === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(record[key]))
+      normalized[key] = record[key]
+  }
 
   if (typeof record.tint === 'string') {
     const lowercasedTint = record.tint.trim().toLowerCase()
@@ -86,6 +97,7 @@ const createDefaultCanvas: CanvasFactory = (width, height) => {
 class AvatarService {
   private readonly assetLoader: AssetLoader
   private readonly createCanvas: CanvasFactory
+  private readonly pendingSheets = new WeakMap<Phaser.Scene, Map<string, Promise<string>>>()
 
   constructor(assetLoader = new AssetLoader(), createCanvas: CanvasFactory = createDefaultCanvas) {
     this.assetLoader = assetLoader
@@ -179,6 +191,96 @@ class AvatarService {
       scene.load.once(AVATAR_RULES.events.complete, onComplete)
       scene.load.start()
     })
+  }
+
+  loadActionSheet(scene: Phaser.Scene, url: string): Promise<string> {
+    let pending = this.pendingSheets.get(scene)
+    if (!pending) {
+      pending = new Map()
+      this.pendingSheets.set(scene, pending)
+    }
+    const existing = pending.get(url)
+    if (existing) return existing
+    const load = this.loadCustomImage(scene, url).then((key) => {
+      const texture = scene.textures.get(key)
+      const image = texture.getSourceImage()
+      if (image.width !== ACTION_PATTERN.width || image.height !== ACTION_PATTERN.height) {
+        throw new Error('Avatar action sheet must be 256 × 320 pixels.')
+      }
+      this.addActionFrames(texture)
+      return key
+    })
+    pending.set(url, load)
+    return load
+  }
+
+  ensureDefaultActionSheet(
+    scene: Phaser.Scene,
+    sourceKey: string,
+    sourceFrame: string | number = 0,
+  ): string | null {
+    const key = `${sourceKey}:avatar-actions:${sourceFrame}`
+    if (scene.textures.exists(key)) return key
+    if (!scene.textures.exists(sourceKey)) return null
+    const texture = scene.textures.get(sourceKey)
+    const frame = texture.get(sourceFrame)
+    if (!frame?.source?.image || !frame.cutWidth || !frame.cutHeight) return null
+    const canvas = this.createCanvas(ACTION_PATTERN.width, ACTION_PATTERN.height)
+    const context = canvas.getContext('2d')
+    if (!context) return null
+    context.imageSmoothingEnabled = false
+    const scale = Math.min(32 / frame.cutWidth, 48 / frame.cutHeight)
+    for (const [row, action] of AVATAR_ACTIONS.entries()) {
+      for (let column = 0; column < ACTION_PATTERN.columns; column++) {
+        const pose = avatarFramePose(action, column)
+        context.save()
+        context.beginPath()
+        context.rect(column * 64, row * 64, 64, 64)
+        context.clip()
+        context.translate(column * 64 + 32 + pose.x, row * 64 + 58 + pose.y)
+        context.rotate((pose.angle * Math.PI) / 180)
+        context.scale(1, pose.scaleY)
+        context.drawImage(
+          frame.source.image as CanvasImageSource,
+          frame.cutX,
+          frame.cutY,
+          frame.cutWidth,
+          frame.cutHeight,
+          (-frame.cutWidth * scale) / 2,
+          -frame.cutHeight * scale,
+          frame.cutWidth * scale,
+          frame.cutHeight * scale,
+        )
+        if (action === 'farm') {
+          context.fillStyle = '#56b6cb'
+          context.fillRect(10, -18, 12, 9)
+          context.fillRect(20, -16, 6, 3)
+          context.fillStyle = '#b7e6f4'
+          context.fillRect(25, -10 + column * 2, 2, 3)
+        }
+        if (action === 'interact' || action === 'celebrate') {
+          context.fillStyle = action === 'interact' ? '#f397af' : '#ffe384'
+          context.fillRect(-23 + column * 3, -42, 4, 4)
+          context.fillRect(18 - column * 2, -50, 3, 3)
+        }
+        context.restore()
+      }
+    }
+    const generated = scene.textures.addCanvas(key, canvas)
+    if (!generated) return null
+    this.addActionFrames(generated)
+    generated.setFilter(PHASER_CONSTANTS.filterNearest as Phaser.Textures.FilterMode)
+    return key
+  }
+
+  private addActionFrames(texture: Phaser.Textures.Texture): void {
+    for (let row = 0; row < ACTION_PATTERN.rows; row++) {
+      for (let column = 0; column < ACTION_PATTERN.columns; column++) {
+        const frame = row * ACTION_PATTERN.columns + column
+        if (!texture.has(String(frame)))
+          texture.add(String(frame), 0, column * 64, row * 64, 64, 64)
+      }
+    }
   }
 
   ensurePatternOverlay(

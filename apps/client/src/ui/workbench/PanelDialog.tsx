@@ -25,7 +25,7 @@ const PanelDialog = () => {
       if (
         target instanceof Element &&
         !element?.contains(target) &&
-        !target.closest('[aria-label="Unified input"], [aria-label="Dock"], [popover]')
+        !target.closest('[aria-label="Unified input"], [aria-label="Settings"], [popover]')
       )
         close()
     }
@@ -51,7 +51,7 @@ const PanelDialog = () => {
       aria-modal="false"
       aria-label={panel.label ?? panel.id}
       key={`${panel.pluginId}/${panel.id}`}
-      className="absolute top-3 right-3 bottom-40 z-40 flex w-[min(440px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--surface) text-(--text) shadow-2xl sm:top-16 sm:bottom-52"
+      className="absolute top-3 right-3 bottom-20 z-40 flex max-h-[min(640px,calc(100dvh-6rem))] w-[min(440px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/15 bg-(--surface) text-(--text) shadow-2xl"
     >
       <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-3 py-2">
         <h2 className="text-sm font-semibold">{panel.label ?? panel.id}</h2>

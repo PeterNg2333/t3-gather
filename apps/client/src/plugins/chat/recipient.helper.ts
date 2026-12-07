@@ -4,7 +4,7 @@ import { CHAT_CONFIG } from './constants.ts'
 
 type Recipient = { id: string; label: string; kind: 'chat' | 't3' | 'agent'; uid?: string }
 const recipientsFor = (team: readonly Teammate[]): Recipient[] => [
-  { id: 'general', label: 'general', kind: 'chat' },
+  { id: 'general', label: 'All', kind: 'chat' },
   { id: 't3', label: 'T3', kind: 't3' },
   { id: 'agent', label: 'agent', kind: 'agent' },
   ...team

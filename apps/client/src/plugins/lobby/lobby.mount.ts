@@ -48,7 +48,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
       container.dataset.sceneReady = 'true'
     },
     onPointerDown: (point) => lobby.click(point),
-    onProjectileHit: (uid, kind, direction) => lobby.hit(uid, kind, direction),
+    onProjectileHit: (uid, kind, direction, launch) => lobby.hit(uid, kind, direction, launch),
   })
   const handle = new PhaserHost(container, {
     scenes: [scene],

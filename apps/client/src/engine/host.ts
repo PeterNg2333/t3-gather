@@ -111,12 +111,16 @@ class PhaserHost implements PhaserHandle {
     const config: Phaser.Types.Core.GameConfig = {
       type: phaser.AUTO,
       parent: this.container,
-      width: Math.max(HOST_CONFIG.minCanvasSizePx, this.container.clientWidth),
-      height: Math.max(HOST_CONFIG.minCanvasSizePx, this.container.clientHeight),
+      width:
+        this.options.fixedSize?.width ??
+        Math.max(HOST_CONFIG.minCanvasSizePx, this.container.clientWidth),
+      height:
+        this.options.fixedSize?.height ??
+        Math.max(HOST_CONFIG.minCanvasSizePx, this.container.clientHeight),
       backgroundColor: this.options.background ?? HOST_CONFIG.defaultBackground,
       banner: false,
       audio: { noAudio: true },
-      scale: { mode: phaser.Scale.RESIZE },
+      scale: { mode: this.options.fixedSize ? phaser.Scale.NONE : phaser.Scale.RESIZE },
       scene: this.options.scenes,
       callbacks: { postBoot: onPostBoot },
     }
@@ -155,7 +159,7 @@ class PhaserHost implements PhaserHandle {
   }
 
   private observeContainerResize(game: Phaser.Game): void {
-    if (typeof ResizeObserver === 'undefined') {
+    if (this.options.fixedSize || typeof ResizeObserver === 'undefined') {
       return
     }
 
@@ -185,6 +189,7 @@ const mountPhaser =
         label: options.label,
         background: options.background,
         dom: options.dom,
+        fixedSize: options.fixedSize,
         onError: (error) => options.onError?.(error, runtime),
       },
       loadPhaser,

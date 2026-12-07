@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
-import { SERVER_TIME, type SessionPort, type User } from '@/kernel/sdk.ts'
+import { useState, useSyncExternalStore, type FormEvent } from 'react'
+import { AssetLibraryService, SERVER_TIME, type SessionPort, type User } from '@/kernel/sdk.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { prepareImageUpload } from '@/shared/assets/upload.helper.ts'
+import { AssetLibraryPanel } from '@/shared/components/AssetLibraryPanel.tsx'
+import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
+import { NANO_BANANA_AVATAR_PROMPT } from '@/shared/assets/action-pattern.helper.ts'
 
 const ProfileForm = ({
   user,
@@ -20,8 +22,16 @@ const ProfileForm = ({
     user.avatar.presetId === 'default' ? 'avatar-1' : user.avatar.presetId,
   )
   const [saving, setSaving] = useState(false)
-  const [imageUrl, setImageUrl] = useState(user.avatar.customImageUrl ?? '')
-  const [uploading, setUploading] = useState(false)
+  const [assets] = useState(() => new AssetLibraryService(session.data, user.uid))
+  const assetState = useSyncExternalStore(assets.subscribe, assets.get)
+  const [assetId, setAssetId] = useState(user.avatar.assetId ?? '')
+  const [actionAssetId, setActionAssetId] = useState(user.avatar.actionAssetId ?? '')
+  const [legacyImage, setLegacyImage] = useState(
+    user.avatar.assetId ? '' : (user.avatar.customImageUrl ?? ''),
+  )
+  const [uploadKind, setUploadKind] = useState<'avatar' | 'actions'>('avatar')
+  const [copied, setCopied] = useState(false)
+  const imageUrl = resolveAsset(assetState.library, assetId)?.imageUrl ?? legacyImage
   const [error, setError] = useState<string | null>(null)
   const save = async (event: FormEvent) => {
     event.preventDefault()
@@ -33,7 +43,14 @@ const ProfileForm = ({
         { collection: 'members', id: user.uid },
         {
           displayName: name.trim(),
-          avatar: { presetId, ...(imageUrl ? { customImageUrl: imageUrl } : {}) },
+          avatar: {
+            presetId,
+            ...(assetId && resolveAsset(assetState.library, assetId) ? { assetId } : {}),
+            ...(actionAssetId && resolveAsset(assetState.library, actionAssetId)
+              ? { actionAssetId }
+              : {}),
+            ...(!assetId && legacyImage ? { customImageUrl: legacyImage } : {}),
+          },
           updatedAt: SERVER_TIME,
         },
       )
@@ -61,31 +78,84 @@ const ProfileForm = ({
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Custom avatar (SVG or PNG)
-        <input
-          type="file"
-          accept=".svg,.png,image/svg+xml,image/png"
-          disabled={saving || uploading}
-          onChange={async (event) => {
-            const file = event.target.files?.[0]
-            if (!file) return
-            setUploading(true)
-            setError(null)
+        Customize
+        <select
+          value={uploadKind}
+          onChange={(event) => setUploadKind(event.target.value as 'avatar' | 'actions')}
+          className="rounded-lg bg-slate-800 px-3 py-2"
+        >
+          <option value="avatar">Outfit / appearance</option>
+          <option value="actions">Optional action sheet</option>
+        </select>
+      </label>
+      <AssetLibraryPanel
+        library={assetState.library}
+        loading={assetState.loading || saving}
+        kind={uploadKind}
+        onUpload={(file, kind) => assets.upload(file, kind)}
+        onRemove={(id, assetId) => assets.remove(id, assetId)}
+        onSelect={(id) => {
+          if (uploadKind === 'actions') setActionAssetId(id)
+          else {
+            setAssetId(id)
+            setLegacyImage('')
+          }
+        }}
+      />
+      {assetState.error && (
+        <p role="alert" className="text-rose-300">
+          {assetState.error}
+        </p>
+      )}
+      <details className="rounded-lg bg-black/20 p-3 text-sm">
+        <summary>Action pattern & AI prompt</summary>
+        <p className="mt-2">
+          Optional: upload a 256 × 320 PNG with 4 columns × 5 rows of 64 × 64 frames. Rows: idle,
+          walk, interact, farm, celebrate. Skip it to use built-in movement and effects.
+        </p>
+        <button
+          type="button"
+          className="mt-2 rounded-lg bg-white/10 px-3 py-2"
+          onClick={() => setActionAssetId('')}
+        >
+          Use built-in actions
+        </button>
+        <textarea
+          readOnly
+          aria-label="Nano Banana prompt"
+          value={NANO_BANANA_AVATAR_PROMPT}
+          rows={5}
+          className="mt-3 w-full rounded-lg bg-black/30 p-2"
+        />
+        <button
+          type="button"
+          className="mt-2 rounded-lg bg-sky-400 px-3 py-2 text-slate-950"
+          onClick={async () => {
             try {
-              setImageUrl(await prepareImageUpload(file))
-            } catch (error) {
-              setError(error instanceof Error ? error.message : String(error))
-            } finally {
-              setUploading(false)
+              await navigator.clipboard.writeText(NANO_BANANA_AVATAR_PROMPT)
+              setCopied(true)
+            } catch {
+              setError('Copy is unavailable. Select and copy the prompt above.')
             }
           }}
-        />
-        <span className="text-xs opacity-60">Up to 2 MB. Shared with everyone in the office.</span>
-      </label>
+        >
+          {copied ? 'Copied' : 'Copy Nano Banana prompt'}
+        </button>
+      </details>
+      {actionAssetId && resolveAsset(assetState.library, actionAssetId) && (
+        <p className="text-xs">Custom actions selected. Save profile to apply.</p>
+      )}
       {imageUrl && (
         <div className="flex items-center gap-3">
           <img src={imageUrl} alt="Custom avatar preview" className="h-16 w-16 object-contain" />
-          <button type="button" disabled={saving || uploading} onClick={() => setImageUrl('')}>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              setAssetId('')
+              setLegacyImage('')
+            }}
+          >
             Use preset
           </button>
         </div>
@@ -112,7 +182,7 @@ const ProfileForm = ({
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={saving || uploading || !name.trim()}
+          disabled={saving || assetState.loading || !name.trim()}
           className="rounded-lg bg-sky-400 px-3 py-2 text-sm text-slate-950 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save profile'}

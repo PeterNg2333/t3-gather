@@ -1,17 +1,35 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
-import { SERVER_TIME, type KernelContext } from '@/kernel/sdk.ts'
-import { prepareImageUpload } from '@/shared/assets/upload.helper.ts'
+import { AssetLibraryService, SERVER_TIME, type KernelContext } from '@/kernel/sdk.ts'
+import { AssetLibraryPanel } from '@/shared/components/AssetLibraryPanel.tsx'
+import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
 import { SCENE_TEMPLATES, type SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { objectId } from './scene-objects.helper.ts'
 import { validateObjectPlacement, validateObjectLimit } from './scene-placement.helper.ts'
 
 const SceneObjectsPanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
-  useSyncExternalStore(lobby.subscribe, lobby.get)
   const session = useSyncExternalStore(ctx.session.subscribe, ctx.session.get)
+  return session ? (
+    <SceneObjectsEditor key={session.me.uid} ctx={ctx} lobby={lobby} session={session} />
+  ) : null
+}
+
+const SceneObjectsEditor = ({
+  ctx,
+  lobby,
+  session,
+}: {
+  ctx: KernelContext
+  lobby: LobbyService
+  session: NonNullable<ReturnType<KernelContext['session']['get']>>
+}) => {
+  useSyncExternalStore(lobby.subscribe, lobby.get)
+  const [assets] = useState(() => new AssetLibraryService(session.data, session.me.uid))
+  const assetState = useSyncExternalStore(assets.subscribe, assets.get)
   const [target, setTarget] = useState('')
   const [name, setName] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
+  const [assetId, setAssetId] = useState('')
+  const imageUrl = resolveAsset(assetState.library, assetId)?.imageUrl
   const [template, setTemplate] = useState<SceneObjectDoc['template']>('decoration')
   const [position, setPosition] = useState({ x: 3, y: 8, w: 1, h: 1 })
   const [busy, setBusy] = useState(false)
@@ -29,12 +47,16 @@ const SceneObjectsPanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbySer
       if (!target) validateObjectPlacement(lobby.world, position)
       const skinId = ctx.host.getState().skinId
       await session.data.set(
-        { collection: 'sceneObjects', id: target ? `${skinId}--${target}` : session.data.newId() },
+        {
+          collection: 'sceneObjects',
+          id: target ? `${skinId}--${target}` : `${skinId}--${session.me.uid}--${assetId}`,
+        },
         {
           skinId,
           targetId: target || null,
           name: name.trim(),
-          imageUrl,
+          assetId,
+          assetOwnerId: session.me.uid,
           ...position,
           template,
           enabled: true,
@@ -76,29 +98,18 @@ const SceneObjectsPanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbySer
             required
           />
         </label>
-        <label className="flex flex-col gap-1">
-          SVG or PNG
-          <input
-            type="file"
-            accept=".svg,.png,image/svg+xml,image/png"
-            disabled={busy}
-            onChange={async (e) => {
-              const file = e.target.files?.[0]
-              if (!file) return
-              setBusy(true)
-              setError('')
-              setSaved(false)
-              try {
-                setImageUrl(await prepareImageUpload(file))
-                if (!name) setName(file.name.replace(/\.[^.]+$/, ''))
-              } catch (error) {
-                setError(error instanceof Error ? error.message : String(error))
-              } finally {
-                setBusy(false)
-              }
-            }}
-          />
-        </label>
+        <AssetLibraryPanel
+          library={assetState.library}
+          loading={assetState.loading || busy}
+          kind="furniture"
+          onUpload={(file, kind) => assets.upload(file, kind)}
+          onRemove={(id, assetId) => assets.remove(id, assetId)}
+          onSelect={(id) => {
+            setAssetId(id)
+            setSaved(false)
+          }}
+        />
+        {assetState.error && <p role="alert">{assetState.error}</p>}
         {imageUrl && (
           <img
             src={imageUrl}

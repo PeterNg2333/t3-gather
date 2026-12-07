@@ -19,9 +19,16 @@ const useFarmOverlayState = (runtime: GameRuntimeContext<FarmChannel>) => {
   const [size, setSize] = useState({ width: 390, height: 700 })
   const [notice, setNotice] = useState<Notice | null>(null)
   const root = useRef<HTMLDivElement>(null)
+  const summaryShown = useRef(false)
   useEffect(() => {
     const off = [
-      runtime.channel.on('farm:state', setSnapshot),
+      runtime.channel.on('farm:state', (state) => {
+        setSnapshot(state)
+        if (state.entrySummary && !summaryShown.current) {
+          summaryShown.current = true
+          setPanel({ name: 'entry-summary' })
+        }
+      }),
       runtime.channel.on('farm:open-panel', ({ panel: name, plotIndex }) =>
         setPanel({ name, plotIndex }),
       ),

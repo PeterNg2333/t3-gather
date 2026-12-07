@@ -79,7 +79,11 @@ class LobbyDecorLayer {
           placement.x,
           placement.y,
         )
-      : this.scene.add.sprite(placement.x, placement.y, this.ensurePlaceholder(object))
+      : this.scene.add.sprite(
+          placement.x,
+          placement.y,
+          object.asset === 'lobby-cat' ? this.ensureCat() : this.ensurePlaceholder(object),
+        )
 
     sprite.setOrigin(0.5, 1).setScale(artScale(this.tileSize)).setDepth(placement.depth)
     this.items.push(sprite)
@@ -99,6 +103,19 @@ class LobbyDecorLayer {
         })
         .catch(() => {})
     }
+  }
+
+  private ensureCat(): string {
+    return ensureDrawnTexture(this.scene, 'lobby-cat', 32, 36, (graphics) => {
+      graphics.fillStyle(0xe9ad75).fillEllipse(17, 25, 22, 18)
+      graphics.lineStyle(5, 0xe9ad75).strokeCircle(27, 22, 5)
+      graphics.fillStyle(0xe9ad75).fillCircle(13, 14, 11)
+      graphics.fillTriangle(3, 9, 4, 0, 12, 7).fillTriangle(15, 6, 23, 0, 23, 12)
+      graphics.fillStyle(0xf6c5b6).fillTriangle(5, 8, 5, 3, 10, 7).fillTriangle(18, 7, 22, 3, 22, 9)
+      graphics.fillStyle(0x3a302c).fillCircle(9, 14, 1.5).fillCircle(17, 14, 1.5)
+      graphics.fillStyle(0xb96d70).fillTriangle(11, 18, 15, 18, 13, 20)
+      graphics.fillStyle(0xf5d6ae).fillEllipse(14, 28, 10, 8)
+    })
   }
 
   private addShadow(object: MapObject, x: number, y: number): void {

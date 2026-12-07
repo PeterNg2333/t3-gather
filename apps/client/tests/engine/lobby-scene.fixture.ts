@@ -27,6 +27,8 @@ const createFake = (kind: string, props: Record<string, unknown> = {}): FakeObje
     height: 14,
     displayHeight: 32,
     scale: 1,
+    scaleX: 1,
+    scaleY: 1,
     ...props,
   }
   const proxy: FakeObject = new Proxy(state, {
@@ -37,6 +39,8 @@ const createFake = (kind: string, props: Record<string, unknown> = {}): FakeObje
       target[key] = vi.fn((...args: unknown[]) => {
         if (key === 'setDepth') target.depth = args[0] as number
         if (key === 'setPosition') Object.assign(target, { x: args[0], y: args[1] })
+        if (key === 'setScale')
+          Object.assign(target, { scaleX: args[0], scaleY: args[1] ?? args[0] })
         if (key === 'destroy') target.destroyed = true
         return proxy
       })

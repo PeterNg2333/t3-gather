@@ -20,10 +20,10 @@ const fieldLayout = (width: number, height: number, visiblePlots: number): Field
   const minY = Math.min(...positions.map((pos) => pos.y)) - 90
   const maxY = Math.max(...positions.map((pos) => pos.y)) + 36
   const landscape = isLandscapeFarm(width, height)
-  const left = 18
+  const left = width >= 1000 ? 240 : 18
   const right = width >= 480 ? width * 0.79 : width - 18
-  const top = landscape ? 48 : width > 480 ? 94 : 178
-  const bottom = height - 76
+  const top = width >= 1000 ? 160 : landscape ? 48 : width > 480 ? 94 : 178
+  const bottom = height - (width >= 1000 ? 126 : 76)
   const scale = Math.max(
     0.2,
     Math.min((right - left) / (maxX - minX), (bottom - top) / (maxY - minY), 1.65),

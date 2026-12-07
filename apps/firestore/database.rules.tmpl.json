@@ -46,6 +46,16 @@
           ".validate": "newData.isString() && newData.val().matches(/^(up|down|left|right)$/)"
         },
         "m": { ".validate": "newData.isBoolean()" },
+        "arena": {
+          ".validate": "newData.hasChildren(['hp', 'maxHp']) && newData.parent().child('x').val() >= 11 && newData.parent().child('x').val() < 21 && newData.parent().child('y').val() >= 17 && newData.parent().child('y').val() < 22",
+          "hp": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= newData.parent().child('maxHp').val()"
+          },
+          "maxHp": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() <= 500"
+          },
+          "$other": { ".validate": false }
+        },
         "action": {
           ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z0-9-]{0,31}$/) && newData.parent().child('m').val() === false"
         },

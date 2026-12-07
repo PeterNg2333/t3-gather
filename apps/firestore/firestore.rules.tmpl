@@ -101,6 +101,196 @@ service cloud.firestore {
       return request.time.toMillis();
     }
 
+    function emptyProduction() {
+      return {'cow': false, 'cat': false, 'fedUntil': 0, 'milkReadyAt': 0, 'milk': 0, 'catPettedAt': 0, 'workshop': 0, 'job': null, 'products': {'cream': 0, 'jam': 0, 'bouquet': 0}, 'fish': {'carp': 0, 'trout': 0, 'koi': 0}, 'fishBook': 0, 'casts': 0, 'nextFishingAt': 0, 'decorations': []};
+    }
+
+    function validProductStock(stock) {
+      return stock.keys().hasOnly(['cream', 'jam', 'bouquet'])
+        && farmInt(stock.cream, 999) && farmInt(stock.jam, 999) && farmInt(stock.bouquet, 999);
+    }
+
+    function validFishStock(stock) {
+      return stock.keys().hasOnly(['carp', 'trout', 'koi'])
+        && farmInt(stock.carp, 999) && farmInt(stock.trout, 999) && farmInt(stock.koi, 999);
+    }
+
+    function validProduction(stock, type) {
+      return type == 'fish' ? validFishStock(stock.fish) && farmInt(stock.casts, 1000000)
+          && farmInt(stock.get('fishBook', 0), 7) && farmInt(stock.nextFishingAt, farmNow() + 306000)
+        : type == 'adopt-animal' ? stock.cow is bool && stock.cat is bool
+        : type == 'feed-cow' ? farmInt(stock.fedUntil, farmNow() + 3606000) && farmInt(stock.milkReadyAt, farmNow() + 3606000)
+        : type == 'collect-milk' ? farmInt(stock.milk, 999) && farmInt(stock.milkReadyAt, farmNow() + 3606000)
+        : type == 'pet-cat' ? farmInt(stock.catPettedAt, farmNow() + 60000)
+        : type == 'upgrade-workshop' ? farmInt(stock.workshop, 2)
+        : type == 'start-processing' ? farmInt(stock.milk, 999) && stock.job.keys().hasOnly(['recipeId', 'readyAt'])
+          && stock.job.recipeId in ['cream', 'jam', 'bouquet']
+        : type == 'collect-product' ? validProductStock(stock.products)
+        : type == 'sell-product' ? true
+        : type == 'sell-fish' ? validFishStock(stock.fish)
+        : type == 'buy-decoration' && stock.decorations is list && stock.decorations.size() <= 2
+          && stock.decorations.toSet().size() == stock.decorations.size() && stock.decorations.hasOnly(['windmill', 'gazebo']);
+    }
+
+    function productionFields(type) {
+      return type == 'fish' ? ['fish', 'fishBook', 'casts', 'nextFishingAt']
+        : type == 'adopt-animal' ? ['cow', 'cat']
+        : type == 'feed-cow' ? ['fedUntil', 'milkReadyAt']
+        : type == 'collect-milk' ? ['milk', 'milkReadyAt']
+        : type == 'pet-cat' ? ['catPettedAt']
+        : type == 'upgrade-workshop' ? ['workshop']
+        : type == 'start-processing' ? ['milk', 'job']
+        : type == 'collect-product' ? ['products', 'job']
+        : type == 'sell-product' ? ['milk', 'products']
+        : type == 'sell-fish' ? ['fish']
+        : type == 'buy-decoration' ? ['decorations'] : [];
+    }
+
+    function validProcessing(before, after, old, next) {
+      let recipe = next.job.recipeId;
+      let isCream = recipe == 'cream';
+      let isJam = recipe == 'jam';
+      let requiredLevel = isCream ? 2 : isJam ? 3 : 5;
+      let durationMs = isCream ? 600000 : isJam ? 900000 : 1800000;
+      let readyDelta = next.job.readyAt - farmNow();
+      return old.job == null && before.level >= requiredLevel && old.workshop >= (recipe == 'bouquet' ? 2 : 1)
+        && next.job.readyAt is int && readyDelta >= durationMs - 6000 && readyDelta <= durationMs + 6000
+        && next.milk == old.milk - (isCream ? 2 : 0)
+        && (isCream ? after.barn == before.barn
+          : isJam ? after.barn.diff(before.barn).affectedKeys().hasOnly(['strawberry']) && after.barn.strawberry == before.barn.strawberry - 3
+          : after.barn.diff(before.barn).affectedKeys().hasOnly(['rose', 'lavender']) && after.barn.rose == before.barn.rose - 3 && after.barn.lavender == before.barn.lavender - 2);
+    }
+
+    function validProduceSale(old, next, spent, productId) {
+      return productId == 'milk' ? old.milk > 0 && next.milk == 0 && next.products == old.products && spent == -old.milk * 30
+        : productId in ['cream', 'jam', 'bouquet'] && old.products[productId] > 0 && next.milk == old.milk
+          && next.products.diff(old.products).affectedKeys().hasOnly([productId]) && next.products[productId] == 0
+          && spent == -old.products[productId] * {'cream': 120, 'jam': 162, 'bouquet': 272}[productId];
+    }
+
+    function fishValue(stock) {
+      return stock.fish.carp * 12 + stock.fish.trout * 35 + stock.fish.koi * 120;
+    }
+
+    function validFishing(old, next, level, spent) {
+      let fish = old.get('fish', {'carp': 0, 'trout': 0, 'koi': 0});
+      return spent == 18 && old.get('nextFishingAt', 0) <= farmNow() && next.nextFishingAt >= farmNow() + 294000
+        && next.casts == old.get('casts', 0) + 1
+        && ((next.fish.carp == fish.carp + 1 && next.fish.trout == fish.trout && next.fish.koi == fish.koi)
+          || (level >= 3 && next.fish.trout == fish.trout + 1 && next.fish.carp == fish.carp && next.fish.koi == fish.koi)
+          || (level >= 5 && next.fish.koi == fish.koi + 1 && next.fish.carp == fish.carp && next.fish.trout == fish.trout));
+    }
+
+    function validProductionChange(before, after, action) {
+      let type = action.type;
+      let old = before.get('production', {});
+      let next = ('production' in after ? after.production : emptyProduction());
+      let fields = productionFields(type);
+      let spent = before.coins - after.coins;
+      return fields.size() == 0 ? next == old : next.diff(old.size() == 0 ? emptyProduction() : old).affectedKeys().hasOnly(fields)
+        && (type == 'fish' ? validFishing(old, next, before.level, spent)
+        : type == 'adopt-animal' ? (before.level >= 2 && ((next.cow && !old.get('cow', false) && next.cat == old.get('cat', false) && spent == 600) || (next.cat && !old.get('cat', false) && next.cow == old.get('cow', false) && spent == 250)))
+        : type == 'feed-cow' ? (old.get('cow', false) && old.get('fedUntil', 0) <= farmNow() && spent == 20 && next.fedUntil >= farmNow() + 3594000 && next.milkReadyAt >= farmNow() + 894000)
+        : type == 'collect-milk' ? (old.get('cow', false) && old.get('milkReadyAt', 0) > 0 && old.get('milkReadyAt', 0) <= farmNow() && old.get('milkReadyAt', 0) <= old.get('fedUntil', 0) && next.milk == old.get('milk', 0) + 1 && next.milkReadyAt >= farmNow() + 894000)
+        : type == 'pet-cat' ? (old.get('cat', false) && old.get('catPettedAt', 0) <= farmNow() - 54000 && next.catPettedAt >= farmNow() - 6000)
+        : type == 'upgrade-workshop' ? (next.workshop == old.get('workshop', 0) + 1 && before.level >= (old.get('workshop', 0) == 0 ? 2 : 5) && spent == (old.get('workshop', 0) == 0 ? 500 : 2500))
+        : type == 'start-processing' ? validProcessing(before, after, old, next)
+        : type == 'collect-product' ? (old.get('job', null) != null && old.get('job', null).readyAt <= farmNow() && next.job == null && next.products.diff(old.get('products', {'cream': 0, 'jam': 0, 'bouquet': 0})).affectedKeys().hasOnly([old.get('job', null).recipeId]) && next.products[old.get('job', null).recipeId] == old.get('products', {'cream': 0, 'jam': 0, 'bouquet': 0})[old.get('job', null).recipeId] + 1)
+        : type == 'sell-product' ? validProduceSale(old, next, spent, action.get('productId', null))
+
+        : type == 'sell-fish' ? (next.fish.carp <= old.get('fish', {'carp': 0, 'trout': 0, 'koi': 0}).carp && next.fish.trout <= old.get('fish', {'carp': 0, 'trout': 0, 'koi': 0}).trout && next.fish.koi <= old.get('fish', {'carp': 0, 'trout': 0, 'koi': 0}).koi && spent == fishValue(next) - fishValue(old) && spent < 0)
+        : type == 'buy-decoration' ? (next.decorations.size() == old.get('decorations', []).size() + 1 && next.decorations.hasAll(old.get('decorations', [])) && ((!old.get('decorations', []).hasAny(['windmill']) && next.decorations.hasAny(['windmill']) && before.level >= 5 && spent == 5000) || (!old.get('decorations', []).hasAny(['gazebo']) && next.decorations.hasAny(['gazebo']) && before.level >= 8 && spent == 15000))) : false);
+    }
+
+    function emptySocial() { return {'visits': 0, 'seenVisits': 0, 'lastSeenAt': 0}; }
+
+    function validSocial(social) {
+      return social is map && social.keys().hasOnly(['visits', 'seenVisits', 'lastSeenAt'])
+        && farmInt(social.visits, 1000000000) && farmInt(social.seenVisits, social.visits) && farmInt(social.lastSeenAt, farmNow() + 60000);
+    }
+
+    function validSocialChange(before, after, type) {
+      let old = ('social' in before ? before.social : emptySocial());
+      let next = ('social' in after ? after.social : emptySocial());
+      return next.visits == old.visits && next.lastSeenAt >= old.lastSeenAt
+        && (type == 'enter-farm' ? next.seenVisits == next.visits && next.lastSeenAt >= farmNow() - 60000
+          : type == 'leave-farm' ? next.seenVisits >= old.seenVisits && next.seenVisits <= next.visits
+          : next == old);
+    }
+
+    function validSocialVisit(before, after) {
+      let old = ('social' in before ? before.social : emptySocial());
+      let next = ('social' in after ? after.social : emptySocial());
+      return after == before || after.diff(before).affectedKeys().hasOnly(['social', 'log']) && validSocial(next)
+        && next.visits == old.visits + 1 && next.seenVisits == old.seenVisits && next.lastSeenAt == old.lastSeenAt
+        && after.log is list && after.log.size() <= 20 && after.log.size() > 0
+        && after.log[0].actorUid == request.auth.uid && after.log[0].kind == 'visit' && after.log[0].at >= farmNow() - 60000;
+    }
+
+    function validAssetId(id) { return id is string && id.matches('^[A-Za-z0-9-]{1,64}$'); }
+
+    function validAssetSlot(slots, key) {
+      let asset = slots.get(key, null);
+      return asset == null || asset is map && asset.keys().hasOnly(['id', 'name', 'kind', 'imageUrl'])
+        && validAssetId(asset.id) && asset.name is string && asset.name.size() > 0 && asset.name.size() <= 80
+        && asset.kind in ['avatar', 'actions', 'furniture', 'background']
+        && asset.imageUrl is string && asset.imageUrl.size() <= 32768 && asset.imageUrl.matches('^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$');
+    }
+
+    match /assetLibraries/{uid} {
+      allow read: if isAllowed();
+      allow create, update: if isSelf(uid) && hasOnlyKeys(['slots', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.slots is map && request.resource.data.slots.keys().hasOnly(['0','1','2','3','4','5','6','7'])
+        && validAssetSlot(request.resource.data.slots, '0') && validAssetSlot(request.resource.data.slots, '1')
+        && validAssetSlot(request.resource.data.slots, '2') && validAssetSlot(request.resource.data.slots, '3')
+        && validAssetSlot(request.resource.data.slots, '4') && validAssetSlot(request.resource.data.slots, '5')
+        && validAssetSlot(request.resource.data.slots, '6') && validAssetSlot(request.resource.data.slots, '7');
+    }
+
+    function baseItemCost(kind) {
+      return {'chair': 40, 'table': 80, 'plant': 30, 'lamp': 60, 'rug': 50, 'bookshelf': 100, 'custom': 20}[kind];
+    }
+
+    function validBaseItem(item) {
+      return item is map && item.keys().hasOnly(['kind', 'x', 'y', 'rotation', 'assetId'])
+        && item.kind in ['chair', 'table', 'plant', 'lamp', 'rug', 'bookshelf', 'custom']
+        && farmInt(item.x, 11) && farmInt(item.y, 7) && item.rotation in [0, 90, 180, 270]
+        && (item.assetId == null || validAssetId(item.assetId))
+        && (item.kind != 'custom' || item.assetId != null);
+    }
+
+    function validBaseBuy(before, after, id) {
+      let item = after.items[id];
+      return id == string(before.nextId) && after.nextId == before.nextId + 1
+        && after.items.diff(before.items).addedKeys() == [id].toSet()
+        && after.items.diff(before.items).affectedKeys() == [id].toSet()
+        && validBaseItem(item) && item.x == 5 && item.y == 3 && item.rotation == 0
+        && after.coins == before.coins - baseItemCost(item.kind);
+    }
+
+    function validBaseEdit(before, after) {
+      let action = after.lastAction;
+      let id = action.itemId;
+      return action.type == 'buy' ? after.diff(before).affectedKeys().hasOnly(['items', 'coins', 'nextId', 'lastAction']) && validBaseBuy(before, after, id)
+        : action.type == 'move' ? after.diff(before).affectedKeys().hasOnly(['items', 'lastAction']) && id in before.items && validBaseItem(after.items[id]) && after.items.diff(before.items).affectedKeys().hasOnly([id]) && after.items[id].diff(before.items[id]).affectedKeys().hasOnly(['x', 'y', 'rotation'])
+        : action.type == 'sell' ? after.diff(before).affectedKeys().hasOnly(['items', 'coins', 'lastAction']) && id in before.items && after.items.diff(before.items).removedKeys() == [id].toSet() && after.items.diff(before.items).affectedKeys() == [id].toSet() && after.coins == before.coins + baseItemCost(before.items[id].kind) / 2
+        : action.type == 'background' && after.diff(before).affectedKeys().hasOnly(['background', 'backgroundAssetId', 'lastAction']);
+    }
+
+    function validBaseRoom(before) {
+      let state = request.resource.data.state;
+      return request.resource.data.roomId == request.auth.uid && state.ownerId == request.auth.uid
+        && state.keys().hasOnly(['ownerId', 'coins', 'items', 'background', 'backgroundAssetId', 'nextId', 'lastAction'])
+        && farmInt(state.coins, 500) && farmInt(state.nextId, 1000000)
+        && state.items is map && state.items.size() <= 24
+        && state.background in ['meadow', 'sunset', 'night']
+        && (state.backgroundAssetId == null || validAssetId(state.backgroundAssetId))
+        && state.lastAction.keys().hasOnly(['type', 'itemId']) && state.lastAction.itemId is string
+        && (before == null ? state.coins == 500 && state.items.size() == 0 && state.nextId == 0 && state.background == 'meadow' && state.backgroundAssetId == null && state.lastAction.type == 'create'
+          : validBaseEdit(before, state));
+    }
+
     function farmTwoDigits(value) {
       return value < 10 ? '0' + string(value) : string(value);
     }
@@ -132,6 +322,8 @@ service cloud.firestore {
           && after.diff(before).removedKeys().size() == 0 && after.diff(before).changedKeys().size() == 0
           && after.diff(emptyFarmInventory(0, 0)).affectedKeys().hasOnly(before.keys())
         : action.type == 'sell-all' ? after == emptyFarmInventory(0, 0)
+        : action.type == 'start-processing' ? after.diff(before).affectedKeys().hasOnly(['strawberry', 'rose', 'lavender'])
+          && farmInt(after.strawberry, 1000000000) && farmInt(after.rose, 1000000000) && farmInt(after.lavender, 1000000000)
         : crop in farmCropIds() && after.diff(before).affectedKeys().hasOnly([crop]) && farmInt(after[crop], 1000000000));
     }
 
@@ -168,8 +360,11 @@ service cloud.firestore {
 
     function farmSelfFields(type) {
       return type == 'join' ? ['displayName', 'seeds', 'barn']
-        : type in ['sabotage-weed', 'sabotage-pest'] ? ['displayName']
+        : type in ['visit-farm', 'sabotage-weed', 'sabotage-pest'] ? ['displayName']
         : type in ['t3-heartbeat', 'claim-t3-vouchers'] ? ['displayName', 'vouchers', 't3Time', 'log']
+        : type in ['enter-farm', 'leave-farm'] ? ['displayName', 'social', 'log']
+        : type in ['adopt-animal', 'feed-cow', 'collect-milk', 'pet-cat', 'upgrade-workshop', 'start-processing', 'collect-product', 'sell-product', 'fish', 'sell-fish', 'buy-decoration']
+          ? ['displayName', 'coins', 'barn', 'production', 'log']
         : ['displayName', 'coins', 'vouchers', 'seeds', 'barn', 'items', 'dog', 'plots', 'xp', 'level', 'dailyHelps', 'log'];
     }
 
@@ -183,7 +378,7 @@ service cloud.firestore {
     }
 
     function farmGrowthMs(plot) {
-      let base = 1800000;
+      let base = plot.season > 1 ? 1800000 : {'radish': 300000, 'carrot': 600000, 'daisy': 600000, 'corn': 900000, 'tulip': 900000, 'cosmos': 900000}.get(plot.cropId == null ? '' : plot.cropId, 1800000);
       return base * {'ordinary': 1, 'red': 0.9, 'black': 0.8, 'gold': 0.75}[plot.soil];
     }
 
@@ -228,20 +423,24 @@ service cloud.firestore {
     function validFarmSelf(before, after, action) {
       let changed = after.diff(before).affectedKeys();
       return changed.hasOnly(farmSelfFields(action.type))
-        && (!changed.hasAny(['log']) || (after.log is list && after.log.size() <= 25))
+        && (!changed.hasAny(['log']) || (after.log is list && after.log.size() <= 20))
         && validFarmEconomy(after, changed)
         && (!changed.hasAny(['seeds']) || validFarmStockChange(before.seeds, after.seeds, action))
         && (!changed.hasAny(['barn']) || validFarmStockChange(before.barn, after.barn, action))
+        && (!changed.hasAny(['production']) || validProduction(after.production, action.type))
+        && (!changed.hasAny(['social']) || validSocial(after.social))
         && (!changed.hasAny(['vouchers', 't3Time']) || validFarmVouchers(before, after, action))
+        && (!(action.type in ['adopt-animal', 'feed-cow', 'collect-milk', 'pet-cat', 'upgrade-workshop', 'start-processing', 'collect-product', 'sell-product', 'fish', 'sell-fish', 'buy-decoration']) || validProductionChange(before, after, action))
+        && (!(action.type in ['enter-farm', 'leave-farm']) || validSocialChange(before, after, action.type))
         && (!changed.hasAny(['plots']) || (action.ownerId == request.auth.uid && validFarmPlots(before.plots, after.plots, action, before, after, request.auth.uid)));
     }
 
     function validFarmVisit(previous, players, action, selfBefore, selfAfter) {
       let before = previous[action.ownerId];
       let after = players[action.ownerId];
-      return action.type in ['water', 'weed', 'spray', 'steal', 'sabotage-weed', 'sabotage-pest']
+      return action.type == 'visit-farm' ? validSocialVisit(before, after) : action.type in ['water', 'weed', 'spray', 'steal', 'sabotage-weed', 'sabotage-pest']
         && after.diff(before).affectedKeys().hasOnly(['plots', 'log', 'coins'])
-        && after.log is list && (after.log.size() <= 25 || after.log == before.log)
+        && after.log is list && (after.log.size() <= 20 || after.log == before.log)
         && farmInt(after.coins, 1000000000)
         && (after.coins == before.coins || (action.type == 'steal' && after.coins > before.coins
           && after.coins - before.coins <= 25 && before.coins + selfBefore.coins == after.coins + selfAfter.coins))
@@ -257,8 +456,8 @@ service cloud.firestore {
       let playerChanges = players.diff(previous);
       return state.keys().hasOnly(['schemaVersion', 'players', 'lastAction']) && state.schemaVersion == 1
         && players is map && players.size() <= 50
-        && action.keys().hasOnly(['type', 'ownerId', 'plotIndex', 'cropId'])
-        && action.type in ['join', 't3-heartbeat', 'claim-t3-vouchers', 'buy-seed', 'buy-item', 'adopt-dog', 'feed-dog', 'plant', 'harvest', 'plow', 'fertilize', 'expand-plot', 'upgrade-soil', 'water', 'weed', 'spray', 'steal', 'sabotage-weed', 'sabotage-pest', 'sell-crop', 'sell-all']
+        && action.keys().hasOnly(['type', 'ownerId', 'plotIndex', 'cropId', 'productId'])
+        && action.type in ['join', 't3-heartbeat', 'claim-t3-vouchers', 'buy-seed', 'buy-item', 'adopt-dog', 'feed-dog', 'plant', 'harvest', 'plow', 'fertilize', 'expand-plot', 'upgrade-soil', 'water', 'weed', 'spray', 'steal', 'sabotage-weed', 'sabotage-pest', 'sell-crop', 'sell-all', 'adopt-animal', 'feed-cow', 'collect-milk', 'pet-cat', 'upgrade-workshop', 'start-processing', 'collect-product', 'sell-product', 'fish', 'sell-fish', 'buy-decoration', 'enter-farm', 'leave-farm', 'visit-farm']
         && action.ownerId is string && action.plotIndex is int && action.plotIndex >= -1 && action.plotIndex < 18
         && playerChanges.removedKeys().size() == 0
         && playerChanges.addedKeys().hasOnly([request.auth.uid])
@@ -270,7 +469,9 @@ service cloud.firestore {
 
     function isValidAvatar(avatar) {
       return avatar is map
-        && avatar.keys().hasOnly(['presetId', 'customImageUrl', 'tint', 'pattern'])
+        && avatar.keys().hasOnly(['presetId', 'customImageUrl', 'assetId', 'actionAssetId', 'tint', 'pattern'])
+        && (!('assetId' in avatar) || validAssetId(avatar.assetId))
+        && (!('actionAssetId' in avatar) || validAssetId(avatar.actionAssetId))
         && avatar.presetId is string
         && avatar.presetId.size() > 0
         && avatar.presetId.size() <= 64
@@ -294,9 +495,11 @@ service cloud.firestore {
       allow read: if isAllowed();
       allow create: if isSelf(uid)
         && isValidProfile()
+        && !('customImageUrl' in request.resource.data.avatar)
         && request.resource.data.createdAt == request.time;
       allow update: if isSelf(uid)
         && isValidProfile()
+        && (!('customImageUrl' in request.resource.data.avatar) || request.resource.data.avatar.customImageUrl == resource.data.avatar.get('customImageUrl', null))
         && request.resource.data.createdAt == resource.data.createdAt;
     }
 
@@ -308,13 +511,15 @@ service cloud.firestore {
     match /sceneObjects/{objectId} {
       allow read: if isAllowed();
       allow create, update: if isAllowed()
-        && hasOnlyKeys(['skinId', 'targetId', 'name', 'imageUrl', 'x', 'y', 'w', 'h', 'template', 'enabled', 'updatedBy', 'updatedAt'])
+        && hasOnlyKeys(['skinId', 'targetId', 'name', 'imageUrl', 'assetId', 'assetOwnerId', 'x', 'y', 'w', 'h', 'template', 'enabled', 'updatedBy', 'updatedAt'])
         && request.resource.data.skinId.matches('^[a-z][a-z0-9-]{0,63}$')
         && (request.resource.data.targetId == null ||
           (request.resource.data.targetId is string && request.resource.data.targetId.size() > 0 && request.resource.data.targetId.size() <= 100
             && objectId == request.resource.data.skinId + '--' + request.resource.data.targetId))
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
-        && isUploadedImage(request.resource.data.imageUrl)
+        && (('assetId' in request.resource.data && validAssetId(request.resource.data.assetId)
+          && request.resource.data.assetOwnerId == request.auth.uid && !('imageUrl' in request.resource.data))
+          || ('imageUrl' in request.resource.data && resource != null && request.resource.data.imageUrl == resource.data.get('imageUrl', null)))
         && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x <= 255
         && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y <= 255
         && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 4
@@ -350,11 +555,13 @@ service cloud.firestore {
       allow create: if isAllowed()
         && isValidGameRoom(roomDocId)
         && request.resource.data.revision == 1
-        && (request.resource.data.gameId != 'qq-farm' || isValidFarmRoom({}));
+        && (request.resource.data.gameId != 'qq-farm' || isValidFarmRoom({}))
+        && (request.resource.data.gameId != 'personal-base' || validBaseRoom(null));
       allow update: if isAllowed()
         && isValidGameRoom(roomDocId)
         && request.resource.data.revision == resource.data.revision + 1
-        && (request.resource.data.gameId != 'qq-farm' || isValidFarmRoom(resource.data.state.players));
+        && (request.resource.data.gameId != 'qq-farm' || isValidFarmRoom(resource.data.state.players))
+        && (request.resource.data.gameId != 'personal-base' || validBaseRoom(resource.data.state));
     }
 
     match /invitations/{inviteId} {

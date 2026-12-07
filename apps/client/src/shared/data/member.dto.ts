@@ -7,6 +7,8 @@ import type { AvatarSpec } from '@/shared/types.ts'
 const AvatarSpecSchema: z.ZodMiniType<AvatarSpec> = z.object({
   presetId: z.string().check(z.minLength(1)),
   customImageUrl: z.optional(z.string()),
+  assetId: z.optional(z.string().check(z.regex(/^[A-Za-z0-9-]{1,64}$/))),
+  actionAssetId: z.optional(z.string().check(z.regex(/^[A-Za-z0-9-]{1,64}$/))),
   tint: z.optional(ColorSchema),
   pattern: z.optional(z.enum(AVATAR_PATTERNS)),
 })

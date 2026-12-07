@@ -1,53 +1,46 @@
-import { useId } from 'react'
-import { MessageCircle } from 'lucide-react'
+import { useEffect, useId, useRef } from 'react'
 import type { KernelContext } from '@/kernel/sdk.ts'
 import type { ChatService } from './types.ts'
 import { useComposer } from './composer.hook.ts'
-import { mentionQuery } from './recipient.helper.ts'
 import { ConversationPreview } from './ConversationPreview.tsx'
 import { ComposerForm } from './ComposerForm.tsx'
 import './composer.css'
 
 const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService }) => {
   const composer = useComposer(ctx, chat)
-  const { open, toggle, unread, pending, setText, setIndex, setOpen } = composer
+  const { open, setOpen, setExpanded, input } = composer
+  const container = useRef<HTMLElement>(null)
   const formId = useId()
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent | FocusEvent) => {
+      if (event.target instanceof Node && !container.current?.contains(event.target)) {
+        if (event.type === 'pointerdown') input.current?.blur()
+        setOpen(false)
+        setExpanded(false)
+      }
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [setOpen, setExpanded, input])
   return (
-    <section aria-label="Unified input" className="gather-composer" data-open={open}>
-      <button
-        ref={toggle}
-        type="button"
-        title="Chat"
-        aria-expanded={open}
-        aria-controls={formId}
-        className="gather-chat-toggle"
-        onClick={() => {
-          if (!open && !pending.current) {
-            setText((current) =>
-              mentionQuery(current) === null ? `${current} @`.trimStart() : current,
-            )
-            setIndex(0)
-          }
-          setOpen(!open)
-        }}
-      >
-        <MessageCircle size={24} aria-hidden />
-        <span className="sr-only">Chat</span>
-        {unread > 0 && (
-          <>
-            <span aria-hidden className="gather-chat-badge">
-              {unread > 99 ? '99+' : unread}
-            </span>
-            <span className="sr-only">, {unread} new</span>
-          </>
-        )}
-      </button>
-      {open && (
-        <>
-          <ConversationPreview composer={composer} />
-          <ComposerForm composer={composer} formId={formId} />
-        </>
-      )}
+    <section
+      ref={container}
+      aria-label="Unified input"
+      className="gather-composer"
+      data-open={open}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false)
+          setExpanded(false)
+        }
+      }}
+    >
+      {open && <ConversationPreview composer={composer} />}
+      <ComposerForm composer={composer} formId={formId} />
     </section>
   )
 }

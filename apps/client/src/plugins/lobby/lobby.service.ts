@@ -1,7 +1,13 @@
 import { createStore } from 'zustand/vanilla'
 import { LobbyEntities } from './lobby-entities.service.ts'
 import type { MoveDirection } from '@/engine/movement.helper.ts'
-import type { LobbyEntity, MapObject, MotionState, TilePoint } from '@/engine/types.ts'
+import type {
+  LobbyEntity,
+  MapObject,
+  MotionState,
+  TilePoint,
+  ProjectileLaunch,
+} from '@/engine/types.ts'
 import { World } from '@/engine/world.ts'
 import type {
   Dispose,
@@ -20,6 +26,9 @@ import type { LobbyRenderer, LobbySnapshot, LobbyState } from './types.ts'
 import type { StoredDoc } from '@/kernel/sdk.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import { applySceneObjects } from './scene-objects.helper.ts'
+import { ARENA, inArena, validArenaHp } from '@/shared/lobby/arena.helper.ts'
+import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
+import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
 
 const DEFAULT_LAYOUT = officeMap()
 
@@ -33,6 +42,8 @@ class LobbyService implements LobbyState {
   private readonly entities: LobbyEntities
   private actionUntil = 0
   private sceneObjects: readonly StoredDoc<SceneObjectDoc>[] = []
+  private readonly assetLibraries = new Map<string, AssetLibraryDoc>()
+  private readonly assetStops = new Map<string, Dispose>()
   private stopObjects: Dispose = () => {}
   private objectSkinId: string | null = null
   private baseLayout: LobbyLayout | null = null
@@ -92,6 +103,11 @@ class LobbyService implements LobbyState {
     this.store.setState({ locateUid: uid })
   }
 
+  setMaxHp = (maxHp: number): void => {
+    if (this.get().arena.active || !validArenaHp(maxHp)) return
+    this.store.setState({ arena: { active: false, hp: maxHp, maxHp, respawnAt: 0 } })
+  }
+
   update(deltaMs: number, direction: MoveDirection | null): void {
     const { session, navigation } = this
     if (!session || !navigation || this.paused) return
@@ -99,6 +115,15 @@ class LobbyService implements LobbyState {
     if (now >= this.actionUntil) this.action = undefined
     const frozen = now < this.frozenUntil
     const motion = this.frameMotion(deltaMs, direction, frozen)
+    const previous = this.get().arena
+    const active = inArena({ x: motion.px, y: motion.py })
+    const recovered = previous.hp === 0 && now >= previous.respawnAt
+    const arena = {
+      ...previous,
+      active,
+      ...(recovered ? { hp: previous.maxHp, respawnAt: 0 } : {}),
+    }
+    if (active !== previous.active) this.store.setState({ projectile: active ? 'fire' : null })
     session.presence.publishPosition({
       x: motion.px,
       y: motion.py,
@@ -106,13 +131,22 @@ class LobbyService implements LobbyState {
       m: motion.moving,
       t: now,
       ...(!motion.moving && this.action ? { action: this.action } : {}),
+      ...(active ? { arena: { hp: arena.hp, maxHp: arena.maxHp } } : {}),
     })
     this.store.setState({
       motion,
+      arena,
       frozen,
       portal: nearbyPortal(this.world, navigation.tile)?.id ?? null,
       routeTarget: navigation.target,
-      entities: this.entities.current(motion, deltaMs, now, session.me, this.action),
+      entities: this.entities.current(
+        motion,
+        deltaMs,
+        now,
+        session.me,
+        this.action,
+        active ? arena : undefined,
+      ),
       locateUid: now < this.locateUntil ? this.get().locateUid : null,
     })
   }
@@ -134,6 +168,7 @@ class LobbyService implements LobbyState {
   throwProjectile(target?: TilePoint): void {
     const { session, navigation } = this
     if (!session || !navigation || this.inputBlocked) return
+    if (this.get().arena.active && this.get().arena.hp === 0) return
     if (session.presence.now() < this.frozenUntil) return
     const motion = navigation.state
     const origin = { x: motion.px, y: motion.py }
@@ -190,8 +225,32 @@ class LobbyService implements LobbyState {
     if (action.facing || action.kind === 'seat') this.navigation?.face(action.facing ?? 'down')
   }
 
-  hit(uid: string, kind: ProjectileKind, direction?: GridPosition): void {
+  hit(
+    uid: string,
+    kind: ProjectileKind,
+    direction?: GridPosition,
+    launch?: ProjectileLaunch,
+  ): void {
     if (this.paused) return
+    const target = this.get().entities.find((entity) => entity.id === uid)
+    const arena = this.get().arena
+    const targetInside = uid === this.session?.me.uid ? arena.active : Boolean(target?.arena)
+    if (targetInside !== Boolean(launch && inArena(launch))) return
+    if (targetInside) {
+      const attacker = this.get().entities.find((entity) => entity.id === launch?.ownerId)
+      if (!attacker?.arena || attacker.arena.hp === 0 || launch?.ownerId === uid) return
+      if (uid === this.session?.me.uid) {
+        if (arena.hp === 0) return
+        const hp = Math.max(0, arena.hp - ARENA.damage)
+        this.store.setState({
+          arena: {
+            ...arena,
+            hp,
+            respawnAt: hp === 0 ? this.session.presence.now() + ARENA.respawnMs : 0,
+          },
+        })
+      }
+    }
     this.renderer?.reaction(uid, kind)
     if (uid !== this.session?.me.uid) return
     if (kind === 'water' && direction) this.navigation?.knockback(direction)
@@ -202,6 +261,10 @@ class LobbyService implements LobbyState {
   enterPortal(): void {
     if (this.inputBlocked) return
     const portalId = this.get().portal
+    if (portalId === 'scene-artwork') {
+      this.ctx.host.toggleSidebar('scene-artwork')
+      return
+    }
     const game = portalId ? this.ctx.host.getState().games[portalId] : null
     if (game) {
       this.ctx.events.emit('portal:enter', { portalId: game.id })
@@ -216,7 +279,23 @@ class LobbyService implements LobbyState {
       declared && LobbyLayoutSchema.safeParse(declared).success ? declared : DEFAULT_LAYOUT
     if (base === this.baseLayout) return this.layout
     this.baseLayout = base
-    return applySceneObjects(base, this.sceneObjects)
+    return applySceneObjects(
+      base,
+      this.sceneObjects.map((doc) => ({
+        ...doc,
+        data: {
+          ...doc.data,
+          ...(doc.data.assetId
+            ? {
+                imageUrl: resolveAsset(
+                  this.assetLibraries.get(doc.data.assetOwnerId ?? ''),
+                  doc.data.assetId,
+                )?.imageUrl,
+              }
+            : {}),
+        },
+      })),
+    )
   }
 
   get objects(): readonly StoredDoc<SceneObjectDoc>[] {
@@ -227,6 +306,9 @@ class LobbyService implements LobbyState {
     const skinId = this.ctx.host.getState().skinId
     if (skinId === this.objectSkinId) return
     this.stopObjects()
+    this.assetStops.forEach((stop) => stop())
+    this.assetStops.clear()
+    this.assetLibraries.clear()
     this.objectSkinId = skinId
     if (this.sceneObjects.length) this.baseLayout = null
     this.sceneObjects = []
@@ -245,11 +327,51 @@ class LobbyService implements LobbyState {
         if (this.session?.presence !== session.presence || this.objectSkinId !== skinId) return
         if (!documents.length && !this.sceneObjects.length) return
         this.sceneObjects = documents
+        this.followAssetLibraries()
         this.baseLayout = null
         this.followLayout()
       },
       () => this.ctx.host.toast('Shared scene artwork could not be loaded.', { tone: 'error' }),
     )
+  }
+
+  private followAssetLibraries(): void {
+    const session = this.session
+    if (!session) return
+    const wanted = new Set(
+      this.sceneObjects.flatMap(({ data }) => (data.assetOwnerId ? [data.assetOwnerId] : [])),
+    )
+    for (const [id, stop] of this.assetStops)
+      if (!wanted.has(id)) {
+        stop()
+        this.assetStops.delete(id)
+        this.assetLibraries.delete(id)
+      }
+    for (const id of wanted)
+      if (!this.assetStops.has(id)) {
+        this.assetStops.set(
+          id,
+          session.data.watchDoc(
+            { collection: 'assetLibraries', id },
+            (library) => {
+              if (this.session?.data !== session.data) return
+              const previous = this.assetLibraries.get(id)
+              const changed = this.sceneObjects.some(
+                ({ data }) =>
+                  data.assetOwnerId === id &&
+                  resolveAsset(previous, data.assetId)?.imageUrl !==
+                    resolveAsset(library, data.assetId)?.imageUrl,
+              )
+              if (library) this.assetLibraries.set(id, library)
+              else this.assetLibraries.delete(id)
+              if (!changed) return
+              this.baseLayout = null
+              this.followLayout()
+            },
+            () => this.ctx.host.toast('Scene artwork could not be loaded.', { tone: 'error' }),
+          ),
+        )
+      }
   }
 
   private followLayout(): void {
@@ -280,6 +402,7 @@ class LobbyService implements LobbyState {
     this.stops.forEach((stop) => stop())
     this.stopPresence()
     this.stopObjects()
+    this.assetStops.forEach((stop) => stop())
     this.renderer = null
   }
 

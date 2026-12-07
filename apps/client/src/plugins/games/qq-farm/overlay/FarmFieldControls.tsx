@@ -29,7 +29,15 @@ const FarmFieldControls = ({
     <div className="farm-field-controls" role="group" aria-label={t('selectPlot')}>
       {plots.map((plot) => {
         const pos = plotPosition(plot.index, layout)
-        const stage = plot.unlocked ? evaluatePlot(plot, now).stage : 'locked'
+        const conditions = evaluatePlot(plot, now)
+        const stage = plot.unlocked ? conditions.stage : 'locked'
+        const actionable =
+          plot.unlocked &&
+          (stage === 'mature' ||
+            stage === 'withered' ||
+            conditions.dry ||
+            conditions.weeds > 0 ||
+            conditions.pests > 0)
         const hasCrop = stage !== 'empty' && stage !== 'locked' && stage !== 'seed'
         const label =
           t('plot', { n: plot.index + 1 }) +
@@ -54,6 +62,7 @@ const FarmFieldControls = ({
                 if (
                   event.detail > 0 &&
                   window.matchMedia('(hover: none)').matches &&
+                  !actionable &&
                   touchPlot !== plot.index
                 ) {
                   setTouchPlot(plot.index)

@@ -58,6 +58,56 @@ const createRoom = () => {
 }
 
 describe('Farm writes are checked by Firestore Rules', () => {
+  test('a delayed exit preserves unseen visits and stale exits cannot roll back the summary cursor', async () => {
+    const room = createRoom()
+    await room.turn('alice', { type: 'join' })
+    const state = await room.read()
+    const leftAt = Date.now() - 120_000
+    state.players[players.alice.user.uid].social = {
+      visits: 2,
+      seenVisits: 0,
+      lastSeenAt: leftAt - 60_000,
+    }
+    await seedRoom(room, state)
+    const exit = { type: 'leave-farm', leftAt, seenVisits: 1 } as const
+    await room.turn('alice', exit)
+    expect((await room.read()).players[players.alice.user.uid].social).toEqual({
+      visits: 2,
+      seenVisits: 1,
+      lastSeenAt: leftAt,
+    })
+    await room.turn('alice', { type: 'enter-farm' })
+    const entered = (await room.read()).players[players.alice.user.uid].social
+    await room.turn('alice', exit)
+    expect((await room.read()).players[players.alice.user.uid].social).toEqual(entered)
+    await expect(
+      room.rooms.alice.transact((current) => {
+        const forged = structuredClone(current!)
+        forged.players[players.alice.user.uid].social!.seenVisits = 0
+        return forged
+      }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  test('activity logs cannot grow beyond twenty entries', async () => {
+    const room = createRoom()
+    await room.turn('alice', { type: 'join' })
+    await expect(
+      room.rooms.alice.transact((current, turn) => {
+        const forged = changeFarm(current, { type: 'enter-farm' }, turn)
+        forged.players[players.alice.user.uid].log = Array.from({ length: 21 }, (_, index) => ({
+          id: `log-${index}`,
+          kind: 'visit',
+          at: turn.now,
+          actorUid: players.bob.user.uid,
+          actorName: 'Bob',
+          message: 'Bob visited your farm.',
+        }))
+        return forged
+      }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
   test('an older save initializes only the acting player missing crop counters to zero', async () => {
     const room = createRoom()
     let state = changeFarm(null, { type: 'join' }, { player: players.alice.user, now: Date.now() })
@@ -74,6 +124,14 @@ describe('Farm writes are checked by Firestore Rules', () => {
     await room.turn('bob', { type: 'join' })
     saved = await room.read()
     expect(saved.players[players.bob.user.uid].barn.lavender).toBe(0)
+  })
+
+  test('the first fishing action can initialize production without adopting an animal', async () => {
+    const room = createRoom()
+    await room.turn('alice', { type: 'join' })
+    await room.turn('alice', { type: 'fish' })
+    const state = await room.read()
+    expect(state.players[players.alice.user.uid].production!.fish.carp).toBe(1)
   })
 
   test('planting, fertilizer and cross-player stealing fit the Rules limit in a full 50-player room', async () => {
@@ -99,10 +157,72 @@ describe('Farm writes are checked by Firestore Rules', () => {
     await room.turn('bob', { type: 'steal', ownerId: players.alice.user.uid, plotIndex: 0 })
     await room.turn('alice', { type: 'harvest', plotIndex: 0 })
     await room.turn('alice', { type: 'plant', plotIndex: 17, cropId: 'radish' })
-    await room.turn('alice', { type: 'buy-item', itemId: 'fertilizer-instant', quantity: 1 })
-    await room.turn('alice', { type: 'fertilize', plotIndex: 17, kind: 'instant' })
+    await room.turn('alice', { type: 'fertilize', plotIndex: 17, kind: 'normal' })
     await room.turn('alice', { type: 'harvest', plotIndex: 17 })
     expect(Object.keys((await room.read()).players)).toHaveLength(50)
+  })
+
+  test('production, fishing and visit summaries persist through enforced transactions', async () => {
+    const room = createRoom()
+    await room.turn('alice', { type: 'join' })
+    await room.turn('bob', { type: 'join' })
+    await room.turn('alice', { type: 'enter-farm' })
+    await room.turn('bob', { type: 'visit-farm', ownerId: players.alice.user.uid })
+    let state = await room.read()
+    expect(state.players[players.alice.user.uid].social?.visits).toBe(1)
+    await room.turn('alice', {
+      type: 'leave-farm',
+      leftAt: Date.now(),
+      seenVisits: state.players[players.alice.user.uid].social!.visits,
+    })
+    state = await room.read()
+    state.players[players.alice.user.uid].level = 8
+    state.players[players.alice.user.uid].coins = 30000
+    await seedRoom(room, state)
+    await room.turn('alice', { type: 'adopt-animal', animal: 'cow' })
+    await room.turn('alice', { type: 'adopt-animal', animal: 'cat' })
+    await room.turn('alice', { type: 'feed-cow' })
+    await room.turn('alice', { type: 'pet-cat' })
+    state = await room.read()
+    state.players[players.alice.user.uid].production!.milkReadyAt = Date.now() - 1000
+    await seedRoom(room, state)
+    await room.turn('alice', { type: 'collect-milk' })
+    state = await room.read()
+    expect(state.players[players.alice.user.uid].production!.milk).toBe(1)
+    state.players[players.alice.user.uid].production!.milk = 2
+    await seedRoom(room, state)
+    await room.turn('alice', { type: 'upgrade-workshop' })
+    await room.turn('alice', { type: 'start-processing', recipeId: 'cream' })
+    state = await room.read()
+    expect(state.players[players.alice.user.uid].production!.milk).toBe(0)
+    state.players[players.alice.user.uid].production!.job!.readyAt = Date.now() - 1000
+    await seedRoom(room, state)
+    await room.turn('alice', { type: 'collect-product' })
+    await room.turn('alice', { type: 'sell-product', productId: 'cream' })
+    await room.turn('alice', { type: 'fish' })
+    await room.turn('alice', { type: 'buy-decoration', decorationId: 'windmill' })
+    state = await room.read()
+    expect(state.players[players.alice.user.uid].production!.fishBook).toBeGreaterThan(0)
+    expect(state.players[players.alice.user.uid].production!.decorations).toEqual(['windmill'])
+    expect(state.players[players.bob.user.uid].coins).toBe(500)
+  })
+
+  test('forged production sales cannot mint coins without consuming stock', async () => {
+    const room = createRoom()
+    await room.turn('alice', { type: 'join' })
+    const state = await room.read()
+    state.players[players.alice.user.uid].level = 8
+    state.players[players.alice.user.uid].coins = 30000
+    await seedRoom(room, state)
+    await room.turn('alice', { type: 'adopt-animal', animal: 'cow' })
+    await expect(
+      room.rooms.alice.transact((current) => {
+        const forged = structuredClone(current!)
+        forged.lastAction = { type: 'sell-product', ownerId: players.alice.user.uid, plotIndex: -1 }
+        forged.players[players.alice.user.uid].coins += 1_000_000
+        return forged
+      }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   test('real reducer writes can join, plant, fertilize, harvest and sell without backend functions', async () => {

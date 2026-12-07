@@ -33,6 +33,7 @@ interface PositionSample {
   m: boolean
   t: number
   action?: string
+  arena?: { hp: number; maxHp: number }
 }
 
 interface PortalSpec {
@@ -42,6 +43,9 @@ interface PortalSpec {
 
 interface AvatarSpec {
   presetId: string
+  assetId?: string
+  actionAssetId?: string
+  customActionImageUrl?: string
   customImageUrl?: string
   tint?: HexColor
   pattern?: AvatarPattern

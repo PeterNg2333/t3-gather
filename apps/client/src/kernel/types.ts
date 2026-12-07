@@ -1,5 +1,5 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
-import type { GameRoom } from '@/kernel/ports/data.port.ts'
+import type { DataPort, GameRoom } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
@@ -77,6 +77,7 @@ interface GameLocation {
 
 interface GameRuntimeContext<TChannel = NoChannel> {
   me: User
+  data: DataPort
   teammates: Readable<readonly Teammate[]>
   location: GameLocation
   now(): number

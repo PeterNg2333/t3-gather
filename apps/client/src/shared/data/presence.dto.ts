@@ -26,6 +26,12 @@ const PositionSampleSchema: z.ZodMiniType<PositionSample> = z.object({
   m: z.boolean(),
   t: EpochMsSchema,
   action: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,31}$/))),
+  arena: z.optional(
+    z.object({
+      hp: z.int().check(z.gte(0), z.lte(500)),
+      maxHp: z.int().check(z.gte(10), z.lte(500)),
+    }),
+  ),
 })
 
 const ProjectileShotSchema = z.object({

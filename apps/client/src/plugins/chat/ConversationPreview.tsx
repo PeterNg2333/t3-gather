@@ -1,14 +1,19 @@
 import { ChevronDown } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import type { ComposerModel } from './composer.hook.ts'
 
 const ConversationContent = ({ composer }: { composer: ComposerModel }) => {
   const { recipient, team, messages, answer, sidebar, busy } = composer
   const showMessages = sidebar !== 'chat' && recipient.kind === 'chat'
   const showHint = recipient.kind !== 'chat' && !answer
+  const history = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    history.current?.scrollTo({ top: history.current.scrollHeight })
+  }, [messages])
   return (
     <>
       {showMessages && (
-        <div aria-label="Recent messages" className="gather-recent-messages">
+        <div ref={history} aria-label="Recent messages" className="gather-recent-messages">
           {messages.map((message) => (
             <p key={message.id} className="break-words">
               <strong>

@@ -108,6 +108,7 @@ describe('qq-farm farm.service', () => {
 
   test('enforces Normal (1/season), Fast (unlimited), and Instant fertilizers', () => {
     let state = seedRoomWithPlayers(alice)
+    state.players[alice.uid].level = 2
     state.players[alice.uid].vouchers = 300
     state.players[alice.uid].coins = 1000
 
@@ -129,7 +130,7 @@ describe('qq-farm farm.service', () => {
 
     state = changeFarm(
       state,
-      { type: 'plant', plotIndex: 0, cropId: 'radish' },
+      { type: 'plant', plotIndex: 0, cropId: 'marigold' },
       { player: alice, now: BASE_TIME },
     )
     const initialReady = computeReadyAt(state.players[alice.uid].plots[0])

@@ -94,9 +94,9 @@ describe('verified Google allowlist and profile boundaries', () => {
     await denied(getDoc(doc(clients.bob.firestore, 'userState', clients.alice.uid)))
   })
 
-  it('shares a bounded PNG avatar and allows restoring a preset', async () => {
+  it('shares quota-backed avatar references and rejects inline upload bypasses', async () => {
     const target = memberRef(clients.alice)
-    const avatar = { presetId: 'avatar-1', customImageUrl: 'data:image/png;base64,iVBORw0KGgo=' }
+    const avatar = { presetId: 'avatar-1', assetId: 'avatar-test' }
     await updateDoc(target, { avatar, updatedAt: serverTimestamp() })
     assert.deepEqual(
       (await getDoc(memberRef(clients.bob, clients.alice.uid))).data().avatar,
@@ -126,7 +126,8 @@ describe('shared scene artwork', () => {
       skinId: 'office',
       targetId: 'desk-security',
       name: 'Desk',
-      imageUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      assetId: 'furniture-test',
+      assetOwnerId: clients.alice.uid,
       x: 4,
       y: 4,
       w: 1,

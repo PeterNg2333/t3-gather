@@ -2,13 +2,49 @@ import { mountPhaser } from '@/engine/kit.ts'
 import type { GameModule, GameRuntimeContext } from '@/kernel/sdk.ts'
 import { FarmScene } from '@/plugins/games/qq-farm/scene/FarmScene.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
+import {
+  FARM_CANVAS,
+  farmCanvasLayout,
+} from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
+
+const mountScene = mountPhaser<GameRuntimeContext<FarmChannel>>({
+  label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
+  background: '#7ab855',
+  fixedSize: FARM_CANVAS,
+  scenes: (runtime) => [new FarmScene(runtime)],
+})
 
 const farmModule: GameModule<FarmChannel> = {
-  mount: mountPhaser<GameRuntimeContext<FarmChannel>>({
-    label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
-    background: '#7ab855',
-    scenes: (runtime) => [new FarmScene(runtime)],
-  }),
+  mount: (container, runtime) => {
+    const canvas = document.createElement('div')
+    canvas.className = 'farm-scene-canvas'
+    Object.assign(canvas.style, {
+      position: 'absolute',
+      width: `${FARM_CANVAS.width}px`,
+      height: `${FARM_CANVAS.height}px`,
+      transformOrigin: 'top left',
+      aspectRatio: '16 / 9',
+    })
+    container.style.background = '#b2d990'
+    container.append(canvas)
+    const resize = () => {
+      const layout = farmCanvasLayout(container.clientWidth, container.clientHeight)
+      Object.assign(canvas.style, {
+        left: `${layout.left}px`,
+        top: `${layout.top}px`,
+        transform: `scale(${layout.scale})`,
+      })
+    }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(container)
+    const unmount = mountScene(canvas, runtime)
+    return () => {
+      observer.disconnect()
+      unmount()
+      canvas.remove()
+    }
+  },
 }
 
 export { farmModule }

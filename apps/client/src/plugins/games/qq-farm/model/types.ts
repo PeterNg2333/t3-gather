@@ -48,6 +48,11 @@ type FarmTool =
   | 'sabotage-pest'
 
 type ActivityKind =
+  | 'visit'
+  | 'animal'
+  | 'process'
+  | 'fish'
+  | 'decoration'
   | 'harvest'
   | 'steal'
   | 'dog-bite'
@@ -197,6 +202,40 @@ interface PlayerFarm {
   t3Time: T3TimeTracker
   plots: PlotState[]
   log: ActivityEntry[]
+  production?: FarmProduction
+  social?: FarmSocial
+}
+
+type ProductId = 'cream' | 'jam' | 'bouquet'
+type FishId = 'carp' | 'trout' | 'koi'
+type DecorationId = 'windmill' | 'gazebo'
+
+interface FarmProduction {
+  cow: boolean
+  cat: boolean
+  fedUntil: number
+  milkReadyAt: number
+  milk: number
+  catPettedAt: number
+  workshop: number
+  job: { recipeId: ProductId; readyAt: number } | null
+  products: Record<ProductId, number>
+  fish: Record<FishId, number>
+  fishBook: number
+  casts: number
+  nextFishingAt: number
+  decorations: DecorationId[]
+}
+
+interface FarmSocial {
+  visits: number
+  seenVisits: number
+  lastSeenAt: number
+}
+
+interface FarmEntrySummary {
+  visitors: number
+  entries: ActivityEntry[]
 }
 
 interface FarmRoomState {
@@ -207,11 +246,26 @@ interface FarmRoomState {
     ownerId: Uid
     plotIndex: number
     cropId?: CropId | null
+    productId?: ProductId | 'milk'
   }
 }
 
 type FarmAction =
   | { type: 'join' }
+  | { type: 'enter-farm' }
+  | { type: 'leave-farm'; leftAt: number; seenVisits: number }
+  | { type: 'visit-farm'; ownerId: Uid }
+  | { type: 'adopt-animal'; animal: 'cow' | 'cat' }
+  | { type: 'feed-cow' }
+  | { type: 'collect-milk' }
+  | { type: 'pet-cat' }
+  | { type: 'upgrade-workshop' }
+  | { type: 'start-processing'; recipeId: ProductId }
+  | { type: 'collect-product' }
+  | { type: 'sell-product'; productId: ProductId | 'milk' }
+  | { type: 'fish' }
+  | { type: 'sell-fish'; fishId: FishId }
+  | { type: 'buy-decoration'; decorationId: DecorationId }
   | { type: 't3-heartbeat'; intervals: readonly T3ActivityInterval[] }
   | { type: 'claim-t3-vouchers'; intervals?: readonly T3ActivityInterval[] }
   | { type: 'buy-seed'; cropId: CropId; quantity: number }
@@ -240,6 +294,7 @@ interface FarmActionFeedback {
   plotIndex?: number
   bittenByDog?: boolean
   silent?: boolean
+  entrySummary?: FarmEntrySummary
 }
 
 export type {
@@ -269,4 +324,10 @@ export type {
   SoilTierSpec,
   T3TimeTracker,
   T3ActivityInterval,
+  FarmProduction,
+  FarmSocial,
+  FarmEntrySummary,
+  ProductId,
+  FishId,
+  DecorationId,
 }

@@ -1,54 +1,24 @@
-.gather-composer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 18px;
-  line-height: 1.5;
-}
-.gather-chat-toggle {
+﻿.gather-composer {
   position: relative;
-  display: grid;
-  flex: 0 0 48px;
-  height: 48px;
-  place-items: center;
-  border-radius: 12px;
-  color: #ffffffbf;
-}
-.gather-chat-toggle:hover,
-.gather-chat-toggle[aria-expanded='true'] {
-  background: #ffffff1a;
-  color: white;
-}
-.gather-chat-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 24px;
-  padding-inline: 4px;
-  border-radius: 12px;
-  background: #e11d48;
-  color: white;
-  font-size: 14px;
-  font-weight: 700;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.5;
 }
 .gather-conversation-preview {
   position: absolute;
-  inset: auto 0 calc(100% + 10px);
-  width: min(720px, 100%);
-  margin-inline: auto;
-  max-height: min(280px, calc(100dvh - 100px));
+  inset: auto 0 calc(100% + 16px);
+  max-height: min(320px, calc(100dvh - 100px));
   overflow-y: auto;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border: 1px solid #ffffff26;
   border-radius: 16px;
-  background: rgb(48 52 60 / 76%);
+  background: rgb(0 0 0 / 76%);
   color: #fff;
   backdrop-filter: blur(8px);
   box-shadow: 0 4px 16px #0002;
 }
 .gather-conversation-hint {
-  font-size: 16px;
+  font-size: 15px;
   color: #ffffffd9;
 }
 .gather-conversation-heading {
@@ -56,7 +26,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 6px;
-  font-size: 16px;
+  font-size: 15px;
 }
 .gather-conversation-heading button {
   display: grid;
@@ -70,112 +40,93 @@
 }
 .gather-recent-messages,
 .gather-assistant-answer {
-  max-height: min(156px, 28dvh);
+  max-height: min(224px, 35dvh);
   overflow-y: auto;
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .gather-recent-messages p + p {
-  margin-top: 4px;
+  margin-top: 6px;
 }
 .gather-assistant-answer {
   white-space: pre-wrap;
 }
 .gather-composer-form {
   display: flex;
-  flex: 1;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .gather-composer-form > button,
 .gather-message-input {
-  min-height: 48px;
-  padding: 11px 10px;
+  height: 44px;
+  min-height: 44px;
+  padding: 9px 10px;
   border-radius: 12px;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 26px;
 }
 .gather-composer-form > button:focus-visible,
-.gather-chat-toggle:focus-visible,
 .gather-conversation-heading button:focus-visible,
 .gather-recipient-list button:focus-visible {
   outline: 2px solid #38bdf8;
   outline-offset: 2px;
 }
-.gather-recipient-button {
-  display: flex;
-  max-width: 128px;
+.gather-recipient-label {
+  max-width: 96px;
   flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  background: #ffffff1a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 6px;
+  color: #7dd3fc;
+  font-size: 14px;
 }
 .gather-message-input {
   min-width: 0;
-  max-height: 112px;
   flex: 1;
   resize: none;
-  background: #0003;
+  background: transparent;
   outline: none;
 }
 .gather-message-input:focus {
-  box-shadow: 0 0 0 2px #38bdf8;
+  box-shadow: inset 0 0 0 1px #38bdf8a0;
 }
 .gather-message-input::placeholder {
   white-space: nowrap;
-}
-.gather-send-icon {
-  display: block;
+  color: #ffffff94;
 }
 .gather-send-button {
   display: grid;
-  flex: 0 0 48px;
+  flex: 0 0 40px;
   place-items: center;
-  background: #38bdf8;
-  color: #020617;
+  color: #7dd3fc;
 }
 .gather-send-button > span {
   display: none;
 }
 .gather-send-button:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
 }
 .gather-recipient-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
-  max-height: min(228px, 36dvh);
+  max-height: min(280px, calc(100dvh - 110px));
   overflow-y: auto;
 }
-@media (max-width: 440px) {
-  .gather-composer {
-    gap: 4px;
-  }
-  .gather-composer-form {
-    gap: 4px;
-  }
-  .gather-chat-toggle {
-    flex-basis: 40px;
-    height: 44px;
-  }
-  .gather-send-button {
-    flex-basis: 40px;
-    min-width: 40px;
-  }
+@media (max-width: 760px), (max-height: 500px) {
   .gather-composer-form > button,
   .gather-message-input {
-    min-height: 44px;
-    padding: 9px 6px;
-    font-size: 16px;
+    min-height: 48px;
+    height: 48px;
+    padding-block: 11px;
+    font-size: 17px;
   }
-  .gather-recipient-button {
-    max-width: 80px;
-    gap: 2px;
-  }
-  .gather-recipient-button svg {
-    display: none;
+  .gather-recipient-label {
+    max-width: 64px;
+    font-size: 13px;
   }
 }

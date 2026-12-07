@@ -55,13 +55,24 @@
           "t3-link": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "games": {
             "/": {
+              "personal-base": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": { "personal-base.css": {} }
+              },
               "qq-farm": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
                   "model": { "/": {} },
                   "actions": { "/": {} },
                   "scene": { "/": {} },
-                  "overlay": { "/": { "farm.css": {}, "farm-status.css": {}, "farm-hud.css": {} } },
+                  "overlay": {
+                    "/": {
+                      "farm.css": {},
+                      "farm-status.css": {},
+                      "farm-hud.css": {},
+                      "farm-canvas.css": {}
+                    }
+                  },
                   "assets": {
                     "$accepts": ["*.webp"],
                     "/": { "farm-art.md": {}, "flower-art.md": {}, "gemini-generation.json": {} }

@@ -91,6 +91,7 @@ interface PhaserHostOptions {
   label: string
   background?: HexColor
   dom?: boolean
+  fixedSize?: { width: number; height: number }
   onError?(error: Error): void
 }
 
@@ -107,6 +108,7 @@ interface MountPhaserOptions<TRuntime> {
   label: string
   background?: HexColor
   dom?: boolean
+  fixedSize?: { width: number; height: number }
   onReady?(handle: PhaserHandle, runtime: TRuntime): void
   onError?(error: Error, runtime: TRuntime): void
 }
@@ -151,6 +153,7 @@ interface LobbyEntity {
   online?: boolean
   bubble?: string
   action?: string
+  arena?: { hp: number; maxHp: number }
 }
 
 interface ProjectileLaunch {
@@ -169,7 +172,12 @@ interface LobbySceneConfig {
   tileSize?: number
   onFrame?(deltaMs: number): void
   onThemeFallback?(missingItems: string[]): void
-  onProjectileHit?(entityId: string, kind: ProjectileKind, direction: GridPosition): void
+  onProjectileHit?(
+    entityId: string,
+    kind: ProjectileKind,
+    direction: GridPosition,
+    launch?: ProjectileLaunch,
+  ): void
   onPointerDown?(tile: TilePoint): void
 }
 

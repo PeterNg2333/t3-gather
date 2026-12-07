@@ -37,6 +37,7 @@ const quantizeSample = (sample: PositionSample, serverNowMs: number): PositionSa
   m: sample.m,
   t: Math.round(serverNowMs),
   ...(!sample.m && sample.action ? { action: sample.action } : {}),
+  ...(sample.arena ? { arena: sample.arena } : {}),
 })
 
 const isSameMotion = (first: PositionSample, second: PositionSample): boolean =>
@@ -44,7 +45,9 @@ const isSameMotion = (first: PositionSample, second: PositionSample): boolean =>
   first.y === second.y &&
   first.f === second.f &&
   first.m === second.m &&
-  first.action === second.action
+  first.action === second.action &&
+  first.arena?.hp === second.arena?.hp &&
+  first.arena?.maxHp === second.arena?.maxHp
 
 const createDocumentTabActivity = (target: Document): TabActivity => ({
   isActive: () => target.visibilityState === 'visible',

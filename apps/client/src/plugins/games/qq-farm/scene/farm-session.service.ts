@@ -21,6 +21,8 @@ class FarmSession {
   private lastActiveAt: number | null = null
   private lastActivityWriteAt = 0
   private active = false
+  private entered = false
+  private pendingVisit: string | null = null
 
   constructor(
     readonly runtime: GameRuntimeContext<FarmChannel>,
@@ -28,6 +30,7 @@ class FarmSession {
     private readonly feedback: (action: FarmAction, result: FarmActionFeedback) => void,
   ) {
     this.snapshot = createFarmSnapshot(runtime)
+    this.pendingVisit = this.snapshot.ownerId === runtime.me.uid ? null : this.snapshot.ownerId
     this.room = runtime.openRoom<FarmRoomState>(sanitizeRoomId(runtime.location.roomId))
   }
 
@@ -49,6 +52,7 @@ class FarmSession {
             this.snapshot.statusTone = 'info'
           }
           this.publish()
+          this.flushVisit()
         },
         (error) => this.setStatus(error.message, 'error'),
       ),
@@ -62,11 +66,31 @@ class FarmSession {
         else this.lastActiveAt = null
       }),
     )
-    void this.dispatch({ type: 'join' })
+    void this.enter()
+  }
+
+  private async enter(): Promise<void> {
+    await this.dispatch({ type: 'join' })
+    if (!this.active) return
+    await this.dispatch({ type: 'enter-farm' })
+    this.entered = true
+    this.flushVisit()
   }
 
   dispose(): void {
+    if (this.active && this.snapshot.ready) {
+      const action: FarmAction = {
+        type: 'leave-farm',
+        leftAt: this.runtime.now(),
+        seenVisits: this.snapshot.roomState?.players[this.runtime.me.uid]?.social?.visits ?? 0,
+      }
+      void this.room
+        .transact((state, turn) => applyFarmTransition(state, action, turn).state)
+        .catch(() => {})
+    }
     this.active = false
+    this.entered = false
+    this.pendingVisit = null
     this.lastActiveAt = null
     this.pendingActivity.length = 0
     this.cleanups.splice(0).forEach((cleanup) => cleanup())
@@ -105,8 +129,23 @@ class FarmSession {
       if (this.active) {
         this.publish()
         this.flushActivity()
+        this.flushVisit()
       }
     }
+  }
+
+  private flushVisit(): void {
+    const ownerId = this.pendingVisit
+    if (
+      !this.active ||
+      !this.entered ||
+      this.snapshot.busy ||
+      !ownerId ||
+      !this.snapshot.roomState?.players[ownerId]
+    )
+      return
+    this.pendingVisit = null
+    void this.dispatch({ type: 'visit-farm', ownerId })
   }
 
   private finishActivityWrite(action: FarmAction, succeeded: boolean): void {
@@ -147,6 +186,7 @@ class FarmSession {
   }
 
   private acceptFeedback(action: FarmAction, result: FarmActionFeedback): void {
+    if (result.entrySummary) this.snapshot.entrySummary = result.entrySummary
     const appliedTool =
       action.type === 'fertilize'
         ? `fertilize-${action.kind}`
@@ -182,10 +222,13 @@ class FarmSession {
         this.publish()
       }),
       channel.on('farm:set-owner', ({ ownerId }) => {
+        const changed = ownerId !== this.snapshot.ownerId
         this.snapshot.ownerId = ownerId
         const own = ownerId === this.runtime.me.uid
         this.snapshot.selectedTool = own ? 'smart' : 'steal'
         this.setStatus(own ? 'Back on your home farm.' : 'Visiting a teammate’s farm.')
+        if (changed) this.pendingVisit = own ? null : ownerId
+        this.flushVisit()
       }),
       channel.on('farm:dispatch', ({ action }) => {
         void this.dispatch(action)

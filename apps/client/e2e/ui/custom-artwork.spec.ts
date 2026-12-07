@@ -1,5 +1,6 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { openArtWorkshop } from '#e2e/support/lobby.ts'
 
 const svg = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="12" fill="#fc374a"/><circle cx="24" cy="26" r="5" fill="white"/><circle cx="42" cy="26" r="5" fill="white"/></svg>',
@@ -16,9 +17,10 @@ test('uploaded avatars and scene replacements reach another player and can be re
   try {
     await signInAs(page, 'alice')
     await signInAs(remote, 'bob')
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await page.getByRole('button', { name: 'People', exact: true }).click()
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
-    const upload = page.getByLabel('Custom avatar (SVG or PNG)')
+    const upload = page.getByLabel('Upload avatar', { exact: true })
     await upload.setInputFiles({
       name: 'unsafe.svg',
       mimeType: 'image/svg+xml',
@@ -32,6 +34,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await expect(preview).toHaveAttribute('src', /^data:image\/png;base64,/)
     const normalized = (await preview.getAttribute('src'))!
     await page.getByRole('button', { name: 'Save profile' }).click()
+    await remote.getByRole('button', { name: 'Settings', exact: true }).click()
     await remote.getByRole('button', { name: 'People', exact: true }).click()
     await expect(remote.getByRole('img', { name: "Alice's avatar" })).toHaveAttribute(
       'src',
@@ -39,30 +42,61 @@ test('uploaded avatars and scene replacements reach another player and can be re
     )
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
     await page.getByRole('button', { name: 'Use preset', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Customize', exact: true }).selectOption('actions')
+    const actions = page.getByLabel('Upload action sheet', { exact: true })
+    await actions.setInputFiles({
+      name: 'wrong-pattern.svg',
+      mimeType: 'image/svg+xml',
+      buffer: svg,
+    })
+    await expect(page.getByRole('alert')).toContainText('256 × 320')
+    await actions.setInputFiles({
+      name: 'actions.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320">' +
+          Array.from(
+            { length: 20 },
+            (_, i) =>
+              `<rect x="${(i % 4) * 64 + 16}" y="${Math.floor(i / 4) * 64 + 8}" width="32" height="48" rx="8" fill="${i % 2 ? '#66b8a0' : '#78cbb0'}"/>`,
+          ).join('') +
+          '</svg>',
+      ),
+    })
+    await expect(page.getByText('Custom actions selected. Save profile to apply.')).toBeVisible()
     await page.getByRole('button', { name: 'Save profile' }).click()
     await expect(remote.getByRole('img', { name: "Alice's avatar" })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
+    await page.getByText('Action pattern & AI prompt', { exact: true }).click()
+    await page.getByRole('button', { name: 'Use built-in actions', exact: true }).click()
+    await page.getByRole('button', { name: 'Save profile' }).click()
     await page.getByRole('button', { name: 'Close People' }).click()
     await remote.getByRole('button', { name: 'Close People' }).click()
 
-    await page.getByRole('button', { name: 'Scene artwork', exact: true }).click()
+    await openArtWorkshop(page)
+    await openArtWorkshop(remote)
     const select = page.getByRole('combobox', { name: 'Object', exact: true })
     await select.selectOption({ index: 1 })
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Shared red artwork')
-    await page.getByLabel('SVG or PNG', { exact: true }).setInputFiles({
+    await page.getByLabel('Upload furniture', { exact: true }).setInputFiles({
       name: 'object.png',
       mimeType: 'image/png',
       buffer: Buffer.from(normalized.split(',')[1], 'base64'),
     })
+    await expect(page.getByRole('img', { name: 'Scene object preview' })).toBeVisible()
     await page.getByRole('button', { name: 'Save object' }).click()
     await expect(page.getByText('Scene artwork saved.', { exact: true })).toBeVisible()
-    await remote.getByRole('button', { name: 'Scene artwork', exact: true }).click()
     await expect(remote.getByText('Shared red artwork', { exact: true })).toBeVisible()
     await expect(remote.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',
       'true',
     )
     await remote.reload()
-    await remote.getByRole('button', { name: 'Scene artwork', exact: true }).click()
+    await expect(remote.getByLabel('Office floor', { exact: true })).toHaveAttribute(
+      'data-scene-ready',
+      'true',
+    )
+    await openArtWorkshop(remote)
     await expect(remote.getByText('Shared red artwork', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Restore original', exact: true }).click()
     await expect(remote.getByText('Shared red artwork', { exact: true })).toHaveCount(0)
@@ -76,7 +110,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await page.getByRole('combobox', { name: 'Object type' }).selectOption('plant')
     await page.getByRole('button', { name: 'Save object' }).click()
     await expect(remote.getByText('Team plant', { exact: true })).toBeVisible()
-    await remote.getByRole('button', { name: 'Remove', exact: true }).click()
+    await page.getByRole('button', { name: 'Remove', exact: true }).click()
     await expect(page.getByText('Team plant', { exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Close Scene artwork' }).click()
     await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(

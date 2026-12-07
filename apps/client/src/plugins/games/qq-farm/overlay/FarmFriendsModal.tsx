@@ -24,7 +24,7 @@ interface FarmFriendsModalProps {
   onChat(uid: Uid): void
   onClose(): void
 }
-const LOG_KEYS: Record<ActivityKind, FarmTextKey> = {
+const LOG_KEYS: Partial<Record<ActivityKind, FarmTextKey>> = {
   harvest: 'logHarvest',
   steal: 'logSteal',
   'dog-bite': 'logBite',
@@ -122,7 +122,12 @@ const FarmLogRow = ({ entry, now }: { entry: ActivityEntry; now: number }) => {
   return (
     <div className="farm-row" key={entry.id}>
       <div className="farm-row-main">
-        <strong>{t(LOG_KEYS[entry.kind], { name: entry.actorName })}</strong>
+        <strong>
+          {LOG_KEYS[entry.kind]
+            ? t(LOG_KEYS[entry.kind]!, { name: entry.actorName })
+            : entry.actorName}
+        </strong>
+        {!LOG_KEYS[entry.kind] && <span>{entry.message}</span>}
         <span className="farm-muted">{when}</span>
       </div>
     </div>

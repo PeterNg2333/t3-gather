@@ -64,7 +64,7 @@ describe('LobbyScene', () => {
     expect(assetLoader.queueManifest).toHaveBeenCalledWith(scene, defaultTheme.manifest, {
       namespace: 'theme:1',
     })
-    expect(fn(runtime.camera, 'setZoom')).toHaveBeenCalledWith(2)
+    expect(fn(runtime.camera, 'setZoom')).toHaveBeenCalledWith(2.5)
     expect(fn(runtime.camera, 'setBounds')).toHaveBeenCalledWith(0, -20, 128, 116)
     expect(fn(runtime.camera, 'setBackgroundColor')).toHaveBeenCalledWith('#101820')
     expect(fn(runtime.renderTexture(), 'stamp')).toHaveBeenCalledTimes(14)
@@ -147,7 +147,7 @@ describe('LobbyScene', () => {
 
     const [, walkerSprite] = runtime.ofKind('sprite')
     expect(fn(walkerSprite, 'setTexture')).toHaveBeenLastCalledWith('theme:1:walker', 8)
-    expect(fn(walkerSprite, 'setScale')).toHaveBeenLastCalledWith(1)
+    expect(fn(walkerSprite, 'setScale')).toHaveBeenLastCalledWith(1, 1)
   })
 
   test('raises facades above the floor and occludes avatars behind tall furniture', () => {
@@ -191,7 +191,12 @@ describe('LobbyScene', () => {
     }
 
     expect(onProjectileHit).toHaveBeenCalledOnce()
-    expect(onProjectileHit).toHaveBeenCalledWith('target', 'snow', { x: 1, y: 0 })
+    expect(onProjectileHit).toHaveBeenCalledWith(
+      'target',
+      'snow',
+      { x: 1, y: 0 },
+      expect.objectContaining({ kind: 'snow' }),
+    )
     const projectileSprite = runtime.ofKind('sprite').at(-1) as FakeObject
     expect(projectileSprite.destroyed).toBe(true)
 

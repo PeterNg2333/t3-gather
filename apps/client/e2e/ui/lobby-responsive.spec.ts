@@ -1,0 +1,172 @@
+import type { Locator } from '@playwright/test'
+import { signInAs } from '#e2e/support/auth.ts'
+import { expect, test } from '#e2e/support/fixtures.ts'
+
+const controlGeometry = (control: Locator) =>
+  control.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const viewport = window.visualViewport
+    const left = viewport?.offsetLeft ?? 0
+    const top = viewport?.offsetTop ?? 0
+    const right = left + (viewport?.width ?? window.innerWidth)
+    const bottom = top + (viewport?.height ?? window.innerHeight)
+    const points = [
+      [box.left + 4, box.top + box.height / 2],
+      [box.right - 4, box.top + box.height / 2],
+      [box.left + box.width / 2, box.top + 4],
+      [box.left + box.width / 2, box.bottom - 4],
+      [box.left + box.width / 2, box.top + box.height / 2],
+    ]
+    return {
+      insideViewport:
+        box.width > 0 &&
+        box.height > 0 &&
+        box.left >= left &&
+        box.top >= top &&
+        box.right <= right &&
+        box.bottom <= bottom,
+      receivesPointer: points.every(([x, y]) =>
+        element.contains(document.elementFromPoint(x!, y!)),
+      ),
+    }
+  })
+
+const usableGeometry = { insideViewport: true, receivesPointer: true }
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 900, height: 500 },
+  { width: 640, height: 480 },
+  { width: 390, height: 320 },
+]) {
+  test(`lobby controls remain usable at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await signInAs(page, 'carol')
+    await page.setViewportSize(viewport)
+    const canvas = page.getByRole('application', { name: 'Office map', exact: true })
+    const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
+    await expect
+      .poll(
+        async () => {
+          const mapBox = (await canvas.boundingBox())!
+          const barBox = (await bar.boundingBox())!
+          return mapBox.y + mapBox.height <= barBox.y
+        },
+        { message: 'The chat row must have its own space below the playable map' },
+      )
+      .toBe(true)
+    const mapHeight = (await bar.boundingBox())!.y
+    await expect
+      .poll(() =>
+        canvas.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const canvas = element as HTMLCanvasElement
+          return {
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            canvas: { width: canvas.width, height: canvas.height },
+            bounds: { x: box.x, y: box.y, width: box.width, height: box.height },
+            scroll: {
+              width: document.documentElement.scrollWidth,
+              height: document.documentElement.scrollHeight,
+            },
+          }
+        }),
+      )
+      .toEqual({
+        viewport,
+        canvas: { width: viewport.width, height: mapHeight },
+        bounds: { x: 0, y: 0, width: viewport.width, height: mapHeight },
+        scroll: viewport,
+      })
+    const message = page.getByRole('textbox', { name: 'Message', exact: true })
+    const send = page.getByRole('button', { name: 'Send message', exact: true })
+    const settings = page.getByRole('button', { name: 'Settings', exact: true })
+    const history = page.getByRole('complementary', { name: 'Conversation preview' })
+    const recipients = page.getByRole('listbox', { name: 'Recipients', exact: true })
+    for (const control of [message, send, settings]) {
+      await expect.poll(() => controlGeometry(control)).toEqual(usableGeometry)
+    }
+    for (const control of await page
+      .getByRole('region', { name: 'Office controls' })
+      .getByRole('button')
+      .all()) {
+      await expect.poll(() => controlGeometry(control)).toEqual(usableGeometry)
+    }
+    await message.click()
+    await expect(message).toBeFocused()
+    await expect(history).toBeVisible()
+    await message.fill('@')
+    await expect(recipients).toBeVisible()
+    const everyone = page.getByRole('option', { name: /@All/ })
+    await expect.poll(() => controlGeometry(everyone)).toEqual(usableGeometry)
+    await everyone.click()
+    await message.fill('Responsive draft')
+    await send.click({ trial: true })
+    await expect.poll(() => controlGeometry(message)).toEqual(usableGeometry)
+    await canvas.click({ position: { x: 12, y: 100 } })
+    await expect(history).toHaveCount(0)
+    await expect(recipients).toHaveCount(0)
+    await expect(message).not.toBeFocused()
+    await expect(message).toHaveValue('Responsive draft')
+    await settings.click()
+    await expect(page.getByRole('navigation', { name: 'Settings' })).toBeVisible()
+    await settings.click()
+    await expect(page.getByRole('navigation', { name: 'Settings' })).toBeHidden()
+  })
+}
+
+for (const viewport of [
+  { width: 900, height: 500 },
+  { width: 640, height: 480 },
+]) {
+  test(`compact controls are enlarged and status clears chat at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await signInAs(page, 'carol')
+    for (const control of [
+      page.getByRole('textbox', { name: 'Message', exact: true }),
+      page.getByRole('button', { name: 'Settings', exact: true }),
+    ]) {
+      const box = (await control.boundingBox())!
+      expect.soft(box.height, 'compact control height').toBeGreaterThanOrEqual(48)
+    }
+    const status = (await page.getByRole('status', { name: 'Office status' }).boundingBox())!
+    const bar = (await page.getByRole('region', { name: 'Gather bar', exact: true }).boundingBox())!
+    const overlaps =
+      status.x < bar.x + bar.width &&
+      status.x + status.width > bar.x &&
+      status.y < bar.y + bar.height &&
+      status.y + status.height > bar.y
+    expect(
+      overlaps,
+      `Office status ${JSON.stringify(status)} overlaps chat ${JSON.stringify(bar)}`,
+    ).toBe(false)
+  })
+}
+
+test('the viewport check rejects a visible but clipped composer', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 480 })
+  await signInAs(page, 'carol')
+  const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
+  const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  await expect.poll(() => controlGeometry(message)).toEqual(usableGeometry)
+  const originalStyle = await bar.getAttribute('style')
+  try {
+    await bar.evaluate((element) => {
+      element.style.transform = 'translateY(100vh)'
+    })
+    await expect(message).toBeVisible()
+    expect(await controlGeometry(message)).toEqual({
+      insideViewport: false,
+      receivesPointer: false,
+    })
+  } finally {
+    await bar.evaluate((element, style) => {
+      if (style === null) element.removeAttribute('style')
+      else element.setAttribute('style', style)
+    }, originalStyle)
+  }
+  await expect.poll(() => controlGeometry(message)).toEqual(usableGeometry)
+  await message.click()
+  await expect(message).toBeFocused()
+})

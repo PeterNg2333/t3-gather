@@ -1,5 +1,6 @@
 import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
+import { ARENA } from '@/shared/lobby/arena.helper.ts'
 
 const officeMap = (): LobbyLayout => {
   const { width, height } = LOBBY_CONFIG
@@ -26,6 +27,9 @@ const officeMap = (): LobbyLayout => {
   fill(21, 10, 1, 5, '#')
   fill(14, 8, 1, 1, 'S')
   fill(26, 12, 2, 2, 'F')
+  fill(ARENA.x, ARENA.y, ARENA.w, ARENA.h, 'c')
+  fill(3, 18, 2, 2, 'W')
+  fill(26, 18, 2, 2, 'B')
 
   const objects: LobbyObject[] = []
   for (const [team, columns] of [
@@ -61,6 +65,21 @@ const officeMap = (): LobbyLayout => {
     })
   }
   objects.push(
+    {
+      id: 'garden-cat',
+      asset: 'lobby-cat',
+      x: 24,
+      y: 14,
+      w: 1,
+      h: 1,
+      interaction: {
+        kind: 'reaction',
+        label: 'Pet the cat',
+        text: 'Purr! ♥',
+        action: 'interact',
+        durationMs: 2500,
+      },
+    },
     {
       id: 'lounge-sofa',
       asset: 'sofa',
@@ -148,7 +167,11 @@ const officeMap = (): LobbyLayout => {
   return {
     rows: cells.map((row) => row.join('')),
     floors: { c: 'floor-carpet', m: 'floor-meeting', l: 'floor-lounge', g: 'floor-grass' },
-    portals: { F: { id: 'qq-farm', label: 'Farm' } },
+    portals: {
+      F: { id: 'qq-farm', label: 'Farm' },
+      W: { id: 'scene-artwork', label: 'Art workshop' },
+      B: { id: 'personal-base', label: 'My base' },
+    },
     spawnPoints: Array.from({ length: 15 }, (_, index) => ({
       x: 12 + (index % 5),
       y: 7 + Math.floor(index / 5),
@@ -173,6 +196,9 @@ const officeMap = (): LobbyLayout => {
       { label: 'Lounge', x: 1, y: 10, w: 8, h: 1 },
       { label: 'Cafe', x: 11, y: 10, w: 9, h: 1 },
       { label: 'Garden', x: 22, y: 10, w: 8, h: 1 },
+      { label: 'Art workshop', x: 1, y: 16, w: 8, h: 1 },
+      { label: 'PvP arena', x: ARENA.x, y: ARENA.y, w: ARENA.w, h: ARENA.h },
+      { label: 'Personal bases', x: 23, y: 16, w: 7, h: 1 },
     ],
   }
 }

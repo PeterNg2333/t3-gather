@@ -4,14 +4,17 @@ import type { GameRoom, GameRuntimeContext, KernelEvents, User } from '@/kernel/
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 import type { FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { FarmSession } from '@/plugins/games/qq-farm/scene/farm-session.service.ts'
+import { createFakeSession } from '@tests/kernel/host/session.fixture.ts'
+import { alice, bob, seedRoomWithPlayers } from './farm.fixture.ts'
+import { applyFarmTransition, changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 
 const player: User = { uid: 'alice', displayName: 'Alice', avatar: { presetId: 'default' } }
 
 afterEach(() => vi.useRealTimers())
 
-const setupSession = () => {
+const setupSession = (options: { deferUpdates?: boolean; initialState?: FarmRoomState } = {}) => {
   let now = 1_700_000_000_000
-  let state: FarmRoomState | null = null
+  let state: FarmRoomState | null = options.initialState ?? null
   let receive: ((state: FarmRoomState | null) => void) | undefined
   const unsubscribe = vi.fn(() => {
     receive = undefined
@@ -19,17 +22,18 @@ const setupSession = () => {
   const room: GameRoom<FarmRoomState> = {
     subscribe: (listener) => {
       receive = listener
-      listener(state)
+      listener(options.deferUpdates ? null : state)
       return unsubscribe
     },
     transact: vi.fn(async (change) => {
       state = change(state, { player, now })
-      receive?.(state)
+      if (!options.deferUpdates) receive?.(state)
     }),
   }
   const events = createEventBus<KernelEvents>()
   const channel = createEventBus<FarmChannel>()
   const runtime: GameRuntimeContext<FarmChannel> = {
+    data: createFakeSession().session.data,
     me: player,
     teammates: readableOf([]),
     location: { gameId: 'qq-farm', roomId: 'team-farm', playerId: 'bob' },
@@ -51,12 +55,53 @@ const setupSession = () => {
     unsubscribe,
     changed,
     feedback,
+    publish: () => receive?.(state),
+    read: () => state,
     advance: (ms: number) => {
       now += ms
     },
     now: () => now,
   }
 }
+
+test('a delayed cloud snapshot still records the initial visit exactly once', async () => {
+  const fake = setupSession({ deferUpdates: true, initialState: seedRoomWithPlayers(alice, bob) })
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.entrySummary).not.toBeNull())
+  expect(fake.read()!.players.bob.social).toBeUndefined()
+  fake.publish()
+  await vi.waitFor(() => expect(fake.read()!.players.bob.social?.visits).toBe(1))
+  fake.publish()
+  expect(fake.read()!.players.bob.social?.visits).toBe(1)
+  fake.session.dispose()
+})
+
+test('a delayed leave transaction preserves visits that arrived after disposal', async () => {
+  const fake = setupSession({ initialState: seedRoomWithPlayers(alice, bob) })
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  fake.advance(1000)
+  const leftAt = fake.now()
+  let leave: Parameters<GameRoom<FarmRoomState>['transact']>[0] | undefined
+  vi.mocked(fake.room.transact).mockImplementationOnce(async (change) => {
+    leave = change
+  })
+  fake.session.dispose()
+  const arrival = changeFarm(
+    fake.read(),
+    { type: 'visit-farm', ownerId: alice.uid },
+    { player: bob, now: leftAt + 1000 },
+  )
+  const retried = leave!(arrival, { player: alice, now: leftAt + 5000 })
+  expect(retried.players.alice.social).toEqual({ visits: 1, seenVisits: 0, lastSeenAt: leftAt })
+  const nextEntry = applyFarmTransition(
+    retried,
+    { type: 'enter-farm' },
+    { player: alice, now: leftAt + 6000 },
+  )
+  expect(nextEntry.feedback.entrySummary?.visitors).toBe(1)
+  expect(nextEntry.feedback.entrySummary?.entries[0].actorUid).toBe(bob.uid)
+})
 
 test('visiting opens the shared team room and disposes subscriptions and commands', async () => {
   const fake = setupSession()
@@ -173,15 +218,15 @@ test('30-second observations stay local until a single 120-second cloud batch', 
   for (let index = 1; index <= 4; index++) {
     fake.advance(30_000)
     fake.events.emit('t3:activity', { active: true, at: fake.now() })
-    if (index < 4) expect(fake.room.transact).toHaveBeenCalledTimes(1)
+    if (index < 4) expect(fake.room.transact).toHaveBeenCalledTimes(2)
     await vi.advanceTimersByTimeAsync(30_000)
   }
-  expect(fake.room.transact).toHaveBeenCalledTimes(2)
+  expect(fake.room.transact).toHaveBeenCalledTimes(3)
   expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(53)
   expect(fake.session.snapshot.roomState!.players.alice.t3Time.accruedMs).toBe(12_000)
   fake.session.dispose()
   await vi.advanceTimersByTimeAsync(240_000)
-  expect(fake.room.transact).toHaveBeenCalledTimes(2)
+  expect(fake.room.transact).toHaveBeenCalledTimes(4)
 })
 
 test('a batch preserves idle gaps instead of bridging them into work time', async () => {
@@ -214,7 +259,7 @@ test('a failed activity batch is retried at the next write interval without losi
     await vi.advanceTimersByTimeAsync(30_000)
     if (index === 4) expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(50)
   }
-  expect(fake.room.transact).toHaveBeenCalledTimes(3)
+  expect(fake.room.transact).toHaveBeenCalledTimes(4)
   expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(56)
   expect(fake.session.snapshot.roomState!.players.alice.t3Time.accruedMs).toBe(24_000)
   fake.session.dispose()
@@ -230,7 +275,7 @@ test('Claim settles pending observations in the same write before the automatic 
   fake.advance(30_000)
   fake.events.emit('t3:activity', { active: true, at: fake.now() })
   await fake.session.dispatch({ type: 'claim-t3-vouchers' })
-  expect(fake.room.transact).toHaveBeenCalledTimes(2)
+  expect(fake.room.transact).toHaveBeenCalledTimes(3)
   expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(51)
   await fake.session.dispatch({ type: 'claim-t3-vouchers' })
   expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(51)

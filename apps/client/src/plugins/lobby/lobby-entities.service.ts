@@ -7,6 +7,7 @@ class LobbyEntities {
   readonly bubbles = new Map<string, { text: string; until: number }>()
   private readonly remote = new Map<string, RemoteMotion>()
   private readonly remoteActions = new Map<string, string>()
+  private readonly remoteArena = new Map<string, NonNullable<PositionSample['arena']>>()
 
   constructor(private readonly ctx: Pick<KernelContext, 'team'>) {}
 
@@ -25,6 +26,8 @@ class LobbyEntities {
   }
 
   receive(uid: string, sample: PositionSample | null): void {
+    if (sample?.arena) this.remoteArena.set(uid, sample.arena)
+    else this.remoteArena.delete(uid)
     if (sample?.action && !sample.m) this.remoteActions.set(uid, sample.action)
     else this.remoteActions.delete(uid)
     if (!sample) this.remote.delete(uid)
@@ -35,6 +38,7 @@ class LobbyEntities {
   clear(): void {
     this.remote.clear()
     this.remoteActions.clear()
+    this.remoteArena.clear()
     this.bubbles.clear()
   }
 
@@ -44,6 +48,7 @@ class LobbyEntities {
     now: number,
     me: SessionPort['me'],
     action: LobbyEntity['action'],
+    arena?: LobbyEntity['arena'],
   ): LobbyEntity[] {
     this.bubbles.forEach((bubble, uid) => {
       if (bubble.until <= now) this.bubbles.delete(uid)
@@ -60,10 +65,32 @@ class LobbyEntities {
         online: true,
         bubble: this.bubbles.get(self.uid)?.text,
         action,
+        arena,
       },
     ]
     for (const member of team) {
-      if (member.isSelf || !member.online || member.location?.area === 'game') continue
+      if (member.isSelf || !member.online) continue
+      if (member.location?.area === 'game') {
+        if (member.location.gameId === 'qq-farm') {
+          const slot = Array.from(member.uid).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6
+          entities.push({
+            id: member.uid,
+            spec: member.avatar,
+            label: member.displayName,
+            motion: {
+              px: 25 + (slot % 3),
+              py: 11 + Math.floor(slot / 3),
+              facing: 'down',
+              moving: false,
+              frame: 0,
+            },
+            online: true,
+            action: 'farm',
+            bubble: '🌱 Farming',
+          })
+        }
+        continue
+      }
       const remote = this.remote.get(member.uid)
       if (!remote) continue
       entities.push({
@@ -74,6 +101,7 @@ class LobbyEntities {
         online: true,
         bubble: this.bubbles.get(member.uid)?.text,
         action: this.remoteActions.get(member.uid),
+        arena: this.remoteArena.get(member.uid),
       })
     }
     return entities

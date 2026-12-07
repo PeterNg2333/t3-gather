@@ -1,53 +1,10 @@
-import type { Page } from '@playwright/test'
+﻿import {
+  officeFloor as floorOf,
+  lobbyPosition as position,
+  walkLobbyTo as walkTo,
+} from '#e2e/support/lobby.ts'
 import { TEAMMATES, displayNameOf, signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
-
-const floorOf = (page: Page) => page.getByLabel('Office floor', { exact: true })
-const position = async (page: Page, axis: 'x' | 'y'): Promise<number> =>
-  Number(await floorOf(page).getAttribute(`data-player-${axis}`))
-
-const walkTo = async (page: Page, axis: 'x' | 'y', target: number): Promise<void> => {
-  await page.bringToFront()
-  await floorOf(page).locator('canvas').focus()
-  const before = await position(page, axis)
-  if (Math.abs(before - target) < 0.05) return
-  const forward = before < target
-  const key =
-    axis === 'x' ? (forward ? 'ArrowRight' : 'ArrowLeft') : forward ? 'ArrowDown' : 'ArrowUp'
-  const stopped = page.evaluate(
-    ({ axis, target, forward, key, before }) =>
-      new Promise<void>((resolve, reject) => {
-        const element = globalThis.document.querySelector('[aria-label="Office floor"]')!
-        const attribute = `data-player-${axis}`
-        const observer = new globalThis.MutationObserver(() => {
-          const current = Number(element.getAttribute(attribute))
-          const reached = forward ? current >= target - 0.75 : current <= target + 0.75
-          if (!reached) return
-          globalThis.dispatchEvent(new globalThis.KeyboardEvent('keyup', { key, bubbles: true }))
-          observer.disconnect()
-          globalThis.clearTimeout(timeout)
-          resolve()
-        })
-        const timeout = globalThis.setTimeout(() => {
-          observer.disconnect()
-          reject(
-            new Error(
-              `Walking ${axis} from ${before} to ${target} stopped at ${element.getAttribute(attribute)}`,
-            ),
-          )
-        }, 30_000)
-        observer.observe(element, { attributes: true, attributeFilter: [attribute] })
-      }),
-    { axis, target, forward, key, before },
-  )
-  await page.keyboard.down(key)
-  try {
-    await stopped
-  } finally {
-    await page.keyboard.up(key)
-  }
-  await expect.poll(async () => Number.isInteger(await position(page, axis))).toBe(true)
-}
 
 test('eight Google players walk, throw, and exchange group and private messages', async ({
   browser,
@@ -94,7 +51,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
     const shooterX = Math.round(await position(shooter, 'x'))
     const shooterY = Math.round(await position(shooter, 'y'))
     console.info('Multiplayer movement completed.')
-    await victim.getByRole('button', { name: 'Gather menu', exact: true }).click()
+    await victim.getByRole('button', { name: 'Settings', exact: true }).click()
     await victim.getByRole('button', { name: 'People', exact: true }).click()
     const shooterCard = victim.getByRole('article', {
       name: displayNameOf(TEAMMATES[shooterIndex]),
@@ -185,8 +142,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
     await expect.poll(() => position(victim, 'x')).toBe(beforePush + 1)
     console.info('Fire and water hit; knockback completed.')
 
-    await alice.getByRole('button', { name: 'Chat', exact: true }).click()
-    await alice.getByRole('option', { name: /@general/ }).click()
+    await alice.getByRole('textbox', { name: 'Message', exact: true }).click()
     const generalMessage = `Eight-player office E2E ${Date.now()}`
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(generalMessage)
     const stoppedX = await position(alice, 'x')
@@ -194,12 +150,11 @@ test('eight Google players walk, throw, and exchange group and private messages'
     expect(await position(alice, 'x')).toBe(stoppedX)
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(generalMessage)
     await alice.getByRole('button', { name: 'Send message' }).click()
-    await bob.getByRole('button', { name: /^Chat/ }).click()
-    await bob.getByRole('option', { name: /@general/ }).click()
+    await bob.getByRole('textbox', { name: 'Message', exact: true }).click()
     await expect(bob.getByLabel('Recent messages')).toContainText(generalMessage)
 
     await alice.getByRole('button', { name: 'Collapse conversation', exact: true }).click()
-    await alice.getByRole('button', { name: 'Gather menu', exact: true }).click()
+    await alice.getByRole('button', { name: 'Settings', exact: true }).click()
     await alice.getByRole('button', { name: 'People', exact: true }).click()
     await alice
       .getByRole('article', { name: 'Bob', exact: true })
@@ -208,14 +163,10 @@ test('eight Google players walk, throw, and exchange group and private messages'
     const directMessage = `Private E2E ${Date.now()}`
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(directMessage)
     await alice.getByRole('button', { name: 'Send message' }).click()
-    await expect(bob.getByRole('button', { name: /^Chat/, includeHidden: true })).toContainText('1')
-    await bob.getByRole('button', { name: 'Choose recipient' }).click()
+    await bob.getByRole('textbox', { name: 'Message', exact: true }).fill('@')
     await bob.getByRole('option', { name: /@Alice/ }).click()
     await expect(bob.getByLabel('Recent messages')).toContainText(directMessage)
-    await expect(
-      bob.getByRole('button', { name: 'Chat', exact: true, includeHidden: true }),
-    ).not.toContainText('1')
-    await carol.getByRole('button', { name: /^Chat/ }).click()
+    await carol.getByRole('textbox', { name: 'Message', exact: true }).click()
     await expect(carol.getByRole('region', { name: 'Gather bar' })).not.toContainText(directMessage)
 
     expect(errors).toEqual([])

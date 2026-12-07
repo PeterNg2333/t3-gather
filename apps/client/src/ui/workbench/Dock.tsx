@@ -1,17 +1,11 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { ChevronUp, LayoutGrid, LogOut } from 'lucide-react'
+﻿import { useId, useRef, useState, type ReactNode } from 'react'
+import { LayoutGrid, LogOut, Settings } from 'lucide-react'
 import { useHostState, useShell } from '@/ui/shell.hooks.ts'
 import { DockButton } from './DockButton.tsx'
 import { GamesMenu } from './GamesMenu.tsx'
 import { SelfChip } from './SelfChip.tsx'
 import { SkinMenu } from './SkinMenu.tsx'
 import './dock.css'
-
-const compactQuery = window.matchMedia('(max-width: 760px)')
-const subscribeCompact = (listener: () => void) => {
-  compactQuery.addEventListener('change', listener)
-  return () => compactQuery.removeEventListener('change', listener)
-}
 
 const Dock = ({ children }: { children: ReactNode }) => {
   const { kernel, auth } = useShell()
@@ -21,48 +15,38 @@ const Dock = ({ children }: { children: ReactNode }) => {
   const menuId = useId()
   const menuToggle = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const narrow = useSyncExternalStore(subscribeCompact, () => compactQuery.matches)
-  const compact = Boolean(activeGame) || narrow
-  useEffect(() => {
-    if (compact) document.getElementById(menuId)?.hidePopover()
-  }, [activeGame, compact, menuId])
+  if (activeGame?.gameId === 'qq-farm') return null
+
+  const close = () => {
+    document.getElementById(menuId)?.hidePopover()
+    menuToggle.current?.focus()
+  }
 
   return (
-    <section
-      aria-label="Gather bar"
-      className="gather-bar"
-      data-game={Boolean(activeGame)}
-      data-compact={compact}
-    >
-      {!compact && <SelfChip />}
-      {!compact && <span aria-hidden className="gather-bar-separator" />}
+    <section aria-label="Gather bar" className="gather-bar">
       {children}
-      {compact && (
-        <button
-          ref={menuToggle}
-          type="button"
-          className="gather-game-toggle"
-          aria-label="Gather menu"
-          aria-expanded={expanded}
-          aria-controls={menuId}
-          popoverTarget={menuId}
-          title="Gather menu"
-        >
-          <LayoutGrid size={20} aria-hidden />
-          <ChevronUp size={13} aria-hidden className={expanded ? 'rotate-180' : ''} />
-        </button>
-      )}
+      <button
+        ref={menuToggle}
+        type="button"
+        className="gather-settings-toggle"
+        aria-label="Settings"
+        aria-expanded={expanded}
+        aria-controls={menuId}
+        popoverTarget={menuId}
+        title="Settings"
+      >
+        <Settings size={21} aria-hidden />
+      </button>
       <nav
-        key={compact ? 'compact' : 'office'}
         id={menuId}
-        popover={compact ? 'auto' : undefined}
+        popover="auto"
         onToggle={(event) => {
           if (event.target === event.currentTarget) setExpanded(event.newState === 'open')
         }}
-        aria-label="Dock"
-        className={compact ? 'gather-game-dock' : 'gather-bar-tools'}
+        aria-label="Settings"
+        className="gather-settings"
       >
-        {compact && <SelfChip />}
+        <SelfChip />
         {panels
           .filter((panel) => panel.showInDock !== false)
           .map((panel) => (
@@ -73,18 +57,21 @@ const Dock = ({ children }: { children: ReactNode }) => {
               badge={panel.badge}
               pressed={openPanelId === panel.id}
               onClick={() => {
-                if (compact) {
-                  document.getElementById(menuId)?.hidePopover()
-                  menuToggle.current?.focus()
-                }
+                close()
                 kernel.host.toggleSidebar(panel.id)
               }}
             />
           ))}
         <GamesMenu />
         <SkinMenu />
-        <span aria-hidden className="mx-0.5 h-6 w-px bg-white/10 sm:mx-1 sm:h-8" />
-        <DockButton label="Sign out" icon={LogOut} onClick={() => void auth.signOut()} />
+        <DockButton
+          label="Sign out"
+          icon={LogOut}
+          onClick={() => {
+            close()
+            void auth.signOut()
+          }}
+        />
       </nav>
     </section>
   )

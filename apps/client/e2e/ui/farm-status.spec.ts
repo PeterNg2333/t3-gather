@@ -1,3 +1,4 @@
+import { openFarm } from '#e2e/support/farm.ts'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -6,9 +7,7 @@ test('plot details appear on hover or keyboard focus without persistent cards', 
 }) => {
   await page.setViewportSize({ width: 640, height: 480 })
   await signInAs(page, 'erin')
-  await page.getByRole('button', { name: 'Gather menu', exact: true }).click()
-  await page.getByRole('button', { name: 'Games', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
+  await openFarm(page)
   const farm = page.getByRole('region', { name: 'Farm', exact: true })
   const first = farm.locator('#farm-plot-status-0')
   const second = farm.locator('#farm-plot-status-1')
@@ -103,9 +102,7 @@ test('touch selects a plot before acting and clears details when focus leaves', 
   const page = await context.newPage()
   try {
     await signInAs(page, 'frank')
-    await page.getByRole('button', { name: 'Gather menu', exact: true }).tap()
-    await page.getByRole('button', { name: 'Games', exact: true }).tap()
-    await page.getByRole('menuitem', { name: 'Farm', exact: true }).tap()
+    await openFarm(page)
     const farm = page.getByRole('region', { name: 'Farm', exact: true })
     const first = farm.locator('#farm-plot-status-0')
     const second = farm.locator('#farm-plot-status-1')

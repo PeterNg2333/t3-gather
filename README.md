@@ -1,6 +1,8 @@
 # T3 Gather
 
-Custom SVG/PNG avatars and shared office artwork are described in [Custom artwork and actions](docs/custom-artwork-and-actions.md). The persistent input supports `@general`, teammates, `@T3` and `@agent`; configure the local integrations with [Link to T3](docs/t3-link.md).
+The lobby, avatar assets, personal base, arena, Farm progression, and update history are documented in [Game systems](docs/game-systems.md).
+
+Custom SVG/PNG avatars and shared office artwork are described in [Custom artwork and actions](docs/custom-artwork-and-actions.md). Type `@` in the chat input to select All, a teammate, T3 or an agent; configure the local integrations with [Link to T3](docs/t3-link.md).
 
 Minimal React 19 + TypeScript + Vite + Firebase workspace for the production build.
 

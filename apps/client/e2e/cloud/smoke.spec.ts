@@ -19,6 +19,10 @@ for (const name of savedSessions()) {
     page.on('pageerror', (error) => errors.push(error.message))
     try {
       await page.goto(baseURL!)
+      await expect(page.getByRole('main', { name: 'Office', exact: true })).toBeVisible()
+      const log = page.getByRole('dialog', { name: 'Update log', exact: true })
+      if (await log.isVisible()) await log.getByRole('button', { name: 'Mark as read' }).click()
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
       const profile = page.getByRole('region', { name: 'Your profile' })
       await expect(profile).toBeVisible()
       if (process.env.E2E_RELEASE_SHA) {
@@ -32,6 +36,7 @@ for (const name of savedSessions()) {
       await page.getByRole('button', { name: 'People', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'People', exact: true })).toBeVisible()
       await page.reload()
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
       await expect(profile).toBeVisible()
       await expect(page.getByRole('main', { name: 'Office' }).locator('canvas')).toHaveCount(1)
       expect(errors).toEqual([])

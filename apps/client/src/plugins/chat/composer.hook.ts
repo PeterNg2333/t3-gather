@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { KernelContext } from '@/kernel/sdk.ts'
 import type { ChatService } from './types.ts'
-import { totalUnread } from './chat.helper.ts'
 import {
   conversationFor,
   mentionQuery,
@@ -25,15 +24,17 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   const [open, setOpen] = useState(false)
   const pending = useRef<string | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
-  const toggle = useRef<HTMLButtonElement>(null)
-  const unread = totalUnread(state)
-  const query = mentionQuery(text)
+  const query = open ? mentionQuery(text) : null
   const choices =
     query === null
       ? []
-      : recipients.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()))
+      : recipients.filter(
+          (item) =>
+            item.label.toLowerCase().includes(query.toLowerCase()) ||
+            (item.id === 'general' && 'general'.includes(query.toLowerCase())),
+        )
   const conversationId = state.me ? conversationFor(recipient, state.me) : null
-  const messages = conversationId ? (state.feeds[conversationId]?.slice(-3) ?? []) : []
+  const messages = conversationId ? (state.feeds[conversationId] ?? []) : []
 
   useEffect(() => {
     chat.setVisible(
@@ -50,17 +51,12 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     return () => chat.setVisible(false)
   }, [chat, sidebar, open, expanded, query, recipient.kind, conversationId])
 
-  useEffect(() => {
-    if (open) input.current?.focus()
-  }, [open])
-
   useEffect(
     () =>
       ctx.events.on('assistant:result', (result) => {
         if (result.id !== pending.current) return
         pending.current = null
         setBusy(false)
-        setOpen(true)
         if (result.error) setError(result.error)
         else {
           setAnswer({ target: result.target === 't3' ? 'T3' : 'agent', text: result.text ?? '' })
@@ -103,8 +99,6 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       )
       if (target) {
         setRecipient(target)
-        setOpen(true)
-        setExpanded(true)
         setAnswer(null)
         setError('')
       }
@@ -133,6 +127,7 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       setError('This teammate is no longer available.')
       return
     }
+    input.current?.focus()
     setError('')
     setBusy(true)
     setAnswer(null)
@@ -171,8 +166,6 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     open,
     pending,
     input,
-    toggle,
-    unread,
     query,
     choices,
     messages,

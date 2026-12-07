@@ -6,6 +6,7 @@ import type {
   FarmActionFeedback,
   FarmRoomState,
   FarmTool,
+  FarmEntrySummary,
 } from '@/plugins/games/qq-farm/model/types.ts'
 
 interface FarmUiSnapshot {
@@ -18,6 +19,7 @@ interface FarmUiSnapshot {
   statusMessage: string
   statusTone: 'info' | 'success' | 'warning' | 'error'
   ready: boolean
+  entrySummary: FarmEntrySummary | null
 }
 
 interface FarmChannel {
@@ -48,6 +50,11 @@ type FarmPanel =
   | 'rewards'
   | 'plot'
   | 'confirm-clear'
+  | 'pasture'
+  | 'workshop'
+  | 'pond'
+  | 'decorations'
+  | 'entry-summary'
   | null
 
 export type { FarmChannel, FarmUiSnapshot, FarmPanel }

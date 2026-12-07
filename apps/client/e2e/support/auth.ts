@@ -10,7 +10,11 @@ const emailOf = (name: string): string => `${name.toLowerCase()}@example.com`
 
 const displayNameOf = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1)
 
-const signInAs = async (page: Page, name: string): Promise<void> => {
+const signInAs = async (
+  page: Page,
+  name: string,
+  options: { readUpdates?: boolean } = {},
+): Promise<void> => {
   const email = emailOf(name)
   await page.context().route(AUTH_WIDGET_ASSETS, (route) => route.abort())
   if (page.url() === 'about:blank') {
@@ -31,6 +35,11 @@ const signInAs = async (page: Page, name: string): Promise<void> => {
     await popup.locator('#sign-in').click()
   }
   await popupClosed
+  if (name !== OUTSIDER && options.readUpdates !== false) {
+    await page.getByRole('main', { name: 'Office', exact: true }).waitFor()
+    const log = page.getByRole('dialog', { name: 'Update log', exact: true })
+    if (await log.isVisible()) await log.getByRole('button', { name: 'Mark as read' }).click()
+  }
 }
 
 export { OUTSIDER, TEAMMATES, displayNameOf, emailOf, signInAs }

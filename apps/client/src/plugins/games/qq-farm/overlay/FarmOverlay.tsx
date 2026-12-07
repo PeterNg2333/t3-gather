@@ -1,7 +1,11 @@
 import type { GameOverlayProps } from '@/kernel/sdk.ts'
 import { farmOwnerName } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
-import { isLandscapeFarm } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
+import {
+  FARM_CANVAS,
+  farmCanvasLayout,
+} from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
+import { FarmProductionPanels } from './FarmProductionPanels.tsx'
 import { FarmLocaleContext } from './locale.context.ts'
 import { FarmFieldControls } from './FarmFieldControls.tsx'
 import { FarmHudBar } from './FarmHudBar.tsx'
@@ -13,6 +17,7 @@ import { FarmActivityPanels } from './FarmActivityPanels.tsx'
 import { FarmSocialPanels } from './FarmSocialPanels.tsx'
 import { FarmUtilityPanels } from './FarmUtilityPanels.tsx'
 import './farm.css'
+import './farm-canvas.css'
 
 const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
   const overlay = useFarmOverlay(runtime)
@@ -31,20 +36,32 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
     selectTool,
     visit,
   } = overlay
+  const canvas = farmCanvasLayout(size.width, size.height)
   return (
     <FarmLocaleContext.Provider value={snapshot.locale}>
       <div
         ref={root}
         className="farm-ui"
-        data-layout={isLandscapeFarm(size.width, size.height) ? 'landscape' : 'stacked'}
+        data-layout="landscape"
+        data-compact={canvas.compact}
         lang={snapshot.locale === 'tc' ? 'zh-Hant' : 'en'}
       >
-        <div inert={panel.name !== null}>
+        <div
+          className="farm-canvas"
+          inert={panel.name !== null}
+          style={{
+            width: FARM_CANVAS.width,
+            height: FARM_CANVAS.height,
+            left: canvas.left,
+            top: canvas.top,
+            transform: `scale(${canvas.scale})`,
+          }}
+        >
           <FarmFieldControls
             key={snapshot.ownerId}
             snapshot={snapshot}
             now={now}
-            {...size}
+            {...FARM_CANVAS}
             onInteract={(plotIndex) => runtime.channel.emit('farm:interact', { plotIndex })}
           />
           <FarmHudBar
@@ -62,6 +79,11 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
             onMarket={() => open('shop')}
             onBarn={() => open('barn')}
             onDog={() => open('dog')}
+            onPasture={() => open('pasture')}
+            onWorkshop={() => open('workshop')}
+            onPond={() => open('pond')}
+            onDecorations={() => open('decorations')}
+            onDispatch={overlay.dispatch}
           />
           <FarmToolDock
             myFarm={myFarm}
@@ -72,6 +94,8 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
             onOpenSeeds={() => open('seeds')}
             onOpenTools={() => open('tools')}
             onOpenFriends={() => open('friends')}
+            onOpenShop={() => open('shop')}
+            onOpenWorkshop={() => open('workshop')}
             onReturnHome={() => visit(runtime.me.uid)}
           />
         </div>
@@ -79,6 +103,7 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
         <FarmActivityPanels runtime={runtime} overlay={overlay} />
         <FarmSocialPanels runtime={runtime} overlay={overlay} />
         <FarmUtilityPanels runtime={runtime} overlay={overlay} />
+        <FarmProductionPanels overlay={overlay} />
       </div>
     </FarmLocaleContext.Provider>
   )

@@ -17,7 +17,7 @@ import { sanitizeRoomId } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { alice, seedRoomWithPlayers } from './farm.fixture.ts'
 
 describe('qq-farm farm-catalog', () => {
-  test('keeps 30-minute rounds separate from economy and unlock tuning', () => {
+  test('keeps starter growth pacing separate from economy and unlock tuning', () => {
     expect(FARM_TUNING.difficultyRatio).toBe(0.5)
 
     const classic = buildCropCatalog(1)
@@ -26,7 +26,7 @@ describe('qq-farm farm-catalog', () => {
 
     for (const catalog of [classic, halved, fast]) {
       for (const crop of Object.values(catalog)) {
-        expect(crop.growthSeconds).toBe(30 * 60)
+        expect(crop.growthSeconds).toBe(classic[crop.id].growthSeconds)
         expect(crop.reMatureSeconds).toBe(crop.seasons > 1 ? 30 * 60 : 0)
       }
     }

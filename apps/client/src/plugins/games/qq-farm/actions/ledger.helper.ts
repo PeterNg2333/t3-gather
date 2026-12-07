@@ -23,6 +23,7 @@ const appendLog = (
   actor: User,
   message: string,
 ): void => {
+  farm.log = farm.log.filter((entry) => entry.at >= now - PROGRESSION_CONFIG.activityLogMaxAgeMs)
   farm.log.unshift({
     id: `${now}-${kind}-${actor.uid}-${farm.log.length}`,
     at: now,

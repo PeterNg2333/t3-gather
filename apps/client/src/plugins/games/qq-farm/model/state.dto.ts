@@ -16,6 +16,30 @@ const CropIdSchema = z.enum(CROP_IDS as [CropId, ...CropId[]])
 const SoilTierSchema = z.enum(SOIL_TIER_ORDER as [SoilTier, ...SoilTier[]])
 const DogBreedSchema = z.enum(['none', 'shiba', 'spotted'] as [DogBreed, ...DogBreed[]])
 const NonNegIntSchema = z.int().check(z.gte(0))
+const StockSchema = z.int().check(z.gte(0), z.lte(999))
+const FarmProductionSchema = z.object({
+  cow: z.boolean(),
+  cat: z.boolean(),
+  fedUntil: NonNegIntSchema,
+  milkReadyAt: NonNegIntSchema,
+  milk: StockSchema,
+  catPettedAt: NonNegIntSchema,
+  workshop: z.int().check(z.gte(0), z.lte(2)),
+  job: z.nullable(
+    z.object({ recipeId: z.enum(['cream', 'jam', 'bouquet']), readyAt: NonNegIntSchema }),
+  ),
+  products: z.object({ cream: StockSchema, jam: StockSchema, bouquet: StockSchema }),
+  fish: z.object({ carp: StockSchema, trout: StockSchema, koi: StockSchema }),
+  fishBook: z.int().check(z.gte(0), z.lte(7)),
+  casts: z.int().check(z.gte(0), z.lte(1_000_000)),
+  nextFishingAt: NonNegIntSchema,
+  decorations: z.array(z.enum(['windmill', 'gazebo'])).check(z.maxLength(2)),
+})
+const FarmSocialSchema = z.object({
+  visits: NonNegIntSchema,
+  seenVisits: NonNegIntSchema,
+  lastSeenAt: NonNegIntSchema,
+})
 
 const PlotStateSchema = z.object({
   id: z.string(),
@@ -79,6 +103,8 @@ const PlayerFarmSchema = z.object({
   }),
   plots: z.array(PlotStateSchema),
   log: z.array(ActivityEntrySchema),
+  production: z.optional(FarmProductionSchema),
+  social: z.optional(FarmSocialSchema),
 })
 
 const FarmRoomStateSchema = z.object({
@@ -90,6 +116,7 @@ const FarmRoomStateSchema = z.object({
       ownerId: z.string(),
       plotIndex: z.int(),
       cropId: z.optional(z.nullable(CropIdSchema)),
+      productId: z.optional(z.enum(['cream', 'jam', 'bouquet', 'milk'])),
     }),
   ),
 })

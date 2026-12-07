@@ -12,8 +12,8 @@ const Workbench = () => {
   const composers = useHostState((state) => state.slots.composer)
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-(--surface) text-(--text)">
-      <div className="relative h-full w-full">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-(--surface) text-(--text)">
+      <div className="relative min-h-0 w-full flex-1">
         <main aria-label="Office" className="absolute inset-0">
           {stage.map((entry) => (
             <SlotView
@@ -42,16 +42,16 @@ const Workbench = () => {
           </header>
         )}
         <GameLayer />
-        <Dock>
-          {composers.map((entry) => (
-            <SlotView
-              key={`${entry.pluginId}/${entry.id}`}
-              entry={entry}
-              className="gather-bar-composer"
-            />
-          ))}
-        </Dock>
       </div>
+      <Dock>
+        {composers.map((entry) => (
+          <SlotView
+            key={`${entry.pluginId}/${entry.id}`}
+            entry={entry}
+            className="gather-bar-composer"
+          />
+        ))}
+      </Dock>
       <PanelDialog />
       {overlays.map((entry) => (
         <SlotView key={`${entry.pluginId}/${entry.id}`} entry={entry} className="contents" />

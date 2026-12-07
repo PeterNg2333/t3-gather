@@ -2,6 +2,7 @@ import type { ConversationDoc, MessageDoc, UserStateDoc } from '@/shared/data/co
 import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
+import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
@@ -10,6 +11,7 @@ type ServerTime = typeof SERVER_TIME
 
 interface CollectionDocs {
   members: MemberDoc
+  assetLibraries: AssetLibraryDoc
   sceneObjects: SceneObjectDoc
   conversations: ConversationDoc
   messages: MessageDoc

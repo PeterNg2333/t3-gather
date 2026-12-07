@@ -11,13 +11,12 @@ for (const label of PANELS) {
     await signInAs(page, 'alice')
     const floor = page.getByLabel('Office floor', { exact: true })
     await expect(floor).toHaveAttribute('data-player-x', /\d/)
-    await page.getByRole('button', { name: /^Chat/ }).click()
     await page.getByRole('textbox', { name: 'Message', exact: true }).fill('')
     const canvas = page.getByRole('main', { name: 'Office', includeHidden: true }).locator('canvas')
     const originalBounds = await canvas.boundingBox()
     const position = await floor.getAttribute('data-player-x')
     const trigger = page.getByRole('button', { name: new RegExp(`^${label}`), includeHidden: true })
-    const menu = page.getByRole('button', { name: 'Gather menu' })
+    const menu = page.getByRole('button', { name: 'Settings', exact: true })
     const dialog = page.getByRole('dialog', { name: label, exact: true })
 
     await menu.click()
@@ -83,7 +82,7 @@ test('a 640 by 480 preview keeps the close button visible while panel contents s
 }) => {
   await page.setViewportSize({ width: 640, height: 480 })
   await signInAs(page, 'alice')
-  await page.getByRole('button', { name: 'Gather menu' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'People', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'People', exact: true })
   const close = dialog.getByRole('button', { name: 'Close People', exact: true })

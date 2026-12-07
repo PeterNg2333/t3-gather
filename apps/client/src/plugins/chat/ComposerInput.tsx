@@ -15,7 +15,6 @@ const ComposerInput = ({ composer, listId }: { composer: ComposerModel; listId: 
     setIndex,
     setExpanded,
     setOpen,
-    toggle,
   } = composer
   const moveChoice = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.preventDefault()
@@ -46,9 +45,18 @@ const ComposerInput = ({ composer, listId }: { composer: ComposerModel; listId: 
       rows={1}
       maxLength={2000}
       value={text}
-      disabled={busy}
+      readOnly={busy}
       className="gather-message-input"
+      onFocus={() => {
+        setOpen(true)
+        setExpanded(true)
+      }}
+      onClick={() => {
+        setOpen(true)
+        setExpanded(true)
+      }}
       onChange={(event) => {
+        setOpen(true)
         setText(event.target.value)
         setIndex(0)
         if (mentionQuery(event.target.value) !== null) setExpanded(true)
@@ -59,7 +67,8 @@ const ComposerInput = ({ composer, listId }: { composer: ComposerModel; listId: 
         if (event.key === 'Escape') {
           event.preventDefault()
           setOpen(false)
-          toggle.current?.focus()
+          setExpanded(false)
+          event.currentTarget.blur()
         } else if (event.key === 'Enter' && !event.shiftKey) {
           event.preventDefault()
           event.currentTarget.form?.requestSubmit()

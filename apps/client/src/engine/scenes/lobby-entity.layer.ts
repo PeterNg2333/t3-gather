@@ -12,6 +12,7 @@ import {
 import { DRAWN_TEXTURES, ensureDrawnTexture, hexToNumber } from './lobby-art.helper.ts'
 import { LobbyChromeLayer } from './lobby-chrome.layer.ts'
 import { artScale, entityPlacement, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
+import { actionFrame, actionName, avatarPose } from '@/shared/assets/action-pattern.helper.ts'
 import type { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 
 const ENTITY_LAYER_CONFIG = {
@@ -27,6 +28,12 @@ interface EntityNode {
   baseTint: number | null
   customUrl: string | null
   customTextureKey: string | null
+  actionUrl: string | null
+  actionTextureKey: string | null
+  baseScaleX: number
+  baseScaleY: number
+  effectAction?: string
+  renderedActionSheet: boolean
 }
 
 class LobbyEntityLayer {
@@ -36,6 +43,7 @@ class LobbyEntityLayer {
   private readonly reactions: LobbyReactionLayer
   private readonly chrome: LobbyChromeLayer
   private readonly nodes = new Map<string, EntityNode>()
+  private readonly effects = new Set<Phaser.GameObjects.Text>()
 
   private presets: Readonly<Record<string, AvatarVisual>> = {}
   private followedEntityId: string | null = null
@@ -95,6 +103,8 @@ class LobbyEntityLayer {
       this.remove(entityId)
     }
     this.chrome.destroy()
+    this.effects.forEach((effect) => effect.destroy())
+    this.effects.clear()
   }
 
   private remove(entityId: string): void {
@@ -122,6 +132,11 @@ class LobbyEntityLayer {
         baseTint: null,
         customUrl: null,
         customTextureKey: null,
+        actionUrl: null,
+        actionTextureKey: null,
+        baseScaleX: 1,
+        baseScaleY: 1,
+        renderedActionSheet: false,
       }
       this.nodes.set(entity.id, node)
     }
@@ -129,9 +144,39 @@ class LobbyEntityLayer {
     node.entity = entity
     this.applyAppearance(node, activeNamespace)
     const action = this.actionOf(entity)
-    if (action) node.sprite.setScale(node.sprite.scaleX, node.sprite.scaleY * (action.scaleY ?? 1))
+    node.baseScaleX = node.sprite.scaleX
+    node.baseScaleY = node.sprite.scaleY * (action?.scaleY ?? 1)
     this.chrome.sync(entity)
     this.place(node)
+    if (entity.action !== node.effectAction) {
+      node.effectAction = entity.action
+      if (
+        entity.action === 'interact' ||
+        entity.action === 'celebrate' ||
+        entity.action === 'waving'
+      ) {
+        const effect = this.scene.add
+          .text(
+            node.sprite.x,
+            node.sprite.y - this.tileSize,
+            entity.action === 'interact' ? '♥' : '✦',
+            { fontSize: '22px', color: '#ff91ad' },
+          )
+          .setOrigin(0.5)
+          .setDepth(LOBBY_LAYOUT.depth.bubbles)
+        this.effects.add(effect)
+        this.scene.tweens.add({
+          targets: effect,
+          y: effect.y - this.tileSize,
+          alpha: 0,
+          duration: 1000,
+          onComplete: () => {
+            effect.destroy()
+            this.effects.delete(effect)
+          },
+        })
+      }
+    }
 
     if (entity.isSelf && this.followedEntityId !== entity.id) {
       const { followLerp } = ENTITY_LAYER_CONFIG
@@ -148,8 +193,13 @@ class LobbyEntityLayer {
     const { tint = node.baseTint, lift = 0, fill = false } = this.reactions.styleOf(id) ?? {}
     const { periodMs = 500, sway = 0, offsetY = 0 } = this.actionOf(node.entity) ?? {}
     const workMotion = Math.sin(this.scene.time.now / periodMs) * sway
+    const pose = node.renderedActionSheet
+      ? { x: 0, y: 0, scaleY: 1, angle: 0 }
+      : avatarPose(actionName(node.entity.action, motion.moving), this.scene.time.now)
     node.sprite
-      .setPosition(placement.x + workMotion, placement.y + lift + offsetY)
+      .setPosition(placement.x + workMotion + pose.x, placement.y + lift + offsetY + pose.y)
+      .setScale(node.baseScaleX, node.baseScaleY * pose.scaleY)
+      .setAngle(pose.angle)
       .setDepth(placement.depth)
     if (tint === null) {
       node.sprite.clearTint()
@@ -167,7 +217,17 @@ class LobbyEntityLayer {
   private applyAppearance(node: EntityNode, activeNamespace: string): void {
     const spec = normalizeAvatarSpec(node.entity.spec)
     const { facing, moving, frame } = node.entity.motion
+    node.renderedActionSheet = false
+    node.sprite.setOrigin(0.5, 1)
+    if (!spec.customActionImageUrl) {
+      node.actionUrl = null
+      node.actionTextureKey = null
+    }
     node.baseTint = spec.tint ? hexToNumber(spec.tint) : null
+    if (spec.customActionImageUrl && this.applyCustomActions(node, spec.customActionImageUrl)) {
+      this.syncOverlay(node, spec, false)
+      return
+    }
     if (this.applyActionVisual(node, spec, activeNamespace)) return
 
     if (spec.customImageUrl) {
@@ -190,6 +250,25 @@ class LobbyEntityLayer {
     const resolved = this.avatarService.resolveVisual(spec, this.presets, activeNamespace, facing)
     const visual = resolved.visual
     const isWalkSheet = this.isWalkSheet(visual)
+    if (!moving && 'texture' in visual) {
+      const sourceFrame =
+        visual.frame ?? (isWalkSheet ? ENTITY_LAYER_CONFIG.walkSheet.rows[facing] * 3 : '__BASE')
+      const sheet = this.avatarService.ensureDefaultActionSheet(
+        this.scene,
+        visual.texture,
+        sourceFrame,
+      )
+      if (sheet) {
+        if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
+        node.renderedActionSheet = true
+        node.sprite
+          .setTexture(sheet, actionFrame(actionName(node.entity.action), this.scene.time.now))
+          .setFlipX(isWalkSheet ? false : resolved.flipX)
+        node.sprite.setDisplaySize(this.tileSize * 2, this.tileSize * 2).setOrigin(0.5, 58 / 64)
+        this.syncOverlay(node, spec, true)
+        return
+      }
+    }
 
     if (isWalkSheet) {
       if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
@@ -260,6 +339,7 @@ class LobbyEntityLayer {
         if (
           this.isDestroyed ||
           !this.nodes.has(node.entity.id) ||
+          node.entity.spec.customImageUrl !== customImageUrl ||
           node.customUrl !== customImageUrl
         ) {
           return
@@ -269,6 +349,32 @@ class LobbyEntityLayer {
         this.fitCustomImage(node.sprite)
       })
       .catch(() => {})
+  }
+
+  private applyCustomActions(node: EntityNode, url: string): boolean {
+    if (node.actionUrl !== url) {
+      node.actionUrl = url
+      node.actionTextureKey = null
+      void this.avatarService
+        .loadActionSheet(this.scene, url)
+        .then((key) => {
+          if (!this.isDestroyed && this.nodes.has(node.entity.id) && node.actionUrl === url)
+            node.actionTextureKey = key
+        })
+        .catch(() => {})
+    }
+    if (!node.actionTextureKey) return false
+    node.renderedActionSheet = true
+    if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
+    node.sprite
+      .setTexture(
+        node.actionTextureKey,
+        actionFrame(actionName(node.entity.action, node.entity.motion.moving), this.scene.time.now),
+      )
+      .setFlipX(node.entity.motion.facing === 'left')
+      .setDisplaySize(this.tileSize * 2, this.tileSize * 2)
+      .setOrigin(0.5, 58 / 64)
+    return true
   }
 
   private fitCustomImage(sprite: Phaser.GameObjects.Sprite): void {

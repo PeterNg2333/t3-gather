@@ -52,6 +52,7 @@ class GameRuntimeService {
         return player?.uid === session.me.uid ? player : session.me
       },
       teammates: team,
+      data: session.data,
       location: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
       now: () => session.presence.now(),
       openRoom: (targetRoomId) => session.data.openGameRoom(gameId, targetRoomId),
