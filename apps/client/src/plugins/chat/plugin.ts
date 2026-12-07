@@ -13,11 +13,10 @@ const chatPlugin = defineFeature({
   kind: 'feature',
   id: CHAT_PLUGIN_ID,
   setup: (ctx) => {
-    const showError = (message: string) => ctx.host.toast(message, { tone: 'error' })
     const chat = createChatService({
       account: ctx.session,
       onSaid: (said) => ctx.events.emit('chat:said', said),
-      onError: (error) => showError(`Chat: ${error.message}`),
+      onError: (error) => ctx.host.toast(`Chat: ${error.message}`, { tone: 'error' }),
     })
     const unread = createStore<number>()(() => totalUnread(chat.get()))
     const stopUnread = chat.subscribe((state) => unread.setState(totalUnread(state), true))

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#e2e/*": "./e2e/*"
+    "#e2e/*": "./e2e/*",
+    "#scripts/*": "./scripts/*"
   },
   "scripts": {
     "dev": "vite",

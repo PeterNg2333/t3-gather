@@ -29,16 +29,20 @@ class TilePathSearch {
       const { point, cost } = this.queue.shift()!
       if (cost !== this.costs.get(keyOf(point))) continue
       if (this.targets.has(keyOf(point))) return this.trace(point)
-      for (const direction of Object.keys(MOVE_DELTAS) as MoveDirection[]) {
-        const tile = this.world.step(point, direction)
-        const nextCost = cost + Math.hypot(tile.x - point.x, tile.y - point.y)
-        if (nextCost >= (this.costs.get(keyOf(tile)) ?? Infinity)) continue
-        this.costs.set(keyOf(tile), nextCost)
-        this.parents.set(keyOf(tile), point)
-        this.queue.push({ point: tile, cost: nextCost })
-      }
+      this.visitNeighbors(point, cost)
     }
     return null
+  }
+
+  private visitNeighbors(point: GridPosition, cost: number): void {
+    for (const direction of Object.keys(MOVE_DELTAS) as MoveDirection[]) {
+      const tile = this.world.step(point, direction)
+      const nextCost = cost + Math.hypot(tile.x - point.x, tile.y - point.y)
+      if (nextCost >= (this.costs.get(keyOf(tile)) ?? Infinity)) continue
+      this.costs.set(keyOf(tile), nextCost)
+      this.parents.set(keyOf(tile), point)
+      this.queue.push({ point: tile, cost: nextCost })
+    }
   }
 
   private trace(point: GridPosition): GridPosition[] {

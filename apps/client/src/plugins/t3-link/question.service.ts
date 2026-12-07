@@ -50,27 +50,12 @@ class QuestionService {
         credentials: 'omit',
         redirect: 'error',
       })
-      const body: unknown = await response.json()
-      if (typeof body !== 'object' || !body) throw new Error('Invalid assistant response.')
-      const result = body as Record<string, unknown>
-      if (!response.ok)
-        throw new Error(
-          ERROR_MESSAGES[String(result.error)] ??
-            'The local helper or assistant is unavailable. Check Link to T3 and the assistant on this computer.',
-        )
-      if (
-        result.id !== request.id ||
-        result.target !== request.target ||
-        typeof result.text !== 'string' ||
-        !result.text.trim() ||
-        result.text.length > 64000
-      )
-        throw new Error('The assistant response did not match this question.')
+      const text = await this.readReply(response, request)
       if (this.uid === uid && !controller.signal.aborted)
         this.ctx.events.emit('assistant:result', {
           id: request.id,
           target: request.target,
-          text: result.text,
+          text,
         })
     } catch (error) {
       if (this.uid === uid)
@@ -88,6 +73,29 @@ class QuestionService {
       this.pending.delete(request.id)
     }
   }
+  private async readReply(
+    response: Response,
+    request: KernelEvents['assistant:request'],
+  ): Promise<string> {
+    const body: unknown = await response.json()
+    if (typeof body !== 'object' || !body) throw new Error('Invalid assistant response.')
+    const result = body as Record<string, unknown>
+    if (!response.ok)
+      throw new Error(
+        ERROR_MESSAGES[String(result.error)] ??
+          'The local helper or assistant is unavailable. Check Link to T3 and the assistant on this computer.',
+      )
+    if (
+      result.id !== request.id ||
+      result.target !== request.target ||
+      typeof result.text !== 'string' ||
+      !result.text.trim() ||
+      result.text.length > 64000
+    )
+      throw new Error('The assistant response did not match this question.')
+    return result.text
+  }
+
   private cancel(): void {
     this.pending.forEach((controller) => controller.abort())
     this.pending.clear()

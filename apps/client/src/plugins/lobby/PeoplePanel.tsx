@@ -40,7 +40,7 @@ const TeammateActions = ({ ctx, lobby, member }: PeopleProps & { member: Teammat
   )
 }
 
-const TeammateCard = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }) => {
+const TeammateStatus = ({ ctx, member }: Pick<PeopleProps, 'ctx'> & { member: Teammate }) => {
   const location = member.location
   let status = 'Offline'
   if (member.online)
@@ -48,6 +48,10 @@ const TeammateCard = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }
       location?.area === 'game'
         ? `Playing ${ctx.host.getState().games[location.gameId]?.name ?? location.gameId}`
         : 'In the office'
+  return <p className="mt-1 text-xs opacity-60">{status}</p>
+}
+
+const TeammateCard = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }) => {
   return (
     <article
       aria-label={member.displayName}
@@ -68,7 +72,7 @@ const TeammateCard = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }
         {member.displayName}
         {member.isSelf ? ' (you)' : ''}
       </div>
-      <p className="mt-1 text-xs opacity-60">{status}</p>
+      <TeammateStatus ctx={ctx} member={member} />
       {member.t3Active && <p className="mt-1 text-xs text-emerald-300">Active in T3</p>}
       {!member.isSelf && <TeammateActions ctx={ctx} lobby={lobby} member={member} />}
     </article>

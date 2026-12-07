@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { askAgent } from '../acp-question.service.mjs'
+import { askAgent } from '#acp-question'
 
 const config = {
   agentCommand: process.execPath,

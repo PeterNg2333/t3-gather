@@ -49,7 +49,7 @@
       "plugins": {
         "$description": "One folder per plugin; files never sit directly here",
         "/": {
-          "chat": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "chat": { "$accepts": ["*.ts", "*.tsx"], "/": { "composer.css": {} } },
           "lobby": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "auto-update": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "t3-link": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
@@ -61,8 +61,11 @@
                   "model": { "/": {} },
                   "actions": { "/": {} },
                   "scene": { "/": {} },
-                  "overlay": { "/": { "farm.css": {}, "farm-status.css": {} } },
-                  "assets": { "$accepts": ["*.webp"], "/": { "farm-art.md": {} } }
+                  "overlay": { "/": { "farm.css": {}, "farm-status.css": {}, "farm-hud.css": {} } },
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": { "farm-art.md": {}, "flower-art.md": {}, "gemini-generation.json": {} }
+                  }
                 }
               }
             }

@@ -1,3 +1,4 @@
+import { SpriteCutout } from './sprite-cutout.helper.mjs'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
@@ -20,85 +21,7 @@ const decode = (file) => {
   }
 }
 const exportSprite = (image, rect, name) => {
-  const pixels = Buffer.alloc(rect.w * rect.h * 4)
-  const matte = new Uint8Array(rect.w * rect.h)
-  const candidates = new Uint8Array(rect.w * rect.h)
-  const queue = []
-  for (let y = 0; y < rect.h; y++)
-    for (let x = 0; x < rect.w; x++) {
-      const start = ((y + rect.y) * image.width + x + rect.x) * 4
-      const to = (y * rect.w + x) * 4
-      const [r, g, b] = image.rgba.subarray(start, start + 3)
-      image.rgba.copy(pixels, to, start, start + 4)
-      const index = y * rect.w + x
-      candidates[index] = Number(
-        g < 110 && Math.min(r, b) > 70 && Math.min(r, b) - g > 35 && Math.abs(r - b) < 120,
-      )
-      if (
-        candidates[index] &&
-        (x === 0 || y === 0 || x === rect.w - 1 || y === rect.h - 1 || Math.min(r, b) > 180)
-      ) {
-        matte[index] = 1
-        queue.push(index)
-      }
-    }
-  for (let head = 0; head < queue.length; head++) {
-    const index = queue[head]
-    for (const next of [
-      index - rect.w,
-      index + rect.w,
-      ...(index % rect.w ? [index - 1] : []),
-      ...(index % rect.w < rect.w - 1 ? [index + 1] : []),
-    ]) {
-      if (next >= 0 && next < matte.length && candidates[next] && !matte[next]) {
-        matte[next] = 1
-        queue.push(next)
-      }
-    }
-  }
-  let left = rect.w,
-    top = rect.h,
-    right = 0,
-    bottom = 0
-  const visited = new Uint8Array(matte.length)
-  for (let start = 0; start < matte.length; start++) {
-    if (matte[start] || visited[start]) continue
-    const component = [start]
-    visited[start] = 1
-    let edge = false
-    for (let head = 0; head < component.length; head++) {
-      const index = component[head]
-      const x = index % rect.w,
-        y = Math.floor(index / rect.w)
-      edge ||= x === 0 || y === 0 || x === rect.w - 1 || y === rect.h - 1
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx,
-            ny = y + dy,
-            next = ny * rect.w + nx
-          if (nx < 0 || ny < 0 || nx >= rect.w || ny >= rect.h || visited[next] || matte[next])
-            continue
-          visited[next] = 1
-          component.push(next)
-        }
-    }
-    if (edge && component.length < rect.w * rect.h * 0.05)
-      for (const index of component) matte[index] = 1
-  }
-  for (let index = 0; index < matte.length; index++) {
-    if (matte[index]) {
-      pixels.fill(0, index * 4, index * 4 + 4)
-      continue
-    }
-    const x = index % rect.w,
-      y = Math.floor(index / rect.w)
-    left = Math.min(left, x)
-    right = Math.max(right, x)
-    top = Math.min(top, y)
-    bottom = Math.max(bottom, y)
-  }
-  const width = right - left + 1,
-    height = bottom - top + 1
+  const { pixels, left, top, width, height } = new SpriteCutout(image, rect).extract()
   const ratio =
     name === 'marigold-seedling'
       ? Math.min(90 / width, 110 / height)
@@ -135,8 +58,8 @@ await mkdir(destination, { recursive: true })
 const atlas = decode(`${source}/crop-atlas.png`)
 for (const [row, crop] of ['tomato', 'eggplant', 'cosmos', 'marigold'].entries()) {
   const columns = [0, 2, row < 2 ? 4 : 5, 7]
-  for (const [stage, label] of ['seedling', 'growing', 'mature', 'harvest'].entries()) {
-    if (crop === 'marigold' && stage === 0) continue
+  ;['seedling', 'growing', 'mature', 'harvest'].forEach((label, stage) => {
+    if (crop === 'marigold' && stage === 0) return
     const w = atlas.width / 8,
       h = atlas.height / 4
     exportSprite(
@@ -144,7 +67,7 @@ for (const [row, crop] of ['tomato', 'eggplant', 'cosmos', 'marigold'].entries()
       { x: columns[stage] * w + 5, y: row * h + 5, w: w - 10, h: h - 10 },
       `${crop}-${label}`,
     )
-  }
+  })
 }
 const sprout = decode(`${source}/marigold-seedling.png`)
 exportSprite(sprout, { x: 0, y: 0, w: sprout.width, h: sprout.height }, 'marigold-seedling')

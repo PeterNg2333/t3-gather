@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { normalizeAvatarSpec, type AvatarService } from '@/engine/avatar.ts'
 import { PHASER_CONSTANTS } from '@/engine/constants.ts'
-import type { AvatarVisual, LobbyEntity } from '@/engine/types.ts'
+import type { AvatarVisual, LobbyEntity, ResolvedAvatarVisual } from '@/engine/types.ts'
 import type { LobbyNameTagStyle } from '@/shared/lobby/theme.dto.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
 import {
@@ -145,25 +145,18 @@ class LobbyEntityLayer {
   private place(node: EntityNode): void {
     const { id, motion } = node.entity
     const placement = entityPlacement({ x: motion.px, y: motion.py }, this.tileSize)
-    const style = this.reactions.styleOf(id)
-    const tint = style ? style.tint : node.baseTint
-
-    const action = this.actionOf(node.entity)
-    const workMotion = action
-      ? Math.sin(this.scene.time.now / (action.periodMs ?? 500)) * (action.sway ?? 0)
-      : 0
+    const { tint = node.baseTint, lift = 0, fill = false } = this.reactions.styleOf(id) ?? {}
+    const { periodMs = 500, sway = 0, offsetY = 0 } = this.actionOf(node.entity) ?? {}
+    const workMotion = Math.sin(this.scene.time.now / periodMs) * sway
     node.sprite
-      .setPosition(
-        placement.x + workMotion,
-        placement.y + (style?.lift ?? 0) + (action?.offsetY ?? 0),
-      )
+      .setPosition(placement.x + workMotion, placement.y + lift + offsetY)
       .setDepth(placement.depth)
     if (tint === null) {
       node.sprite.clearTint()
     } else {
       node.sprite.setTint(tint)
     }
-    node.sprite.setTintMode(style?.fill ? PHASER_CONSTANTS.tintFill : PHASER_CONSTANTS.tintMultiply)
+    node.sprite.setTintMode(fill ? PHASER_CONSTANTS.tintFill : PHASER_CONSTANTS.tintMultiply)
 
     node.overlay
       ?.setPosition(node.sprite.x, node.sprite.y)
@@ -175,24 +168,7 @@ class LobbyEntityLayer {
     const spec = normalizeAvatarSpec(node.entity.spec)
     const { facing, moving, frame } = node.entity.motion
     node.baseTint = spec.tint ? hexToNumber(spec.tint) : null
-    const action = this.actionOf(node.entity)
-    if (action?.visual) {
-      const resolved = this.avatarService.resolveVisual(
-        { ...spec, presetId: 'default' },
-        { default: action.visual },
-        activeNamespace,
-        facing,
-      )
-      if (
-        ('animation' in resolved.visual && this.scene.anims.exists(resolved.visual.animation)) ||
-        ('texture' in resolved.visual && this.scene.textures.exists(resolved.visual.texture))
-      ) {
-        this.avatarService.applyToSprite(node.sprite, resolved, true)
-        node.sprite.setDisplaySize(this.tileSize, this.tileSize)
-        this.syncOverlay(node, spec, true)
-        return
-      }
-    }
+    if (this.applyActionVisual(node, spec, activeNamespace)) return
 
     if (spec.customImageUrl) {
       if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
@@ -213,11 +189,7 @@ class LobbyEntityLayer {
 
     const resolved = this.avatarService.resolveVisual(spec, this.presets, activeNamespace, facing)
     const visual = resolved.visual
-    const isWalkSheet =
-      'texture' in visual &&
-      visual.frame === undefined &&
-      this.scene.textures.exists(visual.texture) &&
-      this.scene.textures.get(visual.texture).frameTotal > ENTITY_LAYER_CONFIG.walkSheet.frames
+    const isWalkSheet = this.isWalkSheet(visual)
 
     if (isWalkSheet) {
       if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
@@ -229,6 +201,41 @@ class LobbyEntityLayer {
       node.sprite.setDisplaySize(this.tileSize, this.tileSize)
     }
     this.syncOverlay(node, spec, !isWalkSheet)
+  }
+
+  private isWalkSheet(
+    visual: ResolvedAvatarVisual['visual'],
+  ): visual is Extract<ResolvedAvatarVisual['visual'], { texture: string }> {
+    return (
+      'texture' in visual &&
+      visual.frame === undefined &&
+      this.scene.textures.exists(visual.texture) &&
+      this.scene.textures.get(visual.texture).frameTotal > ENTITY_LAYER_CONFIG.walkSheet.frames
+    )
+  }
+
+  private applyActionVisual(node: EntityNode, spec: AvatarSpec, activeNamespace: string): boolean {
+    const facing = node.entity.motion.facing
+    const action = this.actionOf(node.entity)
+    if (action?.visual) {
+      const resolved = this.avatarService.resolveVisual(
+        { ...spec, presetId: 'default' },
+        { default: action.visual },
+        activeNamespace,
+        facing,
+      )
+      if (
+        ('animation' in resolved.visual && this.scene.anims.exists(resolved.visual.animation)) ||
+        ('texture' in resolved.visual && this.scene.textures.exists(resolved.visual.texture))
+      ) {
+        this.avatarService.applyToSprite(node.sprite, resolved, true)
+        node.sprite.setDisplaySize(this.tileSize, this.tileSize)
+        this.syncOverlay(node, spec, true)
+        return true
+      }
+    }
+
+    return false
   }
 
   private applyCustomImage(node: EntityNode, customImageUrl: string): void {

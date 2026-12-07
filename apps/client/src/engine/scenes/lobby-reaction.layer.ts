@@ -16,6 +16,17 @@ const REACTION_CONFIG = {
   avatarHeightPx: 48,
 } as const
 
+const HEAT_PARTICLES = {
+  fire: {
+    frequency: 45,
+    startScale: 1.2,
+    endScale: 0,
+    alpha: 0.95,
+    tint: [0xffe05b, 0xff7b24, 0xf04b26],
+  },
+  steam: { frequency: 35, startScale: 2.4, endScale: 4, alpha: 0.6, tint: [0xffffff, 0xe0edf0] },
+}
+
 interface ReactionStyle {
   lift: number
   tint: number
@@ -76,17 +87,17 @@ class LobbyReactionLayer {
     const headY = -REACTION_CONFIG.avatarHeightPx * scale
     const sparkKey = ensureSparkTexture(this.scene)
     if (kind === 'fire' || kind === 'steam') {
-      const steam = kind === 'steam'
+      const heat = HEAT_PARTICLES[kind]
       state.emitter = this.scene.add.particles(0, 0, sparkKey, {
         x: { min: -10 * scale, max: 10 * scale },
         y: { min: headY * 0.5, max: headY * 0.15 },
         speedX: { min: -12, max: 12 },
         speedY: { min: -70, max: -30 },
         lifespan: REACTION_CONFIG.sparkles.lifespanMs,
-        frequency: steam ? 35 : 45,
-        scale: { start: (steam ? 2.4 : 1.2) * scale, end: (steam ? 4 : 0) * scale },
-        alpha: { start: steam ? 0.6 : 0.95, end: 0 },
-        tint: steam ? [0xffffff, 0xe0edf0] : [0xffe05b, 0xff7b24, 0xf04b26],
+        frequency: heat.frequency,
+        scale: { start: heat.startScale * scale, end: heat.endScale * scale },
+        alpha: { start: heat.alpha, end: 0 },
+        tint: heat.tint,
       })
       state.emitter.startFollow(sprite)
       state.emitter.setDepth(sprite.depth + LOBBY_LAYOUT.depth.effectBias)

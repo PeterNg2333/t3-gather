@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { EventBus } from '@/kernel/event-bus.ts'
 import type { KernelEvents } from '@/kernel/sdk.ts'
 import { QuestionService } from '@/plugins/t3-link/question.service.ts'
-import { createFakeSession } from '../../kernel/host/session.fixture.ts'
+import { createFakeSession } from '@tests/kernel/host/session.fixture.ts'
 
 const setup = () => {
   const session = createFakeSession()

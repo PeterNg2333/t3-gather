@@ -1,6 +1,7 @@
 import type * as z from 'zod/mini'
+import { mergeFallbackManifest } from './fallback-manifest.helper.ts'
 import { ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
-import type { AnimationSpec, AssetManifest } from '@/shared/assets/manifest.dto.ts'
+import type { AssetManifest } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
 import { LobbyLayoutSchema } from './layout.dto.ts'
@@ -174,7 +175,7 @@ class ThemeResolver {
     }
 
     if (collector.borrowedArt) {
-      this.mergeFallbackManifest(collector.manifest, fallbackTheme.manifest)
+      mergeFallbackManifest(collector.manifest, fallbackTheme.manifest)
     }
 
     return { theme, fallbacks: collector.fallbacks, problems: collector.problems }
@@ -293,40 +294,6 @@ class ThemeResolver {
       }
     }
     return resolved
-  }
-
-  private prefixAnimationFrames(frames: AnimationSpec['frames']): AnimationSpec['frames'] {
-    if (Array.isArray(frames)) {
-      return frames.map((frame) => ({
-        ...frame,
-        asset: `${LOBBY_FALLBACK.keyPrefix}${frame.asset}`,
-      }))
-    }
-
-    return {
-      ...frames,
-      asset: `${LOBBY_FALLBACK.keyPrefix}${frames.asset}`,
-    }
-  }
-
-  private mergeFallbackManifest(
-    targetManifest: AssetManifest,
-    fallbackManifest: AssetManifest,
-  ): void {
-    for (const [assetKey, assetSource] of Object.entries(fallbackManifest.assets)) {
-      targetManifest.assets[`${LOBBY_FALLBACK.keyPrefix}${assetKey}`] = assetSource
-    }
-
-    const fallbackAnimations = fallbackManifest.animations ?? {}
-    for (const [animationKey, animationSpec] of Object.entries(fallbackAnimations)) {
-      targetManifest.animations = {
-        ...targetManifest.animations,
-        [`${LOBBY_FALLBACK.keyPrefix}${animationKey}`]: {
-          ...animationSpec,
-          frames: this.prefixAnimationFrames(animationSpec.frames),
-        },
-      }
-    }
   }
 }
 

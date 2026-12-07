@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createQuestionService, questionConfig } from '../qa.service.mjs'
+import { createQuestionService, questionConfig } from '#qa'
 
 const question = { id: 'question-1234', target: 't3', text: 'hello' }
 const signal = () => new AbortController().signal

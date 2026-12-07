@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla'
-import { RemoteMotion } from '@/engine/interpolation.ts'
+import { LobbyEntities } from './lobby-entities.service.ts'
 import type { MoveDirection } from '@/engine/movement.helper.ts'
 import type { LobbyEntity, MapObject, MotionState, TilePoint } from '@/engine/types.ts'
 import { World } from '@/engine/world.ts'
@@ -13,27 +13,13 @@ import type {
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import { LobbyLayoutSchema, type LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { aimedAngle, facingAngle, nearbyPortal, spawnFor } from './lobby.helper.ts'
+import { aimedAngle, facingAngle, nearbyPortal, spawnFor, initialSnapshot } from './lobby.helper.ts'
 import { officeMap } from './office.map.ts'
 import { LobbyNavigation } from './navigation.service.ts'
 import type { LobbyRenderer, LobbySnapshot, LobbyState } from './types.ts'
 import type { StoredDoc } from '@/kernel/sdk.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import { applySceneObjects } from './scene-objects.helper.ts'
-
-const initialSnapshot = (): LobbySnapshot => ({
-  motion: null,
-  projectile: null,
-  routeTarget: null,
-  interaction: null,
-  layoutRevision: 0,
-  portal: null,
-  frozen: false,
-  lastHit: null,
-  hitCount: 0,
-  entities: [],
-  locateUid: null,
-})
 
 const DEFAULT_LAYOUT = officeMap()
 
@@ -44,14 +30,12 @@ class LobbyService implements LobbyState {
   private readonly stops: Dispose[]
   private session: SessionPort | null = null
   private navigation: LobbyNavigation | null = null
-  private readonly remote = new Map<string, RemoteMotion>()
-  private readonly remoteActions = new Map<string, string>()
+  private readonly entities: LobbyEntities
   private actionUntil = 0
   private sceneObjects: readonly StoredDoc<SceneObjectDoc>[] = []
   private stopObjects: Dispose = () => {}
   private objectSkinId: string | null = null
   private baseLayout: LobbyLayout | null = null
-  private readonly bubbles = new Map<string, { text: string; until: number }>()
   private stopPresence: Dispose = () => {}
   private renderer: LobbyRenderer | null = null
   private frozenUntil = 0
@@ -59,6 +43,7 @@ class LobbyService implements LobbyState {
   private action: LobbyEntity['action']
 
   constructor(private readonly ctx: KernelContext) {
+    this.entities = new LobbyEntities(ctx)
     this.layout = this.readLayout()
     this.world = new World(this.layout)
     this.stops = [
@@ -69,7 +54,7 @@ class LobbyService implements LobbyState {
       }),
       ctx.events.on('chat:said', ({ uid, text, at }) => {
         if (this.session && this.session.presence.now() - at < LOBBY_CONFIG.bubbleMs) {
-          this.bubbles.set(uid, { text, until: at + LOBBY_CONFIG.bubbleMs })
+          this.entities.bubbles.set(uid, { text, until: at + LOBBY_CONFIG.bubbleMs })
         }
       }),
     ]
@@ -127,7 +112,7 @@ class LobbyService implements LobbyState {
       frozen,
       portal: nearbyPortal(this.world, navigation.tile)?.id ?? null,
       routeTarget: navigation.target,
-      entities: this.currentEntities(motion, deltaMs, now),
+      entities: this.entities.current(motion, deltaMs, now, session.me, this.action),
       locateUid: now < this.locateUntil ? this.get().locateUid : null,
     })
   }
@@ -144,41 +129,6 @@ class LobbyService implements LobbyState {
       this.store.setState({ interaction: null })
     }
     return navigation.update(deltaMs, direction)
-  }
-
-  private currentEntities(motion: MotionState, deltaMs: number, now: number): LobbyEntity[] {
-    this.bubbles.forEach((bubble, uid) => {
-      if (bubble.until <= now) this.bubbles.delete(uid)
-    })
-    const team = this.ctx.team.get()
-    const self = team.find((member) => member.isSelf) ?? this.session!.me
-    const entities: LobbyEntity[] = [
-      {
-        id: self.uid,
-        spec: self.avatar,
-        motion,
-        label: self.displayName,
-        isSelf: true,
-        online: true,
-        bubble: this.bubbles.get(self.uid)?.text,
-        action: this.action,
-      },
-    ]
-    for (const member of team) {
-      if (member.isSelf || !member.online || member.location?.area === 'game') continue
-      const remote = this.remote.get(member.uid)
-      if (!remote) continue
-      entities.push({
-        id: member.uid,
-        spec: member.avatar,
-        label: member.displayName,
-        motion: remote.update(deltaMs),
-        online: true,
-        bubble: this.bubbles.get(member.uid)?.text,
-        action: this.remoteActions.get(member.uid),
-      })
-    }
-    return entities
   }
 
   throwProjectile(target?: TilePoint): void {
@@ -216,21 +166,28 @@ class LobbyService implements LobbyState {
       if (game) this.ctx.host.launchGame(game.id, game.defaultRoomId)
       return
     }
-    this.action = action.action ?? (action.kind === 'seat' ? 'seated' : undefined)
-    this.actionUntil = action.durationMs ? session.presence.now() + action.durationMs : Infinity
-    if (action.facing || action.kind === 'seat') this.navigation?.face(action.facing ?? 'down')
+    this.applyInteractionPose(action, session)
     if (action.kind === 'seat') {
-      this.bubbles.set(session.me.uid, {
+      this.entities.bubbles.set(session.me.uid, {
         text: `Seated · ${action.label}`,
         until: session.presence.now() + LOBBY_CONFIG.bubbleMs,
       })
       return
     }
-    this.bubbles.set(session.me.uid, {
+    this.entities.bubbles.set(session.me.uid, {
       text: action.text,
       until: session.presence.now() + LOBBY_CONFIG.bubbleMs,
     })
     if (action.reaction) this.renderer?.reaction(session.me.uid, action.reaction)
+  }
+
+  private applyInteractionPose(
+    action: NonNullable<MapObject['interaction']>,
+    session: SessionPort,
+  ): void {
+    this.action = action.action ?? (action.kind === 'seat' ? 'seated' : undefined)
+    this.actionUntil = action.durationMs ? session.presence.now() + action.durationMs : Infinity
+    if (action.facing || action.kind === 'seat') this.navigation?.face(action.facing ?? 'down')
   }
 
   hit(uid: string, kind: ProjectileKind, direction?: GridPosition): void {
@@ -341,9 +298,7 @@ class LobbyService implements LobbyState {
     this.session = session
     this.objectSkinId = null
     this.followLayout()
-    this.remote.clear()
-    this.remoteActions.clear()
-    this.bubbles.clear()
+    this.entities.clear()
     this.frozenUntil = 0
     this.action = undefined
     this.navigation = session
@@ -353,29 +308,9 @@ class LobbyService implements LobbyState {
       : null
     this.store.setState({ ...initialSnapshot(), layoutRevision: this.get().layoutRevision }, true)
     if (!session) return
-    const stops = [
-      session.presence.watchPositions((uid, sample) => {
-        if (uid === session.me.uid) return
-        if (sample?.action && !sample.m) this.remoteActions.set(uid, sample.action)
-        else this.remoteActions.delete(uid)
-        if (!sample) this.remote.delete(uid)
-        else if (this.remote.has(uid)) this.remote.get(uid)!.push(sample)
-        else this.remote.set(uid, new RemoteMotion(sample))
-      }),
-      session.presence.watchProjectiles((uid, shot) => {
-        const lifetime = (PROJECTILE_RULES.rangeTiles / PROJECTILE_RULES.speedTilesPerSec) * 1000
-        if (uid === session.me.uid || this.paused || session.presence.now() - shot.t > lifetime)
-          return
-        this.renderer?.projectile({
-          ownerId: uid,
-          kind: shot.k,
-          x: shot.x,
-          y: shot.y,
-          angleDeg: shot.a,
-        })
-      }),
-    ]
-    this.stopPresence = () => stops.forEach((stop) => stop())
+    this.stopPresence = this.entities.follow(session, (shot) => {
+      if (!this.paused) this.renderer?.projectile(shot)
+    })
   }
 }
 

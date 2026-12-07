@@ -4,6 +4,7 @@ import { prepareImageUpload } from '@/shared/assets/upload.helper.ts'
 import { SCENE_TEMPLATES, type SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { objectId } from './scene-objects.helper.ts'
+import { validateObjectPlacement, validateObjectLimit } from './scene-placement.helper.ts'
 
 const SceneObjectsPanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
   useSyncExternalStore(lobby.subscribe, lobby.get)
@@ -24,20 +25,8 @@ const SceneObjectsPanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbySer
     setError('')
     setSaved(false)
     try {
-      if (lobby.objects.length >= 64 && !lobby.objects.some(({ data }) => data.targetId === target))
-        throw new Error('This office supports up to 64 custom objects. Remove an object first.')
-      if (!target) {
-        for (let y = position.y; y < position.y + position.h; y++)
-          for (let x = position.x; x < position.x + position.w; x++) {
-            if (
-              !lobby.world.isWalkable(x, y) ||
-              lobby.world.objectAt(x, y) ||
-              lobby.world.portalAt(x, y) ||
-              lobby.world.spawnPoints.some((p) => p.x === x && p.y === y)
-            )
-              throw new Error('Choose empty floor space away from entrances and spawn points.')
-          }
-      }
+      validateObjectLimit(lobby.objects, target)
+      if (!target) validateObjectPlacement(lobby.world, position)
       const skinId = ctx.host.getState().skinId
       await session.data.set(
         { collection: 'sceneObjects', id: target ? `${skinId}--${target}` : session.data.newId() },

@@ -18,10 +18,10 @@ describe('30-minute farm progression', () => {
       Array<CropId>(6).fill('rose'),
     ]
     for (const [round, crops] of rounds.entries()) {
-      for (const [plotIndex, cropId] of crops.entries()) {
+      crops.forEach((cropId, plotIndex) => {
         if (round > 0) act({ type: 'plow', plotIndex })
         act({ type: 'plant', cropId, plotIndex })
-      }
+      })
       expect(() => act({ type: 'harvest', plotIndex: 0 })).toThrow(/still growing/)
       now += 30 * 60_000
       for (let plotIndex = 0; plotIndex < 6; plotIndex++) act({ type: 'harvest', plotIndex })

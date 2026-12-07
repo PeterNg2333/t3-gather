@@ -115,49 +115,55 @@ class LinkHttpHost {
     if (!origin) return replyJson(response, 403, { error: 'Origin required.' })
     const cors = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
     const method = url.pathname === '/qa/config' ? 'GET' : 'POST'
-    if (request.method === 'OPTIONS') {
-      if (request.headers['access-control-request-method'] !== method)
-        return replyJson(response, 405, { error: 'METHOD_NOT_ALLOWED' }, cors)
-      return replyJson(response, 204, null, {
-        ...cors,
-        'Access-Control-Allow-Methods': method,
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Access-Control-Allow-Private-Network': 'true',
-      })
-    }
+    if (request.method === 'OPTIONS') return this.preflightQuestion(request, response, cors, method)
     if (request.method !== method)
       return replyJson(response, 405, { error: 'METHOD_NOT_ALLOWED' }, cors)
-    if (method === 'GET')
-      return replyJson(
-        response,
-        200,
-        this.questions?.available() ?? { t3: false, agent: false },
-        cors,
-      )
+    if (method === 'GET') return replyJson(response, 200, this.questionAvailability(), cors)
     if (request.headers['content-type']?.split(';')[0] !== 'application/json')
       return replyJson(response, 415, { error: 'JSON_REQUIRED' }, cors)
     if (!this.questions) return replyJson(response, 503, { error: 'NOT_CONFIGURED' }, cors)
+    return this.answerQuestion(request, response, cors)
+  }
+
+  questionAvailability() {
+    return this.questions?.available() ?? { t3: false, agent: false }
+  }
+
+  preflightQuestion(request, response, cors, method) {
+    if (request.headers['access-control-request-method'] !== method)
+      return replyJson(response, 405, { error: 'METHOD_NOT_ALLOWED' }, cors)
+    return replyJson(response, 204, null, {
+      ...cors,
+      'Access-Control-Allow-Methods': method,
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Private-Network': 'true',
+    })
+  }
+
+  async readQuestion(request) {
+    const chunks = []
+    let size = 0
+    request.setTimeout(5000, () => request.destroy())
+    for await (const chunk of request) {
+      size += chunk.length
+      if (size > 16000) throw Object.assign(new Error('REQUEST_TOO_LARGE'), { status: 413 })
+      chunks.push(chunk)
+    }
+    request.setTimeout(0)
+    try {
+      return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    } catch {
+      throw Object.assign(new Error('INVALID_JSON'), { status: 400 })
+    }
+  }
+
+  async answerQuestion(request, response, cors) {
     const controller = new AbortController()
     const cancel = () => controller.abort()
     response.once('close', cancel)
     const timer = setTimeout(cancel, 120000)
     try {
-      const chunks = []
-      let size = 0
-      request.setTimeout(5000, () => request.destroy())
-      for await (const chunk of request) {
-        size += chunk.length
-        if (size > 16000) return replyJson(response, 413, { error: 'REQUEST_TOO_LARGE' }, cors)
-        chunks.push(chunk)
-      }
-      request.setTimeout(0)
-      const body = Buffer.concat(chunks).toString('utf8')
-      let input
-      try {
-        input = JSON.parse(body)
-      } catch {
-        return replyJson(response, 400, { error: 'INVALID_JSON' }, cors)
-      }
+      const input = await this.readQuestion(request)
       const result = await this.questions.ask(input, controller.signal)
       if (!response.destroyed) replyJson(response, 200, result, cors)
     } catch (error) {

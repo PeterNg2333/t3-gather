@@ -1,0 +1,83 @@
+import { PROJECTILE_RULES } from '@/shared/constants.ts'
+import { RemoteMotion } from '@/engine/interpolation.ts'
+import type { LobbyEntity, MotionState, ProjectileLaunch } from '@/engine/types.ts'
+import type { Dispose, KernelContext, PositionSample, SessionPort } from '@/kernel/sdk.ts'
+
+class LobbyEntities {
+  readonly bubbles = new Map<string, { text: string; until: number }>()
+  private readonly remote = new Map<string, RemoteMotion>()
+  private readonly remoteActions = new Map<string, string>()
+
+  constructor(private readonly ctx: Pick<KernelContext, 'team'>) {}
+
+  follow(session: SessionPort, onProjectile: (shot: ProjectileLaunch) => void): Dispose {
+    const stops = [
+      session.presence.watchPositions((uid, sample) => {
+        if (uid !== session.me.uid) this.receive(uid, sample)
+      }),
+      session.presence.watchProjectiles((uid, shot) => {
+        const lifetime = (PROJECTILE_RULES.rangeTiles / PROJECTILE_RULES.speedTilesPerSec) * 1000
+        if (uid === session.me.uid || session.presence.now() - shot.t > lifetime) return
+        onProjectile({ ownerId: uid, kind: shot.k, x: shot.x, y: shot.y, angleDeg: shot.a })
+      }),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }
+
+  receive(uid: string, sample: PositionSample | null): void {
+    if (sample?.action && !sample.m) this.remoteActions.set(uid, sample.action)
+    else this.remoteActions.delete(uid)
+    if (!sample) this.remote.delete(uid)
+    else if (this.remote.has(uid)) this.remote.get(uid)!.push(sample)
+    else this.remote.set(uid, new RemoteMotion(sample))
+  }
+
+  clear(): void {
+    this.remote.clear()
+    this.remoteActions.clear()
+    this.bubbles.clear()
+  }
+
+  current(
+    motion: MotionState,
+    deltaMs: number,
+    now: number,
+    me: SessionPort['me'],
+    action: LobbyEntity['action'],
+  ): LobbyEntity[] {
+    this.bubbles.forEach((bubble, uid) => {
+      if (bubble.until <= now) this.bubbles.delete(uid)
+    })
+    const team = this.ctx.team.get()
+    const self = team.find((member) => member.isSelf) ?? me
+    const entities: LobbyEntity[] = [
+      {
+        id: self.uid,
+        spec: self.avatar,
+        motion,
+        label: self.displayName,
+        isSelf: true,
+        online: true,
+        bubble: this.bubbles.get(self.uid)?.text,
+        action,
+      },
+    ]
+    for (const member of team) {
+      if (member.isSelf || !member.online || member.location?.area === 'game') continue
+      const remote = this.remote.get(member.uid)
+      if (!remote) continue
+      entities.push({
+        id: member.uid,
+        spec: member.avatar,
+        label: member.displayName,
+        motion: remote.update(deltaMs),
+        online: true,
+        bubble: this.bubbles.get(member.uid)?.text,
+        action: this.remoteActions.get(member.uid),
+      })
+    }
+    return entities
+  }
+}
+
+export { LobbyEntities }

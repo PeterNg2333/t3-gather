@@ -26,4 +26,18 @@ const describeLobby = (state: LobbySnapshot): string => {
   return `Office · ${state.entities.length} here · ${Math.round(state.motion.px)}, ${Math.round(state.motion.py)}`
 }
 
-export { aimedAngle, describeLobby, facingAngle, nearbyPortal, spawnFor }
+const initialSnapshot = (): LobbySnapshot => ({
+  motion: null,
+  projectile: null,
+  routeTarget: null,
+  interaction: null,
+  layoutRevision: 0,
+  portal: null,
+  frozen: false,
+  lastHit: null,
+  hitCount: 0,
+  entities: [],
+  locateUid: null,
+})
+
+export { initialSnapshot, aimedAngle, describeLobby, facingAngle, nearbyPortal, spawnFor }

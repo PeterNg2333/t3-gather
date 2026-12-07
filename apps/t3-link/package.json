@@ -7,7 +7,9 @@
     "#endpoint": "./endpoint.helper.mjs",
     "#http": "./http.host.mjs",
     "#oauth": "./oauth-memory.provider.mjs",
-    "#t3": "./t3.connection.mjs"
+    "#t3": "./t3.connection.mjs",
+    "#qa": "./qa.service.mjs",
+    "#acp-question": "./acp-question.service.mjs"
   },
   "engines": {
     "node": ">=22.16.0"
