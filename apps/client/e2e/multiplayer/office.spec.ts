@@ -109,11 +109,11 @@ test('eight Google players walk, throw, and exchange group and private messages'
     const freezeProbe = await victim.evaluateHandle(() => {
       const floor = globalThis.document.querySelector('[aria-label="Office floor"]')!
       let observed = false
-      let samples = 0
+      let startedAt: number | null = null
       let moved = false
       let frozenX = 0
-      let resolve!: (result: { observed: boolean; samples: number; moved: boolean }) => void
-      const finished = new Promise<{ observed: boolean; samples: number; moved: boolean }>(
+      let resolve!: (result: { observed: boolean; durationMs: number; moved: boolean }) => void
+      const finished = new Promise<{ observed: boolean; durationMs: number; moved: boolean }>(
         (done) => {
           resolve = done
         },
@@ -124,11 +124,17 @@ test('eight Google players walk, throw, and exchange group and private messages'
         globalThis.dispatchEvent(
           new globalThis.KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }),
         )
-        resolve({ observed, samples, moved })
+        resolve({
+          observed,
+          durationMs: startedAt === null ? 0 : globalThis.performance.now() - startedAt,
+          moved,
+        })
       }
       const observer = new globalThis.MutationObserver(() => {
         const frozen = floor.getAttribute('data-frozen') === 'true'
         const x = Number(floor.getAttribute('data-player-x'))
+        if (startedAt === null && floor.getAttribute('data-last-hit') === 'snow')
+          startedAt = globalThis.performance.now()
         if (frozen && !observed) {
           observed = true
           frozenX = x
@@ -137,7 +143,6 @@ test('eight Google players walk, throw, and exchange group and private messages'
           )
         }
         if (frozen) {
-          samples += 1
           moved ||= x !== frozenX
         }
         if (observed && !frozen) end()
@@ -145,7 +150,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
       const timeout = globalThis.setTimeout(end, 10_000)
       observer.observe(floor, {
         attributes: true,
-        attributeFilter: ['data-frozen', 'data-player-x'],
+        attributeFilter: ['data-frozen', 'data-player-x', 'data-last-hit'],
       })
       return { finished, cancel: end }
     })
@@ -153,7 +158,8 @@ test('eight Google players walk, throw, and exchange group and private messages'
       await shooter.keyboard.press('Space')
       const freeze = await freezeProbe.evaluate((probe) => probe.finished)
       expect(freeze).toMatchObject({ observed: true, moved: false })
-      expect(freeze.samples).toBeGreaterThan(1)
+      expect(freeze.durationMs).toBeGreaterThanOrEqual(800)
+      expect(freeze.durationMs).toBeLessThan(3000)
       await expect(floorOf(victim)).toHaveAttribute('data-last-hit', 'snow')
       await expect(floorOf(victim)).toHaveAttribute('data-frozen', 'false')
     } finally {
