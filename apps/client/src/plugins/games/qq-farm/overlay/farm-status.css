@@ -13,10 +13,18 @@
   font-variant-numeric: tabular-nums;
 }
 .farm-plot-status-caption {
-  display: block;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+.farm-plot-status-stage {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.farm-plot-status-time {
+  flex-shrink: 0;
 }
 .farm-plot-status progress {
   display: block;

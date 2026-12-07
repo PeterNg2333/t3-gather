@@ -19,6 +19,7 @@ test('every farm plot shows its own status, growth and remaining time', async ({
   await farm.getByRole('button', { name: 'Plant', exact: true }).click()
   await expect(first).toContainText('White Radish')
   await expect(first).toContainText('Planted')
+  await expect(first.locator('.farm-plot-status-time')).toHaveText(/^\d+:\d{2}:\d{2}$/)
   await expect(first).toContainText(/Ready in/)
   await expect(second).toContainText('Empty')
   await expect(second.getByRole('progressbar')).toHaveCount(0)

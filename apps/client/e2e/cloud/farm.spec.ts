@@ -42,8 +42,27 @@ for (const name of savedSessions()) {
       const cropName = new RegExp(`^Plot ${plot}: White Radish`)
       await expect(game.getByRole('button', { name: cropName })).toBeVisible()
       await expect(observer.getByRole('button', { name: cropName })).toBeVisible()
+      const status = game.getByRole('group', { name: `Plot ${plot} status`, exact: true })
+      await expect(status.locator('.farm-plot-status-stage')).toHaveText('Planted')
+      await expect(status.getByRole('progressbar', { name: 'Crop growth' })).toBeVisible()
+      const countdown = status.locator('.farm-plot-status-time')
+      await expect(countdown).toHaveText(/^\d+:\d{2}:\d{2}$/)
+      const previousTime = (await countdown.textContent())!
+      await expect(countdown).not.toHaveText(previousTime)
+      await expect(
+        observer
+          .getByRole('group', { name: `Plot ${plot} status`, exact: true })
+          .locator('.farm-plot-status-time'),
+      ).toHaveText(/^\d+:\d{2}:\d{2}$/)
       await openCloudFarm(page, baseURL!)
       await expect(game.getByRole('button', { name: cropName })).toBeVisible()
+      await expect(status.locator('.farm-plot-status-time')).toHaveText(/^\d+:\d{2}:\d{2}$/)
+      await expect(game.locator('.farm-plot-status')).toHaveCount(
+        await game
+          .getByRole('group', { name: 'Choose a plot', exact: true })
+          .getByRole('button')
+          .count(),
+      )
       await page.screenshot({
         path: `../../output/playwright/cloud-farm-${name.replace('.json', '')}.png`,
       })

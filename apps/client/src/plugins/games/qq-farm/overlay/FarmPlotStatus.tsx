@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { Bug, Droplets, Leaf } from 'lucide-react'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName, farmDuration } from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import type { PlotState } from '@/plugins/games/qq-farm/model/types.ts'
+import type { EffectivePlotConditions, PlotState } from '@/plugins/games/qq-farm/model/types.ts'
 import { useFarmLocale } from './locale.context.ts'
 import './farm-status.css'
 
@@ -12,12 +12,27 @@ interface FarmPlotStatusProps {
   style: CSSProperties
 }
 
+const FarmPlotCare = ({ conditions }: { conditions: EffectivePlotConditions }) => {
+  const { t } = useFarmLocale()
+  return (
+    <span className="farm-plot-status-care">
+      {conditions.dry && <Droplets size={10} role="img" aria-label={t('needsWater')} />}
+      {conditions.weeds > 0 && <Leaf size={10} role="img" aria-label={t('needsWeed')} />}
+      {conditions.pests > 0 && <Bug size={10} role="img" aria-label={t('needsSpray')} />}
+    </span>
+  )
+}
+
 const FarmPlotStatus = ({ plot, now, style }: FarmPlotStatusProps) => {
   const { locale, t } = useFarmLocale()
   const conditions = evaluatePlot(plot, now)
   const stage = plot.unlocked ? conditions.stage : 'locked'
-  const growing = plot.unlocked && plot.cropId !== null && !plot.withered
+  const hasGrowth = plot.unlocked && plot.cropId !== null && !plot.withered
   const remaining = farmDuration(locale, conditions.remainingMs)
+  const seconds = Math.max(0, Math.ceil(conditions.remainingMs / 1000))
+  const hours = Math.floor(seconds / 3600)
+  const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')
+  const countdown = `${hours}:${minutes}:${String(seconds % 60).padStart(2, '0')}`
   return (
     <div
       id={`farm-plot-status-${plot.index}`}
@@ -27,23 +42,20 @@ const FarmPlotStatus = ({ plot, now, style }: FarmPlotStatusProps) => {
       data-stage={stage}
       style={style}
     >
-      <span className="sr-only">
-        {plot.cropId && cropName(locale, plot.cropId)} · {t(stage)}
-      </span>
+      {plot.cropId && <span className="sr-only">{cropName(locale, plot.cropId)}</span>}
       <span className="farm-plot-status-caption">
-        {growing && stage !== 'mature' ? remaining : t(stage)}
+        <span className="farm-plot-status-stage">{t(stage)}</span>
+        {hasGrowth && stage !== 'mature' && (
+          <span className="farm-plot-status-time">{countdown}</span>
+        )}
       </span>
-      {growing && (
+      {hasGrowth && (
         <>
           <span className="sr-only">
             {stage === 'mature' ? '' : t('readyIn', { time: remaining })}
           </span>
           <progress aria-label={t('growthProgress')} value={conditions.progress} max={1} />
-          <span className="farm-plot-status-care">
-            {conditions.dry && <Droplets size={10} aria-label={t('needsWater')} />}
-            {conditions.weeds > 0 && <Leaf size={10} aria-label={t('needsWeed')} />}
-            {conditions.pests > 0 && <Bug size={10} aria-label={t('needsSpray')} />}
-          </span>
+          <FarmPlotCare conditions={conditions} />
         </>
       )}
     </div>
