@@ -45,7 +45,7 @@ The seven requested systems have implementations, but this release does not comp
 - Combat is peer-client simulated. Presence validation bounds HP but does not provide an authoritative anti-cheat server.
 - Farm currently contains two animals, three recipes, three fish species and two premium decorations. Long-term economy balance is unproven. Lobby presence shows a generic farming action rather than mirroring each operation.
 - Activity retention is enforced on entry/write, and update acknowledgements are local to each browser.
-- Gather layout was checked in the installed T3 interactive Browser panel. The separate floating image compositor's cropping remains unresolved; this release changes no T3 application code.
+- Gather's Preview mode reserves a bottom border so the complete landscape page fits in the existing T3 floating window. It was checked in the unchanged installed T3 at two source sizes; the host compositor itself is unchanged.
 
 The release gate uses the existing main-branch CI/CD pipeline to deploy client and database rules together. Post-deploy acceptance must compare the public version's full commit SHA and run the saved-session cloud suite. That suite uses one empty plot and removes its test crop; normal seed cost and planting XP remain. Do not overwrite existing crops, reset player progress or edit saved Google credentials.
 

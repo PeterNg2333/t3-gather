@@ -180,7 +180,20 @@ for (const viewport of [
       await settings.click()
       await expectInside(menu, area)
       await expectUsable(settings, frame)
-      await settings.click()
+      await menu.getByRole('button', { name: 'People', exact: true }).click()
+      const people = page.getByRole('dialog', { name: 'People', exact: true })
+      await expectInside(people, frame)
+      await expect
+        .poll(async () => {
+          const panel = (await people.boundingBox())!
+          const chat = (await bar.boundingBox())!
+          return panel.y + panel.height <= chat.y
+        })
+        .toBe(true)
+      await message.fill('Draft while People is open')
+      await expectUsable(send, frame)
+      await send.click({ trial: true })
+      await people.getByRole('button', { name: 'Close People', exact: true }).click()
     })
   }
 }

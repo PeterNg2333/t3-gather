@@ -164,3 +164,17 @@ Final Gather-only checks passed after the last source change:
 - Maintainable check: 537 files, zero errors, 44 warnings. An unnecessary single-use test helper was inlined; no rule was suppressed.
 
 Production was rechecked before this follow-up push and still reported `40c64e2b46b5f611ddf5659fc666da01dc315e80`. Public deployment and post-deploy verification remain a separate gate; local success does not establish the public version.
+
+## Final containment and harness correction — 2026-12-08 JST
+
+The workflow for `39c250918a3c6ff7427611019fb841a7ea8f8626` was cancelled before deployment after its eight-player scenario exposed a real panel overlap. The People dialog was positioned against the outer viewport rather than the centered landscape frame; at 640×480 its bottom covered the chat Send button. The same failure reproduced locally. Moving `PanelDialog` inside the landscape section and bounding its width to that section fixes the product defect. The six display-mode size cases now open People after returning from Farm and assert panel containment, separation from chat, and five-point hit testing plus a trial click on Send. These checks retain the existing full-page and popup invariants.
+
+With that product correction, a fresh-emulator full E2E run passed 40/40 in 6.1 minutes with no retries, including the eight-player chat/private-message flow, arena and artwork scenarios. Workspace unit tests, type checks, lint, formatting and build passed; existing bundle warnings remain.
+
+The cancelled CI run also overshot two one-tile keyboard legs in arena/artwork tests. `walkLobbyTo` started observer registration asynchronously while issuing keydown independently; the observer could miss the early release point. Movement deliberately finishes an active tile after keyup. The harness now registers its observer and dispatches keydown in the same browser evaluation, releases on timeout, and waits for exact equality even on its near-target path. The final exact `toBe(target)` assertion and production movement logic are unchanged. This corrects a harness ordering hazard rather than accepting an adjacent tile as success.
+
+Repeating both scenarios three times confirmed all movement legs but exposed retained test uploads: the third artwork run reached the real eight-asset quota. The artwork scenario now deletes its three named uploads through the library after restoring the shared scene and built-in avatar/actions. The production quota and assertions are unchanged.
+
+After the final harness changes, the fresh-emulator arena/artwork run with `--repeat-each=3 --retries=0` passed 6/6 in 4.0 minutes. The 319 workspace unit tests, type checks, lint, formatting and production build passed again. Maintainable check reported 537 files, zero errors and 44 warnings. Test servers stopped with no listeners on the six local test ports. Saved cloud credentials remain ignored and unchanged.
+
+Post-deploy checks must still match the final pushed SHA, run the saved real-account cloud suite, and inspect the complete public Gather page in the existing standalone floating preview. Local tests alone do not establish production readiness.

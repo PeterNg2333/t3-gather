@@ -112,6 +112,12 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await expect(remote.getByText('Team plant', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Remove', exact: true }).click()
     await expect(page.getByText('Team plant', { exact: true })).toHaveCount(0)
+    const library = page.getByRole('region', { name: 'Your asset library', exact: true })
+    for (const name of ['avatar', 'actions', 'object']) {
+      const remove = library.getByRole('button', { name: `Delete ${name}`, exact: true })
+      await remove.click()
+      await expect(remove).toHaveCount(0)
+    }
     await page.getByRole('button', { name: 'Close Scene artwork' }).click()
     await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',

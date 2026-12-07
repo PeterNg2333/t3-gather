@@ -57,8 +57,8 @@ const Workbench = () => {
             ))}
           </Dock>
         )}
+        <PanelDialog />
       </section>
-      <PanelDialog />
       {overlays.map((entry) => (
         <SlotView key={`${entry.pluginId}/${entry.id}`} entry={entry} className="contents" />
       ))}

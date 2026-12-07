@@ -8,7 +8,10 @@ const walkLobbyTo = async (page: Page, axis: 'x' | 'y', target: number): Promise
   await page.bringToFront()
   await officeFloor(page).locator('canvas').focus()
   const before = await lobbyPosition(page, axis)
-  if (Math.abs(before - target) < 0.05) return
+  if (Math.abs(before - target) < 0.05) {
+    await expect.poll(() => lobbyPosition(page, axis)).toBe(target)
+    return
+  }
   const forward = before < target
   const key =
     axis === 'x' ? (forward ? 'ArrowRight' : 'ArrowLeft') : forward ? 'ArrowDown' : 'ArrowUp'
@@ -26,6 +29,7 @@ const walkLobbyTo = async (page: Page, axis: 'x' | 'y', target: number): Promise
           resolve()
         })
         const timeout = globalThis.setTimeout(() => {
+          globalThis.dispatchEvent(new globalThis.KeyboardEvent('keyup', { key, bubbles: true }))
           observer.disconnect()
           reject(
             new Error(
@@ -34,10 +38,10 @@ const walkLobbyTo = async (page: Page, axis: 'x' | 'y', target: number): Promise
           )
         }, 30_000)
         observer.observe(element, { attributes: true, attributeFilter: [attribute] })
+        globalThis.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true }))
       }),
     { axis, target, forward, key, before },
   )
-  await page.keyboard.down(key)
   try {
     await stopped
   } finally {
