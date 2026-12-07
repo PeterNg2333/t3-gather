@@ -23,7 +23,7 @@ const DockBadge = ({ count }: { count: Readable<number> }) => {
     <>
       <span
         aria-hidden
-        className="absolute -top-1 -right-1 min-w-5 rounded-full bg-rose-500 px-1 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-[#1c2035]"
+        className="absolute -top-1 -right-1 min-w-6 rounded-full bg-rose-500 px-1 text-center text-sm leading-6 font-bold text-white ring-2 ring-[#1c2035]"
       >
         {value > BADGE_MAX ? `${BADGE_MAX}+` : value}
       </span>
@@ -49,12 +49,12 @@ const DockButton = ({
     style={style}
     onClick={onClick}
     className={clsx(
-      'relative grid size-9 shrink-0 place-items-center rounded-xl transition hover:bg-white/10 hover:text-white sm:size-10',
+      'relative grid size-11 shrink-0 place-items-center rounded-xl transition hover:bg-white/10 hover:text-white sm:size-12',
       pressed ? 'bg-white/15 text-white' : 'text-white/75',
     )}
   >
     <span aria-hidden>
-      <Icon size={20} />
+      <Icon size={24} />
     </span>
     <span className="sr-only">{label}</span>
     {badge && <DockBadge count={badge} />}

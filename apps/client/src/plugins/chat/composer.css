@@ -1,5 +1,107 @@
-@media (max-height: 500px) {
-  .gather-recent-messages {
-    display: none;
+.gather-composer {
+  min-width: 0;
+  padding: 14px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.gather-conversation-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+.gather-conversation-heading button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+}
+.gather-conversation-heading button:hover {
+  background: #ffffff1a;
+}
+.gather-recent-messages,
+.gather-assistant-answer {
+  max-height: min(156px, 28dvh);
+  overflow-y: auto;
+  margin-bottom: 12px;
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.gather-recent-messages p + p {
+  margin-top: 4px;
+}
+.gather-assistant-answer {
+  white-space: pre-wrap;
+}
+.gather-composer-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.gather-composer-form > button,
+.gather-message-input {
+  min-height: 48px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 18px;
+  line-height: 26px;
+}
+.gather-composer-form > button:focus-visible,
+.gather-conversation-heading button:focus-visible,
+.gather-recipient-list button:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+.gather-recipient-button {
+  display: flex;
+  max-width: 30%;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff1a;
+}
+.gather-message-input {
+  min-width: 0;
+  max-height: 112px;
+  flex: 1;
+  resize: none;
+  background: #0003;
+  outline: none;
+}
+.gather-message-input:focus {
+  box-shadow: 0 0 0 2px #38bdf8;
+}
+.gather-send-button {
+  background: #38bdf8;
+  color: #020617;
+}
+.gather-send-button:disabled {
+  opacity: 0.4;
+}
+.gather-recipient-list {
+  order: -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-basis: 100%;
+  gap: 4px;
+  max-height: min(228px, 36dvh);
+  overflow-y: auto;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ffffff1a;
+}
+@media (max-width: 440px) {
+  .gather-composer {
+    padding: 10px;
+  }
+  .gather-composer-form > button,
+  .gather-message-input {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+  .gather-recipient-button {
+    max-width: 35%;
   }
 }

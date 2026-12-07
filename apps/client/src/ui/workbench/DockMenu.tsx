@@ -50,7 +50,7 @@ const DockMenuItem = ({ menuId, checked, onSelect, children }: DockMenuItemProps
     role={checked === undefined ? 'menuitem' : 'menuitemradio'}
     aria-checked={checked}
     onClick={onSelect}
-    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm outline-none hover:bg-white/10 focus-visible:bg-white/10"
+    className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-base outline-none hover:bg-white/10 focus-visible:bg-white/10"
   >
     {children}
   </button>

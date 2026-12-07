@@ -1,7 +1,58 @@
+.gather-bar {
+  position: absolute;
+  inset: auto 12px 12px;
+  z-index: 40;
+  width: min(840px, calc(100% - 24px));
+  margin-inline: auto;
+  border: 1px solid #ffffff26;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  color: var(--text);
+  box-shadow: 0 12px 32px #0006;
+  backdrop-filter: blur(16px);
+}
+.gather-bar-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border-top: 1px solid #ffffff1a;
+}
+.gather-bar[data-game='true'] {
+  inset: auto 8px 8px;
+  width: calc(100% - 16px);
+  border-radius: 18px;
+}
+.gather-bar[data-game='true'] .gather-composer {
+  padding: 8px 74px 8px 8px;
+}
+.gather-bar[data-game='true'] .gather-composer-form > button,
+.gather-bar[data-game='true'] .gather-composer-form > textarea {
+  min-height: 44px;
+  padding-block: 10px;
+  font-size: 16px;
+  line-height: 22px;
+}
+@media (max-width: 440px) {
+  .gather-bar-tools {
+    gap: 0;
+    padding-inline: 2px;
+  }
+  .gather-bar-tools > span {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .gather-bar-tools {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+}
 .gather-game-toggle {
   position: absolute;
-  right: 18px;
-  bottom: 18px;
+  right: 10px;
+  bottom: 10px;
   z-index: 40;
   display: flex;
   align-items: center;
@@ -67,7 +118,7 @@
   overflow: visible;
   margin: 0;
   white-space: normal;
-  font-size: 11px;
+  font-size: 14px;
 }
 @keyframes gather-dropup {
   from {

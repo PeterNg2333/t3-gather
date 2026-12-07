@@ -21,7 +21,7 @@ const SelfChip = () => {
     >
       <span
         aria-hidden
-        className="relative grid size-8 place-items-center rounded-full text-sm font-bold text-white shadow-inner sm:size-9"
+        className="relative grid size-10 place-items-center rounded-full text-lg font-bold text-white shadow-inner sm:size-11"
         style={{ backgroundColor: avatarColor(profile) }}
       >
         {avatarInitial(profile.displayName)}
@@ -33,7 +33,7 @@ const SelfChip = () => {
         />
       </span>
       <span>
-        <span className="sr-only sm:not-sr-only sm:block sm:max-w-28 sm:truncate sm:text-sm sm:font-semibold sm:text-white">
+        <span className="sr-only sm:not-sr-only sm:block sm:max-w-36 sm:truncate sm:text-base sm:font-semibold sm:text-white">
           {profile.displayName}
         </span>
         <span className="sr-only">{profile.online ? 'Online' : 'Connecting…'}</span>

@@ -7,7 +7,7 @@ const LobbyControls = ({ lobby }: { lobby: LobbyService }) => {
   return (
     <section
       aria-label="Office controls"
-      className="flex items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-xs text-white shadow-lg"
+      className="flex items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-sm text-white shadow-lg sm:text-base"
     >
       <span className="hidden sm:inline">
         {selected ? 'Click / Space to throw · Esc to move' : 'Click to move · WASD / arrows'}
@@ -16,7 +16,7 @@ const LobbyControls = ({ lobby }: { lobby: LobbyService }) => {
         type="button"
         aria-pressed={selected === null}
         onClick={() => lobby.selectProjectile(null)}
-        className={`rounded-full px-2 py-1 ${selected === null ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
+        className={`min-h-10 rounded-full px-3 py-1 ${selected === null ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
       >
         Move
       </button>
@@ -26,7 +26,7 @@ const LobbyControls = ({ lobby }: { lobby: LobbyService }) => {
           type="button"
           aria-pressed={selected === kind}
           onClick={() => lobby.selectProjectile(kind)}
-          className={`rounded-full px-2 py-1 capitalize ${selected === kind ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
+          className={`min-h-10 rounded-full px-3 py-1 capitalize ${selected === kind ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
         >
           {index + 1} {kind}
         </button>

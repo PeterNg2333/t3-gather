@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ChevronUp, LayoutGrid, LogOut } from 'lucide-react'
 import { useHostState, useShell } from '@/ui/shell.hooks.ts'
 import { DockButton } from './DockButton.tsx'
@@ -7,7 +7,7 @@ import { SelfChip } from './SelfChip.tsx'
 import { SkinMenu } from './SkinMenu.tsx'
 import './dock.css'
 
-const Dock = () => {
+const Dock = ({ children }: { children: ReactNode }) => {
   const { kernel, auth } = useShell()
   const panels = useHostState((state) => state.slots.sidebar)
   const openPanelId = useHostState((state) => state.sidebar)
@@ -16,7 +16,8 @@ const Dock = () => {
   const [expanded, setExpanded] = useState(false)
 
   return (
-    <>
+    <section aria-label="Gather bar" className="gather-bar" data-game={Boolean(activeGame)}>
+      {children}
       {activeGame && (
         <button
           type="button"
@@ -39,11 +40,7 @@ const Dock = () => {
           if (event.target === event.currentTarget) setExpanded(event.newState === 'open')
         }}
         aria-label="Dock"
-        className={
-          activeGame
-            ? 'gather-game-dock'
-            : 'absolute bottom-2 left-1/2 z-40 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-2xl bg-(--surface)/95 p-1 text-(--text) shadow-[0_12px_32px_rgba(0,0,0,0.45)] ring-1 ring-white/10 backdrop-blur sm:bottom-4 sm:gap-1 sm:p-1.5'
-        }
+        className={activeGame ? 'gather-game-dock' : 'gather-bar-tools'}
       >
         <SelfChip />
         <span aria-hidden className="mx-0.5 h-6 w-px bg-white/10 sm:mx-1 sm:h-8" />
@@ -56,7 +53,8 @@ const Dock = () => {
             pressed={openPanelId === panel.id}
             onClick={() => {
               if (activeGame) document.getElementById(menuId)?.hidePopover()
-              kernel.host.toggleSidebar(panel.id)
+              if (panel.onActivate) panel.onActivate()
+              else kernel.host.toggleSidebar(panel.id)
             }}
           />
         ))}
@@ -65,7 +63,7 @@ const Dock = () => {
         <span aria-hidden className="mx-0.5 h-6 w-px bg-white/10 sm:mx-1 sm:h-8" />
         <DockButton label="Sign out" icon={LogOut} onClick={() => void auth.signOut()} />
       </nav>
-    </>
+    </section>
   )
 }
 

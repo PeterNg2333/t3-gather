@@ -1,7 +1,7 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
-const PANELS = ['Chat', 'People', 'Link to T3'] as const
+const PANELS = ['People', 'Link to T3'] as const
 
 for (const label of PANELS) {
   test(`${label} opens as a bounded dialog and closes with X, Escape, and backdrop`, async ({

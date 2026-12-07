@@ -11,7 +11,15 @@ test('one input selects T3 and agent without opening a panel or sending to team 
     await route.fulfill({ json: { ...request, text: `${request.target}: ${request.text}` } })
   })
   await signInAs(page, 'alice')
+  const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  await expect(bar.getByRole('region', { name: 'Unified input' })).toBeVisible()
+  await expect(bar.getByRole('navigation', { name: 'Dock' })).toBeVisible()
+  await expect(page.getByLabel('Recent messages')).toHaveCount(0)
+  await expect(message).toHaveCSS('font-size', '18px')
+  await bar.getByRole('button', { name: /^Chat/ }).click()
+  await expect(bar.getByRole('listbox', { name: 'Recipients' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await message.fill('@T3')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Choose recipient' })).toHaveText('@T3')
@@ -19,6 +27,10 @@ test('one input selects T3 and agent without opening a panel or sending to team 
   await message.fill('Hello 東京')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('log')).toContainText('t3: Hello 東京')
+  await expect(bar.getByRole('log')).toBeVisible()
+  await bar.getByRole('button', { name: 'Collapse conversation' }).click()
+  await expect(page.getByRole('log')).toHaveCount(0)
+  await expect(message).toBeVisible()
   await message.fill('@agent')
   await page.getByRole('option', { name: /@agent/ }).click()
   await message.fill('Second question')
@@ -31,6 +43,67 @@ test('one input selects T3 and agent without opening a panel or sending to team 
   await message.fill('@general')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('log')).toHaveCount(0)
+  await expect(bar.getByLabel('Recent messages')).toBeVisible()
   await expect(page.getByText('agent: Second question', { exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
+    'data-scene-ready',
+    'true',
+  )
   await page.screenshot({ path: '../../output/playwright/unified-input.png' })
+})
+
+test('selecting a conversation expands three recent messages inside the bar on desktop and mobile', async ({
+  browser,
+  page,
+}) => {
+  const teammate = await browser.newContext()
+  try {
+    const bob = await teammate.newPage()
+    await signInAs(page, 'alice')
+    await signInAs(bob, 'bob')
+    const prefix = `Bar ${Date.now()}`
+    for (let i = 1; i <= 4; i++) {
+      await bob
+        .getByRole('textbox', { name: 'Message', exact: true })
+        .fill(`${prefix} message ${i}`)
+      await bob.getByRole('button', { name: 'Send message' }).click()
+      await expect(bob.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('')
+    }
+    const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
+    const recent = bar.getByLabel('Recent messages')
+    await expect(recent).toHaveCount(0)
+    await bar.getByRole('button', { name: /^Chat/ }).click()
+    await bar.getByRole('option', { name: /@general/ }).click()
+    await expect(recent).toContainText(`${prefix} message 4`)
+    await expect(recent.locator('p')).toHaveCount(3)
+    await expect(recent).not.toContainText(`${prefix} message 1`)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
+      'data-scene-ready',
+      'true',
+    )
+    await page.screenshot({ path: '../../output/playwright/gather-bar-expanded.png' })
+    for (const viewport of [
+      { width: 844, height: 390 },
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(viewport)
+      const bounds = (await bar.boundingBox())!
+      expect(bounds.x).toBeGreaterThanOrEqual(0)
+      expect(bounds.y).toBeGreaterThanOrEqual(0)
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
+      await expect(bar.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
+      await bar.getByRole('textbox', { name: 'Message', exact: true }).fill('Layout check')
+      await bar.getByRole('button', { name: 'Send message' }).click({ trial: true })
+      await bar.getByRole('textbox', { name: 'Message', exact: true }).fill('')
+    }
+    await page.screenshot({ path: '../../output/playwright/gather-bar-mobile.png' })
+    await bar.getByRole('button', { name: 'Collapse conversation' }).click()
+    await expect(recent).toHaveCount(0)
+    await expect(bar.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
+  } finally {
+    await teammate.close()
+  }
 })

@@ -162,7 +162,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
     console.info('Snow hit and freeze completed.')
 
     await alice.getByRole('button', { name: 'Chat', exact: true }).click()
-    await alice.getByRole('button', { name: /general/ }).click()
+    await alice.getByRole('option', { name: /@general/ }).click()
     const generalMessage = `Eight-player office E2E ${Date.now()}`
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(generalMessage)
     const stoppedX = await position(alice, 'x')
@@ -171,10 +171,10 @@ test('eight Google players walk, throw, and exchange group and private messages'
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(generalMessage)
     await alice.getByRole('button', { name: 'Send message' }).click()
     await bob.getByRole('button', { name: /^Chat/ }).click()
-    await bob.getByRole('button', { name: /general/ }).click()
-    await expect(bob.getByText(generalMessage, { exact: true })).toBeVisible()
+    await bob.getByRole('option', { name: /@general/ }).click()
+    await expect(bob.getByLabel('Recent messages')).toContainText(generalMessage)
 
-    await alice.getByRole('button', { name: 'Close Chat', exact: true }).click()
+    await alice.getByRole('button', { name: 'Collapse conversation', exact: true }).click()
     await alice.getByRole('button', { name: 'People', exact: true }).click()
     await alice
       .getByRole('article', { name: 'Bob', exact: true })
@@ -184,14 +184,14 @@ test('eight Google players walk, throw, and exchange group and private messages'
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(directMessage)
     await alice.getByRole('button', { name: 'Send message' }).click()
     await expect(bob.getByRole('button', { name: /^Chat/, includeHidden: true })).toContainText('1')
-    await bob.getByRole('button', { name: 'Back to conversations' }).click()
-    await bob.getByRole('button', { name: /Alice/ }).click()
-    await expect(bob.getByText(directMessage, { exact: true })).toBeVisible()
+    await bob.getByRole('button', { name: 'Choose recipient' }).click()
+    await bob.getByRole('option', { name: /@Alice/ }).click()
+    await expect(bob.getByLabel('Recent messages')).toContainText(directMessage)
     await expect(
       bob.getByRole('button', { name: 'Chat', exact: true, includeHidden: true }),
     ).not.toContainText('1')
     await carol.getByRole('button', { name: /^Chat/ }).click()
-    await expect(carol.getByText(directMessage, { exact: true })).toHaveCount(0)
+    await expect(carol.getByRole('region', { name: 'Gather bar' })).not.toContainText(directMessage)
 
     expect(errors).toEqual([])
   } catch (error) {

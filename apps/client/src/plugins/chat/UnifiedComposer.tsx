@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { KernelContext } from '@/kernel/sdk.ts'
 import type { ChatService } from './types.ts'
 import './composer.css'
@@ -14,7 +15,6 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
   const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
   const state = useSyncExternalStore(chat.subscribe, chat.get)
   const sidebar = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().sidebar)
-  const activeGame = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().activeGame)
   const recipients = recipientsFor(team)
   const [recipient, setRecipient] = useState<Recipient>(recipients[0])
   const [text, setText] = useState('')
@@ -22,6 +22,7 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
   const [error, setError] = useState('')
   const [answer, setAnswer] = useState<{ target: string; text: string } | null>(null)
   const [index, setIndex] = useState(0)
+  const [expanded, setExpanded] = useState(false)
   const pending = useRef<string | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const listId = useId()
@@ -33,6 +34,13 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
   const conversationId = state.me ? conversationFor(recipient, state.me) : null
   const messages = conversationId ? (state.feeds[conversationId]?.slice(-3) ?? []) : []
 
+  useEffect(() => {
+    chat.setVisible(sidebar === 'chat' || (expanded && query === null && recipient.kind === 'chat'))
+    if (expanded && query === null && conversationId && chat.get().selectedId !== conversationId)
+      chat.select(conversationId)
+    return () => chat.setVisible(false)
+  }, [chat, sidebar, expanded, query, recipient.kind, conversationId])
+
   useEffect(
     () =>
       ctx.events.on('assistant:result', (result) => {
@@ -42,6 +50,7 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
         if (result.error) setError(result.error)
         else {
           setAnswer({ target: result.target === 't3' ? 'T3' : 'agent', text: result.text ?? '' })
+          setExpanded(true)
           setText('')
         }
       }),
@@ -55,11 +64,27 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
   )
   useEffect(
     () =>
+      ctx.events.on('chat:choose-recipient', () => {
+        if (pending.current) return
+        setText((current) =>
+          mentionQuery(current) === null ? `${current} @`.trimStart() : current,
+        )
+        setExpanded(true)
+        setIndex(0)
+        input.current?.focus()
+      }),
+    [ctx],
+  )
+  useEffect(
+    () =>
       ctx.events.on('chat:open-dm', ({ uid }) => {
         if (pending.current) return
         const person = ctx.team.get().find((member) => member.uid === uid)
         if (person) {
           setRecipient({ id: uid, uid, kind: 'chat', label: person.displayName })
+          setExpanded(true)
+          setAnswer(null)
+          setError('')
           input.current?.focus()
         }
       }),
@@ -76,6 +101,7 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
       )
       if (target) {
         setRecipient(target)
+        setExpanded(true)
         setAnswer(null)
         setError('')
       }
@@ -88,6 +114,7 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
     setError('')
     setAnswer(null)
     setIndex(0)
+    setExpanded(true)
     const id = state.me ? conversationFor(item, state.me) : null
     if (id) chat.select(id)
     input.current?.focus()
@@ -122,15 +149,21 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
     }
   }
   return (
-    <section
-      aria-label="Unified input"
-      className="rounded-2xl border border-white/15 bg-(--surface)/95 p-3 text-(--text) shadow-xl backdrop-blur"
-    >
-      {!activeGame && sidebar !== 'chat' && messages.length > 0 && (
-        <div
-          aria-label="Recent messages"
-          className="gather-recent-messages mb-2 max-h-24 overflow-y-auto text-xs"
-        >
+    <section aria-label="Unified input" className="gather-composer">
+      {expanded && query === null && (
+        <header className="gather-conversation-heading">
+          <strong>@{recipient.label}</strong>
+          <button
+            type="button"
+            aria-label="Collapse conversation"
+            onClick={() => setExpanded(false)}
+          >
+            <ChevronDown size={20} aria-hidden />
+          </button>
+        </header>
+      )}
+      {expanded && query === null && sidebar !== 'chat' && recipient.kind === 'chat' && (
+        <div aria-label="Recent messages" className="gather-recent-messages">
           {messages.map((message) => (
             <p key={message.id} className="break-words">
               <strong>
@@ -140,35 +173,34 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
               {message.body}
             </p>
           ))}
+          {messages.length === 0 && <p className="text-white/60">No messages yet.</p>}
         </div>
       )}
-      {answer && (
-        <div
-          role="log"
-          className="mb-2 max-h-52 overflow-y-auto text-sm whitespace-pre-wrap break-words"
-        >
-          <strong>{answer.target}</strong>
+      {expanded && query === null && answer && (
+        <div role="log" className="gather-assistant-answer">
           <p>{answer.text}</p>
         </div>
       )}
       {error && (
-        <p role="alert" className="mb-2 text-xs text-rose-300">
+        <p role="alert" className="mb-3 text-base text-rose-300">
           {error}
         </p>
       )}
-      <form onSubmit={send} className="relative flex items-end gap-2">
+      <form onSubmit={send} className="gather-composer-form">
         <button
           type="button"
           aria-label="Choose recipient"
           disabled={busy}
-          className="rounded-lg bg-white/10 px-2 py-2 text-xs"
+          className="gather-recipient-button"
           onClick={() => {
             setText(text ? `${text} @` : '@')
             setIndex(0)
+            setExpanded(true)
             input.current?.focus()
           }}
         >
-          @{recipient.label}
+          <span className="truncate">@{recipient.label}</span>
+          <ChevronUp size={18} aria-hidden className="shrink-0" />
         </button>
         <textarea
           ref={input}
@@ -180,10 +212,11 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
           maxLength={2000}
           value={text}
           disabled={busy}
-          className="max-h-28 min-h-9 min-w-0 flex-1 resize-none rounded-lg bg-black/20 px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-sky-400"
+          className="gather-message-input"
           onChange={(event) => {
             setText(event.target.value)
             setIndex(0)
+            if (mentionQuery(event.target.value) !== null) setExpanded(true)
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return
@@ -213,7 +246,7 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
           type="submit"
           aria-label="Send message"
           disabled={busy || !text.trim() || query !== null}
-          className="rounded-lg bg-sky-400 px-3 py-2 text-sm text-slate-950 disabled:opacity-40"
+          className="gather-send-button"
         >
           {busy ? 'Sending…' : 'Send'}
         </button>
@@ -231,23 +264,18 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
           </button>
         )}
         {query !== null && (
-          <div
-            id={listId}
-            role="listbox"
-            aria-label="Recipients"
-            className="absolute inset-x-0 bottom-full mb-3 max-h-52 overflow-auto rounded-xl border border-white/20 bg-(--surface) p-1 shadow-xl"
-          >
+          <div id={listId} role="listbox" aria-label="Recipients" className="gather-recipient-list">
             {choices.map((item, i) => (
               <button
                 key={item.id}
                 type="button"
                 role="option"
                 aria-selected={index === i}
-                className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${index === i ? 'bg-sky-400/20' : ''}`}
+                className={`rounded-xl px-3 py-3 text-left text-base ${index === i ? 'bg-sky-400/20' : 'hover:bg-white/10'}`}
                 onClick={() => choose(item)}
               >
                 @{item.label}
-                <span className="ml-2 opacity-50">
+                <span className="mt-0.5 block text-sm text-white/60">
                   {item.kind === 'chat'
                     ? item.uid
                       ? 'Direct message'
