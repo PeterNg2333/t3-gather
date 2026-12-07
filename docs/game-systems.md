@@ -2,6 +2,7 @@
 
 ## Player controls
 
+- Web pages and previews contain the same centered 16:9 landscape frame. Extra space remains a dark border on any side; the map and chat row stay inside the frame. Enable Preview mode in Settings or open `/?display=preview` to reserve an additional bottom border for floating previews. Switching it off returns to Webpage mode. The URL preserves the choice on reload. Dialogs use the available content area and scroll internally when needed.
 - The lobby has one chat row and a Settings gear. Focusing the input opens recent messages. Type `@` to select All, a teammate, T3, or an agent. Clicking the map, moving focus away, or pressing Escape collapses chat.
 - Settings contains profile, people, themes, games, arena settings, update history, and sign-out. The Farm hides the entire Gather bar.
 - Walk south to the Art workshop and press E to open scene artwork. The My Base portal opens your personal room. The garden portal opens Farm.

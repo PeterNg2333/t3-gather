@@ -1,6 +1,7 @@
-﻿import { useId, useRef, useState, type ReactNode } from 'react'
-import { LayoutGrid, LogOut, Settings } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { LayoutGrid, LogOut, Monitor, Settings } from 'lucide-react'
 import { useHostState, useShell } from '@/ui/shell.hooks.ts'
+import { changeDisplayMode, readDisplayMode } from '@/ui/display-mode.helper.ts'
 import { DockButton } from './DockButton.tsx'
 import { GamesMenu } from './GamesMenu.tsx'
 import { SelfChip } from './SelfChip.tsx'
@@ -11,12 +12,25 @@ const Dock = ({ children }: { children: ReactNode }) => {
   const { kernel, auth } = useShell()
   const panels = useHostState((state) => state.slots.sidebar)
   const openPanelId = useHostState((state) => state.sidebar)
-  const activeGame = useHostState((state) => state.activeGame)
   const menuId = useId()
   const menuToggle = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
-  if (activeGame?.gameId === 'qq-farm') return null
-
+  const [displayMode, setDisplayMode] = useState(readDisplayMode)
+  useEffect(() => {
+    if (!expanded) return
+    const menu = document.getElementById(menuId)
+    const button = menuToggle.current
+    if (!menu || !button) return
+    const place = () => {
+      const bounds = button.getBoundingClientRect()
+      menu.style.right = `${Math.max(12, window.innerWidth - bounds.right)}px`
+      menu.style.bottom = `${window.innerHeight - bounds.top + 8}px`
+      menu.style.maxHeight = `${Math.max(0, bounds.top - 16)}px`
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [expanded, menuId])
   const close = () => {
     document.getElementById(menuId)?.hidePopover()
     menuToggle.current?.focus()
@@ -64,6 +78,17 @@ const Dock = ({ children }: { children: ReactNode }) => {
           ))}
         <GamesMenu />
         <SkinMenu />
+        <DockButton
+          label="Preview mode"
+          icon={Monitor}
+          pressed={displayMode === 'preview'}
+          onClick={() => {
+            close()
+            const next = displayMode === 'preview' ? 'webpage' : 'preview'
+            changeDisplayMode(next)
+            setDisplayMode(next)
+          }}
+        />
         <DockButton
           label="Sign out"
           icon={LogOut}

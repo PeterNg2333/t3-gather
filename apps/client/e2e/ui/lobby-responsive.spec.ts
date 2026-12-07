@@ -38,23 +38,38 @@ for (const viewport of [
   { width: 900, height: 500 },
   { width: 640, height: 480 },
   { width: 390, height: 320 },
+  { width: 539, height: 772 },
+  { width: 390, height: 844 },
 ]) {
   test(`lobby controls remain usable at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await signInAs(page, 'carol')
     await page.setViewportSize(viewport)
     const canvas = page.getByRole('application', { name: 'Office map', exact: true })
     const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
+    const landscape = page.getByRole('region', { name: 'Gather landscape', exact: true })
+    const expectedWidth = Math.min(viewport.width, (viewport.height * 16) / 9)
+    const expectedHeight = (expectedWidth * 9) / 16
+    await expect
+      .poll(async () => {
+        const frame = (await landscape.boundingBox())!
+        return Math.abs(frame.width - expectedWidth) + Math.abs(frame.height - expectedHeight)
+      })
+      .toBeLessThan(1)
+    const frame = (await landscape.boundingBox())!
+    expect(frame.width / frame.height).toBeCloseTo(16 / 9, 3)
+    expect(frame.x).toBeCloseTo((viewport.width - expectedWidth) / 2, 0)
+    expect(frame.y).toBeCloseTo((viewport.height - expectedHeight) / 2, 0)
     await expect
       .poll(
         async () => {
           const mapBox = (await canvas.boundingBox())!
           const barBox = (await bar.boundingBox())!
-          return mapBox.y + mapBox.height <= barBox.y
+          return mapBox.y + mapBox.height <= barBox.y + 1
         },
         { message: 'The chat row must have its own space below the playable map' },
       )
       .toBe(true)
-    const mapHeight = (await bar.boundingBox())!.y
+    const mapHeight = (await bar.boundingBox())!.y - frame.y
     await expect
       .poll(() =>
         canvas.evaluate((element) => {
@@ -63,7 +78,7 @@ for (const viewport of [
           return {
             viewport: { width: window.innerWidth, height: window.innerHeight },
             canvas: { width: canvas.width, height: canvas.height },
-            bounds: { x: box.x, y: box.y, width: box.width, height: box.height },
+            bounds: { width: Math.round(box.width), height: Math.round(box.height) },
             scroll: {
               width: document.documentElement.scrollWidth,
               height: document.documentElement.scrollHeight,
@@ -73,8 +88,8 @@ for (const viewport of [
       )
       .toEqual({
         viewport,
-        canvas: { width: viewport.width, height: mapHeight },
-        bounds: { x: 0, y: 0, width: viewport.width, height: mapHeight },
+        canvas: { width: Math.floor(frame.width), height: Math.floor(mapHeight) },
+        bounds: { width: Math.floor(frame.width), height: Math.floor(mapHeight) },
         scroll: viewport,
       })
     const message = page.getByRole('textbox', { name: 'Message', exact: true })

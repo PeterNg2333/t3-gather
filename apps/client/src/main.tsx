@@ -4,7 +4,10 @@ import { createDocumentTabActivity, createFirebaseBackend } from '@/kernel/fireb
 import { createKernel, type Plugin } from '@/kernel/sdk.ts'
 import { App, ConfigErrorView } from '@/ui/index.tsx'
 import { readSavedSkinId } from '@/ui/skin.helper.ts'
+import { applyDisplayMode, readDisplayMode } from '@/ui/display-mode.helper.ts'
 import './index.css'
+
+applyDisplayMode(readDisplayMode())
 
 const backend = createFirebaseBackend({
   env: import.meta.env,

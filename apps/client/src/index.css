@@ -13,6 +13,12 @@
   --surface-muted: #334155;
   --text: #f8fafc;
   --accent: #38bdf8;
+  --gather-safe-bottom: 0px;
+  --gather-page-height: calc(100dvh - var(--gather-safe-bottom));
+}
+
+html[data-gather-display='preview'] {
+  --gather-safe-bottom: max(56px, 18dvh);
 }
 
 html,
@@ -23,4 +29,12 @@ body,
   overflow: hidden;
   background: var(--surface);
   color: var(--text);
+}
+
+body {
+  background: #111722;
+}
+
+#root {
+  height: var(--gather-page-height);
 }

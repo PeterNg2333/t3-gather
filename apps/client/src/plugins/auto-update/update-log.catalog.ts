@@ -12,6 +12,25 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-landscape',
+    date: '2026-12-08',
+    title: 'The whole page in landscape',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Choose Preview mode in Settings for extra dark borders in a floating window. Turn it off for Webpage mode; both keep the complete landscape page.',
+      },
+      {
+        kind: 'fix',
+        text: 'Gather stays in a centered 16:9 landscape frame on the web and in previews. Extra space becomes a dark border, keeping the map and chat row inside the page.',
+      },
+      {
+        kind: 'fix',
+        text: 'Settings, chat history and @ choices fit the available space above the chat input.',
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-lobby-layout',
     date: '2026-12-08',
     title: 'Clearer lobby and chat',

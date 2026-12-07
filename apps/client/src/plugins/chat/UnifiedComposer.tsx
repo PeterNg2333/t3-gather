@@ -12,6 +12,18 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
   const container = useRef<HTMLElement>(null)
   const formId = useId()
   useEffect(() => {
+    if (!open || !container.current) return
+    const element = container.current
+    const place = () =>
+      element.style.setProperty(
+        '--gather-popup-height',
+        `${Math.max(0, element.getBoundingClientRect().top - 24)}px`,
+      )
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open])
+  useEffect(() => {
     const closeOutside = (event: PointerEvent | FocusEvent) => {
       if (event.target instanceof Node && !container.current?.contains(event.target)) {
         if (event.type === 'pointerdown') input.current?.blur()

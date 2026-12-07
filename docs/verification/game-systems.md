@@ -136,3 +136,31 @@ Fresh checks after the final source edits passed:
 Import paths and declared source directories were corrected without suppressing rules. The release's staged source, tests and documentation were scanned for local-only files and credential patterns; no matches were found. Test servers and emulators shut down, with no listeners remaining on 5173, 5174, 8080, 9000, 9099 or 4400. Saved cloud login state stays ignored and unchanged.
 
 The pre-push production baseline reported commit `40c64e2b46b5f611ddf5659fc666da01dc315e80`. These local results do not establish deployment. After the existing main-branch workflow succeeds, verify the new full SHA at `/version.json`, run `E2E_RELEASE_SHA=<new SHA> corepack pnpm test:e2e:cloud`, and repeat chat, settings and Farm entry/exit in the actual shared preview. The known feature gaps are listed in [Game systems](../game-systems.md#release-scope-and-remaining-gaps--2026-12-08-jst). Keep post-deploy evidence in the release response and local ignored logs to avoid triggering a second deployment for a documentation-only commit.
+
+## Landscape containment follow-up — 2026-12-08 JST
+
+Acceptance now requires both the web page and the existing T3 standalone floating preview to show the complete landscape page. Dark borders on any side are acceptable. Gather uses a centered 16:9 frame containing the map and chat row, with no document overflow. Dialogs scroll within the available viewport. Settings and chat popups use the actual input/control position to bound their height. Farm uses fractional container bounds so its scene and HUD remain aligned.
+
+The deployment workflow for integration commit `eb3055811ae0847eab922f202cc2d6954808ae1d` was cancelled before deployment when the floating-window defect was reported. Do not push this follow-up to the deploy-triggering branch until the actual floating preview passes; browser viewport tests alone are insufficient.
+
+Local evidence after the landscape changes:
+
+- Six host sizes (1440×900, 900×500, 640×480, 390×320, 539×772 and 390×844) verify the contained 16:9 frame, centered borders, no page scrolling, separate map/chat bounds and usable controls. The existing negative case still rejects a deliberately clipped input.
+- The 390×320 case initially rejected an offscreen `@All` option. The recipient list had overridden the shared popup height limit; applying that same measured limit to the list fixed the failure without changing the assertion.
+- Focused browser checks passed 16/16 across lobby responsiveness, unified chat, Farm preview and panel dialogs. The update-log entry/acknowledgement/reopen check passed 1/1 after adding these release notes.
+- Workspace unit tests, type checks, lint, format checks and build passed. Maintainable check reported 535 files, zero errors and 44 warnings. The earlier full database suite remains the evidence for the unchanged persistence implementation.
+- The actual local Gather preview reported a 900×500 viewport, an 888.883×499.992 landscape frame, and a chat bar ending at y=491.992 with a 48px input. These measurements establish the page layout, not the native window's image compositor.
+
+The final scope is Gather only. Webpage mode uses the available viewport. Preview mode (`?display=preview`, also selectable in Settings) reserves a bottom border of at least 56px or 18% of viewport height. The map, chat and dialogs fit above that border. This is an application layout accommodation for floating viewers; it does not alter their compositor or require a host restart. The existing T3 source and installed package are unchanged.
+
+The actual unmodified installed T3 standalone preview was opened through its existing "Open separate preview window" control. At a 900×500 source viewport, its native 544×303 window showed the complete landscape frame, full input, send/settings buttons and black bottom border. Typing `@` in that same Gather page displayed the bounded recipient list in the floating window. Chat history and Settings also remained fully inside the frame. Clicking the map moved the character, dismissed history and retained the draft. Farm entry hid chat, its entry summary closed normally, and its bottom Friends control opened the friends dialog. Exit restored chat. A second actual source size of 1280×800 retained the complete Farm and bottom toolbar in a native 533×335 floating window. Switching back to Webpage mode restored the full available content height; switching to Preview again restored the border without navigation or sign-out. Guest interactions used the shared preview controls, with their visible results inspected in the native floating window.
+
+The Farm exit check exposed a stale expanded Settings state. Unmounting the chat dock while Farm is active now resets that state and restores a closed, correctly positioned Settings popup on exit.
+
+Final Gather-only checks passed after the last source change:
+
+- 24/24 E2E checks across `display-mode`, `lobby-responsive`, `unified-input`, `farm-preview`, `panel-dialog` and `update-log`, no retries. The seven new display-mode scenarios cover both modes at 900×500, 1280×800 and 320×568, including popup hit targets and URL/reload persistence.
+- 319 workspace unit tests, type checks, lint, format and production build. Existing bundle warnings remain.
+- Maintainable check: 537 files, zero errors, 44 warnings. An unnecessary single-use test helper was inlined; no rule was suppressed.
+
+Production was rechecked before this follow-up push and still reported `40c64e2b46b5f611ddf5659fc666da01dc315e80`. Public deployment and post-deploy verification remain a separate gate; local success does not establish the public version.

@@ -28,7 +28,8 @@ const farmModule: GameModule<FarmChannel> = {
     container.style.background = '#b2d990'
     container.append(canvas)
     const resize = () => {
-      const layout = farmCanvasLayout(container.clientWidth, container.clientHeight)
+      const bounds = container.getBoundingClientRect()
+      const layout = farmCanvasLayout(bounds.width, bounds.height)
       Object.assign(canvas.style, {
         left: `${layout.left}px`,
         top: `${layout.top}px`,
