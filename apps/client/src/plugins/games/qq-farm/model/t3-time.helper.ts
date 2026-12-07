@@ -1,6 +1,6 @@
 import { T3_TIME_CONFIG } from './constants.ts'
 import { utcDateKey } from './state.dto.ts'
-import type { PlayerFarm, T3TimeTracker } from './types.ts'
+import type { PlayerFarm, T3ActivityInterval, T3TimeTracker } from './types.ts'
 
 interface T3Settlement {
   credited: number
@@ -18,7 +18,7 @@ interface T3PendingProjection {
 const settleT3TimeAccrual = (
   farm: PlayerFarm,
   now: number,
-  observation?: { activeSince: number; observedAt: number },
+  intervals: readonly T3ActivityInterval[] = [],
 ): T3Settlement => {
   const tracker = farm.t3Time
   const todayKey = utcDateKey(now)
@@ -27,14 +27,26 @@ const settleT3TimeAccrual = (
     tracker.dailyEarned = 0
   }
   let elapsed = 0
-  if (observation) {
-    const { activeSince, observedAt } = observation
-    if (!Number.isSafeInteger(activeSince) || !Number.isSafeInteger(observedAt)) {
+  if (intervals.length > T3_TIME_CONFIG.maxActivityIntervals) {
+    throw new Error('Too many pending T3 activity intervals.')
+  }
+  for (const { activeSince, observedAt } of [...intervals].sort(
+    (a, b) => a.activeSince - b.activeSince,
+  )) {
+    if (
+      ![activeSince, observedAt].every(Number.isSafeInteger) ||
+      activeSince < 0 ||
+      observedAt < activeSince
+    ) {
       throw new Error('T3 activity must contain valid observed timestamps.')
     }
     const end = Math.min(now, observedAt)
-    const start = Math.max(activeSince, tracker.lastHeartbeatAt)
-    elapsed = Math.max(0, Math.min(end - start, T3_TIME_CONFIG.maxHeartbeatDeltaMs))
+    const start = Math.max(
+      activeSince,
+      tracker.lastHeartbeatAt,
+      now - T3_TIME_CONFIG.maxHeartbeatDeltaMs,
+    )
+    elapsed += Math.max(0, end - start)
     tracker.lastHeartbeatAt = Math.max(tracker.lastHeartbeatAt, end)
   }
   const remainingCap = Math.max(0, T3_TIME_CONFIG.maxDailyVouchers - tracker.dailyEarned)

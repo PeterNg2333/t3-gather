@@ -20,7 +20,7 @@ corepack pnpm test:emulator
 
 The emulator build always uses tracked `allowlist.example.json`, independently of local files and environment policy. This keeps the test identities reproducible. Compiled rules under `.generated/` are gitignored. Firestore compiles exact emails into SHA-256 hashes; its explicit domain list is readable. RTDB requires plaintext email comparisons, so never commit generated rules.
 
-The negative rules suite runs before client integration tests in `test:emulator`. It verifies account admission, private profiles and cursors, DM membership and atomic writes, room envelope revisions, and presence/projectile payload validation. Game reducers remain responsible for gameplay among trusted teammates.
+The negative rules suite runs before client integration tests in `test:emulator`. It verifies account admission, private profiles and cursors, DM membership and atomic writes, room envelope revisions, and presence/projectile payload validation. Farm's client emulator tests additionally verify scoped writes, voucher limits, expiry/growth checks, social actions, older inventories, and transactions in a full room. Game reducers remain responsible for gameplay among trusted teammates; these Rules do not constitute a complete authoritative game engine. Farm updates require the current client's `lastAction` scope, so release Hosting and Firestore Rules together and reload older clients.
 
 # GitHub Actions
 

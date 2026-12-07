@@ -71,6 +71,19 @@ describe('Link to T3', () => {
     link.dispose()
   })
 
+  test('polls every 30 seconds without clearing a healthy link between samples', async () => {
+    const { link, fetch, emit } = setup(true)
+    await vi.advanceTimersByTimeAsync(0)
+    emit.mockClear()
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(link.get().status).toBe('active')
+    await vi.advanceTimersByTimeAsync(60_001)
+    expect(fetch).toHaveBeenCalledTimes(4)
+    expect(emit.mock.calls.every(([activity]) => activity.active)).toBe(true)
+    link.dispose()
+  })
+
   test('OAuth loss and stale replies emit inactive instead of retaining activity', async () => {
     const { link, fetch, emit } = setup()
     link.connect()
@@ -80,7 +93,7 @@ describe('Link to T3', () => {
     expect(link.get().status).toBe('approval')
     expect(emit).toHaveBeenLastCalledWith({ active: false, at: Date.now() })
     fetch.mockResolvedValueOnce(
-      new Response(JSON.stringify({ active: true, at: Date.now() - 60_000 })),
+      new Response(JSON.stringify({ active: true, at: Date.now() - T3_LINK_CONFIG.staleMs - 1 })),
     )
     await vi.advanceTimersByTimeAsync(T3_LINK_CONFIG.pollMs)
     expect(link.get().status).toBe('unavailable')

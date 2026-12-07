@@ -7,6 +7,7 @@ test('real local T3 activity reaches a teammate and earns farm vouchers', async 
   request,
   baseURL,
 }) => {
+  test.setTimeout(180_000)
   const response = await request.get('http://127.0.0.1:17879/activity', {
     headers: { Origin: baseURL! },
   })
@@ -37,7 +38,7 @@ test('real local T3 activity reaches a teammate and earns farm vouchers', async 
     await expect(vouchers).toHaveText(/\d+/)
     const before = Number(await vouchers.textContent())
     await expect
-      .poll(async () => Number(await vouchers.textContent()), { timeout: 75_000 })
+      .poll(async () => Number(await vouchers.textContent()), { timeout: 155_000 })
       .toBeGreaterThan(before)
     await page.getByRole('button', { name: 'Exit game', exact: true }).click()
     await page.getByRole('button', { name: 'Link to T3', exact: true }).click()

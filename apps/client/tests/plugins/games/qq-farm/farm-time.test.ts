@@ -14,7 +14,10 @@ describe('qq-farm farm-time', () => {
 
     state = changeFarm(
       state,
-      { type: 't3-heartbeat', activeSince: BASE_TIME, observedAt: BASE_TIME + 10 * 60 * 1000 },
+      {
+        type: 't3-heartbeat',
+        intervals: [{ activeSince: BASE_TIME, observedAt: BASE_TIME + 10 * 60 * 1000 }],
+      },
       { player: alice, now: BASE_TIME + 10 * 60 * 1000 },
     )
     const maxPerTickVouchers = Math.floor(
@@ -29,8 +32,9 @@ describe('qq-farm farm-time', () => {
       state,
       {
         type: 't3-heartbeat',
-        activeSince: BASE_TIME + 10 * 60 * 1000,
-        observedAt: BASE_TIME + 15 * 60 * 1000,
+        intervals: [
+          { activeSince: BASE_TIME + 10 * 60 * 1000, observedAt: BASE_TIME + 15 * 60 * 1000 },
+        ],
       },
       { player: alice, now: BASE_TIME + 15 * 60 * 1000 },
     )

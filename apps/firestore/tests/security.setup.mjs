@@ -50,7 +50,7 @@ const send = (
 }
 
 const room = (client, roomId, changes = {}) => ({
-  gameId: 'qq-farm',
+  gameId: 'gomoku',
   roomId,
   schemaVersion: 1,
   revision: 1,

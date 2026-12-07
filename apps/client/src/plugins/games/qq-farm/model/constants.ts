@@ -128,7 +128,9 @@ const T3_TIME_CONFIG = {
   msPerVoucher: Math.round(3_600_000 / FARM_TUNING.vouchersPerT3Hour),
   maxDailyVouchers: FARM_TUNING.dailyVoucherCap,
   maxHeartbeatDeltaMs: 5 * 60 * 1000,
-  heartbeatIntervalMs: 30_000,
+  heartbeatIntervalMs: 120_000,
+  maxActivityGapMs: 60_000,
+  maxActivityIntervals: 10,
 } as const
 
 export {

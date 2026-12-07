@@ -7,7 +7,7 @@
 - `apps/client/src/plugins/games/qq-farm/` (production source & WebP visual assets)
 - `apps/client/tests/plugins/games/qq-farm/` (Vitest unit tests)
 
-Core platform layers (`kernel/`, `engine/`, `ui/`, `main.tsx`, `apps/firestore/`) require zero modifications. The plugin imports only `@/kernel/sdk.ts`, `@/engine/kit.ts`, `@/shared/*`, `phaser`, `react`, `zod/mini`, `clsx`, `lucide-react`, and local plugin files.
+Core client layers (`kernel/`, `engine/`, `ui/`, `main.tsx`) require zero Farm-specific modifications. Farm-specific write validation lives in `apps/firestore/firestore.rules.tmpl`. The plugin imports only `@/kernel/sdk.ts`, `@/engine/kit.ts`, `@/shared/*`, `phaser`, `react`, `zod/mini`, `clsx`, `lucide-react`, and local plugin files.
 
 ## 2. Firestore `GameRoom<TState>` & Concurrency Architecture
 
@@ -29,6 +29,14 @@ All state transitions in `actions/farm.service.ts` are pure functions `(current,
 - Guard dog catch rolls use a deterministic FNV-1a hash of `(ownerId, visitorUid, plotId, plantedAt, season, turn.now)` — never `Math.random()`.
 - T3 work time accrual uses explicit observed intervals, bounded by `turn.now` and `maxHeartbeatDeltaMs = 5 min`, with a persisted high-water mark to prevent overlapping browser tabs from counting the same time twice.
 - State schema is validated with `zod/mini` (`schemaVersion: 1`) and `roomId` is sanitized to `^[A-Za-z0-9-]{1,64}$`.
+
+### Firestore write validation
+
+Farm remains a trusted-teammate game on Firebase Spark, without Cloud Functions. Each reducer result includes `lastAction` with `type`, `ownerId`, `plotIndex`, and the relevant crop ID so Rules can restrict changed players and the single affected plot. Rules check initial balances, player identity, bounded nonnegative wallet and changed inventory counters, the 1,200-voucher daily cap, monotonic activity accounting, dog expiry, fertilizer consumption, crop maturity, and the field scope of social interactions. Wallet and crop inventory counters have a broad one-billion numeric limit. Validation focuses on changed fields to stay within Firestore's 1,000-expression limit; it is not a full server-side schema or game engine, does not reproduce every price/yield/random outcome, and does not attest local T3 activity. Missing crop counters in older saves are initialized to zero only for the acting player.
+
+Emulator tests backdate crop fixtures to exercise mature harvesting. Advancing only the browser clock cannot bypass the server-side maturity check.
+
+Existing room data can be read without `lastAction`; new writes require it. Release updated Hosting and Firestore Rules together and require old clients to reload. No data reset or billing-plan upgrade is required.
 
 ## 3. Thirty-Minute Farming Rounds
 
@@ -73,11 +81,11 @@ Real-money top-ups are replaced by **T3 Vouchers (`vouchers`)** earned from acti
 - **Accrual Rate**: `100` T3 Vouchers per hour (`36 s` per voucher), stored deterministically per player in `t3Time: { lastHeartbeatAt, accruedMs, dailyEarned, dailyDayKey }`.
 - **Activity Source**: while QQ Farm is mounted, `scene/farm-session.service.ts` listens for the kernel's `t3:activity` event from the local T3 link. Two consecutive active samples create an observed interval. Browser-tab visibility does not gate this signal, so working in native T3 can earn vouchers while the farm tab is hidden.
 - **Anti-Abuse Guardrails**:
-  - `t3-heartbeat` carries `{ activeSince, observedAt }`; only the part after the persisted `lastHeartbeatAt` is credited, capped at `5 minutes` (`300_000 ms`).
+  - Local activity is sampled every 30 seconds. Farm automatically writes a batch every 120 seconds, using `t3-heartbeat` with an `intervals` list of `{ activeSince, observedAt }` pairs. Idle gaps stay separate. Only the union after the persisted `lastHeartbeatAt` and within the most recent five minutes is credited.
   - Inactive samples, stale samples, and gaps over `60 seconds` break continuity. Reopening the game cannot award time retroactively.
-  - `claim-t3-vouchers` and the reward display use only recorded activity progress; wall-clock time alone never awards vouchers.
+  - `claim-t3-vouchers` also settles unsaved observations in the same transaction. The reward display uses persisted activity progress; wall-clock time alone never awards vouchers.
   - Daily cap of `1,200` vouchers per UTC day (12 h/day).
-- **MVP Limit**: activity is collected only while the QQ Farm game is mounted. Exiting QQ Farm stops collection; time spent in T3 while the game is closed is not credited later.
+- **MVP Limit**: activity is collected only while the QQ Farm game is mounted. Exiting QQ Farm stops collection and discards the pending batch; use Claim before leaving to settle it. Failed writes retry on the next batch and retain only the most recent five minutes. Time spent in T3 while the game is closed is not credited later.
 - **Voucher / Premium Shop Items**:
   - **Normal Fertilizer** (`150` coins): trims `5 minutes` (once per season).
   - **Fast Fertilizer** (`20` T3 Vouchers): trims `15 minutes`, **unlimited uses per season**.

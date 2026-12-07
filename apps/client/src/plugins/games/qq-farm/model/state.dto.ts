@@ -84,6 +84,14 @@ const PlayerFarmSchema = z.object({
 const FarmRoomStateSchema = z.object({
   schemaVersion: z.literal(FARM_SCHEMA_VERSION),
   players: z.record(z.string(), PlayerFarmSchema),
+  lastAction: z.optional(
+    z.object({
+      type: z.string(),
+      ownerId: z.string(),
+      plotIndex: z.int(),
+      cropId: z.optional(z.nullable(CropIdSchema)),
+    }),
+  ),
 })
 
 const createEmptyCropRecord = (): Record<CropId, number> => ({
@@ -198,7 +206,7 @@ const sanitizeRoomId = (roomId: string | undefined): string => {
   return cleaned.length > 0 ? cleaned : FARM_DEFAULT_ROOM_ID
 }
 
-const normalizeRoomState = (input: FarmRoomState | null): FarmRoomState => {
+const normalizeRoomState = (input: FarmRoomState | null, playerUid?: Uid): FarmRoomState => {
   if (input === null) {
     return { schemaVersion: FARM_SCHEMA_VERSION, players: {} }
   }
@@ -207,7 +215,8 @@ const normalizeRoomState = (input: FarmRoomState | null): FarmRoomState => {
     throw new Error('This farm room requires a compatible Farm version.')
   }
   const state = structuredClone(input)
-  for (const farm of Object.values(state.players)) {
+  for (const [uid, farm] of Object.entries(state.players)) {
+    if (playerUid !== undefined && uid !== playerUid) continue
     farm.seeds = { ...createEmptyCropRecord(), ...farm.seeds }
     farm.barn = { ...createEmptyCropRecord(), ...farm.barn }
   }

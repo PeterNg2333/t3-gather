@@ -26,7 +26,7 @@ The helper listens only at `http://127.0.0.1:17879`. It does not start automatic
 1. Sign in to Gather and open **Link to T3** from the dock.
 2. Click **Connect**. A separate tab opens the local helper, which starts the official MCP SDK OAuth flow.
 3. Approve **Read only** directly in T3. The activity connection requests `orchestration:read` and calls only `t3_thread_list`. Question answering is a separately configured route described below.
-4. Return to Gather. The status updates on the next poll, within approximately 15 seconds. If the browser asks for access to the local network, allow it for Gather so the page can reach the helper.
+4. Return to Gather. The status updates on the next poll, within approximately 30 seconds. If the browser asks for access to the local network, allow it for Gather so the page can reach the helper.
 
 An opt-in preference is stored per signed-in Gather user on that browser. Later visits resume polling without opening another approval tab. **Disconnect** removes that preference and stops sharing immediately. It leaves the helper's current approval available to other Gather tabs on this computer. Close the helper to discard its in-memory credentials and require a fresh approval next time.
 
@@ -42,9 +42,11 @@ The activity response contains no thread names, project identifiers, messages, a
 
 The helper rejects unexpected Host and Origin headers, permits only the production Gather sites and the documented local development ports, and disables caching. Its activity endpoint accepts only GET and its CORS preflight. Other routes handle explicit approval, its callback, and optional question answering.
 
-Gather emits `t3:activity` with the actual sample and stops activity on an unavailable helper, revoked approval, stale response, disconnect, sign-out, or disposal. Samples older than 30 seconds are rejected. An approval problem returns `APPROVAL_REQUIRED`; a running helper that cannot reach T3 returns `UNAVAILABLE`. A stopped helper is shown as unavailable in Gather. Short runs entirely between polls may be missed.
+Gather polls the local helper every 30 seconds and emits `t3:activity` with the actual sample. It stops activity on an unavailable helper, revoked approval, stale response, disconnect, sign-out, or disposal. Samples older than 90 seconds are rejected, leaving headroom between healthy polls. An approval problem returns `APPROVAL_REQUIRED`; a running helper that cannot reach T3 returns `UNAVAILABLE`. A stopped helper is shown as unavailable in Gather. Short runs entirely between polls may be missed.
 
 The kernel handles teammate presence sharing and Farm consumes the resulting activity intervals. The local plugin contains no Firebase access or gameplay logic.
+
+Farm keeps observed intervals locally and automatically persists one batch every 120 seconds while mounted. Idle gaps remain separate; a batch never fills them in as work. Clicking Claim settles pending observations in that action's single transaction. Closing Farm discards any observations not yet saved; use Claim before leaving to settle them. Failed writes retain up to five minutes of recent observations for the next batch. This interval affects Farm reward persistence, not chat, movement, or the kernel's independent presence updates.
 
 ## Questions from the unified input
 

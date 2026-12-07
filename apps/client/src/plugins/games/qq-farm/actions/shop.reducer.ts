@@ -119,7 +119,13 @@ const SHOP_HANDLERS: FarmActionHandlers<
       throw new Error(adoption.blockedMessage)
     }
     adoption.pay(context, action.currency ?? 'coins')
-    self.dog = { breed: action.breed, fedUntil: adoption.fedUntil(self.dog, now) }
+    self.dog = {
+      breed: action.breed,
+      fedUntil: Math.min(
+        now + GUARD_DOG_CONFIG.maxStackedDurationMs,
+        adoption.fedUntil(self.dog, now),
+      ),
+    }
     return { message: adoption.message, tone: 'success' }
   },
   'feed-dog': ({ self, now }, action) => {

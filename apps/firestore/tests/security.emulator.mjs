@@ -206,7 +206,7 @@ describe('private atomic chat writes', () => {
 describe('game room envelope integrity', () => {
   it('allows revision one, then requires exactly one revision and the current writer', async () => {
     const roomId = `security-${runId}`
-    const target = doc(clients.alice.firestore, 'gameRooms', `qq-farm__${roomId}`)
+    const target = doc(clients.alice.firestore, 'gameRooms', `gomoku__${roomId}`)
     await setDoc(target, room(clients.alice, roomId))
     await denied(setDoc(target, room(clients.alice, roomId, { revision: 3 })))
     await denied(
@@ -217,7 +217,7 @@ describe('game room envelope integrity', () => {
 
   it('rejects malformed identity and unknown envelope fields', async () => {
     const roomId = `bad-${runId}`
-    const target = doc(clients.alice.firestore, 'gameRooms', `qq-farm__${roomId}`)
+    const target = doc(clients.alice.firestore, 'gameRooms', `gomoku__${roomId}`)
     await denied(setDoc(target, room(clients.alice, 'different')))
     await denied(setDoc(target, room(clients.alice, roomId, { extra: true })))
     await denied(setDoc(target, room(clients.alice, roomId, { revision: 0 })))
@@ -227,7 +227,7 @@ describe('game room envelope integrity', () => {
     const roomId = `schema-${runId}`
     return denied(
       setDoc(
-        doc(clients.alice.firestore, 'gameRooms', `qq-farm__${roomId}`),
+        doc(clients.alice.firestore, 'gameRooms', `gomoku__${roomId}`),
         room(clients.alice, roomId, { schemaVersion: 0 }),
       ),
     )

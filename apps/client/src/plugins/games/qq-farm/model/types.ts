@@ -160,6 +160,11 @@ interface T3TimeTracker {
   dailyDayKey: string
 }
 
+interface T3ActivityInterval {
+  activeSince: number
+  observedAt: number
+}
+
 interface ActivityEntry {
   id: string
   at: number
@@ -197,12 +202,18 @@ interface PlayerFarm {
 interface FarmRoomState {
   schemaVersion: 1
   players: Record<Uid, PlayerFarm>
+  lastAction?: {
+    type: FarmAction['type']
+    ownerId: Uid
+    plotIndex: number
+    cropId?: CropId | null
+  }
 }
 
 type FarmAction =
   | { type: 'join' }
-  | { type: 't3-heartbeat'; activeSince: number; observedAt: number }
-  | { type: 'claim-t3-vouchers' }
+  | { type: 't3-heartbeat'; intervals: readonly T3ActivityInterval[] }
+  | { type: 'claim-t3-vouchers'; intervals?: readonly T3ActivityInterval[] }
   | { type: 'buy-seed'; cropId: CropId; quantity: number }
   | { type: 'buy-item'; itemId: ShopItemId; quantity: number; currency?: CurrencyKind }
   | { type: 'adopt-dog'; breed: Exclude<DogBreed, 'none'>; currency?: CurrencyKind }
@@ -257,4 +268,5 @@ export type {
   SoilTier,
   SoilTierSpec,
   T3TimeTracker,
+  T3ActivityInterval,
 }

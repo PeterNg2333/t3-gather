@@ -21,9 +21,30 @@ test('a claim after an unlinked idle hour cannot award T3 work vouchers', () => 
 
 test('overlapping observed activity intervals are credited once across tabs and retries', () => {
   const joined = changeFarm(null, { type: 'join' }, { player, now: start })
-  const action = { type: 't3-heartbeat', activeSince: start, observedAt: start + 72_000 } as const
+  const action = {
+    type: 't3-heartbeat',
+    intervals: [{ activeSince: start, observedAt: start + 72_000 }],
+  } as const
   const first = changeFarm(joined, action, { player, now: start + 72_000 })
   const repeated = changeFarm(first, action, { player, now: start + 73_000 })
   expect(first.players.alice.vouchers).toBe(joined.players.alice.vouchers + 2)
   expect(repeated.players.alice.vouchers).toBe(first.players.alice.vouchers)
+})
+
+test('out-of-order batches count the union of intervals without idle gaps or duplicate time', () => {
+  const joined = changeFarm(null, { type: 'join' }, { player, now: start })
+  const action = {
+    type: 't3-heartbeat',
+    intervals: [
+      { activeSince: start + 90_000, observedAt: start + 120_000 },
+      { activeSince: start, observedAt: start + 36_000 },
+      { activeSince: start + 18_000, observedAt: start + 36_000 },
+    ],
+  } as const
+  const state = changeFarm(joined, action, { player, now: start + 120_000 })
+  expect(state.players.alice.vouchers).toBe(51)
+  expect(state.players.alice.t3Time.accruedMs).toBe(30_000)
+  expect(changeFarm(state, action, { player, now: start + 121_000 }).players.alice.vouchers).toBe(
+    51,
+  )
 })

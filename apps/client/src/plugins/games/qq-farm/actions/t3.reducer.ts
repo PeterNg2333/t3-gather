@@ -12,7 +12,7 @@ const voucherLabel = (count: number): string => `T3 Voucher${count > 1 ? 's' : '
 const T3_HANDLERS: FarmActionHandlers<'join' | 't3-heartbeat' | 'claim-t3-vouchers'> = {
   join: () => ({ ...WELCOME }),
   't3-heartbeat': ({ self, now }, observation) => {
-    const { credited } = settleT3TimeAccrual(self, now, observation)
+    const { credited } = settleT3TimeAccrual(self, now, observation.intervals)
     return {
       message:
         credited > 0
@@ -22,8 +22,12 @@ const T3_HANDLERS: FarmActionHandlers<'join' | 't3-heartbeat' | 'claim-t3-vouche
       silent: credited === 0,
     }
   },
-  'claim-t3-vouchers': ({ self, player, now }) => {
-    const { credited, dailyCapped, remainingToNextMs } = settleT3TimeAccrual(self, now)
+  'claim-t3-vouchers': ({ self, player, now }, action) => {
+    const { credited, dailyCapped, remainingToNextMs } = settleT3TimeAccrual(
+      self,
+      now,
+      action.intervals,
+    )
     if (credited > 0) {
       appendLog(
         self,

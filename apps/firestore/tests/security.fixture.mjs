@@ -27,7 +27,7 @@ const {
 const { connectDatabaseEmulator, get, getDatabase, goOffline, ref, remove, set } =
   requireClient('firebase/database')
 
-const PROJECT = 'demo-t3-gather'
+const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-t3-gather'
 const runId = randomUUID().replaceAll('-', '')
 const clients = {}
 const requiredHosts = [

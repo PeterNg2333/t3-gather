@@ -33,13 +33,18 @@ const applyFarmTransition = (
   action: FarmAction,
   turn: FarmTurn,
 ): FarmTransitionResult => {
-  const state = normalizeRoomState(current)
+  const state = normalizeRoomState(current, turn.player.uid)
   const { player, now } = turn
   const displayName = player.displayName.slice(0, ROOM_LIMITS.maxNameLength)
   const self = state.players[player.uid] ?? admitPlayer(state, player.uid, displayName, now)
   self.displayName = displayName
+  const ownerId = 'ownerId' in action ? action.ownerId : player.uid
+  const plotIndex = 'plotIndex' in action ? action.plotIndex : -1
+  const cropId =
+    'cropId' in action ? action.cropId : (state.players[ownerId]?.plots[plotIndex]?.cropId ?? null)
   const handle = FARM_ACTION_HANDLERS[action.type] as FarmActionHandler<FarmActionType>
   const feedback = handle({ state, self, player, now }, action)
+  state.lastAction = { type: action.type, ownerId, plotIndex, cropId }
   if (!FarmRoomStateSchema.safeParse(state).success) {
     throw new Error('That farm action was rejected because it would corrupt the farm room.')
   }
