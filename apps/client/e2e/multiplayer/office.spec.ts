@@ -88,6 +88,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
     const shooterX = Math.round(await position(shooter, 'x'))
     const shooterY = Math.round(await position(shooter, 'y'))
     console.info('Multiplayer movement completed.')
+    await victim.getByRole('button', { name: 'Gather menu', exact: true }).click()
     await victim.getByRole('button', { name: 'People', exact: true }).click()
     const shooterCard = victim.getByRole('article', {
       name: displayNameOf(TEAMMATES[shooterIndex]),
@@ -161,6 +162,17 @@ test('eight Google players walk, throw, and exchange group and private messages'
     }
     console.info('Snow hit and freeze completed.')
 
+    await expect.poll(async () => Number.isInteger(await position(victim, 'x'))).toBe(true)
+    const beforePush = await position(victim, 'x')
+    await shooter.keyboard.press('1')
+    await shooter.keyboard.press('Space')
+    await expect(floorOf(victim)).toHaveAttribute('data-last-hit', 'fire')
+    await shooter.keyboard.press('2')
+    await shooter.keyboard.press('Space')
+    await expect(floorOf(victim)).toHaveAttribute('data-last-hit', 'water')
+    await expect.poll(() => position(victim, 'x')).toBe(beforePush + 1)
+    console.info('Fire and water hit; knockback completed.')
+
     await alice.getByRole('button', { name: 'Chat', exact: true }).click()
     await alice.getByRole('option', { name: /@general/ }).click()
     const generalMessage = `Eight-player office E2E ${Date.now()}`
@@ -175,6 +187,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
     await expect(bob.getByLabel('Recent messages')).toContainText(generalMessage)
 
     await alice.getByRole('button', { name: 'Collapse conversation', exact: true }).click()
+    await alice.getByRole('button', { name: 'Gather menu', exact: true }).click()
     await alice.getByRole('button', { name: 'People', exact: true }).click()
     await alice
       .getByRole('article', { name: 'Bob', exact: true })

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import type { MoveDirection } from './movement.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
@@ -54,7 +55,7 @@ interface WorldMap {
   floorAt(x: number, y: number): string | null
   portalAt(x: number, y: number): Portal | null
   objectAt(x: number, y: number): MapObject | null
-  step(from: GridPosition, facing: Facing): GridPosition
+  step(from: GridPosition, direction: MoveDirection): GridPosition
 }
 
 interface MotionState {
@@ -111,7 +112,7 @@ interface MountPhaserOptions<TRuntime> {
 }
 
 interface DirectionInputContract {
-  direction(): Facing | null
+  direction(): MoveDirection | null
   onPress(key: string, listener: () => void): Dispose
   destroy(): void
 }
@@ -168,7 +169,7 @@ interface LobbySceneConfig {
   tileSize?: number
   onFrame?(deltaMs: number): void
   onThemeFallback?(missingItems: string[]): void
-  onProjectileHit?(entityId: string, kind: ProjectileKind): void
+  onProjectileHit?(entityId: string, kind: ProjectileKind, direction: GridPosition): void
   onPointerDown?(tile: TilePoint): void
 }
 

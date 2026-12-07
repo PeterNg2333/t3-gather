@@ -136,6 +136,7 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
       graphics: vi.fn(() => make('graphics')),
       container: vi.fn(() => make('container')),
       particles: vi.fn(() => make('particles')),
+      rectangle: vi.fn(() => make('rectangle')),
     },
     events: {
       once: vi.fn((eventName: string, handler: () => void) => {

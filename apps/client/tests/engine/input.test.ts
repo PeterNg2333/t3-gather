@@ -68,7 +68,17 @@ const createFakeScene = () => {
 }
 
 describe('DirectionInput', () => {
-  test('disables global keyboard capture and tracks WASD and Arrow keys with latest-press priority', () => {
+  test('opposite keys cancel without doubling aliases', () => {
+    const { scene } = createFakeScene()
+    const { eventSource, dispatch } = createFakeEventSource()
+    const input = new DirectionInput(scene, eventSource)
+    for (const key of ['w', 'ArrowUp', 's', 'd']) dispatch('keydown', { key })
+    expect(input.direction()).toBe('right')
+    dispatch('keydown', { key: 'a' })
+    expect(input.direction()).toBeNull()
+    input.destroy()
+  })
+  test('combines WASD and Arrow keys into diagonal movement', () => {
     const { scene, disableGlobalCapture } = createFakeScene()
     const { eventSource, dispatch } = createFakeEventSource()
     const input = new DirectionInput(scene, eventSource)
@@ -80,7 +90,7 @@ describe('DirectionInput', () => {
     expect(input.direction()).toBe('right')
 
     dispatch('keydown', { key: 'ArrowDown' })
-    expect(input.direction()).toBe('down')
+    expect(input.direction()).toBe('down-right')
 
     dispatch('keyup', { key: 'ArrowDown' })
     expect(input.direction()).toBe('right')

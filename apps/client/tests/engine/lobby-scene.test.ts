@@ -24,6 +24,28 @@ import {
 } from './lobby-scene.fixture.ts'
 
 describe('LobbyScene', () => {
+  test('burning becomes steam and an ice block expires with its reaction', () => {
+    const world = new World({ rows: ['####', '#S.#', '####'], portals: {} })
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene({ world, theme, fallbackTheme: theme }, createStubLoader())
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    scene.setEntities([createEntity('target', 1, 1)])
+    scene.playReaction('target', 'fire')
+    const flames = runtime.ofKind('particles').at(-1)!
+    scene.time.now = 400
+    scene.playReaction('target', 'water')
+    expect(fn(flames, 'stop')).toHaveBeenCalledOnce()
+    scene.update(400, 16)
+    expect(fn(runtime.ofKind('sprite')[0], 'setTint')).toHaveBeenLastCalledWith(0xe8f1f4)
+    scene.playReaction('target', 'snow')
+    const ice = runtime.ofKind('rectangle').at(-1)!
+    expect(ice).toBeDefined()
+    expect(ice.destroyed).toBe(false)
+    scene.time.now = 1401
+    scene.update(1401, 16)
+    expect(ice.destroyed).toBe(true)
+  })
   test('renders floors, wall faces, and portals, zooms the camera, and clamps frame delta', () => {
     const world = createWorld()
     const defaultTheme = createTheme('default', '#101820')
@@ -169,7 +191,7 @@ describe('LobbyScene', () => {
     }
 
     expect(onProjectileHit).toHaveBeenCalledOnce()
-    expect(onProjectileHit).toHaveBeenCalledWith('target', 'snow')
+    expect(onProjectileHit).toHaveBeenCalledWith('target', 'snow', { x: 1, y: 0 })
     const projectileSprite = runtime.ofKind('sprite').at(-1) as FakeObject
     expect(projectileSprite.destroyed).toBe(true)
 

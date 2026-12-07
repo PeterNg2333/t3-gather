@@ -1,12 +1,14 @@
 import type Phaser from 'phaser'
 import type { ProjectileKind } from '@/shared/types.ts'
+import { resolveReaction, type ReactionKind } from '@/engine/elemental-reaction.helper.ts'
 import { destroyAll, ensureSparkTexture, retireLater } from './lobby-art.helper.ts'
 import { artScale, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 
 const REACTION_CONFIG = {
-  fire: { durationMs: 650, tint: 0xd9a48c },
+  fire: { durationMs: 2000, tint: 0xffac70 },
   water: { durationMs: 2000, tint: 0x7fb4ff },
   snow: { durationMs: 1000, tint: 0xc9ecff },
+  steam: { durationMs: 800, tint: 0xe8f1f4 },
   flash: { tint: 0xffe4b5, stepMs: 80, steps: 4 },
   hop: { heightPx: 7, durationMs: 140 },
   droplets: { color: 0x5aa7ff, frequencyMs: 70, lifespanMs: 450, gravityY: 320 },
@@ -21,11 +23,13 @@ interface ReactionStyle {
 }
 
 interface ReactionState {
-  kind: ProjectileKind
+  kind: ReactionKind
   startedAt: number
   until: number
   lift: number
   emitter: Phaser.GameObjects.Particles.ParticleEmitter | null
+  sprite: Phaser.GameObjects.Sprite | null
+  ice: Phaser.GameObjects.Rectangle | null
 }
 
 class LobbyReactionLayer {
@@ -39,9 +43,10 @@ class LobbyReactionLayer {
     this.tileSize = tileSize
   }
 
-  play(entityId: string, kind: ProjectileKind, sprite: Phaser.GameObjects.Sprite | null): void {
-    this.stop(entityId)
+  play(entityId: string, incoming: ProjectileKind, sprite: Phaser.GameObjects.Sprite | null): void {
     const now = this.scene.time.now
+    const kind = resolveReaction(this.states.get(entityId), incoming, now)
+    this.stop(entityId)
     const scale = artScale(this.tileSize)
     const state: ReactionState = {
       kind,
@@ -49,18 +54,19 @@ class LobbyReactionLayer {
       until: now + REACTION_CONFIG[kind].durationMs,
       lift: 0,
       emitter: null,
+      sprite,
+      ice: null,
     }
     this.states.set(entityId, state)
 
-    if (kind === 'fire') {
+    if (incoming === 'water') {
       this.scene.tweens.add({
         targets: state,
-        lift: -REACTION_CONFIG.hop.heightPx * scale,
+        lift: -REACTION_CONFIG.hop.heightPx * 3 * scale,
         duration: REACTION_CONFIG.hop.durationMs,
         ease: 'Quad.easeOut',
         yoyo: true,
       })
-      return
     }
 
     if (sprite === null) {
@@ -69,6 +75,23 @@ class LobbyReactionLayer {
 
     const headY = -REACTION_CONFIG.avatarHeightPx * scale
     const sparkKey = ensureSparkTexture(this.scene)
+    if (kind === 'fire' || kind === 'steam') {
+      const steam = kind === 'steam'
+      state.emitter = this.scene.add.particles(0, 0, sparkKey, {
+        x: { min: -10 * scale, max: 10 * scale },
+        y: { min: headY * 0.5, max: headY * 0.15 },
+        speedX: { min: -12, max: 12 },
+        speedY: { min: -70, max: -30 },
+        lifespan: REACTION_CONFIG.sparkles.lifespanMs,
+        frequency: steam ? 35 : 45,
+        scale: { start: (steam ? 2.4 : 1.2) * scale, end: (steam ? 4 : 0) * scale },
+        alpha: { start: steam ? 0.6 : 0.95, end: 0 },
+        tint: steam ? [0xffffff, 0xe0edf0] : [0xffe05b, 0xff7b24, 0xf04b26],
+      })
+      state.emitter.startFollow(sprite)
+      state.emitter.setDepth(sprite.depth + LOBBY_LAYOUT.depth.effectBias)
+      return
+    }
     const emitter =
       kind === 'water'
         ? this.scene.add.particles(0, 0, sparkKey, {
@@ -94,6 +117,10 @@ class LobbyReactionLayer {
     emitter.setDepth(sprite.depth + LOBBY_LAYOUT.depth.effectBias)
     if (kind === 'snow') {
       emitter.explode(REACTION_CONFIG.sparkles.count)
+      state.ice = this.scene.add
+        .rectangle(sprite.x, sprite.y + headY * 0.5, 32 * scale, 46 * scale, 0x91ddff, 0.4)
+        .setStrokeStyle(2 * scale, 0xe3f8ff, 0.9)
+        .setDepth(sprite.depth + LOBBY_LAYOUT.depth.effectBias)
     }
     state.emitter = emitter
   }
@@ -118,6 +145,16 @@ class LobbyReactionLayer {
   update(): void {
     const now = this.scene.time.now
     for (const [entityId, state] of this.states) {
+      if (state.emitter && state.sprite) {
+        state.emitter.setDepth(state.sprite.depth + LOBBY_LAYOUT.depth.effectBias)
+      }
+      if (state.ice && state.sprite) {
+        state.ice.setPosition(
+          state.sprite.x,
+          state.sprite.y - REACTION_CONFIG.avatarHeightPx * artScale(this.tileSize) * 0.5,
+        )
+        state.ice.setDepth(state.sprite.depth + LOBBY_LAYOUT.depth.effectBias)
+      }
       if (now >= state.until) {
         this.stop(entityId)
       }
@@ -131,6 +168,7 @@ class LobbyReactionLayer {
     }
 
     this.scene.tweens.killTweensOf(state)
+    state.ice?.destroy()
     if (state.emitter) {
       state.emitter.stop()
       retireLater(this.scene, this.retired, state.emitter, REACTION_CONFIG.sparkles.lifespanMs)

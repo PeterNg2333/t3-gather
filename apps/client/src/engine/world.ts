@@ -1,4 +1,5 @@
-import type { Facing, GridPosition } from '@/shared/types.ts'
+import type { GridPosition } from '@/shared/types.ts'
+import { MOVE_DELTAS, type MoveDirection } from './movement.helper.ts'
 import type {
   MapObject,
   MapZoneSpec,
@@ -17,12 +18,6 @@ const WORLD_CONFIG = {
     portalPattern: /^[A-Z]$/,
   },
   defaultFloorKey: 'floor',
-  facingDeltas: {
-    up: { x: 0, y: -1 },
-    down: { x: 0, y: 1 },
-    left: { x: -1, y: 0 },
-    right: { x: 1, y: 0 },
-  },
 } as const
 
 interface ParseAccumulator {
@@ -141,12 +136,16 @@ class World implements WorldMap {
     )
   }
 
-  step(from: GridPosition, facing: Facing): GridPosition {
-    const delta = WORLD_CONFIG.facingDeltas[facing]
+  step(from: GridPosition, direction: MoveDirection): GridPosition {
+    const delta = MOVE_DELTAS[direction]
     const targetX = from.x + delta.x
     const targetY = from.y + delta.y
 
-    if (!this.isWalkable(targetX, targetY)) {
+    const clipsCorner =
+      delta.x !== 0 &&
+      delta.y !== 0 &&
+      (!this.isWalkable(targetX, from.y) || !this.isWalkable(from.x, targetY))
+    if (clipsCorner || !this.isWalkable(targetX, targetY)) {
       return from
     }
 

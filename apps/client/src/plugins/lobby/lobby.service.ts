@@ -1,8 +1,15 @@
 import { createStore } from 'zustand/vanilla'
 import { RemoteMotion } from '@/engine/interpolation.ts'
+import type { MoveDirection } from '@/engine/movement.helper.ts'
 import type { LobbyEntity, MapObject, MotionState, TilePoint } from '@/engine/types.ts'
 import { World } from '@/engine/world.ts'
-import type { Dispose, Facing, KernelContext, ProjectileKind, SessionPort } from '@/kernel/sdk.ts'
+import type {
+  Dispose,
+  GridPosition,
+  KernelContext,
+  ProjectileKind,
+  SessionPort,
+} from '@/kernel/sdk.ts'
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import { LobbyLayoutSchema, type LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
@@ -100,7 +107,7 @@ class LobbyService implements LobbyState {
     this.store.setState({ locateUid: uid })
   }
 
-  update(deltaMs: number, direction: Facing | null): void {
+  update(deltaMs: number, direction: MoveDirection | null): void {
     const { session, navigation } = this
     if (!session || !navigation || this.paused) return
     const now = session.presence.now()
@@ -125,7 +132,11 @@ class LobbyService implements LobbyState {
     })
   }
 
-  private frameMotion(deltaMs: number, direction: Facing | null, frozen: boolean): MotionState {
+  private frameMotion(
+    deltaMs: number,
+    direction: MoveDirection | null,
+    frozen: boolean,
+  ): MotionState {
     const navigation = this.navigation!
     if (frozen || this.inputBlocked) return { ...navigation.state, moving: false, frame: 0 }
     if (direction) {
@@ -222,10 +233,11 @@ class LobbyService implements LobbyState {
     if (action.reaction) this.renderer?.reaction(session.me.uid, action.reaction)
   }
 
-  hit(uid: string, kind: ProjectileKind): void {
+  hit(uid: string, kind: ProjectileKind, direction?: GridPosition): void {
     if (this.paused) return
     this.renderer?.reaction(uid, kind)
     if (uid !== this.session?.me.uid) return
+    if (kind === 'water' && direction) this.navigation?.knockback(direction)
     if (kind === 'snow') this.frozenUntil = this.session.presence.now() + PROJECTILE_RULES.frozenMs
     this.store.setState((state) => ({ lastHit: kind, hitCount: state.hitCount + 1 }))
   }

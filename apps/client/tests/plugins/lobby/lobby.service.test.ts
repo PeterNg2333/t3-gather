@@ -3,6 +3,18 @@ import { member } from '@tests/kernel/host/session.fixture.ts'
 import { INTERACTIVE_LAYOUT, setup } from './lobby.fixture.ts'
 
 describe('lobby service', () => {
+  test('water pushes the local player and publishes the position while remote hits do not move self', () => {
+    const { lobby, kernel, publishPosition } = setup(INTERACTIVE_LAYOUT)
+    lobby.hit('bob', 'water', { x: 1, y: 0 })
+    lobby.update(16, null)
+    expect(lobby.get().motion).toMatchObject({ px: 1, py: 1 })
+    lobby.hit('alice', 'water', { x: 1, y: 0 })
+    lobby.update(300, 'left')
+    expect(lobby.get().motion).toMatchObject({ px: 2, py: 1 })
+    expect(publishPosition).toHaveBeenLastCalledWith(expect.objectContaining({ x: 2, y: 1 }))
+    lobby.dispose()
+    kernel.dispose()
+  })
   test('publishes seated actions and clears them on movement; remote actions follow presence', () => {
     const { lobby, kernel, fake, position, publishPosition } = setup(INTERACTIVE_LAYOUT)
     fake.setMembers([{ id: 'bob', data: member('Bob') }])
@@ -81,7 +93,7 @@ describe('lobby service', () => {
     lobby.update(1000, null)
     expect(lobby.get().interaction).toBe('Shared table')
     const seated = lobby.get().motion!
-    expect(seated.py).toBe(1)
+    expect(seated).toMatchObject({ px: 4, py: 2 })
     expect(lobby.world.isWalkable(seated.px, seated.py)).toBe(true)
     expect(lobby.get().entities[0].bubble).toBe('Seated · Shared table')
     expect(lobby.get().entities[0].action).toBe('seated')

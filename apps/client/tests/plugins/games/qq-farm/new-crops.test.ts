@@ -10,14 +10,23 @@ describe('new crops and save compatibility', () => {
   test('old saves receive empty new inventories while retaining crops and balances', () => {
     const old = seedRoomWithPlayers(alice)
     const before = structuredClone(old)
-    for (const id of ['tomato', 'eggplant', 'cosmos', 'marigold'] as const) {
+    for (const id of [
+      'tomato',
+      'eggplant',
+      'cosmos',
+      'marigold',
+      'daisy',
+      'tulip',
+      'lavender',
+    ] as const) {
       Reflect.deleteProperty(old.players.alice.seeds, id)
       Reflect.deleteProperty(old.players.alice.barn, id)
+      before.players.alice.seeds[id] = 0
     }
     expect(normalizeRoomState(old)).toEqual(before)
     expect(old.players.alice.seeds.tomato).toBeUndefined()
   })
-  test.each(['tomato', 'eggplant', 'cosmos', 'marigold'] as const)(
+  test.each(['tomato', 'eggplant', 'cosmos', 'marigold', 'daisy', 'tulip', 'lavender'] as const)(
     '%s grows, harvests into the barn, and has real art for every stage',
     (id) => {
       let state = seedRoomWithPlayers(alice)

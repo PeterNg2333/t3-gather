@@ -22,7 +22,7 @@ const fieldLayout = (width: number, height: number, visiblePlots: number): Field
   const landscape = isLandscapeFarm(width, height)
   const left = 18
   const right = width >= 480 ? width * 0.79 : width - 18
-  const top = landscape ? 48 : width >= 480 ? 94 : 152
+  const top = landscape ? 48 : width > 480 ? 94 : 178
   const bottom = height - 76
   const scale = Math.max(
     0.2,

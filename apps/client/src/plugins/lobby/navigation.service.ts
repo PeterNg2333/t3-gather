@@ -1,4 +1,5 @@
 import { LocalMotion } from '@/engine/interpolation.ts'
+import { moveDirection, type MoveDirection } from '@/engine/movement.helper.ts'
 import { findObjectApproach, findPath } from '@/engine/pathfinding.helper.ts'
 import type { MapObject, MotionState } from '@/engine/types.ts'
 import type { World } from '@/engine/world.ts'
@@ -49,7 +50,18 @@ class LobbyNavigation {
     this.local.setDirection(null)
   }
 
-  update(delta: number, keyboard: Facing | null): MotionState {
+  knockback(direction: GridPosition): void {
+    const heading = moveDirection({
+      x: Math.abs(direction.x) < 0.4 ? 0 : direction.x,
+      y: Math.abs(direction.y) < 0.4 ? 0 : direction.y,
+    })
+    if (!heading) return
+    this.cancel()
+    this.local.knockback(heading)
+  }
+
+  update(delta: number, keyboard: MoveDirection | null): MotionState {
+    if (this.local.isKnockedBack) return this.local.update(delta)
     if (keyboard) this.cancel()
     if (keyboard) this.local.setDirection(keyboard)
     else if (!this.request) this.local.setDirection(null)
@@ -93,10 +105,9 @@ class LobbyNavigation {
     if (object) this.arrived(object)
   }
 
-  private directionTo(to: GridPosition): Facing {
+  private directionTo(to: GridPosition): MoveDirection | null {
     const from = this.tile
-    if (to.x !== from.x) return to.x < from.x ? 'left' : 'right'
-    return to.y < from.y ? 'up' : 'down'
+    return moveDirection({ x: to.x - from.x, y: to.y - from.y })
   }
 }
 

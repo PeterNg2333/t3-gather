@@ -13,6 +13,9 @@ type CropId =
   | 'eggplant'
   | 'cosmos'
   | 'marigold'
+  | 'daisy'
+  | 'tulip'
+  | 'lavender'
 
 type SoilTier = 'ordinary' | 'red' | 'black' | 'gold'
 

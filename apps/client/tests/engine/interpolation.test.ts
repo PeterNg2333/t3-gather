@@ -10,6 +10,32 @@ const createOpenWorld = () =>
   })
 
 describe('LocalMotion', () => {
+  test('diagonal movement has the same distance per second as straight movement', () => {
+    const world = createOpenWorld()
+    const diagonal = new LocalMotion(world, world.spawn)
+    const straight = new LocalMotion(world, world.spawn)
+    diagonal.setDirection('down-right')
+    straight.setDirection('right')
+    const a = diagonal.update(150)
+    const b = straight.update(150)
+    expect(a.px).toBeGreaterThan(1)
+    expect(a.py).toBeGreaterThan(1)
+    expect(Math.hypot(a.px - 1, a.py - 1)).toBeCloseTo(b.px - 1)
+    expect(a.facing).toBe('right')
+  })
+
+  test('diagonals and knockback cannot cross wall corners', () => {
+    const world = new World({ rows: ['#####', '#S#.#', '#...#', '#####'], portals: {} })
+    const motion = new LocalMotion(world, world.spawn)
+    motion.setDirection('down-right')
+    expect(motion.update(300)).toMatchObject({ px: 1, py: 1 })
+    motion.knockback('down-right')
+    expect(motion.update(300)).toMatchObject({ px: 1, py: 1 })
+    motion.knockback('down')
+    expect(motion.update(150)).toMatchObject({ px: 1, py: 1.5 })
+    expect(motion.update(150)).toMatchObject({ px: 1, py: 2 })
+    expect(motion.isKnockedBack).toBe(false)
+  })
   test('starts idle on the spawn tile and stays idle with no direction held', () => {
     const world = createOpenWorld()
     const motion = new LocalMotion(world, world.spawn)

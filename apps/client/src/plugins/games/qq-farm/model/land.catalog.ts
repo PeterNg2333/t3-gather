@@ -3,7 +3,7 @@ import type { LandExpansionSpec, SoilTier, SoilTierSpec } from './types.ts'
 
 const SOIL_TIER_ORDER: readonly SoilTier[] = ['ordinary', 'red', 'black', 'gold']
 
-const CLASSIC_SOIL_SPECS: Readonly<Record<SoilTier, SoilTierSpec>> = {
+const BASE_SOIL_SPECS: Readonly<Record<SoilTier, SoilTierSpec>> = {
   ordinary: {
     tier: 'ordinary',
     name: 'Ordinary Soil',
@@ -50,7 +50,7 @@ const CLASSIC_SOIL_SPECS: Readonly<Record<SoilTier, SoilTierSpec>> = {
   },
 }
 
-const CLASSIC_LAND_EXPANSION_SPECS: readonly LandExpansionSpec[] = [
+const BASE_LAND_EXPANSION_SPECS: readonly LandExpansionSpec[] = [
   { plotIndex: 6, unlockLevel: 4, cost: 3000, voucherCost: 120 },
   { plotIndex: 7, unlockLevel: 6, cost: 5000, voucherCost: 180 },
   { plotIndex: 8, unlockLevel: 8, cost: 8000, voucherCost: 240 },
@@ -70,7 +70,7 @@ const buildSoilCatalog = (
 ): Readonly<Record<SoilTier, SoilTierSpec>> =>
   Object.fromEntries(
     SOIL_TIER_ORDER.map((tier) => {
-      const base = CLASSIC_SOIL_SPECS[tier]
+      const base = BASE_SOIL_SPECS[tier]
       return [
         tier,
         {
@@ -86,7 +86,7 @@ const buildSoilCatalog = (
 const buildLandExpansionTable = (
   ratio: number = FARM_TUNING.difficultyRatio,
 ): readonly LandExpansionSpec[] =>
-  CLASSIC_LAND_EXPANSION_SPECS.map((entry) => ({
+  BASE_LAND_EXPANSION_SPECS.map((entry) => ({
     ...entry,
     unlockLevel: scaleLevel(entry.unlockLevel, ratio),
     cost: scaleCost(entry.cost, ratio),
@@ -107,8 +107,8 @@ const getExpansionSpec = (plotIndex: number): LandExpansionSpec | null =>
   LAND_EXPANSION_TABLE.find((entry) => entry.plotIndex === plotIndex) ?? null
 
 export {
-  CLASSIC_LAND_EXPANSION_SPECS,
-  CLASSIC_SOIL_SPECS,
+  BASE_LAND_EXPANSION_SPECS,
+  BASE_SOIL_SPECS,
   LAND_EXPANSION_TABLE,
   SOIL_CATALOG,
   SOIL_TIER_ORDER,

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
-import type { Dispose, Facing } from '@/shared/types.ts'
+import type { Dispose } from '@/shared/types.ts'
+import { moveDirection, type MoveDirection } from './movement.helper.ts'
 import type { DirectionInputContract } from './types.ts'
 
 const INPUT_CONFIG = {
@@ -58,12 +59,14 @@ class DirectionInput implements DirectionInputContract {
     this.scene.events.once(INPUT_CONFIG.shutdownEvent, this.handleSceneShutdown)
   }
 
-  direction(): Facing | null {
-    const latestKey = this.heldDirectionKeys.at(-1)
-    if (latestKey === undefined) {
-      return null
-    }
-    return INPUT_CONFIG.directionKeys[latestKey as DirectionKey] ?? null
+  direction(): MoveDirection | null {
+    const held = new Set(
+      this.heldDirectionKeys.map((key) => INPUT_CONFIG.directionKeys[key as DirectionKey]),
+    )
+    return moveDirection({
+      x: Number(held.has('right')) - Number(held.has('left')),
+      y: Number(held.has('down')) - Number(held.has('up')),
+    })
   }
 
   onPress(key: string, listener: () => void): Dispose {

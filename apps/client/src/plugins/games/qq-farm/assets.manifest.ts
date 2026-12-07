@@ -1,3 +1,15 @@
+import daisySeedlingUrl from './assets/daisy-seedling.webp?url'
+import daisyGrowingUrl from './assets/daisy-growing.webp?url'
+import daisyMatureUrl from './assets/daisy-mature.webp?url'
+import daisyHarvestUrl from './assets/daisy-harvest.webp?url'
+import tulipSeedlingUrl from './assets/tulip-seedling.webp?url'
+import tulipGrowingUrl from './assets/tulip-growing.webp?url'
+import tulipMatureUrl from './assets/tulip-mature.webp?url'
+import tulipHarvestUrl from './assets/tulip-harvest.webp?url'
+import lavenderSeedlingUrl from './assets/lavender-seedling.webp?url'
+import lavenderGrowingUrl from './assets/lavender-growing.webp?url'
+import lavenderMatureUrl from './assets/lavender-mature.webp?url'
+import lavenderHarvestUrl from './assets/lavender-harvest.webp?url'
 import tomatoSeedlingUrl from './assets/tomato-seedling.webp?url'
 import tomatoGrowingUrl from './assets/tomato-growing.webp?url'
 import tomatoMatureUrl from './assets/tomato-mature.webp?url'
@@ -76,6 +88,18 @@ import watermelonSeedlingUrl from '@/plugins/games/qq-farm/assets/watermelon-see
 import type { CropId, GrowthStage, SoilTier } from '@/plugins/games/qq-farm/model/types.ts'
 
 const FARM_ASSET_URLS = {
+  'daisy-seedling': daisySeedlingUrl,
+  'daisy-growing': daisyGrowingUrl,
+  'daisy-mature': daisyMatureUrl,
+  'daisy-harvest': daisyHarvestUrl,
+  'tulip-seedling': tulipSeedlingUrl,
+  'tulip-growing': tulipGrowingUrl,
+  'tulip-mature': tulipMatureUrl,
+  'tulip-harvest': tulipHarvestUrl,
+  'lavender-seedling': lavenderSeedlingUrl,
+  'lavender-growing': lavenderGrowingUrl,
+  'lavender-mature': lavenderMatureUrl,
+  'lavender-harvest': lavenderHarvestUrl,
   'tomato-seedling': tomatoSeedlingUrl,
   'tomato-growing': tomatoGrowingUrl,
   'tomato-mature': tomatoMatureUrl,

@@ -6,6 +6,7 @@ test('plot details appear on hover or keyboard focus without persistent cards', 
 }) => {
   await page.setViewportSize({ width: 640, height: 480 })
   await signInAs(page, 'erin')
+  await page.getByRole('button', { name: 'Gather menu', exact: true }).click()
   await page.getByRole('button', { name: 'Games', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
   const farm = page.getByRole('region', { name: 'Farm', exact: true })
@@ -102,6 +103,7 @@ test('touch selects a plot before acting and clears details when focus leaves', 
   const page = await context.newPage()
   try {
     await signInAs(page, 'frank')
+    await page.getByRole('button', { name: 'Gather menu', exact: true }).tap()
     await page.getByRole('button', { name: 'Games', exact: true }).tap()
     await page.getByRole('menuitem', { name: 'Farm', exact: true }).tap()
     const farm = page.getByRole('region', { name: 'Farm', exact: true })

@@ -1,10 +1,12 @@
 ﻿import type { GridPosition } from '@/shared/types.ts'
 import type { TileRect, WorldMap } from './types.ts'
+import { MOVE_DELTAS, type MoveDirection } from './movement.helper.ts'
 
 const keyOf = (point: GridPosition): string => `${point.x},${point.y}`
 
 class TilePathSearch {
-  private readonly queue: GridPosition[]
+  private readonly queue: { point: GridPosition; cost: number }[]
+  private readonly costs = new Map<string, number>()
   private readonly parents: Map<string, GridPosition | null>
   private readonly targets: Set<string>
 
@@ -13,29 +15,28 @@ class TilePathSearch {
     from: GridPosition,
     goals: readonly GridPosition[],
   ) {
-    this.queue = [from]
+    this.queue = [{ point: from, cost: 0 }]
+    this.costs.set(keyOf(from), 0)
     this.parents = new Map([[keyOf(from), null]])
     this.targets = new Set(goals.map(keyOf))
   }
 
   find(): GridPosition[] | null {
-    const start = this.queue[0]
+    const start = this.queue[0].point
     if (!this.world.isWalkable(start.x, start.y)) return null
-    for (let index = 0; index < this.queue.length; index += 1) {
-      const point = this.queue[index]
+    while (this.queue.length > 0) {
+      this.queue.sort((a, b) => a.cost - b.cost)
+      const { point, cost } = this.queue.shift()!
+      if (cost !== this.costs.get(keyOf(point))) continue
       if (this.targets.has(keyOf(point))) return this.trace(point)
-      const { x, y } = point
-      const neighbors = [
-        { x: x - 1, y },
-        { x: x + 1, y },
-        { x, y: y - 1 },
-        { x, y: y + 1 },
-      ]
-      const next = neighbors.filter(
-        (tile) => this.world.isWalkable(tile.x, tile.y) && !this.parents.has(keyOf(tile)),
-      )
-      next.forEach((tile) => this.parents.set(keyOf(tile), point))
-      this.queue.push(...next)
+      for (const direction of Object.keys(MOVE_DELTAS) as MoveDirection[]) {
+        const tile = this.world.step(point, direction)
+        const nextCost = cost + Math.hypot(tile.x - point.x, tile.y - point.y)
+        if (nextCost >= (this.costs.get(keyOf(tile)) ?? Infinity)) continue
+        this.costs.set(keyOf(tile), nextCost)
+        this.parents.set(keyOf(tile), point)
+        this.queue.push({ point: tile, cost: nextCost })
+      }
     }
     return null
   }

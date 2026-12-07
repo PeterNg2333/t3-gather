@@ -1,7 +1,5 @@
-import { FARM_TUNING, scaleLevel, scaleTime } from './constants.ts'
+import { FARM_TUNING, scaleCost, scaleLevel } from './constants.ts'
 import type { CropId, CropSpec } from './types.ts'
-
-const HOUR = 3600
 
 const CROP_IDS: readonly CropId[] = [
   'radish',
@@ -16,17 +14,59 @@ const CROP_IDS: readonly CropId[] = [
   'eggplant',
   'cosmos',
   'marigold',
+  'daisy',
+  'tulip',
+  'lavender',
 ]
 
-const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
+const BASE_CROP_SPECS: Readonly<
+  Record<CropId, Omit<CropSpec, 'growthSeconds' | 'reMatureSeconds'>>
+> = {
+  daisy: {
+    id: 'daisy',
+    name: 'Daisy',
+    unlockLevel: 1,
+    minSoil: 'ordinary',
+    seasons: 1,
+    seedCost: 60,
+    baseYield: 10,
+    sellPrice: 10,
+    harvestXp: 18,
+    description: 'Cheerful white petals and golden centers for an easy first flower harvest.',
+    harvestColor: 0xffe9a8,
+  },
+  tulip: {
+    id: 'tulip',
+    name: 'Tulip',
+    unlockLevel: 2,
+    minSoil: 'ordinary',
+    seasons: 1,
+    seedCost: 80,
+    baseYield: 12,
+    sellPrice: 12,
+    harvestXp: 20,
+    description: 'Bright cup-shaped blooms that bring color to a new farm.',
+    harvestColor: 0xff8caa,
+  },
+  lavender: {
+    id: 'lavender',
+    name: 'Lavender',
+    unlockLevel: 6,
+    minSoil: 'ordinary',
+    seasons: 1,
+    seedCost: 120,
+    baseYield: 14,
+    sellPrice: 14,
+    harvestXp: 24,
+    description: 'Fragrant purple flower spikes reward a growing flower garden.',
+    harvestColor: 0xbba0ef,
+  },
   tomato: {
     id: 'tomato',
     name: 'Cherry Tomato',
     unlockLevel: 4,
     minSoil: 'ordinary',
     seasons: 2,
-    growthSeconds: 18 * HOUR,
-    reMatureSeconds: 8 * HOUR,
     seedCost: 280,
     baseYield: 14,
     sellPrice: 20,
@@ -40,8 +80,6 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 8,
     minSoil: 'ordinary',
     seasons: 2,
-    growthSeconds: 22 * HOUR,
-    reMatureSeconds: 10 * HOUR,
     seedCost: 420,
     baseYield: 13,
     sellPrice: 25,
@@ -55,8 +93,6 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 2,
     minSoil: 'ordinary',
     seasons: 1,
-    growthSeconds: 12 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 140,
     baseYield: 16,
     sellPrice: 18,
@@ -67,11 +103,9 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
   marigold: {
     id: 'marigold',
     name: 'Marigold',
-    unlockLevel: 6,
+    unlockLevel: 4,
     minSoil: 'ordinary',
     seasons: 1,
-    growthSeconds: 15 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 200,
     baseYield: 18,
     sellPrice: 22,
@@ -85,13 +119,11 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 1,
     minSoil: 'ordinary',
     seasons: 1,
-    growthSeconds: 10 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 125,
     baseYield: 15,
     sellPrice: 17,
     harvestXp: 15,
-    description: 'Classic fast starter crop with dependable coin turnover.',
+    description: 'A dependable starter crop for a half-hour farming round.',
   },
   carrot: {
     id: 'carrot',
@@ -99,8 +131,6 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 1,
     minSoil: 'ordinary',
     seasons: 1,
-    growthSeconds: 13 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 163,
     baseYield: 18,
     sellPrice: 21,
@@ -113,8 +143,6 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 3,
     minSoil: 'ordinary',
     seasons: 1,
-    growthSeconds: 14 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 175,
     baseYield: 19,
     sellPrice: 23,
@@ -127,8 +155,6 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 10,
     minSoil: 'ordinary',
     seasons: 2,
-    growthSeconds: 24 * HOUR,
-    reMatureSeconds: 11 * HOUR,
     seedCost: 605,
     baseYield: 12,
     sellPrice: 27,
@@ -138,11 +164,9 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
   sunflower: {
     id: 'sunflower',
     name: 'Sunflower',
-    unlockLevel: 12,
+    unlockLevel: 4,
     minSoil: 'ordinary',
     seasons: 1,
-    growthSeconds: 16 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 240,
     baseYield: 20,
     sellPrice: 26,
@@ -155,8 +179,6 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 12,
     minSoil: 'red',
     seasons: 2,
-    growthSeconds: 28 * HOUR,
-    reMatureSeconds: 13 * HOUR,
     seedCost: 708,
     baseYield: 14,
     sellPrice: 29,
@@ -169,8 +191,6 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
     unlockLevel: 16,
     minSoil: 'red',
     seasons: 1,
-    growthSeconds: 22 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 325,
     baseYield: 25,
     sellPrice: 30,
@@ -180,16 +200,14 @@ const CLASSIC_CROP_SPECS: Readonly<Record<CropId, CropSpec>> = {
   rose: {
     id: 'rose',
     name: 'Golden Rose',
-    unlockLevel: 20,
-    minSoil: 'black',
+    unlockLevel: 8,
+    minSoil: 'ordinary',
     seasons: 1,
-    growthSeconds: 27 * HOUR,
-    reMatureSeconds: 0,
     seedCost: 480,
     baseYield: 23,
     sellPrice: 36,
     harvestXp: 32,
-    description: 'Prestigious high-value blooms cultivated in rich Black Soil.',
+    description: 'Golden blooms available on ordinary soil as your flower garden grows.',
   },
 }
 
@@ -198,14 +216,15 @@ const buildCropCatalog = (
 ): Readonly<Record<CropId, CropSpec>> =>
   Object.fromEntries(
     CROP_IDS.map((cropId) => {
-      const base = CLASSIC_CROP_SPECS[cropId]
+      const base = BASE_CROP_SPECS[cropId]
       return [
         cropId,
         {
           ...base,
           unlockLevel: scaleLevel(base.unlockLevel, ratio),
-          growthSeconds: scaleTime(base.growthSeconds, ratio),
-          reMatureSeconds: scaleTime(base.reMatureSeconds, ratio),
+          growthSeconds: FARM_TUNING.roundSeconds,
+          reMatureSeconds: base.seasons > 1 ? FARM_TUNING.roundSeconds : 0,
+          seedCost: scaleCost(base.seedCost, FARM_TUNING.seedCostRatio),
         },
       ]
     }),
@@ -213,4 +232,4 @@ const buildCropCatalog = (
 
 const CROP_CATALOG = buildCropCatalog(FARM_TUNING.difficultyRatio)
 
-export { CLASSIC_CROP_SPECS, CROP_CATALOG, CROP_IDS, buildCropCatalog }
+export { BASE_CROP_SPECS, CROP_CATALOG, CROP_IDS, buildCropCatalog }

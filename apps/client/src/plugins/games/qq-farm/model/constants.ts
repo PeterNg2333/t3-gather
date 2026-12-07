@@ -2,25 +2,27 @@ import { DATA_VALUES } from '@/shared/constants.ts'
 
 const FARM_TUNING = {
   difficultyRatio: 0.5,
+  roundSeconds: 30 * 60,
+  seedCostRatio: 0.5,
   vouchersPerT3Hour: 100,
   dailyVoucherCap: 1200,
 } as const
 
-const CLASSIC_XP_PER_LEVEL = 200
+const BASE_XP_PER_LEVEL = 200
 
-const CLASSIC_FERTILIZER_SECONDS = {
-  normal: 2 * 3600,
-  fast: 5 * 3600,
+const BASE_FERTILIZER_SECONDS = {
+  normal: 10 * 60,
+  fast: 30 * 60,
 } as const
 
-const scaleTime = (classicSeconds: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
-  classicSeconds <= 0 ? 0 : Math.max(10, Math.round(classicSeconds * ratio))
+const scaleTime = (baseSeconds: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
+  baseSeconds <= 0 ? 0 : Math.max(10, Math.round(baseSeconds * ratio))
 
-const scaleLevel = (classicLevel: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
-  Math.max(1, Math.ceil(classicLevel * ratio))
+const scaleLevel = (baseLevel: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
+  Math.max(1, Math.ceil(baseLevel * ratio))
 
-const scaleCost = (classicCost: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
-  classicCost <= 0 ? 0 : Math.max(1, Math.round(classicCost * ratio))
+const scaleCost = (baseCost: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
+  baseCost <= 0 ? 0 : Math.max(1, Math.round(baseCost * ratio))
 
 const FARM_PLUGIN_ID = 'qq-farm'
 const FARM_DEFAULT_ROOM_ID = 'team-farm'
@@ -42,6 +44,7 @@ const PLAYER_DEFAULTS = {
   startingLevel: 1,
   startingXp: 0,
   startingRadishSeeds: 4,
+  startingFlowerSeeds: 2,
   startingFertilizerNormal: 1,
 } as const
 
@@ -65,8 +68,8 @@ const HAZARD_LIMITS = {
 } as const
 
 const buildFertilizerDurationsMs = (ratio: number = FARM_TUNING.difficultyRatio) => ({
-  normalReductionMs: scaleTime(CLASSIC_FERTILIZER_SECONDS.normal, ratio) * 1000,
-  fastReductionMs: scaleTime(CLASSIC_FERTILIZER_SECONDS.fast, ratio) * 1000,
+  normalReductionMs: scaleTime(BASE_FERTILIZER_SECONDS.normal, ratio) * 1000,
+  fastReductionMs: scaleTime(BASE_FERTILIZER_SECONDS.fast, ratio) * 1000,
 })
 
 const FERTILIZER_CONFIG = {
@@ -108,7 +111,8 @@ const CARE_REWARDS = {
 } as const
 
 const PROGRESSION_CONFIG = {
-  classicXpPerLevel: CLASSIC_XP_PER_LEVEL,
+  baseXpPerLevel: BASE_XP_PER_LEVEL,
+  xpIncreasePerLevel: 30,
   levelUpCoinPerLevel: 100,
   maxActivityLogEntries: 25,
 } as const
@@ -129,8 +133,8 @@ const T3_TIME_CONFIG = {
 
 export {
   CARE_REWARDS,
-  CLASSIC_FERTILIZER_SECONDS,
-  CLASSIC_XP_PER_LEVEL,
+  BASE_FERTILIZER_SECONDS,
+  BASE_XP_PER_LEVEL,
   FARM_ASSET_NAMESPACE,
   FARM_DEFAULT_ROOM_ID,
   FARM_PLUGIN_ID,

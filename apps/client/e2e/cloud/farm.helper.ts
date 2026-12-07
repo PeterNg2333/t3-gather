@@ -2,6 +2,8 @@ import { expect, type Page } from '@playwright/test'
 
 const openCloudFarm = async (page: Page, baseURL: string): Promise<void> => {
   await page.goto(baseURL)
+  await expect(page.getByRole('main', { name: 'Office', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Gather menu', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Your profile' })).toBeVisible()
   await page.getByRole('button', { name: 'Games', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()

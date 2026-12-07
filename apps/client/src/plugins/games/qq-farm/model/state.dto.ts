@@ -99,6 +99,9 @@ const createEmptyCropRecord = (): Record<CropId, number> => ({
   eggplant: 0,
   cosmos: 0,
   marigold: 0,
+  daisy: 0,
+  tulip: 0,
+  lavender: 0,
 })
 
 const createPlotState = (index: number, unlocked: boolean): PlotState => ({
@@ -127,6 +130,9 @@ const utcDateKey = (now: number): string => new Date(Math.max(0, now)).toISOStri
 const createNewPlayerFarm = (uid: Uid, displayName: string, seat: number, now = 0): PlayerFarm => {
   const seeds = createEmptyCropRecord()
   seeds.radish = PLAYER_DEFAULTS.startingRadishSeeds
+  seeds.cosmos = PLAYER_DEFAULTS.startingFlowerSeeds
+  seeds.daisy = PLAYER_DEFAULTS.startingFlowerSeeds
+  seeds.tulip = PLAYER_DEFAULTS.startingFlowerSeeds
 
   return {
     uid,

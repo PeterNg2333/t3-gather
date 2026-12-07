@@ -31,6 +31,7 @@
   position: relative;
   z-index: 3;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -41,6 +42,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1 1 110px;
+}
+.farm-profile > div {
+  min-width: 0;
 }
 .farm-level {
   display: grid;
@@ -91,6 +96,9 @@
   gap: 5px;
   align-items: center;
   pointer-events: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
 }
 .farm-currency {
   display: flex;
@@ -358,6 +366,7 @@
   margin: 0;
   font-size: 19px;
   font-weight: 900;
+  overflow-wrap: anywhere;
 }
 .farm-modal-header .farm-icon-button {
   background: #efe6d0;
@@ -396,7 +405,7 @@
 }
 .farm-item-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
   gap: 10px;
 }
 .farm-item {
@@ -583,6 +592,66 @@
   margin: 16px 0 10px;
   font-weight: bold;
 }
+@container (max-width:480px) {
+  .farm-profile.farm-profile-card {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+    padding: 6px;
+  }
+  .farm-profile-card .farm-level {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+  .farm-profile-card > div {
+    flex: 1;
+  }
+  .farm-profile-card .farm-xp {
+    min-width: 0;
+  }
+  .farm-profile-card .farm-xp-value {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .farm-market-building {
+    left: 4%;
+    right: auto;
+    top: 94px;
+  }
+  .farm-barn-building {
+    right: 36%;
+    top: 94px;
+    width: 28%;
+    height: 70px;
+    min-height: 0;
+  }
+  .farm-dog-building {
+    right: 4%;
+    top: 94px;
+  }
+  .farm-building img {
+    width: 58px;
+    height: 58px;
+  }
+  .farm-toast {
+    top: 174px;
+  }
+  .farm-dock-wrap {
+    left: 12px;
+    right: 72px;
+    width: auto;
+    transform: none;
+  }
+}
+@container (min-width:481px) and (max-height:480px) {
+  .farm-barn-building {
+    top: 76px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
 @container (max-width:360px) {
   .farm-hud {
     padding: 9px;
@@ -609,6 +678,13 @@
   .farm-icon-button {
     width: 34px;
     height: 34px;
+  }
+  .farm-dock {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .farm-dock-button {
+    font-size: 10px !important;
   }
 }
 @container (max-height:480px) {

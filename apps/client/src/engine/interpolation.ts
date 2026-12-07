@@ -1,5 +1,6 @@
-import type { Dispose, Facing, GridPosition, PositionSample } from '@/shared/types.ts'
+import type { Dispose, GridPosition, PositionSample } from '@/shared/types.ts'
 import { WALK_CYCLE_FRAMES } from './constants.ts'
+import { moveFacing, type MoveDirection } from './movement.helper.ts'
 import type {
   LocalMotionOptions,
   MotionState,
@@ -21,6 +22,8 @@ interface ActiveStep {
   from: GridPosition
   to: GridPosition
   elapsedMs: number
+  durationMs: number
+  knockback: boolean
   footFrame: 1 | 2
 }
 
@@ -30,7 +33,7 @@ class LocalMotion {
   private readonly stepListeners = new Set<StepListener>()
 
   private currentTile: GridPosition
-  private heldDirection: Facing | null = null
+  private heldDirection: MoveDirection | null = null
   private activeStep: ActiveStep | null = null
   private nextFootFrame: 1 | 2 = 1
   private currentState: MotionState
@@ -61,7 +64,32 @@ class LocalMotion {
     return { ...this.currentState }
   }
 
-  setDirection(direction: Facing | null): void {
+  get isKnockedBack(): boolean {
+    return this.activeStep?.knockback === true
+  }
+
+  knockback(direction: MoveDirection): void {
+    this.heldDirection = null
+    const target = this.world.step(this.currentTile, direction)
+    if (target.x === this.currentTile.x && target.y === this.currentTile.y) return
+    const from = { x: this.currentState.px, y: this.currentState.py }
+    const steps = Math.ceil(Math.hypot(target.x - from.x, target.y - from.y) / 0.1)
+    for (let index = 1; index <= steps; index += 1) {
+      const x = Math.round(from.x + ((target.x - from.x) * index) / steps)
+      const y = Math.round(from.y + ((target.y - from.y) * index) / steps)
+      if (!this.world.isWalkable(x, y)) return
+    }
+    this.activeStep = {
+      from,
+      to: target,
+      elapsedMs: 0,
+      durationMs: 300,
+      knockback: true,
+      footFrame: 1,
+    }
+  }
+
+  setDirection(direction: MoveDirection | null): void {
     this.heldDirection = direction
   }
 
@@ -95,7 +123,7 @@ class LocalMotion {
       return false
     }
 
-    this.currentState.facing = this.heldDirection
+    this.currentState.facing = moveFacing(this.heldDirection)
     const nextTile = this.world.step(this.currentTile, this.heldDirection)
     const isBlocked = nextTile.x === this.currentTile.x && nextTile.y === this.currentTile.y
 
@@ -107,6 +135,10 @@ class LocalMotion {
       from: this.currentTile,
       to: nextTile,
       elapsedMs: 0,
+      durationMs:
+        this.stepDurationMs *
+        Math.hypot(nextTile.x - this.currentTile.x, nextTile.y - this.currentTile.y),
+      knockback: false,
       footFrame: this.nextFootFrame,
     }
     this.nextFootFrame = this.nextFootFrame === 1 ? 2 : 1
@@ -119,7 +151,7 @@ class LocalMotion {
       return 0
     }
 
-    const neededMs = this.stepDurationMs - step.elapsedMs
+    const neededMs = step.durationMs - step.elapsedMs
     if (remainingMs < neededMs) {
       step.elapsedMs += remainingMs
       this.syncInterpolatedStep(step)
@@ -131,7 +163,7 @@ class LocalMotion {
   }
 
   private syncInterpolatedStep(step: ActiveStep): void {
-    const progress = step.elapsedMs / this.stepDurationMs
+    const progress = step.elapsedMs / step.durationMs
     const frame: WalkFrame = progress < 0.5 ? step.footFrame : 0
 
     this.currentState = {

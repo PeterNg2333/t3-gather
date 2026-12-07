@@ -30,70 +30,41 @@ All state transitions in `actions/farm.service.ts` are pure functions `(current,
 - T3 work time accrual uses explicit observed intervals, bounded by `turn.now` and `maxHeartbeatDeltaMs = 5 min`, with a persisted high-water mark to prevent overlapping browser tabs from counting the same time twice.
 - State schema is validated with `zod/mini` (`schemaVersion: 1`) and `roomId` is sanitized to `^[A-Za-z0-9-]{1,64}$`.
 
-## 3. Classic QQ Farm Mechanics & Single-Knob `FARM_TUNING`
+## 3. Thirty-Minute Farming Rounds
 
-Authentic `1.0×` classic QQ Farm base tables (`CLASSIC_CROP_SPECS`, `CLASSIC_SOIL_SPECS`, `CLASSIC_LAND_EXPANSION_SPECS`, `CLASSIC_XP_PER_LEVEL = 200`, `CLASSIC_FERTILIZER_SECONDS`) are preserved intact in `constants.ts` and `catalog.ts`. Active game values are derived dynamically from `FARM_TUNING` at the top of `constants.ts`:
+Farm balance is authored for Gather. These tables are not a verified QQ Farm dataset or an open-source balance standard. `BASE_CROP_SPECS`, `BASE_SOIL_SPECS` and `BASE_LAND_EXPANSION_SPECS` hold the underlying game settings; `FARM_TUNING` derives effective values.
 
-```ts
-const FARM_TUNING = {
-  difficultyRatio: 0.5, // 1.0 = full classic, 0.5 = cut in half (default), 0.1 = fast team mode, 0.01 = demo
-  vouchersPerT3Hour: 100,
-  dailyVoucherCap: 1200,
-} as const
-```
+- `roundSeconds = 1800`: every crop takes 30 minutes to mature on ordinary soil. Each additional season also takes 30 minutes. Water, fertilizer and upgraded soil can shorten a round.
+- `seedCostRatio = 0.5`: seed prices are half the base catalog prices, rounded to whole coins.
+- `difficultyRatio = 0.5`: scales unlock levels, land/soil costs and XP requirements independently of the round duration.
+- XP required for the next level is `(200 + 30 * (level - 1)) * difficultyRatio`: at the default setting, 100 XP for level 1, then 15 more XP per level.
+- Normal fertilizer trims 5 minutes; fast fertilizer trims 15 minutes. Instant fertilizer still completes the current season.
 
-Scaling helpers:
+### 3.1 Flowers and Starter Inventory
 
-- `scaleTime(classicSeconds, ratio)` → `Math.max(10, Math.round(classicSeconds * ratio))`
-- `scaleLevel(classicLevel, ratio)` → `Math.max(1, Math.ceil(classicLevel * ratio))`
-- `scaleCost(classicCost, ratio)` → `Math.max(1, Math.round(classicCost * ratio))`
-- `xpForNextLevel(level, ratio)` → `Math.max(10, Math.round(level * CLASSIC_XP_PER_LEVEL * ratio))`
+| Flower      | Unlock level | Seed price | Soil     |
+| ----------- | ------------ | ---------- | -------- |
+| Daisy       | 1            | 30         | Ordinary |
+| Tulip       | 1            | 40         | Ordinary |
+| Cosmos      | 1            | 70         | Ordinary |
+| Marigold    | 2            | 100        | Ordinary |
+| Sunflower   | 2            | 120        | Ordinary |
+| Lavender    | 3            | 60         | Ordinary |
+| Golden Rose | 4            | 240        | Ordinary |
 
-`seedCost`, `baseYield`, `sellPrice`, `harvestXp`, and fixed action XP (`+3` plow, `+2` plant, `+2 XP / +1 coin` teammate help) stay at authentic classic ratios so the profit/economy curve remains balanced at any `difficultyRatio`. The tables below show effective values at the default `difficultyRatio = 0.5`.
+New players receive 500 coins, 50 T3 vouchers, four radish seeds, two each of cosmos/daisy/tulip seeds, one normal fertilizer and six ordinary plots. Older saves retain their wallets, inventories and planted crops; missing crop inventory keys initialize to zero. Existing planted crops use the new shorter duration and may be ready immediately after updating.
 
-### 3.1 Crop Catalog & Multi-Season Growth
+The progression test plays four complete six-plot rounds using the production transaction reducers, sells each harvest and verifies at least one level gained per round through level five, without fertilizer, vouchers or visitor XP. This is a deterministic progression check, not a guarantee for every crop selection or number of planted plots.
 
-Growth is driven deterministically by `runtime.now()`, advancing through 4 visual stages (`seed` → `sprout` → `growing` → `mature`) plus post-harvest `withered` stubble (`+3 XP` to plow). Multi-season crops (Strawberry, Watermelon) automatically enter Season 2 regrowth (`reMatureSeconds`) when Season 1 is harvested without re-buying seeds or plowing.
+### 3.2 Growth and Rewards
 
-| Crop           | Unlock Lv | Min Soil | Seasons | First / Regrow Time   | Seed Cost | Base Yield/Season | Sell Price | Harvest XP/Season |
-| -------------- | --------- | -------- | ------- | --------------------- | --------- | ----------------- | ---------- | ----------------- |
-| White Radish   | 1         | Ordinary | 1       | 5 h                   | 125       | 15                | 17         | 15                |
-| Carrot         | 1         | Ordinary | 1       | 6.5 h                 | 163       | 18                | 21         | 18                |
-| Sweet Corn     | 2         | Ordinary | 1       | 7 h                   | 175       | 19                | 23         | 19                |
-| Strawberry     | 5         | Ordinary | 2       | 12 h / 5.5 h (17.5 h) | 605       | 12                | 27         | 20                |
-| Sunflower      | 6         | Ordinary | 1       | 8 h                   | 240       | 20                | 26         | 22                |
-| Watermelon     | 6         | Red      | 2       | 14 h / 6.5 h (20.5 h) | 708       | 14                | 29         | 23                |
-| Golden Pumpkin | 8         | Red      | 1       | 11 h                  | 325       | 25                | 30         | 27                |
-| Golden Rose    | 10        | Black    | 1       | 13.5 h                | 480       | 23                | 36         | 32                |
+Growth uses `runtime.now()` and moves through seed, sprout, growing and mature stages. Multi-season crops regrow after harvest without another seed purchase. Single-season crops leave stubble to plow.
 
-### 3.2 Starting Wallet, Fixed XP & Level Formula
+Planting grants 2 XP, plowing stubble 3 XP, and owner care 2 XP. Helping a teammate grants 2 XP and one coin, with at most 150 rewarded helps per UTC day. Level-up coin rewards remain `newLevel * 100`.
 
-- **Starting Wallet**: `500` coins, `50` T3 Vouchers, `4` White Radish seeds, `1` Normal Fertilizer, `6` unlocked Ordinary plots (`plot-0`..`plot-5`).
-- **Fixed Action XP**:
-  - Plowing withered stubble: `+3 XP`
-  - Planting a seed: `+2 XP`
-  - Owner field care (water/weed/spray): `+2 XP`
-  - Visiting teammate help (water/weed/spray): `+2 XP` & `+1 coin` (capped at **150 rewarded helps per UTC day**)
-- **Level-Up Threshold**: `xpForNextLevel(level) = level * 100` (classic `level * 200` cut in half). Leveling up awards `level * 100` bonus coins.
+### 3.3 Expansion, Soil and Social Play
 
-### 3.3 Land Expansion & Soil Tiers (Coins or T3 Vouchers)
-
-- **18 total plots** in a 6×3 isometric grid (6 initial + 12 expandable plots `plot-6`..`plot-17`, Lv 2→13, `1,500`–`45,000` coins OR `60`–`600` T3 Vouchers without level lock).
-- **4 Soil Tiers** (upgradable per unlocked empty plot via Coins at unlock level, or immediately via T3 Vouchers):
-  - **Ordinary**: `1.0×` yield, `1.0×` time, `+0%` XP
-  - **Red Soil** (Lv 10 / `5,000` coins or `120` vouchers): `+10%` yield, `-10%` growth time, `+5%` XP
-  - **Black Soil** (Lv 16 / `15,000` coins or `260` vouchers): `+100%` yield (classic double yield), `-20%` growth time, `+10%` XP
-  - **Gold Soil** (Lv 22 / `35,000` coins or `480` vouchers): `+120%` yield, `-25%` growth time, `+20%` XP
-
-### 3.4 Field Care, Social Sabotage, Stealing & Guard Dogs
-
-- **Hazards**: Growing plots can become **Dry** (`-10%` yield if unwatered; watering trims 5% growth time), sprout **Weeds** (up to 3; `-5%` yield each), or attract **Pests** (up to 3; `-8%` yield each). Total hazard penalty is capped at 50% of base yield.
-- **Sabotage**: Visiting teammates can plant weeds or release bugs on growing plots (max 3 per hazard, once per visitor per season).
-- **Stealing**: Visitors may steal `1` crop per mature plot (once per visitor per season). Owner reserve protects at least `max(2, ceil(maxYield * 0.55))`.
-- **Guard Dogs**:
-  - **Farm Shiba**: `40%` catch rate (Lv 2 & `1,200` coins, or `80` T3 Vouchers).
-  - **Spotted Guard Dog**: `50%` classic max catch rate (`220` T3 Vouchers).
-  - **Guard Dog Food**: `200` coins or `15` T3 Vouchers — activates guarding for **12 hours** (stackable up to `72` h). Caught thieves drop up to `25` coins to the farm owner.
+The existing 18-plot expansion table, soil bonuses, guard dogs, stealing reserves and social care rules remain in place. New flowers do not require upgraded soil. Land and soil can be bought with coins at their unlock level, or with vouchers under the existing rules.
 
 ## 4. T3 Time-Earned Premium Currency (T3 Vouchers)
 
@@ -108,13 +79,13 @@ Real-money top-ups are replaced by **T3 Vouchers (`vouchers`)** earned from acti
   - Daily cap of `1,200` vouchers per UTC day (12 h/day).
 - **MVP Limit**: activity is collected only while the QQ Farm game is mounted. Exiting QQ Farm stops collection; time spent in T3 while the game is closed is not credited later.
 - **Voucher / Premium Shop Items**:
-  - **Normal Fertilizer** (`150` coins): trims `1 hour` (once per season).
-  - **Fast Fertilizer** (`20` T3 Vouchers): trims `2.5 hours`, **unlimited uses per season**.
+  - **Normal Fertilizer** (`150` coins): trims `5 minutes` (once per season).
+  - **Fast Fertilizer** (`20` T3 Vouchers): trims `15 minutes`, **unlimited uses per season**.
   - **Instant Fertilizer** (`50` T3 Vouchers): **instantly matures** the current season.
   - **Spotted Guard Dog** (`220` T3 Vouchers), **Dog Food** (`200` coins or `15` Vouchers), and Voucher-based Soil Upgrades & Land Expansions.
 
 ## 5. Visual Resources & Architecture
 
-- **Assets**: 59 original 2.5D sunlit isometric WebP graphics under `apps/client/src/plugins/games/qq-farm/assets/`, validated via `validateManifest` and loaded via `AssetLoader` (`namespace: 'game:qq-farm'`).
+- **Assets**: 2.5D sunlit isometric WebP graphics under `apps/client/src/plugins/games/qq-farm/assets/`, validated via `validateManifest` and loaded via `AssetLoader` (`namespace: 'game:qq-farm'`). Daisy, tulip and lavender each include four growth/harvest sprites; see [flower artwork and generation prompt](../../apps/client/src/plugins/games/qq-farm/assets/flower-art.md).
 - **Phaser Scene (`scene/FarmScene.ts`)**: Mounted via `mountPhaser()`. Its field view renders the background, 6×3 isometric soil plots, crop stages, season badges, hazard overlays, Shiba & Spotted Guard Dog kennels, tooltips, and animations. `FarmSession` owns shared-room transactions and disposes room, channel, and T3-activity subscriptions on exit.
 - **Lazy React Overlay (`overlay/FarmOverlay.tsx`)**: Communicates via typed `EventBusContract<FarmChannel>` for the dual-currency HUD, verified T3 work reward progress, classic tool dock, Coin & Voucher Market, Barn, Friends/Log, and Land/Soil panels. Plots have directly aligned keyboard-accessible controls. Contextual seed, tool, land, dog and reward dialogs keep the field clear; English is the default, with a persisted Traditional Chinese option. The Gather dock collapses to a bottom-right dropup while playing. See [art provenance and prompts](../../apps/client/src/plugins/games/qq-farm/assets/farm-art.md).

@@ -42,7 +42,7 @@ interface ActiveProjectile {
   impact: ResolvedAssetRef | null
 }
 
-type HitListener = (entityId: string, kind: ProjectileKind) => void
+type HitListener = (entityId: string, kind: ProjectileKind, direction: TilePoint) => void
 
 class LobbyProjectileLayer {
   private readonly scene: Phaser.Scene
@@ -153,7 +153,10 @@ class LobbyProjectileLayer {
     projectile.sprite.destroy()
     this.playImpact(projectile)
     if (outcome.status === 'hit') {
-      onHit?.(outcome.entityId, projectile.flight.kind)
+      onHit?.(outcome.entityId, projectile.flight.kind, {
+        x: projectile.flight.dirX,
+        y: projectile.flight.dirY,
+      })
     }
   }
 

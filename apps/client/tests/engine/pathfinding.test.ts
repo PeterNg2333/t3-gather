@@ -3,6 +3,16 @@ import { findObjectApproach, findPath } from '@/engine/pathfinding.helper.ts'
 import { World } from '@/engine/world.ts'
 
 describe('tile pathfinding', () => {
+  test('takes a direct diagonal route when both side tiles are clear', () => {
+    const world = new World({
+      rows: ['######', '#S...#', '#....#', '#....#', '######'],
+      portals: {},
+    })
+    expect(findPath(world, world.spawn, { x: 3, y: 3 })).toEqual([
+      { x: 2, y: 2 },
+      { x: 3, y: 3 },
+    ])
+  })
   test('routes around walls and solid furniture with adjacent walkable steps', () => {
     const world = new World({
       rows: ['########', '#S.#...#', '#..#...#', '#......#', '#......#', '########'],
@@ -15,10 +25,12 @@ describe('tile pathfinding', () => {
     let previous = world.spawn
     for (const point of route) {
       expect(world.isWalkable(point.x, point.y)).toBe(true)
-      expect(Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y)).toBe(1)
+      expect(Math.max(Math.abs(point.x - previous.x), Math.abs(point.y - previous.y))).toBe(1)
+      expect(world.isWalkable(point.x, previous.y)).toBe(true)
+      expect(world.isWalkable(previous.x, point.y)).toBe(true)
       previous = point
     }
-    expect(route).toContainEqual({ x: 3, y: 3 })
+    expect(route.some((point) => point.y >= 3)).toBe(true)
     expect(route).not.toContainEqual({ x: 4, y: 3 })
   })
 

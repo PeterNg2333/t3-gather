@@ -1,9 +1,10 @@
 import {
   CARE_REWARDS,
-  CLASSIC_XP_PER_LEVEL,
+  BASE_XP_PER_LEVEL,
   FARM_TUNING,
   GROWTH_THRESHOLDS,
   HAZARD_LIMITS,
+  PROGRESSION_CONFIG,
   STEAL_CONFIG,
 } from './constants.ts'
 import { CROP_CATALOG } from './crops.catalog.ts'
@@ -85,7 +86,13 @@ const rollsHazard = (seedHash: number, odds: HazardOdds): boolean =>
   (seedHash >>> odds.shift) % 100 < odds.percent
 
 const xpForNextLevel = (level: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
-  Math.max(10, Math.round(Math.max(1, level) * CLASSIC_XP_PER_LEVEL * ratio))
+  Math.max(
+    10,
+    Math.round(
+      (BASE_XP_PER_LEVEL + (Math.max(1, level) - 1) * PROGRESSION_CONFIG.xpIncreasePerLevel) *
+        ratio,
+    ),
+  )
 
 const utcDayKey = (now: number): number => Math.floor(Math.max(0, now) / CARE_REWARDS.dayMs)
 

@@ -1,18 +1,15 @@
 import { describe, expect, test } from 'vitest'
 import {
-  CLASSIC_FERTILIZER_SECONDS,
+  BASE_FERTILIZER_SECONDS,
   FARM_TUNING,
   PLAYER_DEFAULTS,
   PLOT_GRID,
   buildFertilizerDurationsMs,
 } from '@/plugins/games/qq-farm/model/constants.ts'
-import {
-  CLASSIC_CROP_SPECS,
-  buildCropCatalog,
-} from '@/plugins/games/qq-farm/model/crops.catalog.ts'
+import { BASE_CROP_SPECS, buildCropCatalog } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import {
-  CLASSIC_SOIL_SPECS,
+  BASE_SOIL_SPECS,
   buildLandExpansionTable,
   buildSoilCatalog,
 } from '@/plugins/games/qq-farm/model/land.catalog.ts'
@@ -20,30 +17,31 @@ import { sanitizeRoomId } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { alice, seedRoomWithPlayers } from './farm.fixture.ts'
 
 describe('qq-farm farm-catalog', () => {
-  test('scales classic 1.0x QQ Farm tables cleanly across difficultyRatio values', () => {
+  test('keeps 30-minute rounds separate from economy and unlock tuning', () => {
     expect(FARM_TUNING.difficultyRatio).toBe(0.5)
 
     const classic = buildCropCatalog(1)
     const halved = buildCropCatalog(0.5)
     const fast = buildCropCatalog(0.1)
 
-    expect(classic.radish.growthSeconds).toBe(10 * 3600)
-    expect(halved.radish.growthSeconds).toBe(5 * 3600)
-    expect(fast.radish.growthSeconds).toBe(3600)
+    for (const catalog of [classic, halved, fast]) {
+      for (const crop of Object.values(catalog)) {
+        expect(crop.growthSeconds).toBe(30 * 60)
+        expect(crop.reMatureSeconds).toBe(crop.seasons > 1 ? 30 * 60 : 0)
+      }
+    }
 
     expect(classic.strawberry.unlockLevel).toBe(10)
     expect(halved.strawberry.unlockLevel).toBe(5)
     expect(fast.strawberry.unlockLevel).toBe(1)
-    expect(halved.strawberry.growthSeconds).toBe(12 * 3600)
-    expect(halved.strawberry.reMatureSeconds).toBe(5.5 * 3600)
 
-    expect(halved.radish.seedCost).toBe(CLASSIC_CROP_SPECS.radish.seedCost)
-    expect(fast.radish.sellPrice).toBe(CLASSIC_CROP_SPECS.radish.sellPrice)
+    expect(halved.radish.seedCost).toBe(Math.round(BASE_CROP_SPECS.radish.seedCost / 2))
+    expect(fast.radish.sellPrice).toBe(BASE_CROP_SPECS.radish.sellPrice)
 
     const classicSoils = buildSoilCatalog(1)
     const halvedSoils = buildSoilCatalog(0.5)
     const fastSoils = buildSoilCatalog(0.1)
-    expect(classicSoils.red.unlockLevel).toBe(CLASSIC_SOIL_SPECS.red.unlockLevel)
+    expect(classicSoils.red.unlockLevel).toBe(BASE_SOIL_SPECS.red.unlockLevel)
     expect(halvedSoils.red.unlockLevel).toBe(10)
     expect(halvedSoils.red.upgradeCost).toBe(5000)
     expect(halvedSoils.black.yieldMultiplier).toBe(2)
@@ -57,16 +55,16 @@ describe('qq-farm farm-catalog', () => {
 
     expect(xpForNextLevel(1, 1)).toBe(200)
     expect(xpForNextLevel(1, 0.5)).toBe(100)
-    expect(xpForNextLevel(5, 0.5)).toBe(500)
+    expect(xpForNextLevel(5, 0.5)).toBe(160)
     expect(xpForNextLevel(1, 0.1)).toBe(20)
 
     const classicFert = buildFertilizerDurationsMs(1)
     const halvedFert = buildFertilizerDurationsMs(0.5)
     const fastFert = buildFertilizerDurationsMs(0.1)
-    expect(classicFert.normalReductionMs).toBe(CLASSIC_FERTILIZER_SECONDS.normal * 1000)
-    expect(halvedFert.normalReductionMs).toBe(3600 * 1000)
-    expect(halvedFert.fastReductionMs).toBe(2.5 * 3600 * 1000)
-    expect(fastFert.fastReductionMs).toBe(1800 * 1000)
+    expect(classicFert.normalReductionMs).toBe(BASE_FERTILIZER_SECONDS.normal * 1000)
+    expect(halvedFert.normalReductionMs).toBe(5 * 60_000)
+    expect(halvedFert.fastReductionMs).toBe(15 * 60_000)
+    expect(fastFert.fastReductionMs).toBe(3 * 60_000)
   })
 
   test('sanitizes room ids and initializes classic starter wallet and plots', () => {

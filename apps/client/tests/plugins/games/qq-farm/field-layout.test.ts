@@ -5,7 +5,9 @@ test.each([
   [828, 342, 60],
   [651, 327, 55],
   [584, 552, 70],
-  [464, 432, 60],
+  [464, 432, 54],
+  [344, 560, 44],
+  [304, 448, 44],
 ])('farm plots remain large and inside the play area at %i by %i', (width, height, minSize) => {
   const layout = fieldLayout(width, height, 7)
   expect(72 * layout.scale).toBeGreaterThanOrEqual(minSize)
