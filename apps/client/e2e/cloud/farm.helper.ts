@@ -1,0 +1,44 @@
+import { expect, type Page } from '@playwright/test'
+
+const openCloudFarm = async (page: Page, baseURL: string): Promise<void> => {
+  await page.goto(baseURL)
+  await expect(page.getByRole('region', { name: 'Your profile' })).toBeVisible()
+  await page.getByRole('button', { name: 'Games', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'QQ Farm', exact: true }).click()
+  await expect(
+    page.getByRole('group', { name: 'Choose a plot', exact: true }).getByRole('button').first(),
+  ).toBeVisible()
+}
+
+const clearCloudTestCrop = async (
+  page: Page,
+  observer: Page,
+  baseURL: string,
+  plot: number | null,
+): Promise<void> => {
+  if (plot === null) return
+  await openCloudFarm(page, baseURL)
+  const game = page.getByRole('region', { name: 'QQ Farm', exact: true })
+  const crop = game.getByRole('button', { name: new RegExp(`^Plot ${plot}: White Radish`) })
+  if ((await crop.count()) > 0) {
+    await game.getByRole('button', { name: 'Tools', exact: true }).click()
+    await game
+      .getByRole('dialog', { name: 'Tools', exact: true })
+      .getByRole('button', { name: 'Clear', exact: true })
+      .click()
+    await crop.click()
+    await game
+      .getByRole('dialog', { name: 'Remove this growing crop?', exact: true })
+      .getByRole('button', { name: 'Clear', exact: true })
+      .click()
+  }
+  await expect(game.getByRole('button', { name: `Plot ${plot}: Empty`, exact: true })).toBeVisible()
+  await openCloudFarm(page, baseURL)
+  await expect(game.getByRole('button', { name: `Plot ${plot}: Empty`, exact: true })).toBeVisible()
+  await expect(
+    observer.getByRole('button', { name: `Plot ${plot}: Empty`, exact: true }),
+  ).toBeVisible()
+  console.info(`Cloud farm test crop cleared from plot ${plot}; reload confirmed.`)
+}
+
+export { openCloudFarm, clearCloudTestCrop }

@@ -67,6 +67,8 @@ corepack pnpm test:e2e:cloud
 
 Firebase login state, including IndexedDB, is saved under gitignored `.state/cloud/`. Each account uses a separate browser context. A missing session fails the cloud check with setup instructions; emulator success does not count as a cloud sign-in result.
 
+The cloud suite checks lobby/reload behavior and Farm synchronization in two isolated browser contexts using the same real Google account. Farm acceptance needs one unlocked empty plot: it plants White Radish, verifies synchronization and reload persistence, then clears that test crop and verifies cleanup after another reload. Normal seed/coin consumption and planting XP remain; existing crops are left intact. Set `E2E_RELEASE_SHA` to require the public `/version.json` to match the expected full commit SHA.
+
 To check a feature locally against real Firebase, start Vite with `VITE_FIREBASE_EMULATORS=false` and run the saved-session smoke with `E2E_CLOUD_URL=http://127.0.0.1:5173`. The test copies the saved browser state in memory to the local origin; saved credentials and the public deployment are unchanged.
 
 ## Deployment

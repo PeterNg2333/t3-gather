@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { expect, test, type BrowserContextOptions } from '@playwright/test'
-import { savedSessions, sessionDirectory } from './sessions.ts'
+import { expect, test } from '@playwright/test'
+import { readSavedSession, savedSessions } from './sessions.ts'
 
 if (savedSessions().length === 0) {
   test('a real Google session is required for cloud verification', () => {
@@ -14,11 +12,7 @@ for (const name of savedSessions()) {
     browser,
     baseURL,
   }) => {
-    const storageState: Exclude<BrowserContextOptions['storageState'], string | undefined> =
-      JSON.parse(readFileSync(join(sessionDirectory, name), 'utf8'))
-    if (new URL(baseURL!).hostname === '127.0.0.1') {
-      for (const origin of storageState.origins) origin.origin = new URL(baseURL!).origin
-    }
+    const storageState = readSavedSession(name, baseURL!)
     const context = await browser.newContext({ storageState })
     const page = await context.newPage()
     const errors: string[] = []
@@ -27,6 +21,12 @@ for (const name of savedSessions()) {
       await page.goto(baseURL!)
       const profile = page.getByRole('region', { name: 'Your profile' })
       await expect(profile).toBeVisible()
+      if (process.env.E2E_RELEASE_SHA) {
+        const release = await page.evaluate(async () =>
+          (await fetch('/version.json', { cache: 'no-store' })).json(),
+        )
+        expect(release.commit).toBe(process.env.E2E_RELEASE_SHA)
+      }
       await expect(page.getByText('Emulator mode')).toHaveCount(0)
       await expect(page.getByRole('main', { name: 'Office' }).locator('canvas')).toHaveCount(1)
       await page.getByRole('button', { name: 'People', exact: true }).click()
