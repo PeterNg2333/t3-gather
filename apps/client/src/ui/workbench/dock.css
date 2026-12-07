@@ -75,11 +75,11 @@
 }
 .gather-game-dock {
   position: fixed;
-  inset: auto 18px 70px auto;
+  inset: auto 18px 80px auto;
   margin: 0;
   width: 254px;
   max-width: calc(100vw - 36px);
-  max-height: calc(100dvh - 86px);
+  max-height: calc(100dvh - 96px);
   overflow-y: auto;
   padding: 12px;
   border: 1px solid #ffffff26;
