@@ -89,7 +89,6 @@ test('eight Google players walk, throw, and exchange group and private messages'
     const shooterY = Math.round(await position(shooter, 'y'))
     console.info('Multiplayer movement completed.')
     await victim.getByRole('button', { name: 'Gather menu', exact: true }).click()
-    await victim.getByRole('button', { name: 'Gather menu', exact: true }).click()
     await victim.getByRole('button', { name: 'People', exact: true }).click()
     const shooterCard = victim.getByRole('article', {
       name: displayNameOf(TEAMMATES[shooterIndex]),
@@ -188,7 +187,6 @@ test('eight Google players walk, throw, and exchange group and private messages'
     await expect(bob.getByLabel('Recent messages')).toContainText(generalMessage)
 
     await alice.getByRole('button', { name: 'Collapse conversation', exact: true }).click()
-    await alice.getByRole('button', { name: 'Gather menu', exact: true }).click()
     await alice.getByRole('button', { name: 'Gather menu', exact: true }).click()
     await alice.getByRole('button', { name: 'People', exact: true }).click()
     await alice
