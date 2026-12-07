@@ -16,6 +16,7 @@ test('unified input receives real answers from the configured T3 conversation an
   const expected = process.env.E2E_QA_EXPECTED ?? 'MAPLE-742'
   const evidence: unknown[] = []
   await signInAs(page, 'alice')
+  await page.getByRole('button', { name: /^Chat/ }).click()
   const input = page.getByRole('textbox', { name: 'Message', exact: true })
   for (const target of ['T3', 'agent']) {
     await input.fill(`@${target}`)

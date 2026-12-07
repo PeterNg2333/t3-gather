@@ -66,7 +66,6 @@ interface KernelEvents {
   'portal:enter': { portalId: string }
   'skin:changed': { skinId: string }
   'chat:open-dm': { uid: Uid }
-  'chat:choose-recipient': Record<string, never>
   'chat:unread-changed': { total: number }
   'chat:said': { uid: Uid; text: string; at: number }
   't3:activity': { active: boolean; at: number }

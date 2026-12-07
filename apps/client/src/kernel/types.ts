@@ -40,7 +40,7 @@ interface SlotMeta {
   label?: string
   icon?: SlotIcon
   badge?: Readable<number>
-  onActivate?: () => void
+  showInDock?: boolean
 }
 
 type SlotEntry = { id: string; order: number } & SlotMeta &

@@ -1,0 +1,40 @@
+.farm-profile.farm-profile-card {
+  flex: 0 1 auto;
+  gap: 10px;
+  max-width: 240px;
+  padding: 8px 12px;
+  border: 1px solid #ffffff40;
+  border-radius: 14px;
+  background: rgb(55 60 65 / 76%);
+  color: #fff;
+  backdrop-filter: blur(6px) grayscale(1);
+  box-shadow: 0 2px 8px #0002;
+}
+.farm-profile-card .farm-owner {
+  color: #fff;
+  text-shadow: none;
+  font-size: 14px;
+}
+.farm-profile-card > div {
+  min-width: 0;
+}
+.farm-profile-card .farm-xp {
+  width: 100%;
+  min-width: 88px;
+  height: 7px;
+  background: #0005;
+}
+.farm-profile-card .farm-xp::-webkit-progress-bar {
+  background: #0005;
+}
+.farm-xp-value {
+  display: block;
+  margin-top: 3px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.farm-ui .farm-hud {
+  flex-wrap: wrap;
+}

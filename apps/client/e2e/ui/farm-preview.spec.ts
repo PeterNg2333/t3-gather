@@ -7,12 +7,21 @@ test('farm dialogs fit a small preview and the chosen language survives reopenin
   await page.setViewportSize({ width: 640, height: 480 })
   await signInAs(page, 'dave')
   const openFarm = async () => {
+    await page.getByRole('button', { name: 'Gather menu', exact: true }).click()
     await page.getByRole('button', { name: 'Games', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
   }
   await openFarm()
   const game = page.getByRole('region', { name: 'Farm', exact: true })
   await expect(game.getByRole('group', { name: 'Choose a plot' })).toBeVisible()
+  const progress = game.getByRole('progressbar', { name: 'Level progress' })
+  await expect(game.locator('.farm-xp-value')).toHaveText(
+    `${Number(await progress.getAttribute('value')).toLocaleString()} / ${Number(await progress.getAttribute('max')).toLocaleString()} XP`,
+  )
+  await expect(game.locator('.farm-profile-card')).toHaveCSS(
+    'background-color',
+    'rgba(55, 60, 65, 0.76)',
+  )
   const gather = page.getByRole('button', { name: 'Gather menu', exact: true })
   await expect(gather).toHaveAttribute('aria-expanded', 'false')
   await gather.click()

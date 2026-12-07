@@ -3,6 +3,7 @@ import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import type { PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
 import { useFarmLocale } from './locale.context.ts'
+import './farm-hud.css'
 interface FarmHudBarProps {
   myFarm: PlayerFarm | undefined
   viewedFarm: PlayerFarm | undefined
@@ -18,8 +19,10 @@ const FarmProfile = ({
 }: Pick<FarmHudBarProps, 'viewedFarm' | 'ownerName' | 'isOwnFarm'>) => {
   const { t } = useFarmLocale()
   const level = viewedFarm?.level ?? 1
+  const xp = viewedFarm?.xp ?? 0
+  const nextLevelXp = xpForNextLevel(level)
   return (
-    <div className="farm-profile">
+    <div className="farm-profile farm-profile-card">
       <span className="farm-level" title={t('level', { level })}>
         {level}
       </span>
@@ -30,9 +33,12 @@ const FarmProfile = ({
         <progress
           className="farm-xp"
           aria-label={t('levelProgress')}
-          value={viewedFarm?.xp ?? 0}
-          max={xpForNextLevel(level)}
+          value={xp}
+          max={nextLevelXp}
         />
+        <span className="farm-xp-value">
+          {xp.toLocaleString()} / {nextLevelXp.toLocaleString()} XP
+        </span>
       </div>
     </div>
   )

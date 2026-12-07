@@ -16,13 +16,24 @@ test('one input selects T3 and agent without opening a panel or sending to team 
   await expect(bar.getByRole('region', { name: 'Unified input' })).toBeVisible()
   await expect(bar.getByRole('navigation', { name: 'Dock' })).toBeVisible()
   await expect(page.getByLabel('Recent messages')).toHaveCount(0)
-  await expect(message).toHaveCSS('font-size', '18px')
+  await expect(message).toHaveCount(0)
+  const collapsed = (await bar.boundingBox())!
   await bar.getByRole('button', { name: /^Chat/ }).click()
+  await expect(message).toHaveCSS('font-size', '18px')
+  const expanded = (await bar.boundingBox())!
+  expect(expanded.height).toBe(collapsed.height)
+  expect(expanded.width).toBeGreaterThan(collapsed.width)
+  const chatBounds = (await bar.getByRole('button', { name: /^Chat/ }).boundingBox())!
+  const inputBounds = (await message.boundingBox())!
+  expect(Math.abs(chatBounds.y - inputBounds.y)).toBeLessThanOrEqual(2)
   await expect(bar.getByRole('listbox', { name: 'Recipients' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await message.fill('@T3')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Choose recipient' })).toHaveText('@T3')
+  await expect(page.getByRole('complementary', { name: 'Conversation preview' })).toContainText(
+    'Ask @T3',
+  )
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await message.fill('Hello 東京')
   await page.keyboard.press('Enter')
@@ -52,7 +63,7 @@ test('one input selects T3 and agent without opening a panel or sending to team 
   await page.screenshot({ path: '../../output/playwright/unified-input.png' })
 })
 
-test('selecting a conversation expands three recent messages inside the bar on desktop and mobile', async ({
+test('the original chat button opens an inline input with translucent history on desktop and mobile', async ({
   browser,
   page,
 }) => {
@@ -61,6 +72,8 @@ test('selecting a conversation expands three recent messages inside the bar on d
     const bob = await teammate.newPage()
     await signInAs(page, 'alice')
     await signInAs(bob, 'bob')
+    await bob.getByRole('button', { name: /^Chat/ }).click()
+    await bob.getByRole('option', { name: /@general/ }).click()
     const prefix = `Bar ${Date.now()}`
     for (let i = 1; i <= 4; i++) {
       await bob
@@ -77,6 +90,11 @@ test('selecting a conversation expands three recent messages inside the bar on d
     await expect(recent).toContainText(`${prefix} message 4`)
     await expect(recent.locator('p')).toHaveCount(3)
     await expect(recent).not.toContainText(`${prefix} message 1`)
+    const hint = page.getByRole('complementary', { name: 'Conversation preview' })
+    const hintBounds = (await hint.boundingBox())!
+    const barBounds = (await bar.boundingBox())!
+    expect(hintBounds.y + hintBounds.height).toBeLessThanOrEqual(barBounds.y)
+    await expect(hint).toHaveCSS('background-color', 'rgba(48, 52, 60, 0.76)')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',
@@ -103,6 +121,15 @@ test('selecting a conversation expands three recent messages inside the bar on d
     await bar.getByRole('button', { name: 'Collapse conversation' }).click()
     await expect(recent).toHaveCount(0)
     await expect(bar.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
+    await bar.getByRole('textbox', { name: 'Message', exact: true }).fill('Keep this draft')
+    await bar.getByRole('button', { name: /^Chat/ }).click()
+    await expect(bar.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(0)
+    await expect(hint).toHaveCount(0)
+    await bar.getByRole('button', { name: /^Chat/ }).click()
+    await bar.getByRole('option', { name: /@general/ }).click()
+    await expect(bar.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue(
+      'Keep this draft',
+    )
   } finally {
     await teammate.close()
   }

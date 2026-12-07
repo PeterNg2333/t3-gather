@@ -44,7 +44,11 @@ const Workbench = () => {
         <GameLayer />
         <Dock>
           {composers.map((entry) => (
-            <SlotView key={`${entry.pluginId}/${entry.id}`} entry={entry} className="min-w-0" />
+            <SlotView
+              key={`${entry.pluginId}/${entry.id}`}
+              entry={entry}
+              className="gather-bar-composer"
+            />
           ))}
         </Dock>
       </div>

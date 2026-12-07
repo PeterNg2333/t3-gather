@@ -62,6 +62,9 @@ test('the Games menu launches Farm and Exit returns to the office', async ({ pag
   const composerBox = (await composer.boundingBox())!
   expect(gameBox.y + gameBox.height).toBeLessThanOrEqual(composerBox.y)
   await plot.click({ trial: true })
+  await page.getByRole('button', { name: /^Chat/ }).click()
+  await page.getByRole('option', { name: /@general/ }).click()
+  await page.getByRole('button', { name: 'Collapse conversation' }).click()
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
   await page.screenshot({ path: '../../output/playwright/farm-landscape-input.png' })
   await toggle.click()
@@ -87,6 +90,9 @@ test('the Games menu launches Farm and Exit returns to the office', async ({ pag
   await game.getByRole('button', { name: 'Exit game' }).click()
 
   await expect(game).toHaveCount(0)
+  await expect(dock).toBeHidden()
+  await expect(toggle).toBeVisible()
+  await page.setViewportSize({ width: 844, height: 390 })
   await expect(dock).toBeVisible()
   await expect(toggle).toHaveCount(0)
   await expect(page.getByRole('main', { name: 'Office' }).locator('canvas')).toHaveCount(1)

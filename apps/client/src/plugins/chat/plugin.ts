@@ -37,7 +37,7 @@ const chatPlugin = defineFeature({
       order: CHAT_CONFIG.sidebarOrder,
       label: 'Chat',
       icon: MessageCircle,
-      onActivate: () => ctx.events.emit('chat:choose-recipient', {}),
+      showInDock: false,
       badge: {
         get: unread.getState,
         subscribe: (listener) => unread.subscribe((total) => listener(total)),

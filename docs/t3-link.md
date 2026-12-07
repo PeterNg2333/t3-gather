@@ -48,7 +48,7 @@ The kernel handles teammate presence sharing and Farm consumes the resulting act
 
 ## Questions from the unified input
 
-The input is part of the bottom Gather bar. Press Chat, type `@`, or press the recipient button to choose `general`, a teammate, `T3`, or `agent` within the bar. Selecting a recipient expands the same bar to show its three latest messages or assistant reply; the chevron collapses that history while keeping the input available. Arrow keys and Enter select a recipient. Enter sends; Shift+Enter inserts a newline. IME composition does not send. Assistant responses are not posted to team chat. People → Message also selects the teammate in the unified input.
+Press the original Chat icon in the bottom Gather bar to expand the input alongside the toolbar. Press it again to collapse the input and preserve the draft. The `@` recipient picker appears on a translucent card above the bar. Select `general`, a teammate, `T3`, or `agent` to show three recent messages or an assistant hint/reply on that card. The history chevron hides the card while keeping the input open. On narrow screens, the other toolbar actions remain available through Gather menu. Arrow keys and Enter select a recipient. Enter sends; Shift+Enter inserts a newline. IME composition does not send. Assistant responses are not posted to team chat. People → Message also opens the inline input for that teammate.
 
 Configure these independent settings in `apps/t3-link/.env.local`, then restart the helper:
 
