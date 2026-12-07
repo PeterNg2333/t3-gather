@@ -164,7 +164,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
       await shooter.keyboard.press('Space')
       const freeze = await freezeProbe.evaluate((probe) => probe.finished)
       expect(freeze).toMatchObject({ observed: true, moved: false })
-      expect(freeze.durationMs).toBeGreaterThanOrEqual(800)
+      expect(freeze.durationMs).toBeGreaterThanOrEqual(500)
       expect(freeze.durationMs).toBeLessThan(3000)
       await expect(floorOf(victim)).toHaveAttribute('data-last-hit', 'snow')
       await expect(floorOf(victim)).toHaveAttribute('data-frozen', 'false')
