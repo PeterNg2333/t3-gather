@@ -18,6 +18,8 @@ The deployment identity is scoped to the existing Firebase project `t3-gather-da
 
 The provider accepts GitHub's issuer only when the immutable repository and owner IDs match, the ref is `refs/heads/main`, the environment and subject identify `production`, the workflow is this repository's `.github/workflows/deploy.yml` on `main`, and the event is a push or manual dispatch. A repository-scoped principal receives `roles/iam.workloadIdentityUser` on this service account only. No service account key or project-wide token-creator role is used.
 
+This repository uses GitHub's default immutable subject: `repo:PeterNg2333@95013548/t3-gather@1475707024:environment:production`. The setup script reads and validates the repository's OIDC subject configuration before applying the provider condition. The older name-only subject is rejected.
+
 The identity setup follows [Google's deployment-pipeline federation guide](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) and [GitHub's OIDC token claims](https://docs.github.com/en/actions/reference/security/oidc).
 
 The service account receives these product-scoped roles:

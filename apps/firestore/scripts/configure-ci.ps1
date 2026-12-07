@@ -71,12 +71,17 @@ $metadata = (Invoke-GitHub -CommandArguments @('api', "repos/$Repository")) | Co
 if ($metadata.id -ne 1475707024 -or $metadata.owner.id -ne 95013548) {
   throw 'The GitHub repository or owner identity does not match this deployment configuration.'
 }
+$oidc = (Invoke-GitHub -CommandArguments @('api', "repos/$Repository/actions/oidc/customization/sub")) | ConvertFrom-Json
+$ExpectedSubjectPrefix = "repo:$($metadata.owner.login)@$($metadata.owner.id)/$($metadata.name)@$($metadata.id)"
+if (-not $oidc.use_default -or -not $oidc.use_immutable_subject -or $oidc.sub_claim_prefix -ne $ExpectedSubjectPrefix) {
+  throw 'The repository must use its default immutable OIDC subject; inspect its OIDC configuration.'
+}
 $project = (Invoke-Gcloud -CommandArguments @('projects', 'describe', $ProjectId, '--format=json')) | ConvertFrom-Json
 $ProjectNumber = [string]$project.projectNumber
 $ServiceAccount = "$ServiceAccountId@$ProjectId.iam.gserviceaccount.com"
 $PoolName = "projects/$ProjectNumber/locations/global/workloadIdentityPools/$PoolId"
 $ProviderName = "$PoolName/providers/$ProviderId"
-$Subject = "repo:${Repository}:environment:$EnvironmentName"
+$Subject = "$($oidc.sub_claim_prefix):environment:$EnvironmentName"
 $Condition = "assertion.repository_id == '1475707024' && assertion.repository_owner_id == '95013548' && assertion.ref == 'refs/heads/main' && assertion.environment == 'production' && assertion.sub == '$Subject' && assertion.workflow_ref == '$Repository/.github/workflows/deploy.yml@refs/heads/main' && assertion.event_name in ['push', 'workflow_dispatch']"
 $AttributeMapping = 'google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.workflow_ref=assertion.workflow_ref'
 
