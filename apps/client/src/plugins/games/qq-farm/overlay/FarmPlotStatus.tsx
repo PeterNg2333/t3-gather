@@ -15,7 +15,7 @@ interface FarmPlotStatusProps {
 const FarmPlotCare = ({ conditions }: { conditions: EffectivePlotConditions }) => {
   const { t } = useFarmLocale()
   return (
-    <span className="farm-plot-status-care">
+    <span className="sr-only">
       {conditions.dry && <Droplets size={10} role="img" aria-label={t('needsWater')} />}
       {conditions.weeds > 0 && <Leaf size={10} role="img" aria-label={t('needsWeed')} />}
       {conditions.pests > 0 && <Bug size={10} role="img" aria-label={t('needsSpray')} />}

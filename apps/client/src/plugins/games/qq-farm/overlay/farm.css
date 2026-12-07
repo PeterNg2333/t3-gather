@@ -206,9 +206,6 @@
   clip-path: polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%);
   pointer-events: auto;
 }
-.farm-plot-hit:hover {
-  background: #fffad72b;
-}
 .farm-plot-hit.has-crop {
   clip-path: polygon(28% 0, 72% 0, 76% 58%, 98% 71%, 50% 98%, 2% 71%, 24% 58%);
 }

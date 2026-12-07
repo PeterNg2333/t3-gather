@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
@@ -20,6 +20,7 @@ const FarmFieldControls = ({
   onInteract,
 }: FarmFieldControlsProps) => {
   const { locale, t } = useFarmLocale()
+  const [touchPlot, setTouchPlot] = useState<number | null>(null)
   const farm = snapshot.roomState?.players[snapshot.ownerId]
   const next = farm?.plots.findIndex((plot) => !plot.unlocked)
   const plots = farm?.plots.filter((plot) => plot.unlocked || plot.index === next) ?? []
@@ -44,8 +45,22 @@ const FarmFieldControls = ({
               aria-describedby={`farm-plot-status-${plot.index}`}
               data-plot={plot.index}
               data-stage={stage}
+              data-selected={touchPlot === plot.index || undefined}
               disabled={snapshot.busy}
-              onClick={() => onInteract(plot.index)}
+              onBlur={() => setTouchPlot(null)}
+              onTouchStart={(event) => event.stopPropagation()}
+              onTouchEnd={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                if (
+                  event.detail > 0 &&
+                  window.matchMedia('(hover: none)').matches &&
+                  touchPlot !== plot.index
+                ) {
+                  setTouchPlot(plot.index)
+                  return
+                }
+                onInteract(plot.index)
+              }}
               style={{
                 left: layout.x + pos.x * layout.scale,
                 top: layout.y + (pos.y - (hasCrop ? 27 : 0)) * layout.scale,
@@ -60,8 +75,8 @@ const FarmFieldControls = ({
               style={{
                 left: layout.x + pos.x * layout.scale,
                 top: layout.y + (pos.y + 23) * layout.scale,
-                width: Math.max(38, 88 * layout.scale),
-                fontSize: Math.max(7, Math.min(10, 9 * layout.scale)),
+                width: Math.max(76, Math.min(132, 100 * layout.scale)),
+                fontSize: Math.max(10, Math.min(12, 10 * layout.scale)),
                 zIndex: Math.round(pos.y) + 201,
               }}
             />

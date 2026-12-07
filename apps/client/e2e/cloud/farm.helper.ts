@@ -35,6 +35,7 @@ const clearCloudTestCrop = async (
   await expect(game.getByRole('button', { name: `Plot ${plot}: Empty`, exact: true })).toBeVisible()
   await openCloudFarm(page, baseURL)
   await expect(game.getByRole('button', { name: `Plot ${plot}: Empty`, exact: true })).toBeVisible()
+  await game.getByRole('button', { name: `Plot ${plot}: Empty`, exact: true }).hover()
   const status = game.getByRole('group', { name: `Plot ${plot} status`, exact: true })
   await expect(status.locator('.farm-plot-status-stage')).toHaveText('Empty')
   await expect(status.getByRole('progressbar')).toHaveCount(0)

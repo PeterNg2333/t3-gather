@@ -41,6 +41,7 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
       >
         <div inert={panel.name !== null}>
           <FarmFieldControls
+            key={snapshot.ownerId}
             snapshot={snapshot}
             now={now}
             {...size}
