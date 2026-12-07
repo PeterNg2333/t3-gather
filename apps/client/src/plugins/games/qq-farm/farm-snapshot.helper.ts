@@ -12,7 +12,7 @@ const createFarmSnapshot = (runtime: GameRuntimeContext<FarmChannel>): FarmUiSna
     selectedSeed: 'radish',
     busy: false,
     ready: false,
-    statusMessage: 'Opening QQ Farm...',
+    statusMessage: 'Opening Farm...',
     statusTone: 'info',
   }
 }

@@ -5,6 +5,7 @@ import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
 
 const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {
+  container.dataset.sceneReady = 'false'
   const state = ctx.host.getState()
   const fallback = state.skins.default?.lobby
   const theme = state.skins[state.skinId]?.lobby ?? fallback
@@ -44,6 +45,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     onFrame: (delta) => {
       lobby.update(delta, input?.direction() ?? null)
       scene.setEntities(lobby.get().entities)
+      container.dataset.sceneReady = 'true'
     },
     onPointerDown: (point) => lobby.click(point),
     onProjectileHit: (uid, kind) => lobby.hit(uid, kind),

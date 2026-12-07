@@ -4,7 +4,7 @@ const openCloudFarm = async (page: Page, baseURL: string): Promise<void> => {
   await page.goto(baseURL)
   await expect(page.getByRole('region', { name: 'Your profile' })).toBeVisible()
   await page.getByRole('button', { name: 'Games', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'QQ Farm', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
   await expect(
     page.getByRole('group', { name: 'Choose a plot', exact: true }).getByRole('button').first(),
   ).toBeVisible()
@@ -18,7 +18,7 @@ const clearCloudTestCrop = async (
 ): Promise<void> => {
   if (plot === null) return
   await openCloudFarm(page, baseURL)
-  const game = page.getByRole('region', { name: 'QQ Farm', exact: true })
+  const game = page.getByRole('region', { name: 'Farm', exact: true })
   const crop = game.getByRole('button', { name: new RegExp(`^Plot ${plot}: White Radish`) })
   if ((await crop.count()) > 0) {
     await game.getByRole('button', { name: 'Tools', exact: true }).click()

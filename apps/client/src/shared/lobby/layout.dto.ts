@@ -9,14 +9,16 @@ interface LobbyTileRect {
   h: number
 }
 
-type LobbyInteraction =
-  | { kind: 'seat'; label: string; facing?: Facing }
+type LobbyInteraction = { action?: string; facing?: Facing; durationMs?: number } & (
+  | { kind: 'seat'; label: string }
   | { kind: 'reaction'; label: string; text: string; reaction?: ProjectileKind }
   | { kind: 'game'; label: string; gameId: string }
+)
 
 interface LobbyObject extends LobbyTileRect {
   id?: string
   asset: string
+  imageUrl?: string
   solid?: boolean
   layer?: 'floor' | 'world'
   interaction?: LobbyInteraction
@@ -46,14 +48,26 @@ const InteractionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('seat'),
     label: z.string(),
     facing: z.optional(z.enum(DATA_VALUES.facings)),
+    action: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,31}$/))),
+    durationMs: z.optional(z.number().check(z.positive())),
   }),
   z.object({
     kind: z.literal('reaction'),
     label: z.string(),
     text: z.string(),
     reaction: z.optional(z.enum(PROJECTILE_KINDS)),
+    action: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,31}$/))),
+    facing: z.optional(z.enum(DATA_VALUES.facings)),
+    durationMs: z.optional(z.number().check(z.positive())),
   }),
-  z.object({ kind: z.literal('game'), label: z.string(), gameId: z.string() }),
+  z.object({
+    kind: z.literal('game'),
+    label: z.string(),
+    gameId: z.string(),
+    action: z.optional(z.string()),
+    facing: z.optional(z.enum(DATA_VALUES.facings)),
+    durationMs: z.optional(z.number().check(z.positive())),
+  }),
 ])
 const LobbyLayoutSchema: z.ZodMiniType<LobbyLayout> = z.object({
   rows: z.array(z.string()).check(z.minLength(1)),
@@ -65,6 +79,7 @@ const LobbyLayoutSchema: z.ZodMiniType<LobbyLayout> = z.object({
         ...rect,
         id: z.optional(z.string()),
         asset: z.string(),
+        imageUrl: z.optional(z.string()),
         solid: z.optional(z.boolean()),
         layer: z.optional(z.enum(['floor', 'world'])),
         interaction: z.optional(InteractionSchema),

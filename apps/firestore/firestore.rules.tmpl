@@ -100,7 +100,8 @@ service cloud.firestore {
         && avatar.presetId.size() > 0
         && avatar.presetId.size() <= 64
         && (!('customImageUrl' in avatar) || (avatar.customImageUrl is string
-          && avatar.customImageUrl.size() <= 2048 && avatar.customImageUrl.matches('^https://.+$')))
+          && ((avatar.customImageUrl.size() <= 2048 && avatar.customImageUrl.matches('^https://.+$'))
+            || isUploadedImage(avatar.customImageUrl))))
         && (!('tint' in avatar) || (avatar.tint is string && avatar.tint.matches('^#[0-9a-f]{6}$')))
         && (!('pattern' in avatar) || avatar.pattern in ['none', 'stripes', 'dots', 'check']);
     }
@@ -122,6 +123,30 @@ service cloud.firestore {
       allow update: if isSelf(uid)
         && isValidProfile()
         && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function isUploadedImage(value) {
+      return value is string && value.size() <= 196608
+        && value.matches('^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$');
+    }
+
+    match /sceneObjects/{objectId} {
+      allow read: if isAllowed();
+      allow create, update: if isAllowed()
+        && hasOnlyKeys(['skinId', 'targetId', 'name', 'imageUrl', 'x', 'y', 'w', 'h', 'template', 'enabled', 'updatedBy', 'updatedAt'])
+        && request.resource.data.skinId.matches('^[a-z][a-z0-9-]{0,63}$')
+        && (request.resource.data.targetId == null ||
+          (request.resource.data.targetId is string && request.resource.data.targetId.size() > 0 && request.resource.data.targetId.size() <= 100
+            && objectId == request.resource.data.skinId + '--' + request.resource.data.targetId))
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && isUploadedImage(request.resource.data.imageUrl)
+        && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x <= 255
+        && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y <= 255
+        && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 4
+        && request.resource.data.h is int && request.resource.data.h >= 1 && request.resource.data.h <= 4
+        && request.resource.data.template in ['decoration', 'plant', 'seat', 'computer']
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
     }
 
     match /userState/{uid} {

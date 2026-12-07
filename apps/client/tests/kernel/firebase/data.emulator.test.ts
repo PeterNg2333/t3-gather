@@ -107,6 +107,22 @@ describe('FirestoreAdapter between two teammates', () => {
     expect(cursors['team-general']).toBeGreaterThan(0)
   })
 
+  test('profile updates replace the avatar map while preserving the stored creation timestamp', async () => {
+    const alice = player('alice')
+    const ref = { collection: 'members', id: alice.uid } as const
+    const before = await alice.data.transact((transaction) => transaction.get(ref))
+    await alice.data.update(ref, {
+      avatar: { presetId: 'avatar-1', customImageUrl: 'data:image/png;base64,iVBORw0KGgo=' },
+      updatedAt: SERVER_TIME,
+    })
+    const custom = await player('bob').data.transact((transaction) => transaction.get(ref))
+    expect(custom?.avatar.customImageUrl).toMatch(/^data:image\/png/)
+    await alice.data.update(ref, { avatar: { presetId: 'avatar-2' }, updatedAt: SERVER_TIME })
+    const restored = await player('bob').data.transact((transaction) => transaction.get(ref))
+    expect(restored?.avatar).toEqual({ presetId: 'avatar-2' })
+    expect(restored?.createdAt).toBe(before?.createdAt)
+  })
+
   test('an invitation from Alice can be accepted by Bob only', async () => {
     const [alice, bob] = [player('alice'), player('bob')]
     const inviteId = await alice.data.add(

@@ -192,6 +192,7 @@ class LobbyScene extends Phaser.Scene {
       { ...this.config.avatarPresets, ...theme.avatars },
       theme.nameTag,
       zoom,
+      theme.avatarActions,
     )
     this.fitCamera()
   }

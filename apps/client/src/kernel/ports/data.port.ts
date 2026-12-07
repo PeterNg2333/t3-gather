@@ -1,6 +1,7 @@
 import type { ConversationDoc, MessageDoc, UserStateDoc } from '@/shared/data/conversation.dto.ts'
 import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
+import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
@@ -9,6 +10,7 @@ type ServerTime = typeof SERVER_TIME
 
 interface CollectionDocs {
   members: MemberDoc
+  sceneObjects: SceneObjectDoc
   conversations: ConversationDoc
   messages: MessageDoc
   userState: UserStateDoc
@@ -81,6 +83,10 @@ interface DataTransaction extends DataWriter {
 }
 
 interface DataPort {
+  update<TName extends CollectionName>(
+    ref: DocRef<TName>,
+    data: Partial<WriteDoc<TName>>,
+  ): Promise<void>
   watchDoc<TName extends CollectionName>(
     ref: DocRef<TName>,
     receive: ReceiveDoc<TName>,

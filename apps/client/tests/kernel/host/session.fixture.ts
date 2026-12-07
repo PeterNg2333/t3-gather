@@ -18,7 +18,8 @@ const createFakeSession = (uid = 'alice') => {
   let receiveMembers!: ReceiveDocs<'members'>
   const stopMembers = vi.fn()
   const data = {
-    watchQuery: vi.fn((_query, receive) => {
+    watchQuery: vi.fn((query, receive) => {
+      if (query.collection !== 'members') return vi.fn()
       receiveMembers = receive
       return stopMembers
     }),

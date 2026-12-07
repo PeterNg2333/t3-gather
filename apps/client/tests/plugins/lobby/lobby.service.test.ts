@@ -3,6 +3,32 @@ import { member } from '@tests/kernel/host/session.fixture.ts'
 import { INTERACTIVE_LAYOUT, setup } from './lobby.fixture.ts'
 
 describe('lobby service', () => {
+  test('publishes seated actions and clears them on movement; remote actions follow presence', () => {
+    const { lobby, kernel, fake, position, publishPosition } = setup(INTERACTIVE_LAYOUT)
+    fake.setMembers([{ id: 'bob', data: member('Bob') }])
+    fake.setRoster({
+      bob: {
+        uid: 'bob',
+        online: true,
+        sessionCount: 1,
+        location: { area: 'lobby' },
+        lastSeen: 1000,
+      },
+    })
+    position('bob', { x: 2, y: 2, f: 'up', m: false, t: 1000, action: 'working' })
+    lobby.click({ x: 5, y: 2 })
+    lobby.update(1000, null)
+    expect(publishPosition).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: 'seated', m: false }),
+    )
+    expect(lobby.get().entities.find((entity) => entity.id === 'bob')?.action).toBe('working')
+    position('bob', { x: 3, y: 2, f: 'right', m: true, t: 1100 })
+    lobby.update(150, 'left')
+    expect(publishPosition.mock.lastCall?.[0].action).toBeUndefined()
+    expect(lobby.get().entities.find((entity) => entity.id === 'bob')?.action).toBeUndefined()
+    lobby.dispose()
+    kernel.dispose()
+  })
   test('starts in movement mode and never throws until shooting is selected', () => {
     const { lobby, kernel, throwProjectile } = setup()
     expect(lobby.get().projectile).toBeNull()
@@ -58,8 +84,10 @@ describe('lobby service', () => {
     expect(seated.py).toBe(1)
     expect(lobby.world.isWalkable(seated.px, seated.py)).toBe(true)
     expect(lobby.get().entities[0].bubble).toBe('Seated · Shared table')
+    expect(lobby.get().entities[0].action).toBe('seated')
     lobby.click({ x: 2, y: 4 })
     lobby.update(1500, null)
+    expect(lobby.get().entities[0].action).toBeUndefined()
     expect(lobby.get().interaction).toBe('Cafe')
     expect(renderer.reaction).toHaveBeenCalledWith('alice', 'water')
     expect(lobby.get().entities[0].bubble).toBe('Coffee break')

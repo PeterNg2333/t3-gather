@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { SERVER_TIME, type SessionPort, type User } from '@/kernel/sdk.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import { LOBBY_CONFIG } from './constants.ts'
+import { prepareImageUpload } from '@/shared/assets/upload.helper.ts'
 
 const ProfileForm = ({
   user,
@@ -19,6 +20,8 @@ const ProfileForm = ({
     user.avatar.presetId === 'default' ? 'avatar-1' : user.avatar.presetId,
   )
   const [saving, setSaving] = useState(false)
+  const [imageUrl, setImageUrl] = useState(user.avatar.customImageUrl ?? '')
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const save = async (event: FormEvent) => {
     event.preventDefault()
@@ -26,11 +29,11 @@ const ProfileForm = ({
     setSaving(true)
     setError(null)
     try {
-      await session.data.merge(
+      await session.data.update(
         { collection: 'members', id: user.uid },
         {
           displayName: name.trim(),
-          avatar: { presetId },
+          avatar: { presetId, ...(imageUrl ? { customImageUrl: imageUrl } : {}) },
           updatedAt: SERVER_TIME,
         },
       )
@@ -58,6 +61,36 @@ const ProfileForm = ({
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
+        Custom avatar (SVG or PNG)
+        <input
+          type="file"
+          accept=".svg,.png,image/svg+xml,image/png"
+          disabled={saving || uploading}
+          onChange={async (event) => {
+            const file = event.target.files?.[0]
+            if (!file) return
+            setUploading(true)
+            setError(null)
+            try {
+              setImageUrl(await prepareImageUpload(file))
+            } catch (error) {
+              setError(error instanceof Error ? error.message : String(error))
+            } finally {
+              setUploading(false)
+            }
+          }}
+        />
+        <span className="text-xs opacity-60">Up to 2 MB. Shared with everyone in the office.</span>
+      </label>
+      {imageUrl && (
+        <div className="flex items-center gap-3">
+          <img src={imageUrl} alt="Custom avatar preview" className="h-16 w-16 object-contain" />
+          <button type="button" disabled={saving || uploading} onClick={() => setImageUrl('')}>
+            Use preset
+          </button>
+        </div>
+      )}
+      <label className="flex flex-col gap-1 text-sm">
         Avatar
         <select
           value={presetId}
@@ -79,7 +112,7 @@ const ProfileForm = ({
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={saving || !name.trim()}
+          disabled={saving || uploading || !name.trim()}
           className="rounded-lg bg-sky-400 px-3 py-2 text-sm text-slate-950 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save profile'}

@@ -32,7 +32,7 @@ test('real local T3 activity reaches a teammate and earns farm vouchers', async 
     await expect(aliceCard.getByText('Active in T3', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Games', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'QQ Farm', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
     const vouchers = page.getByRole('button', { name: /^T3 Vouchers:/ })
     await expect(vouchers).toHaveText(/\d+/)
     const before = Number(await vouchers.textContent())

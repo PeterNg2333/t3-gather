@@ -168,6 +168,10 @@ const TC: Record<keyof typeof EN, string> = {
 }
 
 const CROP_TC: Record<CropId, string> = {
+  tomato: '車厘茄',
+  eggplant: '茄子',
+  cosmos: '波斯菊',
+  marigold: '萬壽菊',
   radish: '白蘿蔔',
   carrot: '紅蘿蔔',
   corn: '甜玉米',

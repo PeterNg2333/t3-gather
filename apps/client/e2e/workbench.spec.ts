@@ -37,14 +37,14 @@ test('the chosen skin is applied and survives a reload', async ({ page }) => {
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(23, 46, 49)')
 })
 
-test('the Games menu launches QQ Farm and Exit returns to the office', async ({ page }) => {
+test('the Games menu launches Farm and Exit returns to the office', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await signInAs(page, 'carol')
 
   await page.getByRole('button', { name: 'Games' }).click()
-  await page.getByRole('menuitem', { name: 'QQ Farm' }).click()
+  await page.getByRole('menuitem', { name: 'Farm' }).click()
 
-  const game = page.getByRole('region', { name: 'QQ Farm', exact: true })
+  const game = page.getByRole('region', { name: 'Farm', exact: true })
   await expect(game).toBeVisible()
   await expect(game.locator('canvas')).toHaveCount(1, { timeout: 15_000 })
   await expect(game.getByRole('button', { name: 'Market', exact: true })).toBeVisible()
@@ -56,9 +56,14 @@ test('the Games menu launches QQ Farm and Exit returns to the office', async ({ 
   await expect(toggle).toBeVisible()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   const plot = game.locator('[data-plot="0"]')
-  expect((await plot.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  expect((await plot.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   const gameBox = (await game.boundingBox())!
-  expect(gameBox.y + gameBox.height).toBeGreaterThan(380)
+  const composer = page.getByRole('region', { name: 'Unified input' })
+  const composerBox = (await composer.boundingBox())!
+  expect(gameBox.y + gameBox.height).toBeLessThanOrEqual(composerBox.y)
+  await plot.click({ trial: true })
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible()
+  await page.screenshot({ path: '../../output/playwright/farm-landscape-input.png' })
   await toggle.click()
   await expect(dock).toBeVisible()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')

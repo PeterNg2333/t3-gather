@@ -19,12 +19,13 @@ describe('chat plugin', () => {
     expect(entry && 'Component' in entry).toBe(true)
   })
 
-  test('chat:open-dm opens the chat sidebar without closing it again', () => {
+  test('direct messages use the persistent composer without opening another panel', () => {
     const { host, events } = bootChat()
     events.emit('chat:open-dm', { uid: 'bob' })
-    expect(host.getState().sidebar).toBe('chat')
+    expect(host.getState().sidebar).toBeNull()
+    expect(host.getState().slots.composer).toHaveLength(1)
     events.emit('chat:open-dm', { uid: 'bob' })
-    expect(host.getState().sidebar).toBe('chat')
+    expect(host.getState().sidebar).toBeNull()
   })
 
   test('tearing the plugin down removes its sidebar entry', () => {

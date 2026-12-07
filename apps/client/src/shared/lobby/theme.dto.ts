@@ -4,6 +4,7 @@ import type { AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK, PROJECTILE_KINDS, SHARED_PATTERNS } from '@/shared/constants.ts'
 import type { HexColor, ProjectileKind } from '@/shared/types.ts'
 import type { LobbyLayout } from './layout.dto.ts'
+import type { CharacterActions } from './actions.catalog.ts'
 
 const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.minLength(1))])
 const TileSizeSchema = z.int().check(z.positive())
@@ -70,6 +71,7 @@ interface LobbyTheme {
   portals?: Record<string, AssetRef>
   projectiles?: Partial<Record<ProjectileKind, LobbyProjectileArt>>
   avatars?: Record<string, LobbyAvatarArt>
+  avatarActions?: CharacterActions
   zoom?: number
 }
 

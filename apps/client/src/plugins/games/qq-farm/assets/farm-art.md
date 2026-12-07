@@ -1,5 +1,22 @@
 # Farm scene artwork
 
+## Gemini crop expansion (2026-12-07 JST)
+
+Cherry tomato, eggplant, cosmos and marigold each have seedling, growing, mature and harvest sprites. These 16 assets were generated using `gemini-3.1-flash-image` through the existing UCloud gateway, then extracted as transparent WebP sprites. The original backgrounds below retain their earlier provenance.
+
+Horticultural references used to distinguish the plants and their stages:
+
+- [RHS: growing tomatoes](https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own)
+- [RHS: growing aubergines](https://www.rhs.org.uk/vegetables/aubergines/grow-your-own)
+- [RHS: cosmos](https://www.rhs.org.uk/plants/cosmos)
+- [RHS: marigold flower and foliage reference](https://www.rhs.org.uk/plants/151627/tagetes-erecta/details)
+
+The generation prompt and returned model are recorded in [gemini-generation.json](gemini-generation.json). The observed output was an eight-column atlas; the extraction selects intact plants and removes the matte and grid. The marigold seedling was generated separately so the earliest stage has no flowers. Each runtime sprite is 184 × 248 pixels with a shared baseline. Stage timing, unlock levels, seed prices, yields and XP remain game-balance settings in `model/crops.catalog.ts`, not horticultural timing estimates. Harvests use the dedicated produce/bouquet image and each crop's effect color. Existing inventories are filled with zero counts for newly introduced crop IDs when loaded.
+
+From `apps/client`, `node scripts/generate-farm-art.mjs` requests an atlas; `FARM_IMAGE_PROVIDER=ucloud` selects the gateway used here, and `FARM_IMAGE_JOB=marigold-seedling` selects the extra seedling. Generation requires the existing gateway credential and refuses to overwrite a generated image. `node scripts/prepare-farm-art.mjs` extracts the saved images with FFmpeg. Raw responses remain in ignored `.state/farm-gemini/`; only runtime sprites and non-secret generation metadata are committed.
+
+## Original backgrounds
+
 Created with the built-in `image_gen` tool. These backgrounds contain no farmland: every visible soil plot is rendered from live game state. The farmhouse is the clickable barn entrance. Final runtime assets are WebP encodings of the generated PNGs; the soil sprite retains its transparent background.
 
 - [Square meadow](farm-meadow-square.webp)

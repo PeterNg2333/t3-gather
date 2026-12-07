@@ -183,6 +183,70 @@ describe('verified Google allowlist and profile boundaries', () => {
     })
     await denied(getDoc(doc(clients.bob.firestore, 'userState', clients.alice.uid)))
   })
+
+  it('shares a bounded PNG avatar and allows restoring a preset', async () => {
+    const target = memberRef(clients.alice)
+    const avatar = { presetId: 'avatar-1', customImageUrl: 'data:image/png;base64,iVBORw0KGgo=' }
+    await updateDoc(target, { avatar, updatedAt: serverTimestamp() })
+    assert.deepEqual(
+      (await getDoc(memberRef(clients.bob, clients.alice.uid))).data().avatar,
+      avatar,
+    )
+    for (const customImageUrl of [
+      'data:image/svg+xml,<svg/>',
+      'data:image/png;base64,' + 'A'.repeat(196608),
+    ]) {
+      await denied(
+        updateDoc(target, { avatar: { ...avatar, customImageUrl }, updatedAt: serverTimestamp() }),
+      )
+    }
+    await updateDoc(target, { avatar: { presetId: 'avatar-1' }, updatedAt: serverTimestamp() })
+    assert.equal(
+      (await getDoc(memberRef(clients.bob, clients.alice.uid))).data().avatar.customImageUrl,
+      undefined,
+    )
+  })
+})
+
+describe('shared scene artwork', () => {
+  it('shares, restores and validates object overrides without changing the base layout', async () => {
+    const id = 'office--desk-security'
+    const target = doc(clients.alice.firestore, 'sceneObjects', id)
+    const artwork = {
+      skinId: 'office',
+      targetId: 'desk-security',
+      name: 'Desk',
+      imageUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      x: 4,
+      y: 4,
+      w: 1,
+      h: 1,
+      template: 'computer',
+      enabled: true,
+      updatedBy: clients.alice.uid,
+      updatedAt: serverTimestamp(),
+    }
+    await setDoc(target, artwork)
+    assert.equal(
+      (await getDoc(doc(clients.bob.firestore, 'sceneObjects', id))).data().enabled,
+      true,
+    )
+    for (const changes of [
+      { imageUrl: 'https://example.com/image.svg' },
+      { x: -1 },
+      { w: 5 },
+      { template: 'executable' },
+      { updatedBy: clients.bob.uid },
+      { skinId: 'other' },
+    ])
+      await denied(setDoc(target, { ...artwork, ...changes }))
+    await denied(setDoc(doc(clients.mallory.firestore, 'sceneObjects', id), artwork))
+    await updateDoc(target, { enabled: false, updatedAt: serverTimestamp() })
+    assert.equal(
+      (await getDoc(doc(clients.bob.firestore, 'sceneObjects', id))).data().enabled,
+      false,
+    )
+  })
 })
 
 describe('private atomic chat writes', () => {
@@ -261,6 +325,21 @@ describe('game room envelope integrity', () => {
 })
 
 describe('presence and projectile payload boundaries', () => {
+  it('shares stationary character actions and rejects actions while moving', async () => {
+    const target = ref(clients.alice.database, `pos/${clients.alice.uid}`)
+    await set(target, position({ action: 'working' }))
+    assert.equal(
+      (await get(ref(clients.bob.database, `pos/${clients.alice.uid}`))).val().action,
+      'working',
+    )
+    await denied(set(target, position({ action: 'working', m: true })))
+    await denied(set(target, position({ action: 'INVALID ACTION' })))
+    await set(target, position({ m: true }))
+    assert.equal(
+      (await get(ref(clients.bob.database, `pos/${clients.alice.uid}`))).val().action,
+      undefined,
+    )
+  })
   it('allows own position, projectile, and disconnect cleanup; rejects impersonation', async () => {
     const { alice, bob } = clients
     await set(ref(alice.database, `pos/${alice.uid}`), position())

@@ -7,6 +7,7 @@ const createEmptySlotMap = (): Record<SlotName, RegisteredSlot[]> => ({
   sidebar: [],
   topbar: [],
   modal: [],
+  composer: [],
 })
 
 class SlotRegistry {

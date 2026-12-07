@@ -1,4 +1,4 @@
-﻿import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
+import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 
 const officeMap = (): LobbyLayout => {
@@ -45,6 +45,7 @@ const officeMap = (): LobbyLayout => {
           kind: 'seat',
           label: `${team === 'product' ? 'Product' : 'CX'} desk`,
           facing: 'up',
+          action: 'working',
         },
       })
       objects.push({
@@ -55,7 +56,7 @@ const officeMap = (): LobbyLayout => {
         y: 5,
         w: 1,
         h: 1,
-        interaction: { kind: 'seat', label: 'Desk chair', facing: 'up' },
+        interaction: { kind: 'seat', label: 'Desk chair', facing: 'up', action: 'working' },
       })
     })
   }
@@ -141,18 +142,31 @@ const officeMap = (): LobbyLayout => {
       y: 12,
       w: 2,
       h: 2,
-      interaction: { kind: 'game', label: 'QQ Farm', gameId: 'qq-farm' },
+      interaction: { kind: 'game', label: 'Farm', gameId: 'qq-farm' },
     },
   )
   return {
     rows: cells.map((row) => row.join('')),
     floors: { c: 'floor-carpet', m: 'floor-meeting', l: 'floor-lounge', g: 'floor-grass' },
-    portals: { F: { id: 'qq-farm', label: 'QQ Farm' } },
+    portals: { F: { id: 'qq-farm', label: 'Farm' } },
     spawnPoints: Array.from({ length: 15 }, (_, index) => ({
       x: 12 + (index % 5),
       y: 7 + Math.floor(index / 5),
     })),
-    objects,
+    objects: objects.map((object) => {
+      if (object.interaction || object.asset === 'window') return object
+      const reading = object.asset === 'bookshelf'
+      return {
+        ...object,
+        interaction: {
+          kind: 'reaction' as const,
+          label: reading ? 'Browse books' : 'Water plant',
+          text: reading ? 'Reading a book' : 'Taking care of the garden',
+          action: reading ? 'reading' : 'watering',
+          durationMs: 4000,
+        },
+      }
+    }),
     zones: [
       { label: 'Product team', x: 1, y: 1, w: 14, h: 1 },
       { label: 'CX team', x: 17, y: 1, w: 13, h: 1 },

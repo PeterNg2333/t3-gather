@@ -4,6 +4,8 @@ import type { MapObject, MapZoneSpec, Portal, WorldMap } from '@/engine/types.ts
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { addArtSprite, DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
 import { artScale, boundingRect, LOBBY_LAYOUT, objectPlacement } from './lobby-layout.helper.ts'
+import { AvatarService } from '@/engine/avatar.ts'
+import { isUploadedImage } from '@/shared/assets/upload.helper.ts'
 
 const DECOR_CONFIG = {
   placeholder: {
@@ -40,6 +42,8 @@ class LobbyDecorLayer {
   private readonly tileSize: number
   private readonly assetLoader: AssetLoader
   private readonly items: Phaser.GameObjects.GameObject[] = []
+  private generation = 0
+  private readonly images = new AvatarService()
 
   constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
     this.scene = scene
@@ -56,6 +60,7 @@ class LobbyDecorLayer {
   }
 
   destroy(): void {
+    this.generation += 1
     for (const item of this.items) {
       item.destroy()
     }
@@ -78,6 +83,22 @@ class LobbyDecorLayer {
 
     sprite.setOrigin(0.5, 1).setScale(artScale(this.tileSize)).setDepth(placement.depth)
     this.items.push(sprite)
+    if (object.imageUrl && isUploadedImage(object.imageUrl)) {
+      const generation = this.generation
+      void this.images
+        .loadCustomImage(this.scene, object.imageUrl)
+        .then((key) => {
+          if (generation !== this.generation) return
+          sprite.setTexture(key)
+          sprite.setScale(
+            Math.min(
+              (object.w * this.tileSize) / sprite.width,
+              (Math.max(1.5, object.h) * this.tileSize) / sprite.height,
+            ),
+          )
+        })
+        .catch(() => {})
+    }
   }
 
   private addShadow(object: MapObject, x: number, y: number): void {

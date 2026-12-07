@@ -1,0 +1,5 @@
+@media (max-height: 500px) {
+  .gather-recent-messages {
+    display: none;
+  }
+}

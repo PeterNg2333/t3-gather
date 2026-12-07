@@ -5,7 +5,7 @@ import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 
 const farmModule: GameModule<FarmChannel> = {
   mount: mountPhaser<GameRuntimeContext<FarmChannel>>({
-    label: 'QQ Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
+    label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
     background: '#7ab855',
     scenes: (runtime) => [new FarmScene(runtime)],
   }),

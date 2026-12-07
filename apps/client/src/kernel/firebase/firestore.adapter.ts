@@ -8,6 +8,7 @@ import {
   query,
   runTransaction,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
   type DocumentData,
@@ -98,6 +99,13 @@ class FirestoreAdapter implements DataPort {
 
   set<TName extends CollectionName>(ref: DocRef<TName>, data: WriteDoc<TName>): Promise<void> {
     return setDoc(this.docRef(ref), encodeDoc(data))
+  }
+
+  update<TName extends CollectionName>(
+    ref: DocRef<TName>,
+    data: Partial<WriteDoc<TName>>,
+  ): Promise<void> {
+    return updateDoc(this.docRef(ref), encodeDoc(data))
   }
 
   merge<TName extends CollectionName>(

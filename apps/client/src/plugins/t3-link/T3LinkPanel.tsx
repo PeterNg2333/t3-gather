@@ -48,8 +48,18 @@ const T3LinkPanel = ({ link }: { link: T3LinkService }) => {
         )}
       </div>
       <p className="text-xs opacity-60">
-        Only activity and its timestamp are shared. Thread names, messages, and credentials stay on
-        this computer. Disconnect stops sharing; closing the helper clears its T3 approval.
+        Only activity and its timestamp are shared with teammates. Disconnect stops activity
+        sharing; closing the helper clears its T3 approval.
+      </p>
+      <h3 className="text-sm font-semibold">Ask T3 or an agent</h3>
+      <p className="text-sm opacity-75">
+        Choose @T3 or @agent in the input at the bottom of the office. Your question and answer stay
+        private to this browser and the selected local assistant.
+      </p>
+      <p className="text-xs opacity-60">
+        Configure the helper with an existing T3 conversation and/or an installed ACP agent using
+        the repository's T3 link setup guide. T3 uses that conversation's existing permissions.
+        Agent permission requests are declined. Each agent question starts a fresh session.
       </p>
     </section>
   )

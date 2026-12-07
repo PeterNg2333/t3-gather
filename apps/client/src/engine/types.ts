@@ -149,6 +149,7 @@ interface LobbyEntity {
   isSelf?: boolean
   online?: boolean
   bubble?: string
+  action?: string
 }
 
 interface ProjectileLaunch {

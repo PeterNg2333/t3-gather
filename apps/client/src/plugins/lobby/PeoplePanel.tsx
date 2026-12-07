@@ -54,6 +54,13 @@ const TeammateCard = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }
       className="rounded-xl border border-white/10 bg-white/5 p-3"
     >
       <div className="flex items-center gap-2 text-sm font-medium">
+        {member.avatar.customImageUrl && (
+          <img
+            src={member.avatar.customImageUrl}
+            alt={`${member.displayName}'s avatar`}
+            className="h-9 w-9 object-contain"
+          />
+        )}
         <span
           aria-hidden="true"
           className={`h-2 w-2 rounded-full ${member.online ? 'bg-emerald-400' : 'bg-slate-500'}`}

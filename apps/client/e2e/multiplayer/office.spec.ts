@@ -195,6 +195,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
 
     expect(errors).toEqual([])
   } catch (error) {
+    console.error('Office page errors:', errors)
     console.info(
       await Promise.all(pages.map((page) => page.getByRole('article').allTextContents())),
     )

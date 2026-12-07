@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react'
+import { Users, Image } from 'lucide-react'
 import { createElement } from 'react'
 import { defineFeature } from '@/kernel/sdk.ts'
 import { LOBBY_CONFIG } from './constants.ts'
@@ -6,6 +6,7 @@ import { LobbyControls } from './LobbyControls.tsx'
 import { LobbyService } from './lobby.service.ts'
 import { LobbyStage } from './LobbyStage.tsx'
 import { PeoplePanel } from './PeoplePanel.tsx'
+import { SceneObjectsPanel } from './SceneObjectsPanel.tsx'
 
 const lobbyPlugin = defineFeature({
   kind: 'feature',
@@ -28,6 +29,13 @@ const lobbyPlugin = defineFeature({
       label: 'People',
       icon: Users,
       Component: () => createElement(PeoplePanel, { ctx, lobby }),
+    })
+    ctx.slots.register('sidebar', {
+      id: 'scene-artwork',
+      order: 25,
+      label: 'Scene artwork',
+      icon: Image,
+      Component: () => createElement(SceneObjectsPanel, { ctx, lobby }),
     })
     return () => lobby.dispose()
   },

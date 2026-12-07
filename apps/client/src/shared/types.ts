@@ -11,7 +11,7 @@ type Facing = (typeof DATA_VALUES.facings)[number]
 
 type ProjectileKind = (typeof PROJECTILE_KINDS)[number]
 
-type SlotName = 'stage' | 'sidebar' | 'topbar' | 'modal'
+type SlotName = 'stage' | 'sidebar' | 'topbar' | 'modal' | 'composer'
 
 type ToastTone = 'info' | 'success' | 'warning' | 'error'
 
@@ -32,6 +32,7 @@ interface PositionSample {
   f: Facing
   m: boolean
   t: number
+  action?: string
 }
 
 interface PortalSpec {
@@ -68,6 +69,9 @@ interface KernelEvents {
   'chat:unread-changed': { total: number }
   'chat:said': { uid: Uid; text: string; at: number }
   't3:activity': { active: boolean; at: number }
+  'assistant:request': { id: string; target: 't3' | 'agent'; text: string }
+  'assistant:cancel': { id: string }
+  'assistant:result': { id: string; target: 't3' | 'agent'; text?: string; error?: string }
   'ui:toast': ToastRequest
 }
 

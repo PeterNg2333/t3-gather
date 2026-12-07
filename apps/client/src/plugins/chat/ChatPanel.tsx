@@ -8,13 +8,12 @@ import type { ChatService } from './types.ts'
 interface ChatPanelProps {
   chat: ChatService
   team: Readable<readonly Teammate[]>
-  onError(message: string): void
 }
 
 const useReadable = <TValue,>(readable: Readable<TValue>): TValue =>
   useSyncExternalStore(readable.subscribe, readable.get)
 
-const ChatPanel = ({ chat, team, onError }: ChatPanelProps) => {
+const ChatPanel = ({ chat, team }: ChatPanelProps) => {
   const state = useReadable(chat)
   const teammates = useReadable(team)
   const summaries = useMemo(() => summarizeConversations(state, teammates), [state, teammates])
@@ -37,8 +36,6 @@ const ChatPanel = ({ chat, team, onError }: ChatPanelProps) => {
           messages={state.feeds[selected.id]}
           team={teammates}
           onBack={() => chat.select(null)}
-          onSend={(text) => chat.send(selected.id, text)}
-          onError={onError}
         />
       ) : (
         <>

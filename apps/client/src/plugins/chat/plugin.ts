@@ -6,6 +6,8 @@ import { totalUnread } from './chat.helper.ts'
 import { createChatService } from './chat.service.ts'
 import { ChatPanel } from './ChatPanel.tsx'
 import { CHAT_CONFIG, CHAT_PLUGIN_ID } from './constants.ts'
+import { UnifiedComposer } from './UnifiedComposer.tsx'
+import { useSyncExternalStore } from 'react'
 
 const chatPlugin = defineFeature({
   kind: 'feature',
@@ -20,15 +22,17 @@ const chatPlugin = defineFeature({
     const unread = createStore<number>()(() => totalUnread(chat.get()))
     const isOpen = () => ctx.host.getState().sidebar === CHAT_PLUGIN_ID
     const stopUnread = chat.subscribe((state) => unread.setState(totalUnread(state), true))
-    const ChatSidebar = () => createElement(ChatPanel, { chat, team: ctx.team, onError: showError })
+    const ChatSidebar = () => createElement(ChatPanel, { chat, team: ctx.team })
+    const Composer = () => {
+      const session = useSyncExternalStore(ctx.session.subscribe, ctx.session.get)
+      return session ? createElement(UnifiedComposer, { key: session.me.uid, ctx, chat }) : null
+    }
+    ctx.slots.register('composer', { id: 'unified-input', order: 0, Component: Composer })
 
     unread.subscribe((total) => ctx.events.emit('chat:unread-changed', { total }))
     ctx.host.subscribe(() => chat.setVisible(isOpen()))
     ctx.events.on('chat:open-dm', ({ uid }) => {
       chat.openDm(uid)
-      if (!isOpen()) {
-        ctx.host.toggleSidebar(CHAT_PLUGIN_ID)
-      }
     })
     ctx.slots.register('sidebar', {
       id: CHAT_PLUGIN_ID,

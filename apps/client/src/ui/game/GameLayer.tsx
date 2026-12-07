@@ -17,7 +17,7 @@ const GameLayer = () => {
   return (
     <section
       aria-label={game.name}
-      className="absolute inset-2 z-30 flex flex-col overflow-hidden rounded-2xl bg-(--surface) shadow-2xl ring-1 ring-white/10"
+      className="absolute inset-x-2 top-2 bottom-20 z-30 flex flex-col overflow-hidden rounded-2xl bg-(--surface) shadow-2xl ring-1 ring-white/10"
     >
       <header className="flex h-8 shrink-0 items-center gap-2 border-b border-white/10 px-3 text-(--text)">
         <span aria-hidden className="text-lg">

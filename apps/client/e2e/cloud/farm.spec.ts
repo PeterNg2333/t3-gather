@@ -27,7 +27,7 @@ for (const name of savedSessions()) {
     try {
       await openCloudFarm(page, baseURL!)
       await openCloudFarm(observer, baseURL!)
-      const game = page.getByRole('region', { name: 'QQ Farm', exact: true })
+      const game = page.getByRole('region', { name: 'Farm', exact: true })
       await game.getByRole('button', { name: 'Market', exact: true }).click()
       const market = game.getByRole('dialog', { name: 'Market', exact: true })
       await expect(market.getByRole('button', { name: 'White Radish', exact: true })).toBeVisible()

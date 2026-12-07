@@ -4,6 +4,7 @@ import type { AnimationSpec, AssetManifest } from '@/shared/assets/manifest.dto.
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
 import { LobbyLayoutSchema } from './layout.dto.ts'
+import { CharacterActionsSchema } from './actions.catalog.ts'
 import {
   AVATAR_SLOT,
   collectArtProblems,
@@ -161,6 +162,13 @@ class ThemeResolver {
         rawTheme.zoom,
         ZoomSchema,
         fallbackTheme.zoom,
+        collector,
+      ),
+      avatarActions: this.resolveOptionalField(
+        'avatarActions',
+        rawTheme.avatarActions,
+        CharacterActionsSchema,
+        fallbackTheme.avatarActions,
         collector,
       ),
     }

@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react'
 import type { Teammate, Uid } from '@/kernel/sdk.ts'
 import { formatShortTime } from '@/shared/helpers/index.ts'
 import { ChatAvatar } from './ChatAvatar.tsx'
-import { ChatComposer } from './ChatComposer.tsx'
 import type { ChatMessage, ConversationSummary } from './types.ts'
 
 interface ChatThreadProps {
@@ -13,8 +12,6 @@ interface ChatThreadProps {
   messages: readonly ChatMessage[] | undefined
   team: readonly Teammate[]
   onBack(): void
-  onSend(text: string): Promise<void>
-  onError(message: string): void
 }
 
 interface MessageProps {
@@ -100,7 +97,7 @@ const ThreadHeader = ({ summary, onBack }: ThreadHeaderProps) => {
   )
 }
 
-const ChatThread = ({ me, summary, messages, team, onBack, onSend, onError }: ChatThreadProps) => {
+const ChatThread = ({ me, summary, messages, team, onBack }: ChatThreadProps) => {
   const scrollRef = useRef<HTMLDivElement>(null)
   const peer = summary.peer
 
@@ -136,11 +133,6 @@ const ChatThread = ({ me, summary, messages, team, onBack, onSend, onError }: Ch
           })}
         </ul>
       </div>
-      <ChatComposer
-        placeholder={peer ? `Message ${peer.displayName}` : `Message #${summary.title}`}
-        onSend={onSend}
-        onError={onError}
-      />
     </div>
   )
 }

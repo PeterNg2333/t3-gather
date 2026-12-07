@@ -1,3 +1,19 @@
+import tomatoSeedlingUrl from './assets/tomato-seedling.webp?url'
+import tomatoGrowingUrl from './assets/tomato-growing.webp?url'
+import tomatoMatureUrl from './assets/tomato-mature.webp?url'
+import tomatoHarvestUrl from './assets/tomato-harvest.webp?url'
+import eggplantSeedlingUrl from './assets/eggplant-seedling.webp?url'
+import eggplantGrowingUrl from './assets/eggplant-growing.webp?url'
+import eggplantMatureUrl from './assets/eggplant-mature.webp?url'
+import eggplantHarvestUrl from './assets/eggplant-harvest.webp?url'
+import cosmosSeedlingUrl from './assets/cosmos-seedling.webp?url'
+import cosmosGrowingUrl from './assets/cosmos-growing.webp?url'
+import cosmosMatureUrl from './assets/cosmos-mature.webp?url'
+import cosmosHarvestUrl from './assets/cosmos-harvest.webp?url'
+import marigoldSeedlingUrl from './assets/marigold-seedling.webp?url'
+import marigoldGrowingUrl from './assets/marigold-growing.webp?url'
+import marigoldMatureUrl from './assets/marigold-mature.webp?url'
+import marigoldHarvestUrl from './assets/marigold-harvest.webp?url'
 import type { AssetManifest } from '@/kernel/sdk.ts'
 import basketUrl from '@/plugins/games/qq-farm/assets/basket.webp?url'
 import meadowSquareUrl from '@/plugins/games/qq-farm/assets/farm-meadow-square.webp?url'
@@ -60,6 +76,23 @@ import watermelonSeedlingUrl from '@/plugins/games/qq-farm/assets/watermelon-see
 import type { CropId, GrowthStage, SoilTier } from '@/plugins/games/qq-farm/model/types.ts'
 
 const FARM_ASSET_URLS = {
+  'tomato-seedling': tomatoSeedlingUrl,
+  'tomato-growing': tomatoGrowingUrl,
+  'tomato-mature': tomatoMatureUrl,
+  'tomato-harvest': tomatoHarvestUrl,
+  'eggplant-seedling': eggplantSeedlingUrl,
+  'eggplant-growing': eggplantGrowingUrl,
+  'eggplant-mature': eggplantMatureUrl,
+  'eggplant-harvest': eggplantHarvestUrl,
+  'cosmos-seedling': cosmosSeedlingUrl,
+  'cosmos-growing': cosmosGrowingUrl,
+  'cosmos-mature': cosmosMatureUrl,
+  'cosmos-harvest': cosmosHarvestUrl,
+  'marigold-seedling': marigoldSeedlingUrl,
+  'marigold-growing': marigoldGrowingUrl,
+  'marigold-mature': marigoldMatureUrl,
+  'marigold-harvest': marigoldHarvestUrl,
+
   'meadow-square': meadowSquareUrl,
   'meadow-wide': meadowWideUrl,
   'soil-surface': soilSurfaceUrl,

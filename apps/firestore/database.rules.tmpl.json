@@ -46,6 +46,9 @@
           ".validate": "newData.isString() && newData.val().matches(/^(up|down|left|right)$/)"
         },
         "m": { ".validate": "newData.isBoolean()" },
+        "action": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z0-9-]{0,31}$/) && newData.parent().child('m').val() === false"
+        },
         "t": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
         },

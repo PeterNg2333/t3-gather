@@ -1,5 +1,7 @@
 # T3 Gather
 
+Custom SVG/PNG avatars and shared office artwork are described in [Custom artwork and actions](docs/custom-artwork-and-actions.md). The persistent input supports `@general`, teammates, `@T3` and `@agent`; configure the local integrations with [Link to T3](docs/t3-link.md).
+
 Minimal React 19 + TypeScript + Vite + Firebase workspace for the production build.
 
 - Frontend app: [`apps/client/`](apps/client/)

@@ -95,6 +95,10 @@ const createEmptyCropRecord = (): Record<CropId, number> => ({
   watermelon: 0,
   pumpkin: 0,
   rose: 0,
+  tomato: 0,
+  eggplant: 0,
+  cosmos: 0,
+  marigold: 0,
 })
 
 const createPlotState = (index: number, unlocked: boolean): PlotState => ({
@@ -194,9 +198,14 @@ const normalizeRoomState = (input: FarmRoomState | null): FarmRoomState => {
   }
   const parsed = FarmRoomStateSchema.safeParse(input)
   if (!parsed.success) {
-    throw new Error('This farm room requires a compatible QQ Farm version.')
+    throw new Error('This farm room requires a compatible Farm version.')
   }
-  return structuredClone(input)
+  const state = structuredClone(input)
+  for (const farm of Object.values(state.players)) {
+    farm.seeds = { ...createEmptyCropRecord(), ...farm.seeds }
+    farm.barn = { ...createEmptyCropRecord(), ...farm.barn }
+  }
+  return state
 }
 
 export {

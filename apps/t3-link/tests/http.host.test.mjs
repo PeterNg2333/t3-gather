@@ -4,16 +4,16 @@ import { test } from 'node:test'
 import { APP_ORIGINS } from '#constants'
 import { createLinkServer } from '#http'
 
-const withServer = async (run, overrides = {}) => {
+const withServer = async (run, overrides = {}, questions) => {
   const connection = {
     sample: async () => ({ active: true, at: 123, tokens: 'private', threads: ['private'] }),
     begin: async () => 'http://127.0.0.1:3773/authorize?state=test',
     approve: async (code, state) => code === 'code' && state === 'state',
     ...overrides,
   }
-  const server = createLinkServer({ connection })
+  const server = createLinkServer({ connection, questions })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const send = (path = '/activity', headers = {}, method = 'GET') =>
+  const send = (path = '/activity', headers = {}, method = 'GET', body = '') =>
     new Promise((resolve, reject) => {
       const req = request(
         {
@@ -35,7 +35,7 @@ const withServer = async (run, overrides = {}) => {
         },
       )
       req.on('error', reject)
-      req.end()
+      req.end(body)
     })
   try {
     await run(send)
@@ -52,6 +52,44 @@ test('activity exposes only an aggregate and no-store CORS for the exact app ori
     assert.equal(response.headers['access-control-allow-origin'], APP_ORIGINS[0])
     assert.equal(response.headers['cache-control'], 'no-store')
   })
+})
+
+test('Q&A accepts exact-origin JSON and preserves Unicode without exposing configuration', async () => {
+  let calls = 0
+  await withServer(
+    async (send) => {
+      const body = JSON.stringify({ id: 'question-1', target: 'agent', text: '你好，東京 🌸' })
+      const json = { 'Content-Type': 'application/json; charset=utf-8' }
+      assert.deepEqual(JSON.parse((await send('/qa/config')).body), { t3: false, agent: true })
+      assert.equal(
+        (await send('/qa/ask', { ...json, Origin: 'https://evil.example' }, 'POST', body)).status,
+        403,
+      )
+      assert.equal((await send('/qa/ask', { ...json, Origin: '' }, 'POST', body)).status, 403)
+      assert.equal((await send('/qa/ask', {}, 'POST', body)).status, 415)
+      assert.equal((await send('/qa/ask', json, 'POST', '{broken')).status, 400)
+      assert.equal((await send('/qa/ask', json, 'POST', 'x'.repeat(16001))).status, 413)
+      const response = await send('/qa/ask', json, 'POST', body)
+      assert.equal(response.status, 200)
+      assert.equal(JSON.parse(response.body).text, '你好，東京 🌸')
+      assert.equal(calls, 1)
+      const preflight = await send(
+        '/qa/ask',
+        { 'Access-Control-Request-Method': 'POST' },
+        'OPTIONS',
+      )
+      assert.equal(preflight.status, 204)
+      assert.equal(preflight.headers['access-control-allow-headers'], 'Content-Type')
+    },
+    {},
+    {
+      available: () => ({ t3: false, agent: true }),
+      ask: async (input) => {
+        calls++
+        return input
+      },
+    },
+  )
 })
 
 test('DNS rebinding Hosts, hostile or missing Origins, and write methods are rejected', async () => {

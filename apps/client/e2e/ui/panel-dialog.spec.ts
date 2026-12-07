@@ -30,10 +30,9 @@ for (const label of PANELS) {
 
     await dialog.getByRole('heading', { name: label, exact: true }).first().click()
     await expect(dialog).toBeVisible()
-    await page.keyboard.press('Shift+Tab')
-    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
-    await page.keyboard.press('Tab')
-    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+    await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Input stays available')
+    await expect(dialog).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeFocused()
     await page.keyboard.down('ArrowRight')
     await page.waitForTimeout(250)
     await page.keyboard.up('ArrowRight')

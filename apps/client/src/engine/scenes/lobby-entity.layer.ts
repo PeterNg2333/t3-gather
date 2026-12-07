@@ -4,6 +4,11 @@ import { PHASER_CONSTANTS } from '@/engine/constants.ts'
 import type { AvatarVisual, LobbyEntity } from '@/engine/types.ts'
 import type { LobbyNameTagStyle } from '@/shared/lobby/theme.dto.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
+import {
+  DEFAULT_CHARACTER_ACTIONS,
+  type CharacterAction,
+  type CharacterActions,
+} from '@/shared/lobby/actions.catalog.ts'
 import { DRAWN_TEXTURES, ensureDrawnTexture, hexToNumber } from './lobby-art.helper.ts'
 import { LobbyChromeLayer } from './lobby-chrome.layer.ts'
 import { artScale, entityPlacement, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
@@ -35,6 +40,7 @@ class LobbyEntityLayer {
   private presets: Readonly<Record<string, AvatarVisual>> = {}
   private followedEntityId: string | null = null
   private isDestroyed = false
+  private actions: CharacterActions = {}
 
   constructor(
     scene: Phaser.Scene,
@@ -53,8 +59,10 @@ class LobbyEntityLayer {
     presets: Readonly<Record<string, AvatarVisual>>,
     nameTag: LobbyNameTagStyle | undefined,
     zoom: number,
+    actions: CharacterActions = {},
   ): void {
     this.presets = presets
+    this.actions = actions
     this.chrome.setStyle(nameTag, zoom)
   }
 
@@ -120,6 +128,8 @@ class LobbyEntityLayer {
 
     node.entity = entity
     this.applyAppearance(node, activeNamespace)
+    const action = this.actionOf(entity)
+    if (action) node.sprite.setScale(node.sprite.scaleX, node.sprite.scaleY * (action.scaleY ?? 1))
     this.chrome.sync(entity)
     this.place(node)
 
@@ -138,7 +148,16 @@ class LobbyEntityLayer {
     const style = this.reactions.styleOf(id)
     const tint = style ? style.tint : node.baseTint
 
-    node.sprite.setPosition(placement.x, placement.y + (style?.lift ?? 0)).setDepth(placement.depth)
+    const action = this.actionOf(node.entity)
+    const workMotion = action
+      ? Math.sin(this.scene.time.now / (action.periodMs ?? 500)) * (action.sway ?? 0)
+      : 0
+    node.sprite
+      .setPosition(
+        placement.x + workMotion,
+        placement.y + (style?.lift ?? 0) + (action?.offsetY ?? 0),
+      )
+      .setDepth(placement.depth)
     if (tint === null) {
       node.sprite.clearTint()
     } else {
@@ -156,8 +175,27 @@ class LobbyEntityLayer {
     const spec = normalizeAvatarSpec(node.entity.spec)
     const { facing, moving, frame } = node.entity.motion
     node.baseTint = spec.tint ? hexToNumber(spec.tint) : null
+    const action = this.actionOf(node.entity)
+    if (action?.visual) {
+      const resolved = this.avatarService.resolveVisual(
+        { ...spec, presetId: 'default' },
+        { default: action.visual },
+        activeNamespace,
+        facing,
+      )
+      if (
+        ('animation' in resolved.visual && this.scene.anims.exists(resolved.visual.animation)) ||
+        ('texture' in resolved.visual && this.scene.textures.exists(resolved.visual.texture))
+      ) {
+        this.avatarService.applyToSprite(node.sprite, resolved, true)
+        node.sprite.setDisplaySize(this.tileSize, this.tileSize)
+        this.syncOverlay(node, spec, true)
+        return
+      }
+    }
 
     if (spec.customImageUrl) {
+      if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
       this.applyCustomImage(node, spec.customImageUrl)
       this.syncOverlay(node, spec, true)
       return
@@ -182,6 +220,7 @@ class LobbyEntityLayer {
       this.scene.textures.get(visual.texture).frameTotal > ENTITY_LAYER_CONFIG.walkSheet.frames
 
     if (isWalkSheet) {
+      if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
       const { columns, rows } = ENTITY_LAYER_CONFIG.walkSheet
       node.sprite.setTexture(visual.texture, rows[facing] * columns + frame).setFlipX(false)
       node.sprite.setScale(artScale(this.tileSize))
@@ -195,7 +234,12 @@ class LobbyEntityLayer {
   private applyCustomImage(node: EntityNode, customImageUrl: string): void {
     node.sprite.setFlipX(node.entity.motion.facing === 'left')
     if (node.customUrl === customImageUrl && node.customTextureKey !== null) {
-      node.sprite.setTexture(node.customTextureKey).setDisplaySize(this.tileSize, this.tileSize)
+      node.sprite.setTexture(node.customTextureKey)
+      this.fitCustomImage(node.sprite)
+      return
+    }
+    if (node.customUrl === customImageUrl) {
+      this.fitCustomImage(node.sprite)
       return
     }
 
@@ -206,13 +250,31 @@ class LobbyEntityLayer {
     this.avatarService
       .loadCustomImage(this.scene, customImageUrl)
       .then((textureKey) => {
-        if (this.isDestroyed || node.customUrl !== customImageUrl) {
+        if (
+          this.isDestroyed ||
+          !this.nodes.has(node.entity.id) ||
+          node.customUrl !== customImageUrl
+        ) {
           return
         }
         node.customTextureKey = textureKey
-        node.sprite.setTexture(textureKey).setDisplaySize(this.tileSize, this.tileSize)
+        node.sprite.setTexture(textureKey)
+        this.fitCustomImage(node.sprite)
       })
       .catch(() => {})
+  }
+
+  private fitCustomImage(sprite: Phaser.GameObjects.Sprite): void {
+    sprite.setScale(Math.min(this.tileSize / sprite.width, (this.tileSize * 1.5) / sprite.height))
+  }
+
+  private actionOf(entity: LobbyEntity): CharacterAction | undefined {
+    if (!entity.action || entity.motion.moving) return undefined
+    return (
+      this.actions[entity.spec.presetId]?.[entity.action] ??
+      this.actions.default?.[entity.action] ??
+      DEFAULT_CHARACTER_ACTIONS[entity.action]
+    )
   }
 
   private syncOverlay(node: EntityNode, spec: AvatarSpec, allowsPattern: boolean): void {

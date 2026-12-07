@@ -1,5 +1,7 @@
 import type Phaser from 'phaser'
 import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import {
   cropName,
   farmText,
@@ -140,7 +142,7 @@ class FarmActionEffect {
     const harvesting = action.type === 'harvest' || action.type === 'steal'
     const asset: FarmAssetKey = harvesting
       ? options.crop
-        ? ((options.crop + '-mature') as FarmAssetKey)
+        ? (`${options.crop}-${`${options.crop}-harvest` in FARM_ASSET_URLS ? 'harvest' : 'mature'}` as FarmAssetKey)
         : 'basket'
       : (ACTION_ASSETS[action.type] ?? 'state-fertilizer')
     const sprite =
@@ -169,7 +171,11 @@ class FarmActionEffect {
     this.showLabel()
     if (options.reducedMotion || feedback.bittenByDog) return
     const { x, y, scale } = options
-    const color = ACTION_COLORS[action.type] ?? 0xffef9d
+    const harvestColor =
+      action.type === 'harvest' && options.crop
+        ? CROP_CATALOG[options.crop].harvestColor
+        : undefined
+    const color = harvestColor ?? ACTION_COLORS[action.type] ?? 0xffef9d
     const ring = scene.add
       .ellipse(x, y + 5, 80 * scale, 38 * scale, color, 0.12)
       .setStrokeStyle(3, color, 0.8)

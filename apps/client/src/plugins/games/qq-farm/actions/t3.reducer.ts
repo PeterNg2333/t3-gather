@@ -5,7 +5,7 @@ import type { FarmActionFeedback } from '@/plugins/games/qq-farm/model/types.ts'
 import { appendLog } from './ledger.helper.ts'
 import type { FarmActionHandlers } from './types.ts'
 
-const WELCOME: FarmActionFeedback = { message: 'Welcome to QQ Farm!', tone: 'info', silent: true }
+const WELCOME: FarmActionFeedback = { message: 'Welcome to Farm!', tone: 'info', silent: true }
 
 const voucherLabel = (count: number): string => `T3 Voucher${count > 1 ? 's' : ''}`
 

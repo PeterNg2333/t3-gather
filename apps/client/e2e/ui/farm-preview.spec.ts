@@ -8,10 +8,10 @@ test('farm dialogs fit a small preview and the chosen language survives reopenin
   await signInAs(page, 'dave')
   const openFarm = async () => {
     await page.getByRole('button', { name: 'Games', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'QQ Farm', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
   }
   await openFarm()
-  const game = page.getByRole('region', { name: 'QQ Farm', exact: true })
+  const game = page.getByRole('region', { name: 'Farm', exact: true })
   await expect(game.getByRole('group', { name: 'Choose a plot' })).toBeVisible()
   const gather = page.getByRole('button', { name: 'Gather menu', exact: true })
   await expect(gather).toHaveAttribute('aria-expanded', 'false')

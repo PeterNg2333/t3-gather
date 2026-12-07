@@ -226,6 +226,7 @@ class AvatarService {
         sprite.anims.stop()
       }
     } else {
+      if (sprite.anims.isPlaying) sprite.anims.stop()
       sprite.setTexture(resolved.visual.texture, resolved.visual.frame)
     }
 

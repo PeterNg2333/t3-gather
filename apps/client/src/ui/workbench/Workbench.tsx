@@ -9,6 +9,8 @@ const Workbench = () => {
   const stage = useHostState((state) => state.slots.stage)
   const topbar = useHostState((state) => state.slots.topbar)
   const overlays = useHostState((state) => state.slots.modal)
+  const composers = useHostState((state) => state.slots.composer)
+  const activeGame = useHostState((state) => state.activeGame)
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-(--surface) text-(--text)">
@@ -41,6 +43,17 @@ const Workbench = () => {
           </header>
         )}
         <GameLayer />
+        <div
+          className={`pointer-events-none absolute z-30 mx-auto flex max-w-xl flex-col gap-2 ${activeGame ? 'left-2 right-20 bottom-2' : 'inset-x-3 bottom-20 sm:bottom-24'}`}
+        >
+          {composers.map((entry) => (
+            <SlotView
+              key={`${entry.pluginId}/${entry.id}`}
+              entry={entry}
+              className="pointer-events-auto"
+            />
+          ))}
+        </div>
         <Dock />
       </div>
       <PanelDialog />

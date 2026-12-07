@@ -4,6 +4,7 @@ import { defineFeature } from '@/kernel/sdk.ts'
 import { T3_LINK_CONFIG } from './constants.ts'
 import { T3LinkService } from './t3-link.service.ts'
 import { T3LinkPanel } from './T3LinkPanel.tsx'
+import { QuestionService } from './question.service.ts'
 
 const t3LinkPlugin = defineFeature({
   kind: 'feature',
@@ -13,6 +14,7 @@ const t3LinkPlugin = defineFeature({
       session: ctx.session,
       emit: (activity) => ctx.events.emit('t3:activity', activity),
     })
+    const questions = new QuestionService(ctx)
     ctx.slots.register('sidebar', {
       id: T3_LINK_CONFIG.pluginId,
       order: 30,
@@ -20,7 +22,10 @@ const t3LinkPlugin = defineFeature({
       icon: Link,
       Component: () => createElement(T3LinkPanel, { link }),
     })
-    return () => link.dispose()
+    return () => {
+      questions.dispose()
+      link.dispose()
+    }
   },
 })
 

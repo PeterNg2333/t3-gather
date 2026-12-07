@@ -24,7 +24,7 @@ class PositionPublisher {
       return
     }
     this.lastSample = next
-    if (last && last.f === next.f && last.m === next.m) {
+    if (last && last.f === next.f && last.m === next.m && last.action === next.action) {
       this.throttler.call(next)
       return
     }

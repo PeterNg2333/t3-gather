@@ -21,7 +21,7 @@ const nearbyPortal = (world: WorldMap, tile: GridPosition) =>
 const describeLobby = (state: LobbySnapshot): string => {
   if (state.frozen) return 'Frozen for a moment!'
   if (state.interaction) return state.interaction
-  if (state.portal) return 'Press E to enter QQ Farm'
+  if (state.portal) return 'Press E to enter Farm'
   if (!state.motion) return 'Loading office…'
   return `Office · ${state.entities.length} here · ${Math.round(state.motion.px)}, ${Math.round(state.motion.py)}`
 }

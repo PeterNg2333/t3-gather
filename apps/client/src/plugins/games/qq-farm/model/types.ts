@@ -1,7 +1,18 @@
 import type { Uid } from '@/kernel/sdk.ts'
 
 type CropId =
-  'radish' | 'carrot' | 'corn' | 'strawberry' | 'sunflower' | 'watermelon' | 'pumpkin' | 'rose'
+  | 'radish'
+  | 'carrot'
+  | 'corn'
+  | 'strawberry'
+  | 'sunflower'
+  | 'watermelon'
+  | 'pumpkin'
+  | 'rose'
+  | 'tomato'
+  | 'eggplant'
+  | 'cosmos'
+  | 'marigold'
 
 type SoilTier = 'ordinary' | 'red' | 'black' | 'gold'
 
@@ -60,6 +71,7 @@ interface CropSpec {
   sellPrice: number
   harvestXp: number
   description: string
+  harvestColor?: number
 }
 
 interface SoilTierSpec {

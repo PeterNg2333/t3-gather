@@ -30,7 +30,7 @@ const ERROR_TC: Record<string, string> = {
   'Teammate farm not found.': '找不到隊友的農場。',
   'Choose a valid farm plot.': '請選擇有效的田地。',
   'Farm ready.': '農場準備好了。',
-  'Opening QQ Farm...': '正在打開農場…',
+  'Opening Farm...': '正在打開農場…',
   'Back on your home farm.': '已回到自己的農場。',
   'Visiting a teammate’s farm.': '正在探訪隊友的農場。',
 }

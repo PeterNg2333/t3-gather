@@ -10,6 +10,9 @@ import { aimedAngle, facingAngle, nearbyPortal, spawnFor } from './lobby.helper.
 import { officeMap } from './office.map.ts'
 import { LobbyNavigation } from './navigation.service.ts'
 import type { LobbyRenderer, LobbySnapshot, LobbyState } from './types.ts'
+import type { StoredDoc } from '@/kernel/sdk.ts'
+import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
+import { applySceneObjects } from './scene-objects.helper.ts'
 
 const initialSnapshot = (): LobbySnapshot => ({
   motion: null,
@@ -35,11 +38,18 @@ class LobbyService implements LobbyState {
   private session: SessionPort | null = null
   private navigation: LobbyNavigation | null = null
   private readonly remote = new Map<string, RemoteMotion>()
+  private readonly remoteActions = new Map<string, string>()
+  private actionUntil = 0
+  private sceneObjects: readonly StoredDoc<SceneObjectDoc>[] = []
+  private stopObjects: Dispose = () => {}
+  private objectSkinId: string | null = null
+  private baseLayout: LobbyLayout | null = null
   private readonly bubbles = new Map<string, { text: string; until: number }>()
   private stopPresence: Dispose = () => {}
   private renderer: LobbyRenderer | null = null
   private frozenUntil = 0
   private locateUntil = 0
+  private action: LobbyEntity['action']
 
   constructor(private readonly ctx: KernelContext) {
     this.layout = this.readLayout()
@@ -94,6 +104,7 @@ class LobbyService implements LobbyState {
     const { session, navigation } = this
     if (!session || !navigation || this.paused) return
     const now = session.presence.now()
+    if (now >= this.actionUntil) this.action = undefined
     const frozen = now < this.frozenUntil
     const motion = this.frameMotion(deltaMs, direction, frozen)
     session.presence.publishPosition({
@@ -102,6 +113,7 @@ class LobbyService implements LobbyState {
       f: motion.facing,
       m: motion.moving,
       t: now,
+      ...(!motion.moving && this.action ? { action: this.action } : {}),
     })
     this.store.setState({
       motion,
@@ -116,7 +128,10 @@ class LobbyService implements LobbyState {
   private frameMotion(deltaMs: number, direction: Facing | null, frozen: boolean): MotionState {
     const navigation = this.navigation!
     if (frozen || this.inputBlocked) return { ...navigation.state, moving: false, frame: 0 }
-    if (direction) this.store.setState({ interaction: null })
+    if (direction) {
+      this.action = undefined
+      this.store.setState({ interaction: null })
+    }
     return navigation.update(deltaMs, direction)
   }
 
@@ -135,6 +150,7 @@ class LobbyService implements LobbyState {
         isSelf: true,
         online: true,
         bubble: this.bubbles.get(self.uid)?.text,
+        action: this.action,
       },
     ]
     for (const member of team) {
@@ -148,6 +164,7 @@ class LobbyService implements LobbyState {
         motion: remote.update(deltaMs),
         online: true,
         bubble: this.bubbles.get(member.uid)?.text,
+        action: this.remoteActions.get(member.uid),
       })
     }
     return entities
@@ -173,6 +190,7 @@ class LobbyService implements LobbyState {
     const tile = { x: Math.round(point.x), y: Math.round(point.y) }
     const object = this.world.objectAt(tile.x, tile.y)
     this.navigation.walkTo(tile, object?.interaction ? object : null)
+    this.action = undefined
     this.store.setState({ routeTarget: this.navigation.target, interaction: null })
   }
 
@@ -182,12 +200,15 @@ class LobbyService implements LobbyState {
     if (!action || !session) return
     this.store.setState({ interaction: action.label })
     if (action.kind === 'game') {
+      this.action = undefined
       const game = this.ctx.host.getState().games[action.gameId]
       if (game) this.ctx.host.launchGame(game.id, game.defaultRoomId)
       return
     }
+    this.action = action.action ?? (action.kind === 'seat' ? 'seated' : undefined)
+    this.actionUntil = action.durationMs ? session.presence.now() + action.durationMs : Infinity
+    if (action.facing || action.kind === 'seat') this.navigation?.face(action.facing ?? 'down')
     if (action.kind === 'seat') {
-      this.navigation?.face(action.facing ?? 'down')
       this.bubbles.set(session.me.uid, {
         text: `Seated · ${action.label}`,
         until: session.presence.now() + LOBBY_CONFIG.bubbleMs,
@@ -222,16 +243,55 @@ class LobbyService implements LobbyState {
   private readLayout(): LobbyLayout {
     const state = this.ctx.host.getState()
     const declared = state.skins[state.skinId]?.lobby.layout ?? state.skins.default?.lobby.layout
-    return declared && LobbyLayoutSchema.safeParse(declared).success ? declared : DEFAULT_LAYOUT
+    const base =
+      declared && LobbyLayoutSchema.safeParse(declared).success ? declared : DEFAULT_LAYOUT
+    if (base === this.baseLayout) return this.layout
+    this.baseLayout = base
+    return applySceneObjects(base, this.sceneObjects)
+  }
+
+  get objects(): readonly StoredDoc<SceneObjectDoc>[] {
+    return this.sceneObjects
+  }
+
+  private followObjects(): void {
+    const skinId = this.ctx.host.getState().skinId
+    if (skinId === this.objectSkinId) return
+    this.stopObjects()
+    this.objectSkinId = skinId
+    if (this.sceneObjects.length) this.baseLayout = null
+    this.sceneObjects = []
+    const session = this.session
+    if (!session) return
+    this.stopObjects = session.data.watchQuery(
+      {
+        collection: 'sceneObjects',
+        where: [
+          { field: 'skinId', op: '==', value: skinId },
+          { field: 'enabled', op: '==', value: true },
+        ],
+        limit: 64,
+      },
+      (documents) => {
+        if (this.session?.presence !== session.presence || this.objectSkinId !== skinId) return
+        if (!documents.length && !this.sceneObjects.length) return
+        this.sceneObjects = documents
+        this.baseLayout = null
+        this.followLayout()
+      },
+      () => this.ctx.host.toast('Shared scene artwork could not be loaded.', { tone: 'error' }),
+    )
   }
 
   private followLayout(): void {
+    this.followObjects()
     const layout = this.readLayout()
     if (layout === this.layout) return
     const previous = this.navigation?.tile
     const world = new World(layout)
     this.world = world
     this.layout = layout
+    this.action = undefined
     const spawn =
       previous && world.isWalkable(previous.x, previous.y)
         ? previous
@@ -250,6 +310,7 @@ class LobbyService implements LobbyState {
   dispose(): void {
     this.stops.forEach((stop) => stop())
     this.stopPresence()
+    this.stopObjects()
     this.renderer = null
   }
 
@@ -266,9 +327,13 @@ class LobbyService implements LobbyState {
     this.stopPresence()
     this.stopPresence = () => {}
     this.session = session
+    this.objectSkinId = null
+    this.followLayout()
     this.remote.clear()
+    this.remoteActions.clear()
     this.bubbles.clear()
     this.frozenUntil = 0
+    this.action = undefined
     this.navigation = session
       ? new LobbyNavigation(this.world, spawnFor(session.me.uid, this.world), (object) =>
           this.interact(object),
@@ -279,6 +344,8 @@ class LobbyService implements LobbyState {
     const stops = [
       session.presence.watchPositions((uid, sample) => {
         if (uid === session.me.uid) return
+        if (sample?.action && !sample.m) this.remoteActions.set(uid, sample.action)
+        else this.remoteActions.delete(uid)
         if (!sample) this.remote.delete(uid)
         else if (this.remote.has(uid)) this.remote.get(uid)!.push(sample)
         else this.remote.set(uid, new RemoteMotion(sample))

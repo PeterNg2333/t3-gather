@@ -65,7 +65,7 @@ test('ACP sessions isolate history and expose only folder-listed context', { tim
   try {
     await writeFile(join(f.folder, 'unlisted.md'), 'UNLISTED_SECRET')
     process = spawn(globalThis.process.execPath, [provider, '--folder', f.folder], {
-      env: { ...globalThis.process.env, GATHER_FOLDER_MODEL_URL: 'http://127.0.0.1:' + model.address().port + '/v1/chat/completions' },
+      env: { ...globalThis.process.env, GATHER_FOLDER_SESSION_DIRECTORY: join(f.directory, 'sessions'), GATHER_FOLDER_MODEL_URL: 'http://127.0.0.1:' + model.address().port + '/v1/chat/completions' },
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     let stderr = ''
@@ -90,6 +90,11 @@ test('ACP sessions isolate history and expose only folder-listed context', { tim
       await prompt(a.sessionId, 'Follow-up from A.')
       assert.ok(JSON.stringify(requests[2]).includes('PRIVATE_A_821'))
       await assert.rejects(prompt(a.sessionId, 'x'.repeat(2001)), /scope limit/)
+      await peer.request(methods.agent.session.prompt, { sessionId: a.sessionId, prompt: [
+        { type: 'text', text: `<t3_code_instructions>\nHost instructions\n</t3_code_instructions>\n\n<user_request>\nGather question request-821\n\n${'x'.repeat(2000)}\n</user_request>` },
+        { type: 'text', text: "<runtime_info>In case you're asked: you are running in T3 Code through ACP</runtime_info>" },
+      ] })
+      assert.equal(requests[3].messages.at(-1).content, 'x'.repeat(2000))
       returnTools = true
       await assert.rejects(prompt(b.sessionId, 'Try a tool.'), /local model answer/)
       await peer.request(methods.agent.session.close, { sessionId: a.sessionId })
@@ -98,6 +103,63 @@ test('ACP sessions isolate history and expose only folder-listed context', { tim
     assert.match(stderr, /text answer/)
   } finally {
     process?.kill()
+    await new Promise(resolve => model.close(resolve))
+    await f.dispose()
+  }
+})
+
+test('ACP reloads history after process restart and rejects missing or changed context', { timeout: 20000 }, async () => {
+  const f = await fixture()
+  const requests = []
+  const model = createServer(async (req, res) => {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    requests.push(JSON.parse(body))
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ choices: [{ message: { content: 'Saved answer' } }] }))
+  })
+  await new Promise(resolve => model.listen(0, '127.0.0.1', resolve))
+  const connect = async (run, updates = []) => {
+    const child = spawn(process.execPath, [provider, '--folder', f.folder], {
+      env: { ...process.env, GATHER_FOLDER_SESSION_DIRECTORY: join(f.directory, 'sessions'),
+        GATHER_FOLDER_MODEL_URL: `http://127.0.0.1:${model.address().port}/v1/chat/completions` },
+      stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+    })
+    const exited = new Promise(resolve => child.once('exit', resolve))
+    child.stderr.resume()
+    const acp = client({ name: 'restart-test' }).onNotification(methods.client.session.update, ({ params }) => updates.push(params.update))
+    try {
+      await acp.connectWith(ndJsonStream(Writable.toWeb(child.stdin), Readable.toWeb(child.stdout)), async peer => {
+        const initialized = await peer.request(methods.agent.initialize, { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {} })
+        assert.equal(initialized.agentCapabilities.loadSession, true)
+        await run(peer)
+      })
+    } finally { child.kill(); await exited }
+  }
+  let sessionId
+  try {
+    await connect(async peer => {
+      sessionId = (await peer.request(methods.agent.session.new, { cwd: f.directory, mcpServers: [] })).sessionId
+      await peer.request(methods.agent.session.prompt, { sessionId, prompt: [{ type: 'text', text: 'Remember PERSISTED_821.' }] })
+    })
+    const updates = []
+    await connect(async peer => {
+      await assert.rejects(peer.request(methods.agent.session.load, { sessionId: '../outside', cwd: f.directory, mcpServers: [] }), /Cannot restore/)
+      await assert.rejects(peer.request(methods.agent.session.load, { sessionId: '00000000-0000-0000-0000-000000000000', cwd: f.directory, mcpServers: [] }), /not found/i)
+      await peer.request(methods.agent.session.load, { sessionId, cwd: f.directory, mcpServers: [] })
+      assert.deepEqual(updates.map(update => [update.sessionUpdate, update.content.text]), [
+        ['user_message_chunk', 'Remember PERSISTED_821.'], ['agent_message_chunk', 'Saved answer'],
+      ])
+      await peer.request(methods.agent.session.prompt, { sessionId, prompt: [{ type: 'text', text: 'Follow up.' }] })
+      assert.equal(requests[1].messages[1].content, 'Remember PERSISTED_821.')
+      assert.equal(requests[1].messages[2].content, 'Saved answer')
+    }, updates)
+    await connect(async peer => {
+      await peer.request(methods.agent.session.resume, { sessionId, cwd: f.directory, mcpServers: [] })
+      await writeFile(join(f.folder, 'prompt.md'), 'Changed context')
+      await assert.rejects(peer.request(methods.agent.session.load, { sessionId, cwd: f.directory, mcpServers: [] }), /Cannot restore/)
+    })
+  } finally {
     await new Promise(resolve => model.close(resolve))
     await f.dispose()
   }

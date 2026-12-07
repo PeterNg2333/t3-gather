@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { agent, methods, ndJsonStream, PROTOCOL_VERSION, RequestError } from '@agentclientprotocol/sdk'
 import { loadContext } from './context.mjs'
+import { sessionStore } from './acp-session.store.mjs'
 
 const { values } = parseArgs({ options: { folder: { type: 'string' } } })
 const folder = values.folder ?? fileURLToPath(new URL('./shared-agent/', import.meta.url))
@@ -31,7 +32,7 @@ const userText = parts => parts.map(part => part.text.trim())
     !/^<external_[a-zA-Z0-9_-]+[\s>]/.test(text))
   .map(text => {
     const wrapped = /^<t3_code_instructions>[\s\S]*?\r?\n<\/t3_code_instructions>\r?\n\r?\n<user_request>\r?\n([\s\S]*)\r?\n<\/user_request>$/.exec(text)
-    return wrapped ? wrapped[1] : text
+    return (wrapped ? wrapped[1] : text).replace(/^Gather question [a-zA-Z0-9-]{8,64}\r?\n\r?\n/, '')
   }).join('\n').trim()
 
 async function complete(session, input, signal) {
@@ -66,7 +67,7 @@ const provider = agent({ name: 'gather-folder', title: 'Gather Folder', version:
     return {
       protocolVersion: PROTOCOL_VERSION,
       agentInfo: { name: 'gather-folder', title: 'Gather Folder', version: '0.1.0' },
-      agentCapabilities: { loadSession: false, sessionCapabilities: { close: {} } },
+      agentCapabilities: { loadSession: true, sessionCapabilities: { close: {}, resume: {} } },
       authMethods: [],
     }
   })
@@ -75,8 +76,25 @@ const provider = agent({ name: 'gather-folder', title: 'Gather Folder', version:
     // T3 cwd, MCP descriptors and client tool capabilities do not select this provider's context.
     const context = await loadContext(folder)
     const sessionId = randomUUID()
-    sessions.set(sessionId, { ...context, messages: [], turns: 0, turn: undefined })
+    const session = { ...context, messages: [], turns: 0, turn: undefined }
+    await sessionStore(context).save(sessionId, session)
+    sessions.set(sessionId, session)
     return { sessionId, configOptions }
+  })
+  .onRequest(methods.agent.session.load, async ({ params, client }) => {
+    const session = await restore(params.sessionId)
+    for (const message of session.messages) {
+      await client.notify(methods.client.session.update, {
+        sessionId: params.sessionId,
+        update: { sessionUpdate: message.role === 'user' ? 'user_message_chunk' : 'agent_message_chunk',
+          content: { type: 'text', text: message.content } },
+      })
+    }
+    return { configOptions }
+  })
+  .onRequest(methods.agent.session.resume, async ({ params }) => {
+    await restore(params.sessionId)
+    return { configOptions }
   })
   .onRequest(methods.agent.session.setConfigOption, ({ params }) => {
     lookup(params.sessionId)
@@ -103,12 +121,13 @@ const provider = agent({ name: 'gather-folder', title: 'Gather Folder', version:
       const input = { role: 'user', content: text }
       const reply = await complete(session, input, turnSignal)
       if (turnSignal.aborted) return { stopReason: 'cancelled' }
+      const completed = { messages: [...session.messages, input, { role: 'assistant', content: reply.text }], turns: session.turns + 1 }
+      await sessionStore(session).save(params.sessionId, completed)
+      Object.assign(session, completed)
       await client.notify(methods.client.session.update, {
         sessionId: params.sessionId,
         update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: reply.text } },
       })
-      session.messages = [...reply.history, input, { role: 'assistant', content: reply.text }]
-      session.turns++
       return { stopReason: 'end_turn' }
     } catch (error) {
       if (turnSignal.aborted) return { stopReason: 'cancelled' }
@@ -124,5 +143,21 @@ const provider = agent({ name: 'gather-folder', title: 'Gather Folder', version:
     sessions.delete(params.sessionId)
     return {}
   })
+
+async function restore(sessionId) {
+  if (sessions.get(sessionId)?.turn) throw RequestError.invalidRequest(undefined, 'This conversation is already answering.')
+  if (!sessions.has(sessionId) && sessions.size >= 100) throw RequestError.invalidRequest(undefined, 'Close an existing conversation first.')
+  const context = await loadContext(folder)
+  let stored
+  try {
+    stored = await sessionStore(context).load(sessionId)
+  } catch (error) {
+    if (error.code === 'ENOENT') throw RequestError.sessionNotFound(sessionId)
+    throw RequestError.invalidParams(undefined, 'Cannot restore this conversation with the configured folder.')
+  }
+  const session = { ...context, ...stored, turn: undefined }
+  sessions.set(sessionId, session)
+  return session
+}
 
 await provider.connect(ndJsonStream(Writable.toWeb(process.stdout), Readable.toWeb(process.stdin))).closed
