@@ -103,6 +103,8 @@ const TC: Record<keyof typeof EN, string> = {
   black: '黑土地',
   gold: '金土地',
   selectPlot: '選擇田地',
+  plotStatus: '田地 {n} 狀態',
+  growthProgress: '作物成長進度',
   readyIn: '還有 {time} 成熟',
   season: '第 {n}/{total} 次收成',
   healthy: '正在茁壯成長',

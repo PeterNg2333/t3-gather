@@ -1,8 +1,10 @@
+import { Fragment } from 'react'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import { fieldLayout, plotPosition } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
+import { FarmPlotStatus } from './FarmPlotStatus.tsx'
 interface FarmFieldControlsProps {
   snapshot: FarmUiSnapshot
   now: number
@@ -34,23 +36,36 @@ const FarmFieldControls = ({
           (plot.cropId ? cropName(locale, plot.cropId) + ' · ' : '') +
           t(stage)
         return (
-          <button
-            key={plot.id}
-            type="button"
-            className={'farm-plot-hit' + (hasCrop ? ' has-crop' : '')}
-            aria-label={label}
-            data-plot={plot.index}
-            data-stage={stage}
-            disabled={snapshot.busy}
-            onClick={() => onInteract(plot.index)}
-            style={{
-              left: layout.x + pos.x * layout.scale,
-              top: layout.y + (pos.y - (hasCrop ? 27 : 0)) * layout.scale,
-              width: 138 * layout.scale,
-              height: (hasCrop ? 126 : 72) * layout.scale,
-              zIndex: Math.round(pos.y) + 200,
-            }}
-          />
+          <Fragment key={plot.id}>
+            <button
+              type="button"
+              className={'farm-plot-hit' + (hasCrop ? ' has-crop' : '')}
+              aria-label={label}
+              aria-describedby={`farm-plot-status-${plot.index}`}
+              data-plot={plot.index}
+              data-stage={stage}
+              disabled={snapshot.busy}
+              onClick={() => onInteract(plot.index)}
+              style={{
+                left: layout.x + pos.x * layout.scale,
+                top: layout.y + (pos.y - (hasCrop ? 27 : 0)) * layout.scale,
+                width: 138 * layout.scale,
+                height: (hasCrop ? 126 : 72) * layout.scale,
+                zIndex: Math.round(pos.y) + 200,
+              }}
+            />
+            <FarmPlotStatus
+              plot={plot}
+              now={now}
+              style={{
+                left: layout.x + pos.x * layout.scale,
+                top: layout.y + (pos.y + 23) * layout.scale,
+                width: Math.max(38, 88 * layout.scale),
+                fontSize: Math.max(7, Math.min(10, 9 * layout.scale)),
+                zIndex: Math.round(pos.y) + 201,
+              }}
+            />
+          </Fragment>
         )
       })}
     </div>

@@ -61,7 +61,7 @@
                   "model": { "/": {} },
                   "actions": { "/": {} },
                   "scene": { "/": {} },
-                  "overlay": { "/": { "farm.css": {} } },
+                  "overlay": { "/": { "farm.css": {}, "farm-status.css": {} } },
                   "assets": { "$accepts": ["*.webp"], "/": { "farm-art.md": {} } }
                 }
               }

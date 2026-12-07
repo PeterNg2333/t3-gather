@@ -100,6 +100,8 @@ const EN = {
   black: 'Black soil',
   gold: 'Gold soil',
   selectPlot: 'Choose a plot',
+  plotStatus: 'Plot {n} status',
+  growthProgress: 'Crop growth',
   readyIn: 'Ready in {time}',
   season: 'Harvest {n}/{total}',
   healthy: 'Growing happily',

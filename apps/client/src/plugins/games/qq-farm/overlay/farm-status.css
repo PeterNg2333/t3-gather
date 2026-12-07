@@ -1,0 +1,62 @@
+.farm-plot-status {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 4px;
+  border: 1px solid #fff5d4c9;
+  border-radius: 5px;
+  background: #fff9e9ed;
+  color: #49351f;
+  box-shadow: 0 1px 3px #29451140;
+  text-align: center;
+  line-height: 1.1;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.farm-plot-status-caption {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.farm-plot-status progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  accent-color: #638845;
+  background: #d9d8af;
+}
+.farm-plot-status progress::-webkit-progress-bar {
+  background: #d9d8af;
+}
+.farm-plot-status progress::-webkit-progress-value {
+  background: #638845;
+  border-radius: 4px;
+}
+.farm-plot-status[data-stage='mature'] {
+  background: #e3f3cbed;
+  color: #34562d;
+  border-color: #bad393;
+}
+.farm-plot-status[data-stage='withered'],
+.farm-plot-status[data-stage='locked'] {
+  background: #e9dfc8e8;
+  color: #755b3c;
+}
+.farm-plot-status-care {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1px;
+  color: #963f28;
+  background: #fff0d7;
+  border-radius: 4px;
+}
+.farm-plot-status-care:empty {
+  display: none;
+}
