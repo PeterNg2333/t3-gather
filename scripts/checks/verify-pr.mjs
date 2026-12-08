@@ -38,11 +38,11 @@ const results = []
 for (const step of steps) {
   console.log(`\n==> ${step.name}`)
   const startedAt = Date.now()
-  const run = spawnSync(step.command, step.args, {
-    cwd: repoRoot,
-    stdio: 'inherit',
-    shell: process.platform === 'win32',
-  })
+  const spawnOptions = { cwd: repoRoot, stdio: 'inherit' }
+  const run =
+    process.platform === 'win32'
+      ? spawnSync([step.command, ...step.args].join(' '), { ...spawnOptions, shell: true })
+      : spawnSync(step.command, step.args, spawnOptions)
   const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1)
   const passed = run.status === 0
   results.push({ name: step.name, passed, elapsedSec })

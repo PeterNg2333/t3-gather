@@ -4,7 +4,7 @@ Link to T3 shares an aggregate activity flag from the T3 instance on the same co
 
 ## Start the Local Helper
 
-From the repository root, with Node 22.16 or later and pnpm 10:
+From the repository root, with pnpm 10 (pnpm downloads Node 24 automatically):
 
 ```powershell
 pnpm install --frozen-lockfile

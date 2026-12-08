@@ -28,7 +28,7 @@ Microkernel virtual office and social mini-game platform built with **React 19**
 
 ## Local Development with Emulators
 
-Requires **Node >= 22.16.0**, **pnpm 10** (`npm install -g pnpm`), and **Java 21+** (for Firestore and Realtime Database emulators). pnpm reads `packageManager` in `package.json` and runs the pinned version automatically.
+Requires **pnpm 10** (`npm install -g pnpm`) and **Java 21+** (for Firestore and Realtime Database emulators). pnpm reads `packageManager` in `package.json` and runs the pinned pnpm version. pnpm also reads `devEngines.runtime` and downloads Node 24 for all project scripts. Your installed Node.js only starts pnpm.
 
 1. Install dependencies (automatically enables `.githooks/pre-push`):
 
