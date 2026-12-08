@@ -120,12 +120,14 @@ const FarmProductionSchema = z
       const animals = value.animals ?? []
       const machines = value.machines ?? []
       const pond = value.pondSlots ?? []
-      return (
-        (value.fodder !== 0 || (value.fodderUsed ?? 0) === 0) &&
+      const validEnclosures =
         new Set(animals.map((entry) => entry.id)).size === animals.length &&
         animals.filter((entry) => entry.enclosure === 'nest').length <=
           (value.nestLevel ?? 1) * 2 &&
-        animals.filter((entry) => entry.enclosure === 'pen').length <= (value.penLevel ?? 1) * 2 &&
+        animals.filter((entry) => entry.enclosure === 'pen').length <= (value.penLevel ?? 1) * 2
+      return (
+        (value.fodder !== 0 || (value.fodderUsed ?? 0) === 0) &&
+        validEnclosures &&
         new Set(machines.map((entry) => entry.slot)).size === machines.length &&
         machines.every((entry) => entry.slot < value.workshop) &&
         new Set(pond.map((entry) => entry.slot)).size === pond.length &&

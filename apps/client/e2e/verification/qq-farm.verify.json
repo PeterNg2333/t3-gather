@@ -8,16 +8,17 @@
     "expectedObservation": "Farm canvas, HUD, and barn controls stay visible inside the centered 16:9 frame with zero uncaught page errors."
   },
   "guardrails": {
-    "maxBounds": "Max 50 players per room, 999 stock per item, 20 activity logs, and 1,200 daily T3 vouchers.",
-    "legacySaveBehavior": "Older saves missing production or social fields load with safe defaults and zero crashes.",
+    "maxBounds": "Max 50 players per room, 999 stock per item, 20 activity logs, and 1,200 daily T3 vouchers. Pasture holds six animals per enclosure, six machines, six pond slots, and 1,000 fodder. Room JSON stays below 850,000 bytes.",
+    "legacySaveBehavior": "Schema version 1 remains readable. The acting player's legacy cow and workshop job migrate once without losing inventory, progress, or other players' data.",
     "otherPlayersView": "Visitors view friend farms without owner-only tools or private logs.",
-    "viewportCheck": "Farm HUD and canvas fit inside 1440x900, 900x500, 640x480, and 390x320 frames without clipping."
+    "viewportCheck": "Farm HUD and dialogs fit compact and desktop frames. Farm localization coverage also checks English and Traditional Chinese at 1280x720 and 900x500 Preview."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/farm-responsive.spec.ts",
     "controlledFailureCase": "Compact viewports and Preview mode reject overflow outside the 16:9 frame and fail if controls overlap the bottom bar.",
     "snapshotAccounts": ["grace@example.com"],
-    "status": "in-sync",
-    "changeNote": "Baseline verification contract for QQ Farm responsive layout and legacy save safety."
+    "status": "updated",
+    "changeNote": "Preserve responsive boundary assertions and add overhaul viewports. Production, localization, unit, and migration specs cover the expanded economy and legacy saves.",
+    "driftReason": "The former single-cow and single-job production UI is replaced by twelve animal species and six machines. Farm production coverage now exercises all animals and fourteen recipes. Responsive assertions remain and include 1280x720 and 900x500."
   }
 }

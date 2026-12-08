@@ -12,6 +12,30 @@ import type {
   LegacyProductId as ProductId,
 } from './types.ts'
 
+export const REQUIRED_PRODUCTION_FIELDS = [
+  'animals',
+  'animalSeq',
+  'nestLevel',
+  'penLevel',
+  'fodder',
+  'fodderUsed',
+  'troughUpdatedAt',
+  'poop',
+  'poopClearedAt',
+  'mosquitoClearedAt',
+  'byproducts',
+  'machines',
+  'pondLevel',
+  'pondSlots',
+  'orderGenerations',
+  'ordersDayKey',
+  'ordersCompletedToday',
+  'orderRefreshAt',
+  'cropBook',
+  'animalBook',
+  'recipeBook',
+] as const satisfies readonly (keyof FarmProduction)[]
+
 const PRODUCTION_LIMITS = {
   stock: 999,
   casts: 1_000_000,

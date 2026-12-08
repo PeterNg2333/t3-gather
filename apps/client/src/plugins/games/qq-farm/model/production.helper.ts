@@ -1,30 +1,7 @@
-import { createProduction } from './production.catalog.ts'
+import { createProduction, REQUIRED_PRODUCTION_FIELDS } from './production.catalog.ts'
 import { migrateProduction } from './production-migration.helper.ts'
 import type { ByproductId, FarmProduction, PlayerFarm } from './types.ts'
 
-const REQUIRED_PRODUCTION_FIELDS = [
-  'animals',
-  'animalSeq',
-  'nestLevel',
-  'penLevel',
-  'fodder',
-  'fodderUsed',
-  'troughUpdatedAt',
-  'poop',
-  'poopClearedAt',
-  'mosquitoClearedAt',
-  'byproducts',
-  'machines',
-  'pondLevel',
-  'pondSlots',
-  'orderGenerations',
-  'ordersDayKey',
-  'ordersCompletedToday',
-  'orderRefreshAt',
-  'cropBook',
-  'animalBook',
-  'recipeBook',
-] as const satisfies readonly (keyof FarmProduction)[]
 type ReadyProduction = FarmProduction &
   Required<Pick<FarmProduction, (typeof REQUIRED_PRODUCTION_FIELDS)[number]>>
 const productionFor = (farm: PlayerFarm, now: number): ReadyProduction => {

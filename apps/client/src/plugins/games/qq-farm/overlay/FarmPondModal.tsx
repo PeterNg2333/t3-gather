@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import { FISH_IDS, POND_CATALOG, POND_UPGRADES } from '../model/pond.catalog.ts'
-import { canScoopFish, projectProduction } from '../model/production-view.helper.ts'
+import { projectProduction } from '../model/production-view.helper.ts'
 import { farmCountdown } from '../model/locale.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 import { FarmModal } from './FarmModal.tsx'
+import { FarmPondSlot } from './FarmPondSlot.tsx'
 
 const FarmPondContents = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { locale, t } = useFarmLocale()
@@ -20,76 +21,16 @@ const FarmPondContents = ({ overlay }: { overlay: FarmOverlayModel }) => {
     <>
       <p>{t('pondCapacity', { level: stock.pondLevel, slots: capacity })}</p>
       <div className="farm-pond-slots">
-        {Array.from({ length: 6 }, (_, slot) => {
-          const fish = stock.pondSlots.find((entry) => entry.slot === slot)
-          const spec = fish ? POND_CATALOG[fish.fishId] : undefined
-          const remaining =
-            fish && spec ? Math.max(0, fish.placedAt + spec.growMs - overlay.now) : 0
-          const ready = Boolean(fish && remaining === 0)
-          const locked = slot >= capacity
-          const scoop = fish ? canScoopFish(fish, overlay.myFarm?.seat, overlay.now) : false
-          const full = fish
-            ? (stock.fish[fish.fishId] ?? 0) + (spec?.harvestQty ?? 0) - fish.stolenCount > 999
-            : false
-          const visitorFull = fish
-            ? (overlay.myFarm?.production?.fish[fish.fishId] ?? 0) >= 999
-            : false
-          return (
-            <article
-              className="farm-pond-slot"
-              key={slot}
-              data-state={locked ? 'locked' : fish ? (ready ? 'ready' : 'growing') : 'empty'}
-              aria-label={t('pondSlot', { n: slot + 1 })}
-            >
-              <button
-                type="button"
-                aria-label={t('pondSlot', { n: slot + 1 })}
-                aria-pressed={selected === slot}
-                disabled={locked || !overlay.own || Boolean(fish)}
-                onClick={() => select(slot)}
-              >
-                {fish ? (
-                  <img src={FARM_ASSET_URLS[`fish-${fish.fishId}`]} alt={t(fish.fishId)} />
-                ) : (
-                  <span>{t(locked ? 'locked' : 'empty')}</span>
-                )}
-              </button>
-              {fish && spec && (
-                <>
-                  <strong>{t(fish.fishId)}</strong>
-                  <p role="status">
-                    {ready
-                      ? t('fishReady', { n: spec.harvestQty - fish.stolenCount })
-                      : farmCountdown(locale, remaining)}
-                  </p>
-                  <progress
-                    aria-label={t('growing')}
-                    max={spec.growMs}
-                    value={spec.growMs - remaining}
-                  />
-                  <button
-                    type="button"
-                    className="farm-button"
-                    disabled={busy || !ready || (overlay.own ? full : !scoop || visitorFull)}
-                    onClick={() =>
-                      overlay.dispatch(
-                        overlay.own
-                          ? { type: 'harvest-fish', slot }
-                          : { type: 'steal-fish', slot, ownerId: overlay.snapshot.ownerId },
-                      )
-                    }
-                  >
-                    {t(overlay.own ? 'harvestFish' : 'scoopFish')}
-                  </button>
-                  {ready && (overlay.own ? full : visitorFull) && (
-                    <small>{t('inventoryFull')}</small>
-                  )}
-                  {ready && !overlay.own && !scoop && <small>{t('reserved')}</small>}
-                </>
-              )}
-            </article>
-          )
-        })}
+        {Array.from({ length: 6 }, (_, slot) => (
+          <FarmPondSlot
+            key={slot}
+            overlay={overlay}
+            stock={stock}
+            slot={slot}
+            selected={selected}
+            select={select}
+          />
+        ))}
       </div>
       {overlay.own && upgrade && (
         <div className="farm-upgrade-offer">

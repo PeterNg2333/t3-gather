@@ -1,4 +1,27 @@
 import { OVERHAUL_TC } from './feedback-overhaul-tc.catalog.ts'
+import type { FarmTextKey } from './locale.helper.ts'
+import type { FarmAction } from './types.ts'
+
+const SUCCESS_KEYS: Partial<Record<FarmAction['type'], FarmTextKey>> = {
+  plant: 'planted',
+  harvest: 'harvested',
+  water: 'watered',
+  weed: 'weeded',
+  spray: 'sprayed',
+  plow: 'cleared',
+  fertilize: 'fertilized',
+  'expand-plot': 'expanded',
+  'upgrade-soil': 'upgraded',
+  'buy-seed': 'bought',
+  'buy-item': 'bought',
+  'sell-crop': 'sold',
+  'sell-all': 'sold',
+  'adopt-dog': 'adopted',
+  'feed-dog': 'fed',
+  steal: 'stolen',
+  'sabotage-weed': 'pranked',
+  'sabotage-pest': 'pranked',
+}
 
 const ERROR_TC: Record<string, string> = {
   ...OVERHAUL_TC,
@@ -136,4 +159,4 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
   { pattern: /prank|weeds|bugs/, format: () => '這塊田地目前不能再進行此惡作劇。' },
 ]
 
-export { CROP_MESSAGE_RULES, ERROR_TC, FARM_MESSAGE_RULES }
+export { CROP_MESSAGE_RULES, ERROR_TC, FARM_MESSAGE_RULES, SUCCESS_KEYS }

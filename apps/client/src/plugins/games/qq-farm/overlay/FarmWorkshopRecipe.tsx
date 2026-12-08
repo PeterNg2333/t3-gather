@@ -106,6 +106,7 @@ const FarmWorkshopRecipe = ({
   const output = outputHeld(overlay.viewedFarm, stock, recipe)
   const machine = stock.machines.find((entry) => entry.slot === slot)
   const occupied = Boolean(machine)
+  const cannotStart = overlay.snapshot.busy || !overlay.viewedFarm || locked || !available
   return (
     <article className="farm-recipe-card" aria-label={name}>
       <img className="farm-recipe-output" src={FARM_ASSET_URLS[RECIPE_ASSETS[id]]} alt="" />
@@ -124,10 +125,7 @@ const FarmWorkshopRecipe = ({
           type="button"
           className="farm-production-button"
           disabled={
-            overlay.snapshot.busy ||
-            !overlay.viewedFarm ||
-            locked ||
-            !available ||
+            cannotStart ||
             occupied ||
             slot >= stock.workshop ||
             output + recipe.output.quantity > 999

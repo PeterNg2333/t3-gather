@@ -18,6 +18,8 @@ import { FarmPastureShopModal } from './FarmPastureShopModal.tsx'
 import { FarmFodderControls } from './FarmFodderControls.tsx'
 import { useFarmLocale } from './locale.context.ts'
 
+const animalHarvestXp = (xp: number, cat: boolean): number => Math.round(xp * (cat ? 1.1 : 1))
+
 const FarmAnimalCare = ({
   overlay,
   stock,
@@ -32,6 +34,7 @@ const FarmAnimalCare = ({
   const status = animalStatus(animal, stock, overlay.now)
   const quantity = animal.readyBatches * spec.batchQty - (animal.stolenCount ?? 0)
   const full = byproductCount(stock, spec.byproductId) + quantity > 999
+  const wholeHarvestXp = animalHarvestXp(spec.wholeHarvestXp, stock.cat)
   return (
     <article className="farm-production-card">
       <p role="status">{status.paused ? t('animalPaused') : t(status.stage)}</p>
@@ -54,7 +57,7 @@ const FarmAnimalCare = ({
             <p>
               {t('wholeHarvestValue', {
                 coins: spec.wholeHarvestCoins,
-                xp: Math.round(spec.wholeHarvestXp * (stock.cat ? 1.1 : 1)),
+                xp: wholeHarvestXp,
               })}
             </p>
             <button

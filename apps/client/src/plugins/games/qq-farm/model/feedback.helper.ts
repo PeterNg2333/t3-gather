@@ -1,12 +1,11 @@
 import { CROP_CATALOG, CROP_IDS } from './crops.catalog.ts'
-import { CROP_MESSAGE_RULES, ERROR_TC, FARM_MESSAGE_RULES } from './feedback-tc.catalog.ts'
 import {
-  cropName,
-  farmItemName,
-  farmText,
-  type FarmLocale,
-  type FarmTextKey,
-} from './locale.helper.ts'
+  CROP_MESSAGE_RULES,
+  ERROR_TC,
+  FARM_MESSAGE_RULES,
+  SUCCESS_KEYS,
+} from './feedback-tc.catalog.ts'
+import { cropName, farmItemName, farmText, type FarmLocale } from './locale.helper.ts'
 import { DECORATIONS, FISH, RECIPES } from './production.catalog.ts'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from './pasture.catalog.ts'
 import { RECIPE_IDS, WORKSHOP_RECIPES } from './workshop.catalog.ts'
@@ -19,26 +18,6 @@ import type {
   LegacyProductId as ProductId,
 } from './types.ts'
 
-const SUCCESS_KEYS: Partial<Record<FarmAction['type'], FarmTextKey>> = {
-  plant: 'planted',
-  harvest: 'harvested',
-  water: 'watered',
-  weed: 'weeded',
-  spray: 'sprayed',
-  plow: 'cleared',
-  fertilize: 'fertilized',
-  'expand-plot': 'expanded',
-  'upgrade-soil': 'upgraded',
-  'buy-seed': 'bought',
-  'buy-item': 'bought',
-  'sell-crop': 'sold',
-  'sell-all': 'sold',
-  'adopt-dog': 'adopted',
-  'feed-dog': 'fed',
-  steal: 'stolen',
-  'sabotage-weed': 'pranked',
-  'sabotage-pest': 'pranked',
-}
 const coinSuffix = (locale: FarmLocale): string => (locale === 'tc' ? ' 金幣' : ' coins')
 
 const feedbackText = (
@@ -70,9 +49,7 @@ const feedbackText = (
   return farmText(locale, key)
 }
 
-const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
-  if (locale === 'en') return message
-  if (ERROR_TC[message]) return ERROR_TC[message]
+const localizeProductionMessage = (locale: FarmLocale, message: string): string | undefined => {
   for (const id of RECIPE_IDS) {
     if (message === WORKSHOP_RECIPES[id].name + ' is being prepared.')
       return farmText(locale, 'preparingProduct', { name: farmText(locale, id) })
@@ -88,6 +65,9 @@ const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
   for (const id of DECORATION_IDS)
     if (message === DECORATION_CATALOG[id].name + ' added to your farm.')
       return farmText(locale, 'decorationAdded', { name: farmText(locale, id) })
+  return undefined
+}
+const localizeBatchMessage = (locale: FarmLocale, message: string): string | undefined => {
   const batch = /^(Harvested|Cleared) (\d+) plots\.$/.exec(message)
   if (batch)
     return farmText(locale, batch[1] === 'Harvested' ? 'batchHarvested' : 'batchCleared', {
@@ -97,6 +77,12 @@ const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
   if (care) return farmText(locale, 'batchCared', { n: care[1] })
   const pasture = /^Collected (\d+) pasture items\.$/.exec(message)
   if (pasture) return farmText(locale, 'pastureCollected', { n: pasture[1] })
+  return undefined
+}
+const localizeLegacyProductionMessage = (
+  locale: FarmLocale,
+  message: string,
+): string | undefined => {
   for (const id of Object.keys(RECIPES) as ProductId[]) {
     const name = farmItemName(locale, id)
     if (message === `${RECIPES[id].name} is being prepared.`)
@@ -109,6 +95,17 @@ const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
   for (const id of Object.keys(DECORATIONS) as DecorationId[])
     if (message === `${DECORATIONS[id].name} added to your farm.`)
       return farmText(locale, 'decorationAdded', { name: farmItemName(locale, id) })
+  return undefined
+}
+const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
+  if (locale === 'en') return message
+  if (ERROR_TC[message]) return ERROR_TC[message]
+  const production = localizeProductionMessage(locale, message)
+  if (production !== undefined) return production
+  const batch = localizeBatchMessage(locale, message)
+  if (batch !== undefined) return batch
+  const legacyProduction = localizeLegacyProductionMessage(locale, message)
+  if (legacyProduction !== undefined) return legacyProduction
   for (const id of CROP_IDS) {
     const crop = CROP_CATALOG[id]
     const rule = CROP_MESSAGE_RULES.find((candidate) => candidate.matches(message, crop.name))

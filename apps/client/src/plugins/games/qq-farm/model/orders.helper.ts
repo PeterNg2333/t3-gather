@@ -5,13 +5,8 @@ import { PRODUCT_IDS, WORKSHOP_RECIPES, ORDER_CONFIG } from './workshop.catalog.
 import { hashString, utcDayKey } from './growth.helper.ts'
 import type { PlayerFarm, OrderIngredient } from './types.ts'
 
-const orderFor = (farm: PlayerFarm, now: number, slot: number) => {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= ORDER_CONFIG.active)
-    throw new Error('Choose a valid order slot.')
+const orderPool = (farm: PlayerFarm) => {
   const stock = farm.production
-  const day = utcDayKey(now)
-  const generation = stock?.ordersDayKey === day ? (stock.orderGenerations?.[slot] ?? 0) : 0
-  const seed = hashString(farm.uid + ':' + day + ':' + slot + ':' + generation)
   const pool: { item: OrderIngredient; price: number }[] = []
   for (const id of CROP_IDS)
     if (CROP_CATALOG[id].unlockLevel <= farm.level && CROP_CATALOG[id].source === 'shop')
@@ -31,6 +26,16 @@ const orderFor = (farm: PlayerFarm, now: number, slot: number) => {
       WORKSHOP_RECIPES[id].workshop <= (stock?.workshop ?? 0)
     )
       pool.push({ item: { kind: 'product', id, quantity: 1 }, price: WORKSHOP_RECIPES[id].value })
+  return pool
+}
+const orderFor = (farm: PlayerFarm, now: number, slot: number) => {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= ORDER_CONFIG.active)
+    throw new Error('Choose a valid order slot.')
+  const stock = farm.production
+  const day = utcDayKey(now)
+  const generation = stock?.ordersDayKey === day ? (stock.orderGenerations?.[slot] ?? 0) : 0
+  const seed = hashString(farm.uid + ':' + day + ':' + slot + ':' + generation)
+  const pool = orderPool(farm)
   const count =
     ORDER_CONFIG.minIngredients +
     (seed % (ORDER_CONFIG.maxIngredients - ORDER_CONFIG.minIngredients + 1))
