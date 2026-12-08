@@ -28,18 +28,18 @@ Microkernel virtual office and social mini-game platform built with **React 19**
 
 ## Local Development with Emulators
 
-Requires **Node >= 22.16.0** and **Java 21+** (for Firestore and Realtime Database emulators).
+Requires **Node >= 22.16.0**, **pnpm 10** (`npm install -g pnpm`), and **Java 21+** (for Firestore and Realtime Database emulators). pnpm reads `packageManager` in `package.json` and runs the pinned version automatically.
 
 1. Install dependencies (automatically enables `.githooks/pre-push`):
 
    ```powershell
-   corepack pnpm install --frozen-lockfile
+   pnpm install --frozen-lockfile
    ```
 
 2. Start the local Auth (`9099`), Firestore (`8080`), RTDB (`9000`), and Emulator UI (`4000`) suite:
 
    ```powershell
-   corepack pnpm emulators
+   pnpm emulators
    ```
 
    Emulator mode compiles rules from `apps/firestore/*.tmpl*` with tracked `allowlist.example.json` into gitignored `apps/firestore/.generated/`. Local development never requires production Firebase credentials.
@@ -47,7 +47,7 @@ Requires **Node >= 22.16.0** and **Java 21+** (for Firestore and Realtime Databa
 3. In a second terminal, start the client dev server:
 
    ```powershell
-   corepack pnpm dev
+   pnpm dev
    ```
 
    In dev mode (`vite`), the client targets local emulators under project `demo-t3-gather`. Set `VITE_FIREBASE_EMULATORS=false` in `apps/client/.env.local` only when intentionally connecting to a real Firebase project.
@@ -58,25 +58,25 @@ Stop manually running emulators before running the full suite (which starts and 
 
 ```powershell
 # Full pre-PR verification (safety scan, script tests, typecheck, lint, format, unit, emulator, E2E, build)
-corepack pnpm verify:pr
+pnpm verify:pr
 
 # Fast inner-loop check (skips emulator & Playwright E2E)
-corepack pnpm verify:pr:fast
+pnpm verify:pr:fast
 ```
 
 Individual commands:
 
 ```powershell
-corepack pnpm check:safety
-corepack pnpm test:scripts
-corepack pnpm check
-corepack pnpm lint
-corepack pnpm format:check
-corepack pnpm test
-corepack pnpm test:emulator
-corepack pnpm test:e2e
-corepack pnpm build
-corepack pnpm start
+pnpm check:safety
+pnpm test:scripts
+pnpm check
+pnpm lint
+pnpm format:check
+pnpm test
+pnpm test:emulator
+pnpm test:e2e
+pnpm build
+pnpm start
 ```
 
 ## Cloud Verification
@@ -84,9 +84,9 @@ corepack pnpm start
 After a `main` production deployment, save each real Google account once in Chrome and run the cloud smoke suite:
 
 ```powershell
-corepack pnpm e2e:cloud:login personal
-corepack pnpm e2e:cloud:login work
-corepack pnpm test:e2e:cloud
+pnpm e2e:cloud:login personal
+pnpm e2e:cloud:login work
+pnpm test:e2e:cloud
 ```
 
 Browser login state stays in gitignored `.state/cloud/`. Set `E2E_RELEASE_SHA` to require `/version.json` to match the expected full commit SHA.
@@ -98,7 +98,7 @@ Every branch push and Pull Request runs CI verification in [deploy.yml](.github/
 For an authorized local deployment with production policy and `apps/client/.env.local` configured:
 
 ```powershell
-corepack pnpm rules:build
-corepack pnpm build
-corepack pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project t3-gather-daddc576
+pnpm rules:build
+pnpm build
+pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project t3-gather-daddc576
 ```

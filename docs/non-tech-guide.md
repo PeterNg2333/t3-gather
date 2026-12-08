@@ -24,7 +24,7 @@ Do **not** ask your agent to edit **Tier 3 Protected Files** (`apps/firestore/**
 Tell your AI agent to respect these project limits:
 
 1. **No backend server:** T3 Gather runs on Firebase Spark free tier with zero Cloud Functions and zero Firebase Storage.
-2. **Local sandbox only:** When you run `corepack pnpm emulators` and `corepack pnpm dev`, the app uses local fake data (`demo-t3-gather`). You cannot break live teammates' data locally.
+2. **Local sandbox only:** When you run `pnpm emulators` and `pnpm dev`, the app uses local fake data (`demo-t3-gather`). You cannot break live teammates' data locally.
 3. **Protect live player saves:** Real teammates already have saved Farm crops, coins, avatars, and Personal Base rooms in production. New features must keep older saves working.
 4. **Stay inside free-tier quotas:**
    - Each player has **8 image slots** (max 32,768 characters per PNG data URL).
@@ -48,17 +48,17 @@ Tell your AI agent to respect these project limits:
 2. Start the local emulators in Terminal 1:
 
    ```powershell
-   corepack pnpm emulators
+   pnpm emulators
    ```
 
 3. Start the app in Terminal 2:
 
    ```powershell
-   corepack pnpm dev
+   pnpm dev
    ```
 
 4. Test your feature in the browser using an emulator account (such as `alice@example.com`).
-5. Stop the emulators, then ask your AI agent to run `corepack pnpm verify:pr` and verify Tier 1 scope before pushing your branch and opening a Pull Request.
+5. Stop the emulators, then ask your AI agent to run `pnpm verify:pr` and verify Tier 1 scope before pushing your branch and opening a Pull Request.
 
 ## 5. Ready-to-Copy Prompt Helpers
 
@@ -71,7 +71,7 @@ Read AGENTS.md and .agents/skills/gather-dev-cheatsheet/SKILL.md first.
 Stay strictly inside Tier 1 (apps/client/src/plugins/skins/).
 Task: [Describe the skin color tokens, floor/wall art, or office furniture change].
 Keep all skins data-only with zero npm packages and fallback to the default skin.
-When finished, run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` and `corepack pnpm verify:pr:fast`.
+When finished, run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` and `pnpm verify:pr:fast`.
 ```
 
 ### B. Add a Farm Crop, Flower, or Balance Update
@@ -85,7 +85,7 @@ Rules:
 - Preserve backwards compatibility for older player saves missing the new key.
 - Respect existing caps (999 stock, 50 players, 1,200 daily T3 vouchers).
 - Add unit tests for edge cases (zero coins, max stock, legacy save load).
-Run `corepack pnpm verify:pr:fast` and verify Tier 1 scope.
+Run `pnpm verify:pr:fast` and verify Tier 1 scope.
 ```
 
 ### C. Build a New Panel Mini-Game Plugin
@@ -116,7 +116,7 @@ Do not write code yet.
 ```text
 Read .agents/skills/gather-pr-gate/SKILL.md now.
 1. Run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor`.
-2. Run `corepack pnpm verify:pr` (ensure manual emulators are stopped first).
+2. Run `pnpm verify:pr` (ensure manual emulators are stopped first).
 3. Verify code boundaries (no cross-plugin shortcuts, no window globals, no weakened rules).
 4. Compare my original plain-language requirements against what actually works and passed tests.
 5. Show me a plain-language Gap Report (what works, what is partial or not built, and why) and ask me to confirm before opening the PR.

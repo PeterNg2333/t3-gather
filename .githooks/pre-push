@@ -2,4 +2,4 @@
 set -e
 
 echo "[t3-gather pre-push] Running fast safety, type, lint, format, unit, and build checks..."
-corepack pnpm verify:pr:fast
+pnpm verify:pr:fast

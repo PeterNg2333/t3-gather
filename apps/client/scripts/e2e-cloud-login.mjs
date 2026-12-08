@@ -4,9 +4,7 @@ import { chromium } from '@playwright/test'
 
 const name = process.argv[2]
 if (!name || !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(name)) {
-  throw new Error(
-    'Usage: corepack pnpm e2e:cloud:login <account-name> (letters, numbers, - and _).',
-  )
+  throw new Error('Usage: pnpm e2e:cloud:login <account-name> (letters, numbers, - and _).')
 }
 const sessionDirectory = resolve(import.meta.dirname, '../../../.state/cloud')
 const url = process.env.E2E_CLOUD_URL ?? 'https://t3-gather-daddc576.web.app'

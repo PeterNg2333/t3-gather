@@ -4,7 +4,7 @@ These checks cover the existing Gather application. They do not modify the T3 ho
 
 ## Requirement map
 
-Paths below are under `apps/client/` unless qualified otherwise. Run the complete pre-PR gate with `corepack pnpm verify:pr`; emulator-owning suites run sequentially.
+Paths below are under `apps/client/` unless qualified otherwise. Run the complete pre-PR gate with `pnpm verify:pr`; emulator-owning suites run sequentially.
 
 | Requirement                                  | Implementation                                                                  | Runtime check and boundary                                                                                                                                                                                                                                        |
 | -------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -184,23 +184,23 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: corepack enable
+      - uses: pnpm/action-setup@v4
       - name: Get pnpm store directory
         id: pnpm-cache
-        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
           key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-store-${{ runner.os }}-
-      - run: corepack pnpm install --frozen-lockfile
-      - run: corepack pnpm test:scripts
-      - run: corepack pnpm check
-      - run: corepack pnpm lint
-      - run: corepack pnpm format:check
-      - run: corepack pnpm test
-      - run: corepack pnpm build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:scripts
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm build
 
   emulator:
     needs: plan
@@ -216,10 +216,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: corepack enable
+      - uses: pnpm/action-setup@v4
       - name: Get pnpm store directory
         id: pnpm-cache
-        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
@@ -232,8 +232,8 @@ jobs:
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('apps/firestore/package.json') }}
           restore-keys: |
             firebase-emulators-${{ runner.os }}-
-      - run: corepack pnpm install --frozen-lockfile
-      - run: corepack pnpm test:emulator
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:emulator
 
   e2e:
     needs: plan
@@ -253,10 +253,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: corepack enable
+      - uses: pnpm/action-setup@v4
       - name: Get pnpm store directory
         id: pnpm-cache
-        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
@@ -269,7 +269,7 @@ jobs:
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('apps/firestore/package.json') }}
           restore-keys: |
             firebase-emulators-${{ runner.os }}-
-      - run: corepack pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Get Playwright version
         id: playwright-version
         run: |
@@ -283,15 +283,15 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.VERSION }}
       - name: Install Playwright Chromium browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: corepack pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
+        run: pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: corepack pnpm --filter @t3-gather/client exec playwright install-deps chromium
+        run: pnpm --filter @t3-gather/client exec playwright install-deps chromium
       - name: Build emulator rules
-        run: corepack pnpm --filter @t3-gather/firestore rules:build:emulator
+        run: pnpm --filter @t3-gather/firestore rules:build:emulator
       - name: Run Playwright E2E shard ${{ matrix.shard }}/4
         run: >-
-          corepack pnpm --filter @t3-gather/firestore exec firebase emulators:exec
+          pnpm --filter @t3-gather/firestore exec firebase emulators:exec
           --project demo-t3-gather
           --only auth,firestore,database
           "pnpm --filter @t3-gather/client exec playwright test --shard=${{ matrix.shard }}/4"
@@ -367,24 +367,24 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: corepack enable
+      - uses: pnpm/action-setup@v4
       - name: Get pnpm store directory
         id: pnpm-cache
-        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+        run: echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
           key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-store-${{ runner.os }}-
-      - run: corepack pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - name: Validate deployment settings
         run: node apps/firestore/scripts/validate-deployment.mjs
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.FIREBASE_SERVICE_ACCOUNT }}
-      - run: corepack pnpm rules:build
-      - run: corepack pnpm build
-      - run: corepack pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project "$FIREBASE_PROJECT_ID" --message "GitHub Actions $GITHUB_RELEASE_SHA" --non-interactive
-      - run: corepack pnpm --filter @t3-gather/firestore smoke:cloud
+      - run: pnpm rules:build
+      - run: pnpm build
+      - run: pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project "$FIREBASE_PROJECT_ID" --message "GitHub Actions $GITHUB_RELEASE_SHA" --non-interactive
+      - run: pnpm --filter @t3-gather/firestore smoke:cloud

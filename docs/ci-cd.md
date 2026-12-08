@@ -68,4 +68,4 @@ gh run list --repo PeterNg2333/t3-gather --branch <branch-name> --commit '<full-
 gh run view '<run-id>' --repo PeterNg2333/t3-gather --json headSha,status,conclusion,jobs,url
 ```
 
-Production deploys embed `github.sha` in the Firebase release message. Post-deploy `smoke:cloud` fetches `/version.json` over HTTPS and requires `commit === github.sha`, along with Hosting HTTP 200, security headers, and unauthenticated DB rejection. Real Google-session browser checks (`corepack pnpm test:e2e:cloud`) remain a separate release acceptance check.
+Production deploys embed `github.sha` in the Firebase release message. Post-deploy `smoke:cloud` fetches `/version.json` over HTTPS and requires `commit === github.sha`, along with Hosting HTTP 200, security headers, and unauthenticated DB rejection. Real Google-session browser checks (`pnpm test:e2e:cloud`) remain a separate release acceptance check.

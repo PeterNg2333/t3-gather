@@ -14,8 +14,8 @@ Email addresses and domains are trimmed and lowercased. Domains match the entire
 `ALLOWLIST_EMAILS` and `ALLOWLIST_DOMAINS` environment variables override the local policy for production. Each accepts addresses or domains separated by whitespace, commas, or semicolons. Configure both variables together when both lists are needed; environment policy replaces the local file rather than merging it.
 
 ```powershell
-corepack pnpm rules:build
-corepack pnpm test:emulator
+pnpm rules:build
+pnpm test:emulator
 ```
 
 The emulator build always uses tracked `allowlist.example.json`, independently of local files and environment policy. This keeps the test identities reproducible. Compiled rules under `.generated/` are gitignored. Firestore compiles exact emails into SHA-256 hashes; its explicit domain list is readable. RTDB requires plaintext email comparisons, so never commit generated rules.
