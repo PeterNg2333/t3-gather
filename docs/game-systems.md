@@ -33,7 +33,7 @@ Artwork is stored in `assetLibraries/{uid}`; profiles and scene objects store re
 
 - **Single Shared Room (`gameRooms/qq-farm__team-farm`)**: All teammates share one document updated via optimistic-concurrency transactions (`revision + 1`) so cross-player actions (stealing, guard dog catches, help rewards) commit atomically (~5.5 KB/player, capped at 50 players).
 - **Deterministic Pure Reducers (`actions/farm.service.ts`)**: All transitions take `(current, action, turn) => nextState` using `turn.now` exclusively. Field hazards (dryness, weeds, pests) and guard dog rolls (FNV-1a hash) are deterministic—never `Math.random()`—and require no background cron jobs.
-- **Scoped Firestore Rules**: Every write includes `lastAction` (`type`, `ownerId`, `plotIndex`, crop/product ID) so Firestore Rules validate affected player scopes, non-negative bounded wallets/inventories, crop maturity, fertilizer consumption, dog expiry, and daily voucher caps without Cloud Functions. Older saves missing new keys initialize them to zero only for the acting player.
+- **Basic Firestore Structural Rules**: Among trusted allowlisted teammates, Firestore Rules enforce allowlist access, `revision + 1` atomic updates, `schemaVersion == 1`, the 50-player cap, actor UID identity, and no deleting other players. Client reducers and `zod/mini` schemas own gameplay rules without duplicating game math in Security Rules. Older saves missing new keys initialize them to zero only for the acting player.
 
 ### Gameplay, Economy & Production
 
