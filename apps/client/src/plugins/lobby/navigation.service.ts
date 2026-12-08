@@ -50,14 +50,14 @@ class LobbyNavigation {
     this.local.setDirection(null)
   }
 
-  knockback(direction: GridPosition): void {
+  knockback(direction: GridPosition, tiles = 1): void {
     const heading = moveDirection({
       x: Math.abs(direction.x) < 0.4 ? 0 : direction.x,
       y: Math.abs(direction.y) < 0.4 ? 0 : direction.y,
     })
     if (!heading) return
     this.cancel()
-    this.local.knockback(heading)
+    this.local.knockback(heading, tiles)
   }
 
   update(delta: number, keyboard: MoveDirection | null): MotionState {

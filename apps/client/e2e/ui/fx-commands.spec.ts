@@ -1,5 +1,6 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { officeFloor } from '#e2e/support/lobby.ts'
 
 test('an unlinked user typing /ai sees the Link to T3 card, keeps the text, and sends nothing to chat', async ({
   page,
@@ -126,6 +127,7 @@ const linkWithMockedHelper = async (
   await (await popupOpened).close()
   await expect(page.getByLabel('T3 link status')).toHaveText('Connected · no active provider run')
   await page.getByRole('button', { name: 'Close Link to T3', exact: true }).click()
+  await expect(officeFloor(page)).toHaveAttribute('data-player-x', /\d/)
 }
 
 test('a linked user turns /ai into an effect, retries once after an invalid reply, and posts nothing to chat', async ({

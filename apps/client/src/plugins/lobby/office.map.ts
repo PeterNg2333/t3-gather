@@ -1,6 +1,6 @@
 import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { ARENA } from '@/shared/lobby/arena.helper.ts'
+import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
 
 const officeMap = (): LobbyLayout => {
   const { width, height } = LOBBY_CONFIG

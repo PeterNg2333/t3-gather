@@ -1,5 +1,6 @@
 import { Link2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { formatCountdown } from '@/shared/helpers/index.ts'
 import type { LinkReason } from '@/shared/types.ts'
 import type { ComposerModel } from './composer.hook.ts'
 import { commandHints } from './command.helper.ts'
@@ -23,11 +24,6 @@ const COPY = {
   'too-long': `Keep the description to ${CHAT_CONFIG.commandPromptMax} characters or fewer.`,
 } as const
 
-const clock = (ms: number): string => {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
-
 const CooldownLine = ({
   composer,
   kind,
@@ -48,7 +44,7 @@ const CooldownLine = ({
     <p className="gather-conversation-hint mt-1 text-xs opacity-80">
       {cooldown.reason === 'daily'
         ? 'Daily effect limit reached. Resets 00:00 UTC.'
-        : `${label} in ${clock(cooldown.until - now)}`}
+        : `${label} in ${formatCountdown(cooldown.until - now)}`}
     </p>
   )
 }

@@ -79,12 +79,36 @@
       ".read": "{{RTDB_ALLOWED}}",
       "$uid": {
         ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
-        ".validate": "newData.hasChildren(['k', 'x', 'y', 'a', 't', 'n']) && (newData.child('k').val() !== 'skill' || newData.child('s').isNumber())",
+        ".validate": "newData.hasChildren(['k', 'x', 'y', 'a', 't', 'n'])",
         "k": {
-          ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow|skill)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow)$/)"
+        },
+        "x": {
+          ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 10000"
+        },
+        "y": {
+          ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 10000"
+        },
+        "a": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() < 360"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
+        },
+        "n": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+        "$other": { ".validate": false }
+      }
+    },
+    "skillFx": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['k', 's', 'x', 'y', 'a', 't', 'n'])",
+        "k": {
+          ".validate": "newData.val() === 'skill'"
         },
         "s": {
-          ".validate": "newData.parent().child('k').val() === 'skill' && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
         },
         "x": {
           ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 10000"
@@ -106,7 +130,7 @@
       ".read": "{{RTDB_ALLOWED}}",
       "$uid": {
         ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
-        ".validate": "newData.hasChildren(['t', 'x', 'y', 'spec']) && newData.parent().parent().child('aifxQuota').child($uid).child('t').val() === now",
+        ".validate": "newData.hasChildren(['t', 'x', 'y']) && newData.parent().parent().child('aifxQuota').child($uid).child('t').val() === now && newData.parent().parent().child('aifxBody').child($uid).child('t').val() === now",
         "t": {
           ".validate": "newData.isNumber() && newData.val() === now"
         },
@@ -115,6 +139,19 @@
         },
         "y": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 255"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "aifxBody": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['t', 'spec']) && newData.parent().parent().child('aifx').child($uid).child('t').val() === now",
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() === now"
         },
         "spec": {
           ".validate": "newData.hasChildren(['v', 'kind', 'name', 'palette', 'durationMs', 'shake', 'flash', 'layers'])",

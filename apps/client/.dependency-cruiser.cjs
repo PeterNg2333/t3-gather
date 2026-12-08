@@ -61,6 +61,41 @@ module.exports = {
       to: { path: '^src/plugins/', pathNot: '^src/plugins/$1/' },
     },
     {
+      name: 'lobby-fx-is-the-base',
+      comment: 'fx/ renders and ships effects; skills, the arena, and commands build on it.',
+      severity: 'error',
+      from: { path: '^src/(shared/lobby|engine|plugins/lobby)/fx/' },
+      to: { path: '^src/(shared/lobby|engine|plugins/lobby)/(skill|arena|command)/' },
+    },
+    {
+      name: 'lobby-skill-below-arena',
+      severity: 'error',
+      from: { path: '^src/(shared/lobby|engine|plugins/lobby)/skill/' },
+      to: { path: '^src/(shared/lobby|engine|plugins/lobby)/(arena|command)/' },
+    },
+    {
+      name: 'lobby-arena-below-command',
+      severity: 'error',
+      from: { path: '^src/(shared/lobby|plugins/lobby)/arena/' },
+      to: { path: '^src/plugins/lobby/command/' },
+    },
+    {
+      name: 'lobby-cache-is-a-leaf',
+      severity: 'error',
+      from: { path: '^src/plugins/lobby/cache/' },
+      to: { path: '^src/plugins/lobby/', pathNot: '^src/plugins/lobby/cache/' },
+    },
+    {
+      name: 'lobby-features-use-ports',
+      comment: 'Lobby feature folders see the lobby root only through types.ts and constants.ts.',
+      severity: 'error',
+      from: { path: '^src/plugins/lobby/(fx|skill|arena|command|cache)/' },
+      to: {
+        path: '^src/plugins/lobby/[^/]+$',
+        pathNot: '^src/plugins/lobby/(types|constants)[.]ts$',
+      },
+    },
+    {
       name: 'only-engine-kit-is-public',
       comment: 'Plugins other than the lobby may import only engine/kit.ts (D14).',
       severity: 'error',

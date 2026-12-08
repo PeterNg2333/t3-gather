@@ -71,10 +71,14 @@ const SkillCastSchema = z.object({
   s: z.int().check(z.gte(1)),
 })
 
-const EffectBroadcastSchema = z.object({
+const EffectPointerSchema = z.object({
   t: EpochMsSchema,
   x: z.number(),
   y: z.number(),
+})
+
+const EffectBodySchema = z.object({
+  t: EpochMsSchema,
   spec: z.unknown(),
 })
 
@@ -90,10 +94,11 @@ type StatusSession = z.infer<typeof StatusSessionSchema>
 type UserStatus = z.infer<typeof UserStatusSchema>
 type ProjectileShot = z.infer<typeof ProjectileShotSchema>
 type SkillCast = z.infer<typeof SkillCastSchema>
-type EffectBroadcast = z.infer<typeof EffectBroadcastSchema>
+type EffectPointer = z.infer<typeof EffectPointerSchema>
 
 export {
-  EffectBroadcastSchema,
+  EffectBodySchema,
+  EffectPointerSchema,
   EffectQuotaSchema,
   PositionSampleSchema,
   GameActivityActionSchema,
@@ -104,7 +109,7 @@ export {
   UserStatusSchema,
 }
 export type {
-  EffectBroadcast,
+  EffectPointer,
   GameActivityAction,
   PresenceLocation,
   ProjectileShot,

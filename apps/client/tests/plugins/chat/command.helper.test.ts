@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { commandHints, parseCommand } from '@/plugins/chat/command.helper.ts'
+import { advanceRun, commandHints, parseCommand } from '@/plugins/chat/command.helper.ts'
 
 describe('parseCommand', () => {
   test('parses /ai and /skill with a trimmed prompt, case-insensitively', () => {
@@ -49,5 +49,22 @@ describe('commandHints', () => {
     expect(commandHints('/ai x')).toEqual([])
     expect(commandHints('/zzz')).toEqual([])
     expect(commandHints('hello')).toEqual([])
+  })
+})
+
+describe('advanceRun', () => {
+  const run = { id: 'cmd-1', kind: 'skill' as const, phase: 'preview' as const, startedAt: 1000 }
+
+  test('a reroll restarts the timer when generation begins again', () => {
+    expect(advanceRun(run, { id: 'cmd-1', phase: 'generating' }, 9000).startedAt).toBe(9000)
+  })
+
+  test('other phase changes keep the start time and replace the message', () => {
+    const next = advanceRun(
+      { ...run, phase: 'generating', message: 'old' },
+      { id: 'cmd-1', phase: 'retrying' },
+      9000,
+    )
+    expect(next).toEqual({ id: 'cmd-1', kind: 'skill', phase: 'retrying', startedAt: 1000 })
   })
 })

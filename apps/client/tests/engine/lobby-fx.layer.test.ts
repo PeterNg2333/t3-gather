@@ -1,8 +1,8 @@
 import type Phaser from 'phaser'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { LobbyFxLayer } from '@/engine/scenes/lobby-fx.layer.ts'
-import { FX_RUNTIME } from '@/shared/lobby/fx.constants.ts'
-import type { EffectSpec, FxLayer } from '@/shared/lobby/fx.types.ts'
+import { FX_RUNTIME } from '@/shared/lobby/fx/fx.constants.ts'
+import type { EffectSpec, FxLayer } from '@/shared/lobby/fx/fx.types.ts'
 
 interface FakeObject {
   destroyed: boolean
@@ -10,39 +10,39 @@ interface FakeObject {
   [key: string]: unknown
 }
 
-const createObject = (): FakeObject => {
-  const state: FakeObject = { destroyed: false, list: [] }
-  const proxy: FakeObject = new Proxy(state, {
-    get: (target, key: string) => {
-      if (key in target) return target[key]
-      if (key === 'destroy')
-        return () => {
-          target.destroyed = true
-          target.list.forEach((child) => (child.destroy as () => void)())
-        }
-      if (key === 'add')
-        return (child: FakeObject) => {
-          target.list.push(child)
-          return proxy
-        }
-      target[key] = vi.fn(() => proxy)
-      return target[key]
-    },
-  })
-  return proxy
-}
-
 const createScene = () => {
   const objects: FakeObject[] = []
   const timers: { at: number; run: () => void; removed: boolean }[] = []
   let now = 0
-  const make = () => {
-    const object = createObject()
-    objects.push(object)
-    return object
+  const make = (): FakeObject => {
+    const state: FakeObject = { destroyed: false, list: [] }
+    const proxy: FakeObject = new Proxy(state, {
+      get: (target, key: string) => {
+        if (key in target) return target[key]
+        if (key === 'destroy')
+          return () => {
+            target.destroyed = true
+            target.list.forEach((child) => (child.destroy as () => void)())
+          }
+        if (key === 'add')
+          return (child: FakeObject) => {
+            target.list.push(child)
+            return proxy
+          }
+        target[key] = vi.fn(() => proxy)
+        return target[key]
+      },
+    })
+    objects.push(proxy)
+    return proxy
   }
   const scene = {
-    add: { image: vi.fn(make), container: vi.fn(make), particles: vi.fn(make) },
+    add: {
+      image: vi.fn(make),
+      container: vi.fn(make),
+      particles: vi.fn(make),
+      graphics: vi.fn(make),
+    },
     textures: { exists: () => true },
     tweens: { add: vi.fn(), addCounter: vi.fn(() => ({ stop: vi.fn() })), killTweensOf: vi.fn() },
     game: { loop: { actualFps: 60 } },
@@ -301,5 +301,65 @@ describe('LobbyFxLayer', () => {
     const none = createScene()
     none.layer.play(effectOf({ shake: 0 }), AT)
     expect(none.scene.cameras.main.shake).not.toHaveBeenCalled()
+  })
+
+  test('an aimed skill plays its target layers at the aim point', () => {
+    const { layer, advance, scene } = createScene()
+    const aim = { target: { x: 10, y: 4 }, area: null }
+    layer.play(
+      effectOf({ layers: [layerOf({ piece: 'pillar', anchor: 'target', count: 1 })] }),
+      AT,
+      { aim },
+    )
+    advance(1)
+    expect(scene.add.image).toHaveBeenCalledWith(10.5 * 32, 5 * 32, expect.anything())
+  })
+
+  test('aimed projectiles leave the caster and fly to the aim point', () => {
+    const { layer, advance, scene } = createScene()
+    const aim = { target: { x: 10, y: 6 }, area: null }
+    layer.play(
+      effectOf({ layers: [layerOf({ piece: 'projectile', anchor: 'target', count: 2 })] }),
+      AT,
+      { aim },
+    )
+    advance(1)
+    const [startX] = scene.add.image.mock.calls[0] as unknown as [number]
+    expect(startX).toBe(5.5 * 32)
+    const flights = scene.tweens.add.mock.calls
+      .map(([config]) => config as { x?: number })
+      .filter((config) => config.x !== undefined)
+    expect(flights.map((config) => config.x)).toEqual([10.5 * 32, 10.5 * 32])
+  })
+
+  test('the hit area is marked on the ground for the hit window and then removed', () => {
+    const { layer, advance, scene, objects } = createScene()
+    const area = { shape: 'cone', angleDeg: 0, reachTiles: 4, radiusTiles: 0, durationMs: 3000 }
+    layer.play(effectOf({ durationMs: 1000 }), AT, {
+      aim: { target: { x: 9, y: 6 }, area: area as never },
+    })
+    expect(scene.add.graphics).toHaveBeenCalledTimes(1)
+    const mark = objects[0]!
+    expect(mark.setDepth).toHaveBeenCalledWith(5)
+    expect(mark.slice).toHaveBeenCalledWith(
+      5.5 * 32,
+      6.5 * 32,
+      expect.closeTo((4 + 0.45) * 32),
+      expect.closeTo(-Math.PI / 6),
+      expect.closeTo(Math.PI / 6),
+    )
+    advance(2000)
+    expect(mark.destroyed).toBe(false)
+    advance(1000 + FX_RUNTIME.endGraceMs)
+    expect(mark.destroyed).toBe(true)
+  })
+
+  test('a late viewer sees only the rest of the hit window, and none once it has passed', () => {
+    const { layer, scene } = createScene()
+    const area = { shape: 'line', angleDeg: 90, reachTiles: 3, radiusTiles: 0, durationMs: 800 }
+    layer.play(effectOf(), AT, { skipMs: 900, aim: { target: AT, area: area as never } })
+    expect(scene.add.graphics).not.toHaveBeenCalled()
+    layer.play(effectOf(), AT, { skipMs: 300, aim: { target: AT, area: area as never } })
+    expect(scene.add.graphics).toHaveBeenCalledTimes(1)
   })
 })

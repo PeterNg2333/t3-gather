@@ -1,7 +1,7 @@
 import type { Dispose, KernelContext, KernelEvents } from '@/kernel/sdk.ts'
 import type { GenerateError } from '@/shared/types.ts'
-import { payloadFits } from '@/shared/lobby/fx-spec.dto.ts'
-import { FX_TIMING } from '@/shared/lobby/fx.constants.ts'
+import { payloadFits } from '@/shared/lobby/fx/fx-spec.dto.ts'
+import { FX_TIMING } from '@/shared/lobby/fx/fx.constants.ts'
 import { T3_LINK_CONFIG } from './constants.ts'
 
 type GenerateRequest = KernelEvents['generate:request']

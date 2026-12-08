@@ -1,3 +1,4 @@
+import type { FxKind, FxPreview, KernelEvents } from '@/shared/types.ts'
 import { CHAT_CONFIG } from './constants.ts'
 
 type FxCommandKind = 'ai' | 'skill'
@@ -12,6 +13,17 @@ type CommandParse =
   | { status: 'empty'; kind: FxCommandKind }
   | { status: 'tooLong'; kind: FxCommandKind }
   | { status: 'ok'; command: FxCommand }
+
+type FxStatus = KernelEvents['fx:command-status']
+
+type FxRun = {
+  id: string
+  kind: FxKind
+  phase: FxStatus['phase']
+  message?: string
+  preview?: FxPreview
+  startedAt: number
+}
 
 const COMMAND_PATTERN = /^\s*\/(ai|skill)(?:\s+([\s\S]*))?$/i
 
@@ -37,5 +49,14 @@ const commandHints = (text: string): readonly { name: FxCommandKind; usage: stri
   return COMMAND_HINTS.filter((hint) => hint.name.startsWith(typed))
 }
 
-export { commandHints, parseCommand }
-export type { CommandParse, FxCommand, FxCommandKind }
+const advanceRun = (run: FxRun, { phase, message, preview }: FxStatus, now: number): FxRun => ({
+  id: run.id,
+  kind: run.kind,
+  startedAt: phase === 'generating' && run.phase === 'preview' ? now : run.startedAt,
+  phase,
+  ...(message ? { message } : {}),
+  ...(preview ? { preview } : {}),
+})
+
+export { advanceRun, commandHints, parseCommand }
+export type { CommandParse, FxCommand, FxCommandKind, FxRun }

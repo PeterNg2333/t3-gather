@@ -8,13 +8,14 @@ import {
   remove,
   serverTimestamp,
   set,
-  update,
   type Database,
   type DatabaseReference,
   type DataSnapshot,
 } from 'firebase/database'
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { PRESENCE_SYNC, RTDB_PATHS } from '@/kernel/firebase/constants.ts'
+import { EffectChannel } from '@/kernel/firebase/effect-channel.service.ts'
+import { ShotChannel } from '@/kernel/firebase/shot-channel.service.ts'
 import { GatedFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
 import { buildRoster } from '@/kernel/firebase/presence.helper.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
@@ -30,18 +31,8 @@ import type {
   Roster,
   SkillCastInput,
 } from '@/kernel/ports/presence.port.ts'
-import { PROJECTILE_RULES } from '@/shared/constants.ts'
-import {
-  EffectBroadcastSchema,
-  EffectQuotaSchema,
-  PositionSampleSchema,
-  ProjectileShotSchema,
-  SkillCastSchema,
-  type PresenceLocation,
-  type ProjectileShot,
-  type SkillCast,
-} from '@/shared/data/presence.dto.ts'
-import { dayIndex, type EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
+import { PositionSampleSchema, type PresenceLocation } from '@/shared/data/presence.dto.ts'
+import type { EffectQuota } from '@/shared/lobby/fx/fx-quota.helper.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
 
 interface PresenceOptions {
@@ -61,12 +52,8 @@ class PresenceAdapter implements PresencePort {
   private readonly rosterStore: StoreApi<Roster>
   private readonly publisher: PositionPublisher
   private readonly feed: GatedFeed<Parameters<ReceivePosition>>
-  private readonly projectileFeed: GatedFeed<Parameters<ReceiveProjectile>>
-  private readonly skillFeed: GatedFeed<Parameters<ReceiveSkillCast>>
-  private readonly effectFeed: GatedFeed<Parameters<ReceiveEffect>>
-  private readonly fxRef: DatabaseReference
-  private readonly effectRef: DatabaseReference
-  private readonly quotaRef: DatabaseReference
+  private readonly shots: ShotChannel
+  private readonly effects: EffectChannel
   private readonly sessionRef: DatabaseReference
   private readonly lastSeenRef: DatabaseReference
   private readonly cleanups: Dispose[] = []
@@ -75,9 +62,6 @@ class PresenceAdapter implements PresencePort {
   private started = false
   private inGame = false
   private t3Active = false
-  private shotSequence = 0
-  private lastShotAt = Number.NEGATIVE_INFINITY
-  private lastSkillAt = Number.NEGATIVE_INFINITY
 
   constructor(database: Database, options: PresenceOptions) {
     this.database = database
@@ -87,9 +71,6 @@ class PresenceAdapter implements PresencePort {
     const statusPath = `${RTDB_PATHS.status}/${options.uid}`
     this.sessionRef = ref(database, `${statusPath}/sessions/${this.tabId}`)
     this.lastSeenRef = ref(database, `${statusPath}/lastSeen`)
-    this.fxRef = ref(database, `${RTDB_PATHS.fx}/${options.uid}`)
-    this.effectRef = ref(database, `${RTDB_PATHS.aifx}/${options.uid}`)
-    this.quotaRef = ref(database, `${RTDB_PATHS.aifxQuota}/${options.uid}`)
     this.rosterStore = createStore<Roster>()(() => ({}))
     this.roster = {
       get: () => this.rosterStore.getState(),
@@ -100,9 +81,8 @@ class PresenceAdapter implements PresencePort {
       () => this.now(),
     )
     this.feed = new GatedFeed((receive) => this.attachPositions(receive))
-    this.projectileFeed = new GatedFeed((receive) => this.attachProjectiles(receive))
-    this.skillFeed = new GatedFeed((receive) => this.attachSkillCasts(receive))
-    this.effectFeed = new GatedFeed((receive) => this.attachEffects(receive))
+    this.shots = new ShotChannel(database, options.uid, () => this.now())
+    this.effects = new EffectChannel(database, options.uid, () => this.now())
   }
 
   start(location: PresenceLocation = LOBBY): void {
@@ -138,11 +118,9 @@ class PresenceAdapter implements PresencePort {
     const leave = Promise.all([
       onDisconnect(this.sessionRef).cancel(),
       onDisconnect(this.lastSeenRef).cancel(),
-      onDisconnect(this.fxRef).cancel(),
-      onDisconnect(this.effectRef).cancel(),
+      this.shots.leave(),
+      this.effects.leave(),
       remove(this.sessionRef),
-      remove(this.fxRef),
-      remove(this.effectRef),
       set(this.lastSeenRef, serverTimestamp()),
     ])
     await Promise.race([
@@ -178,87 +156,39 @@ class PresenceAdapter implements PresencePort {
   }
 
   throwProjectile(shot: ProjectileThrow): boolean {
-    const now = this.now()
-    const open = this.started && !this.inGame && this.tab.isActive()
-    if (!open || now - this.lastShotAt < PROJECTILE_RULES.cooldownMs) {
-      return false
-    }
-    this.lastShotAt = now
-    const precision = PRESENCE_SYNC.projectilePrecision
-    const next: ProjectileShot = {
-      k: shot.k,
-      x: Math.round(shot.x * precision) / precision,
-      y: Math.round(shot.y * precision) / precision,
-      a: ((Math.round(shot.a) % 360) + 360) % 360,
-      t: Math.round(now),
-      n: ++this.shotSequence,
-    }
-    set(this.fxRef, next).catch((error) => console.warn('Projectile write failed', error))
-    return true
+    return this.isOpen() && this.shots.throwProjectile(shot)
   }
 
   castSkill(cast: SkillCastInput): boolean {
-    const now = this.now()
-    const open = this.started && !this.inGame && this.tab.isActive()
-    if (!open || now - this.lastSkillAt < cast.cooldownMs) {
-      return false
-    }
-    this.lastSkillAt = now
-    const precision = PRESENCE_SYNC.projectilePrecision
-    const next: SkillCast = {
-      k: 'skill',
-      x: Math.round(cast.x * precision) / precision,
-      y: Math.round(cast.y * precision) / precision,
-      a: ((Math.round(cast.a) % 360) + 360) % 360,
-      t: Math.round(now),
-      n: ++this.shotSequence,
-      s: cast.s,
-    }
-    set(this.fxRef, next).catch((error) => console.warn('Skill cast write failed', error))
-    return true
+    return this.isOpen() && this.shots.castSkill(cast)
   }
 
   watchSkillCasts(receive: ReceiveSkillCast): Dispose {
-    return this.skillFeed.watch(receive)
+    return this.shots.watchSkillCasts(receive)
   }
 
   watchProjectiles(receive: ReceiveProjectile): Dispose {
-    return this.projectileFeed.watch(receive)
+    return this.shots.watchProjectiles(receive)
   }
 
   async publishEffect(cast: EffectCast, quota: EffectQuota | null): Promise<boolean> {
-    if (!this.started || this.inGame || !this.tab.isActive()) {
+    if (!this.isOpen()) {
       return false
     }
-    const precision = PRESENCE_SYNC.projectilePrecision
-    const now = this.now()
-    const day = dayIndex(now)
-    const stamp = serverTimestamp()
-    await update(ref(this.database), {
-      [`${RTDB_PATHS.aifx}/${this.uid}`]: {
-        t: stamp,
-        x: Math.round(cast.x * precision) / precision,
-        y: Math.round(cast.y * precision) / precision,
-        spec: cast.spec,
-      },
-      [`${RTDB_PATHS.aifxQuota}/${this.uid}`]: {
-        t: stamp,
-        d: day,
-        c: quota !== null && quota.d === day ? quota.c + 1 : 1,
-      },
-    })
+    await this.effects.publish(cast, quota)
     return true
   }
 
   watchEffects(receive: ReceiveEffect): Dispose {
-    return this.effectFeed.watch(receive)
+    return this.effects.watch(receive)
+  }
+
+  readEffect(uid: Uid, t: number): Promise<unknown> {
+    return this.effects.read(uid, t)
   }
 
   watchEffectQuota(receive: ReceiveQuota): Dispose {
-    return onValue(this.quotaRef, (snapshot) => {
-      const parsed = EffectQuotaSchema.safeParse(snapshot.val())
-      receive(parsed.success ? parsed.data : null)
-    })
+    return this.effects.watchQuota(receive)
   }
 
   setInGame(inGame: boolean): void {
@@ -266,21 +196,24 @@ class PresenceAdapter implements PresencePort {
     this.syncGates()
   }
 
+  private isOpen(): boolean {
+    return this.started && !this.inGame && this.tab.isActive()
+  }
+
   private syncGates(): void {
-    const open = this.started && !this.inGame && this.tab.isActive()
+    const open = this.isOpen()
     this.publisher.setEnabled(open)
     this.feed.setOpen(open)
-    this.projectileFeed.setOpen(open)
-    this.skillFeed.setOpen(open)
-    this.effectFeed.setOpen(open)
+    this.shots.setOpen(open)
+    this.effects.setOpen(open)
   }
 
   private async registerSession(): Promise<void> {
     try {
       await onDisconnect(this.sessionRef).remove()
       await onDisconnect(this.lastSeenRef).set(serverTimestamp())
-      await onDisconnect(this.fxRef).remove()
-      await onDisconnect(this.effectRef).remove()
+      await this.shots.registerDisconnect()
+      await this.effects.registerDisconnect()
       await this.writeSession()
     } catch (error) {
       console.warn('Presence session registration failed', error)
@@ -309,45 +242,6 @@ class PresenceAdapter implements PresencePort {
       onChildChanged(positions, (snapshot) => forward(snapshot, false)),
       onChildRemoved(positions, (snapshot) => forward(snapshot, true)),
     ]
-    return () => stops.forEach((stop) => stop())
-  }
-
-  private attachProjectiles(receive: ReceiveProjectile): Dispose {
-    const shots = ref(this.database, RTDB_PATHS.fx)
-    const forward = (snapshot: DataSnapshot) => {
-      const parsed = ProjectileShotSchema.safeParse(snapshot.val())
-      const fresh = parsed.success && this.now() - parsed.data.t < PRESENCE_SYNC.projectileStaleMs
-      if (snapshot.key !== null && snapshot.key !== this.uid && fresh) {
-        receive(snapshot.key, parsed.data)
-      }
-    }
-    const stops = [onChildAdded(shots, forward), onChildChanged(shots, forward)]
-    return () => stops.forEach((stop) => stop())
-  }
-
-  private attachSkillCasts(receive: ReceiveSkillCast): Dispose {
-    const shots = ref(this.database, RTDB_PATHS.fx)
-    const forward = (snapshot: DataSnapshot) => {
-      const parsed = SkillCastSchema.safeParse(snapshot.val())
-      const fresh = parsed.success && this.now() - parsed.data.t < PRESENCE_SYNC.projectileStaleMs
-      if (snapshot.key !== null && snapshot.key !== this.uid && fresh) {
-        receive(snapshot.key, parsed.data)
-      }
-    }
-    const stops = [onChildAdded(shots, forward), onChildChanged(shots, forward)]
-    return () => stops.forEach((stop) => stop())
-  }
-
-  private attachEffects(receive: ReceiveEffect): Dispose {
-    const effects = ref(this.database, RTDB_PATHS.aifx)
-    const forward = (snapshot: DataSnapshot) => {
-      const parsed = EffectBroadcastSchema.safeParse(snapshot.val())
-      const fresh = parsed.success && this.now() - parsed.data.t < PRESENCE_SYNC.effectStaleMs
-      if (snapshot.key !== null && snapshot.key !== this.uid && fresh) {
-        receive(snapshot.key, parsed.data)
-      }
-    }
-    const stops = [onChildAdded(effects, forward), onChildChanged(effects, forward)]
     return () => stops.forEach((stop) => stop())
   }
 

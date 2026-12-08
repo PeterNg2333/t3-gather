@@ -399,18 +399,35 @@ describe('presence and projectile payload boundaries', () => {
     ['negative sequence', { n: -1 }],
     ['fractional sequence', { n: 1.5 }],
     ['unsupported kind', { k: 'laser' }],
+    ['skill cast on projectile channel', { k: 'skill', s: 1 }],
   ]) {
     it(`rejects a projectile with ${label}`, () =>
       denied(set(ref(clients.alice.database, `fx/${clients.alice.uid}`), projectile(changes))))
   }
+
+  it('keeps skill casts on /skillFx separate from /fx and validates revision', async () => {
+    const { alice, bob } = clients
+    const validCast = { k: 'skill', s: 1, x: 14, y: 18, a: 90, t: Date.now(), n: 1 }
+    await set(ref(alice.database, `skillFx/${alice.uid}`), validCast)
+    assert.equal((await get(ref(bob.database, `skillFx/${alice.uid}`))).val().s, 1)
+    await denied(set(ref(bob.database, `skillFx/${alice.uid}`), validCast))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, k: 'fire' }))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, s: 0 }))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, s: 1.5 }))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, extra: 1 }))
+    await remove(ref(alice.database, `skillFx/${alice.uid}`))
+  })
 })
 
 describe('lobby effect broadcast and quota boundaries', () => {
   it('lets a teammate cast once, lets others read it, and keeps the quota private', async () => {
     const { alice, bob } = clients
     await castEffect(alice, effectSpec())
-    const seen = await get(ref(bob.database, `aifx/${alice.uid}`))
-    assert.equal(seen.val().spec.name, 'Golden Rain')
+    const pointer = (await get(ref(bob.database, `aifx/${alice.uid}`))).val()
+    const body = (await get(ref(bob.database, `aifxBody/${alice.uid}`))).val()
+    assert.equal(pointer.spec, undefined)
+    assert.equal(body.t, pointer.t)
+    assert.equal(body.spec.name, 'Golden Rain')
     await denied(get(ref(bob.database, `aifxQuota/${alice.uid}`)))
     assert.equal((await get(ref(alice.database, `aifxQuota/${alice.uid}`))).val().c, 1)
   })
@@ -433,6 +450,27 @@ describe('lobby effect broadcast and quota boundaries', () => {
         ...quotaWrite(bob),
       }),
     )
+  })
+
+  it('rejects a pointer without its body and a body without its pointer', async () => {
+    const { bob } = clients
+    const write = effectWrite(bob)
+    const pointerOnly = { ...write, [`aifxBody/${bob.uid}`]: null }
+    const bodyOnly = { ...write, [`aifx/${bob.uid}`]: null }
+    await denied(update(ref(bob.database), { ...pointerOnly, ...quotaWrite(bob) }))
+    await denied(update(ref(bob.database), { ...bodyOnly, ...quotaWrite(bob) }))
+    await denied(castEffect(bob, effectSpec(), { spec: effectSpec() }))
+  })
+
+  it('lets the owner clear the pointer and body after playback', async () => {
+    const { alice, bob } = clients
+    await denied(remove(ref(bob.database, `aifxBody/${alice.uid}`)))
+    await update(ref(alice.database), {
+      [`aifx/${alice.uid}`]: null,
+      [`aifxBody/${alice.uid}`]: null,
+    })
+    assert.equal((await get(ref(bob.database, `aifx/${alice.uid}`))).exists(), false)
+    assert.equal((await get(ref(bob.database, `aifxBody/${alice.uid}`))).exists(), false)
   })
 
   it('rejects a quota that skips the count, uses the wrong day, or fakes the time', async () => {
@@ -555,6 +593,17 @@ describe('skill document boundaries', () => {
       skillSpec({ damage: 30, hits: 2, shape: 'cone', cooldownMs: 4000 }),
     ],
     ['a cooldown of 3999 ms', skillSpec({ cooldownMs: 3999 })],
+    [
+      'a negative status magnitude',
+      skillSpec({
+        skillKind: 'debuff',
+        status: { type: 'slow', magnitude: -1, durationMs: 1000 },
+      }),
+    ],
+    [
+      'a negative status duration',
+      skillSpec({ status: { type: 'knockback', magnitude: 2, durationMs: -100 } }),
+    ],
     ['a cooldown of 20001 ms', skillSpec({ cooldownMs: 20_001 })],
     ['zero hits', skillSpec({ hits: 0 })],
     ['six hits', skillSpec({ hits: 6 })],
@@ -616,37 +665,11 @@ describe('skill document boundaries', () => {
         palette: { primary: 'red', secondary: '#ffffff', glow: '#ffffff', gradient: 'none' },
       }),
     ],
-    ['no layers at all', skillSpec({ phases: { windup: [], impact: [], linger: [] } })],
     [
-      'a fourth layer in one phase',
-      skillSpec({
-        phases: { windup: [layer(), layer(), layer(), layer()], impact: [], linger: [] },
-      }),
+      'phases stored as an object',
+      { ...skillSpec(), phases: { windup: [layer()], impact: [], linger: [] } },
     ],
-    [
-      'eight layers in total',
-      skillSpec({
-        phases: {
-          windup: [layer(), layer(), layer()],
-          impact: [layer(), layer(), layer()],
-          linger: [layer(), layer()],
-        },
-      }),
-    ],
-    [
-      'a layer ending after 3000 ms',
-      skillSpec({
-        phases: { windup: [layer({ startMs: 2500, durationMs: 600 })], impact: [], linger: [] },
-      }),
-    ],
-    [
-      'an unknown piece',
-      skillSpec({ phases: { windup: [layer({ piece: 'meteor' })], impact: [], linger: [] } }),
-    ],
-    [
-      'an extra phase',
-      skillSpec({ phases: { windup: [layer()], impact: [], linger: [], other: [] } }),
-    ],
+    ['phases longer than 2400 characters', skillSpec({ phases: 'x'.repeat(2401) })],
   ]
   for (const [label, spec] of hostile)
     it(`rejects ${label}`, () => denied(writeSkill(clients.corporate, spec)))
@@ -733,6 +756,38 @@ describe('skill document boundaries', () => {
     )
   })
 
+  it('accepts a seven-layer skill with the costliest status, shape and layer values', async () => {
+    const widest = layer({
+      piece: 'magicCircle',
+      depth: 'overhead',
+      motion: 'spiral',
+      motif: 'snowflakes',
+      sprite: 'snowflake',
+      color: 'secondary',
+      blend: 'normal',
+      scale: 3.75,
+      count: 24,
+      startMs: 1900,
+      durationMs: 1100,
+      spin: -1.75,
+    })
+    await writeSkill(
+      clients.dave,
+      skillSpec({
+        shape: 'circle',
+        radiusTiles: 3,
+        status: { type: 'none', magnitude: 0, durationMs: 0 },
+        cooldownMs: 20_000,
+        phases: {
+          windup: [widest, widest, widest],
+          impact: [widest, widest, widest],
+          linger: [widest],
+        },
+      }),
+      { revision: 1 },
+    )
+  })
+
   it('rejects a skill one millisecond under the cooldown budget', async () => {
     await denied(
       writeSkill(
@@ -747,5 +802,16 @@ describe('skill document boundaries', () => {
         }),
       ),
     )
+  })
+
+  it('rejects a status that lasts longer than half the cooldown and accepts it at half', async () => {
+    const uptime = (cooldownMs) =>
+      skillSpec({
+        skillKind: 'debuff',
+        cooldownMs,
+        status: { type: 'slow', magnitude: 10, durationMs: 3000 },
+      })
+    await denied(writeSkill(clients.alice, uptime(5999)))
+    await writeSkill(clients.alice, uptime(6000))
   })
 })

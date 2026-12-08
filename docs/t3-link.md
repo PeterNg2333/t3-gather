@@ -121,18 +121,19 @@ Type `/skill` and a short description. Example: `/skill a ring of frost that slo
 | Cast cooldown       | 4 to 20 seconds. The skill sets it.                               |
 | Skills you can keep | One. A new save replaces the old one.                             |
 
-Gather limits every skill with a power budget. Power is `damage x hits x area / 4`, plus the cost of the status effect. A skill must have power of 120 or less. It must also have power of at most 8 for each second of its cooldown. Total damage (`damage x hits`) is at most 60. If T3 makes a stronger skill, Gather tones it down to fit and shows "Toned down to fit the Arena power limit". A request such as "instant kill" becomes the strongest skill that fits, with a longer cooldown.
+Gather limits every skill with a power budget. Power is `damage x hits x area / 4`, plus the cost of the status effect. A skill must have power of 120 or less. It must also have power of at most 8 for each second of its cooldown. Total damage (`damage x hits`) is at most 60. The cooldown must be at least two times the status duration, so a status cannot stay on a player all the time. If T3 makes a stronger skill, Gather tones it down to fit and shows "Toned down to fit the Arena power limit". A request such as "instant kill" becomes the strongest skill that fits, with a longer cooldown.
 
 ### Skills in the Arena
 
 - The player who is hit does the maths on their own computer. Only Arena players with HP can hit, and only Arena players can be hit. The skill must start inside the Arena.
 - Shapes: `single` is a thin line of sight. `line` is one tile wide. `cone` is 30 degrees to each side. `circle` is centred at the end of the range. Walls stop the reach.
-- A skill hits `hits` times, `tickMs` apart, after `castMs`. Each hit removes `damage` HP. HP never goes below 0.
+- A skill hits `hits` times, `tickMs` apart, after `castMs`. Each hit removes `damage` HP. HP never goes below 0. The status effect applies once for each cast, on the first hit that lands.
+- The caster and the viewers see a ground marker for the hit area (circle, cone, line or single). The effect flies or lands where the hit area is. A knockback pushes the target up to `magnitude` tiles.
 - A defence or buff skill acts on you when you cast it. **Shield** absorbs damage. **Guard** cuts damage by a percentage. **Haste** and **Slow** change your speed. **Freeze** stops you like a snowball. **Silence** blocks your skill casts. **Knockback** pushes you away from the caster. Active effects show in the **Arena** panel.
 - A player who sends casts faster than the skill cooldown is ignored. A cast with a time from the future is ignored.
 - Hide effects from others (in the Effects panel) hides the show, but it does not stop the damage.
 
-Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Teammates read your skill document only when they see your cast. They keep the result for the session.
+Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Firestore rules let any allowlisted teammate read `skills/{uid}` so viewers can render casts. The Gather client fetches a teammate's skill document only when it sees their cast, and keeps the result in a local cache (`gather:fx-skills`, last 64 skills) for each skill revision. A new revision causes one new read.
 
 ## Verification
 

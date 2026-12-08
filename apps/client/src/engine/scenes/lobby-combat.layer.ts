@@ -1,8 +1,8 @@
 import type Phaser from 'phaser'
-import { COMBAT_TEXT, type CombatLabel } from '@/shared/lobby/combat-text.helper.ts'
-import type { FxMotif, FxSprite } from '@/shared/lobby/fx.types.ts'
-import type { StatusBadge } from '@/shared/lobby/skill-status.helper.ts'
-import { ensureGlyphTexture, GLYPH_SIZE } from './fx-glyph.helper.ts'
+import { COMBAT_TEXT, type CombatLabel } from '@/shared/lobby/skill/combat-text.helper.ts'
+import type { FxMotif, FxSprite } from '@/shared/lobby/fx/fx.types.ts'
+import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
+import { ensureGlyphTexture, GLYPH_SIZE } from '@/engine/fx/fx-glyph.helper.ts'
 import { artScale, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 
 const COMBAT_LAYER = {
@@ -67,6 +67,7 @@ class LobbyCombatLayer {
       const oldest = this.texts.values().next().value
       if (!oldest) break
       this.texts.delete(oldest)
+      this.scene.tweens.killTweensOf(oldest)
       oldest.destroy()
     }
     const slot = this.texts.size % 3
@@ -141,6 +142,7 @@ class LobbyCombatLayer {
   }
 
   clear(): void {
+    this.scene.tweens.killTweensOf([...this.texts])
     this.texts.forEach((text) => text.destroy())
     this.texts.clear()
     for (const entityId of [...this.rows.keys()]) this.dropRow(entityId)

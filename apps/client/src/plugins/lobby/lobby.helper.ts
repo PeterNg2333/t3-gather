@@ -1,7 +1,7 @@
 import type { Facing, GridPosition } from '@/kernel/sdk.ts'
 import type { WorldMap } from '@/engine/types.ts'
 import type { LobbySnapshot } from './types.ts'
-import { ARENA } from '@/shared/lobby/arena.helper.ts'
+import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
 
 const facingAngle = (facing: Facing): number => ({ right: 0, down: 90, left: 180, up: 270 })[facing]
 

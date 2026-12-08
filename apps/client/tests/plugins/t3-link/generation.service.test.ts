@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createEventBus, type KernelEvents as BusEvents, type SessionPort } from '@/kernel/sdk.ts'
 import { GenerationService } from '@/plugins/t3-link/generation.service.ts'
-import { FX_TIMING } from '@/shared/lobby/fx.constants.ts'
+import { FX_TIMING } from '@/shared/lobby/fx/fx.constants.ts'
 import type { KernelEvents } from '@/shared/types.ts'
 
 type Reply = KernelEvents['generate:reply']

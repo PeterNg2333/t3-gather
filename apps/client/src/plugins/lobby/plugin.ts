@@ -7,12 +7,13 @@ import { LobbyService } from './lobby.service.ts'
 import { LobbyStage } from './LobbyStage.tsx'
 import { PeoplePanel } from './PeoplePanel.tsx'
 import { SceneObjectsPanel } from './SceneObjectsPanel.tsx'
-import { ArenaPanel } from './ArenaPanel.tsx'
-import { EffectsSettingsPanel } from './EffectsSettingsPanel.tsx'
-import { FxBroadcastService } from './fx-broadcast.service.ts'
-import { FxCommandService } from './fx-command.service.ts'
-import { FxPrefs } from './fx-prefs.service.ts'
-import { SkillService } from './skill.service.ts'
+import { ArenaPanel } from '@/plugins/lobby/arena/ArenaPanel.tsx'
+import { EffectsSettingsPanel } from '@/plugins/lobby/fx/EffectsSettingsPanel.tsx'
+import { FxBroadcastService } from '@/plugins/lobby/fx/fx-broadcast.service.ts'
+import { FxCommandService } from '@/plugins/lobby/command/fx-command.service.ts'
+import { FxPrefs } from '@/plugins/lobby/fx/fx-prefs.service.ts'
+import { SkillCastFeed } from '@/plugins/lobby/skill/skill-cast-feed.service.ts'
+import { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
 
 const lobbyPlugin = defineFeature({
   kind: 'feature',
@@ -22,6 +23,7 @@ const lobbyPlugin = defineFeature({
     const prefs = new FxPrefs()
     const broadcast = new FxBroadcastService(ctx, lobby, prefs)
     const skills = new SkillService(ctx, lobby, prefs, lobby)
+    const skillFeed = new SkillCastFeed(ctx, lobby, prefs, lobby)
     lobby.useSkills(skills)
     lobby.useReducedFx(() => prefs.get().reduceFlashing)
     const fx = new FxCommandService(ctx, lobby, prefs, skills)
@@ -68,6 +70,7 @@ const lobbyPlugin = defineFeature({
       fx.dispose()
       lobby.useSkills(null)
       skills.dispose()
+      skillFeed.dispose()
       broadcast.dispose()
       lobby.dispose()
     }

@@ -87,6 +87,7 @@ before(async () => {
     ['alice', 'google', { email: `security-alice-${runId}@team.example.com` }],
     ['bob', 'google', { email: `security-bob-${runId}@team.example.com` }],
     ['carol', 'google', { email: `security-carol-${runId}@team.example.com` }],
+    ['dave', 'google', { email: `security-dave-${runId}@team.example.com` }],
     ['exact-email', 'google', { email: 'alice@example.com' }],
     ['mallory', 'google'],
     ['anonymous', 'anonymous'],
@@ -150,7 +151,8 @@ const quotaWrite = (client, changes = {}, stamp = databaseTimestamp()) => ({
   },
 })
 const effectWrite = (client, spec = effectSpec(), changes = {}) => ({
-  [`aifx/${client.uid}`]: { t: databaseTimestamp(), x: 10, y: 12, spec, ...changes },
+  [`aifx/${client.uid}`]: { t: databaseTimestamp(), x: 10, y: 12, ...changes },
+  [`aifxBody/${client.uid}`]: { t: changes.t ?? databaseTimestamp(), spec },
 })
 const castEffect = (client, spec, effectChanges = {}, quotaChanges = {}) =>
   update(ref(client.database), {
@@ -158,7 +160,7 @@ const castEffect = (client, spec, effectChanges = {}, quotaChanges = {}) =>
     ...quotaWrite(client, quotaChanges),
   })
 
-const skillSpec = (changes = {}) => ({
+const skillSpec = ({ phases, ...changes } = {}) => ({
   v: 1,
   kind: 'skill',
   name: 'Ember Lance',
@@ -181,8 +183,17 @@ const skillSpec = (changes = {}) => ({
   statusIcon: 'flames',
   shake: 1,
   flash: 1,
-  phases: { windup: [layer({ piece: 'aura' })], impact: [layer({ piece: 'burst' })], linger: [] },
   ...changes,
+  phases:
+    typeof phases === 'string'
+      ? phases
+      : JSON.stringify(
+          phases ?? {
+            windup: [layer({ piece: 'aura' })],
+            impact: [layer({ piece: 'burst' })],
+            linger: [],
+          },
+        ),
 })
 const skillRef = (client, uid = client.uid) => doc(client.firestore, 'skills', uid)
 const writeSkill = (client, spec = skillSpec(), changes = {}) =>

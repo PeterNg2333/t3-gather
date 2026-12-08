@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { KernelContext } from '@/kernel/sdk.ts'
-import type { FxKind, FxPreview, KernelEvents } from '@/shared/types.ts'
+import type { KernelEvents } from '@/shared/types.ts'
 import { CHAT_CONFIG } from './constants.ts'
-import { parseCommand, type FxCommandKind } from './command.helper.ts'
+import { advanceRun, parseCommand, type FxCommandKind, type FxRun } from './command.helper.ts'
 import type { ChatService } from './types.ts'
 import {
   conversationFor,
@@ -11,15 +11,6 @@ import {
   removeMention,
   type Recipient,
 } from './recipient.helper.ts'
-
-type FxRun = {
-  id: string
-  kind: FxKind
-  phase: KernelEvents['fx:command-status']['phase']
-  message?: string
-  preview?: FxPreview
-  startedAt: number
-}
 
 type FxNotice = {
   kind: FxCommandKind
@@ -106,18 +97,11 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   )
   useEffect(
     () =>
-      ctx.events.on('fx:command-status', ({ id, phase, message, preview }) => {
+      ctx.events.on('fx:command-status', (status) => {
         const current = runRef.current
-        if (!current || current.id !== id) return
-        updateRun({
-          id: current.id,
-          kind: current.kind,
-          startedAt: current.startedAt,
-          phase,
-          ...(message ? { message } : {}),
-          ...(preview ? { preview } : {}),
-        })
-        if (phase === 'done') setTextState('')
+        if (!current || current.id !== status.id) return
+        updateRun(advanceRun(current, status, Date.now()))
+        if (status.phase === 'done') setTextState('')
       }),
     [ctx],
   )

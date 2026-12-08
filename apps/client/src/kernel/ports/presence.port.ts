@@ -1,10 +1,10 @@
 import type {
-  EffectBroadcast,
+  EffectPointer,
   PresenceLocation,
   ProjectileShot,
   SkillCast,
 } from '@/shared/data/presence.dto.ts'
-import type { EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
+import type { EffectQuota } from '@/shared/lobby/fx/fx-quota.helper.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
 
 interface RosterEntry {
@@ -22,7 +22,7 @@ type ReceivePosition = (uid: Uid, sample: PositionSample | null) => void
 
 type ReceiveProjectile = (uid: Uid, shot: ProjectileShot) => void
 
-type ReceiveEffect = (uid: Uid, effect: EffectBroadcast) => void
+type ReceiveEffect = (uid: Uid, effect: EffectPointer) => void
 
 type ReceiveQuota = (quota: EffectQuota | null) => void
 
@@ -30,6 +30,7 @@ interface EffectCast {
   spec: unknown
   x: number
   y: number
+  clearAfterMs: number
 }
 
 type ReceiveSkillCast = (uid: Uid, cast: SkillCast) => void
@@ -55,6 +56,7 @@ interface PresencePort {
   watchProjectiles(receive: ReceiveProjectile): Dispose
   publishEffect(cast: EffectCast, quota: EffectQuota | null): Promise<boolean>
   watchEffects(receive: ReceiveEffect): Dispose
+  readEffect(uid: Uid, t: number): Promise<unknown>
   watchEffectQuota(receive: ReceiveQuota): Dispose
   castSkill(cast: SkillCastInput): boolean
   watchSkillCasts(receive: ReceiveSkillCast): Dispose

@@ -8,11 +8,12 @@ import {
   type FxBudget,
   type FxSharedLoad,
   type FxSlots,
-} from '@/engine/fx-timeline.helper.ts'
-import { FX_RUNTIME } from '@/shared/lobby/fx.constants.ts'
-import type { TilePoint } from '@/engine/types.ts'
-import type { EffectSpec, FxDepth, FxLayer } from '@/shared/lobby/fx.types.ts'
-import { drawerFor, type PieceContext } from './fx-piece.registry.ts'
+} from '@/engine/fx/fx-timeline.helper.ts'
+import { SKILL_AREA } from '@/engine/skill/skill-area.helper.ts'
+import { FX_RUNTIME } from '@/shared/lobby/fx/fx.constants.ts'
+import type { FxAim, FxPlayOptions, SkillAreaMark, TilePoint } from '@/engine/types.ts'
+import type { EffectSpec, FxDepth, FxLayer } from '@/shared/lobby/fx/fx.types.ts'
+import { drawerFor, type PieceContext } from '@/engine/fx/fx-piece.registry.ts'
 import { hexToNumber } from './lobby-art.helper.ts'
 import { artScale, LOBBY_LAYOUT, sortDepth } from './lobby-layout.helper.ts'
 
@@ -27,12 +28,8 @@ const FX_LAYER_CONFIG = {
   ],
   flashMs: [0, 90, 180],
   reducedMotionQuery: '(prefers-reduced-motion: reduce)',
+  mark: { fillAlpha: 0.18, lineAlpha: 0.75, lineWidth: 2, fadeMs: 200 },
 } as const
-
-interface FxPlayOptions {
-  reduced?: boolean
-  skipMs?: number
-}
 
 interface FxHandle {
   objects: Set<Phaser.GameObjects.GameObject>
@@ -40,6 +37,13 @@ interface FxHandle {
   tweens: Phaser.Tweens.Tween[]
   budget: FxBudget
   finished: boolean
+}
+
+interface Placement {
+  at: TilePoint
+  aim: FxAim | null
+  reduced: boolean
+  factor: number
 }
 
 interface PendingEffect {
@@ -89,6 +93,9 @@ class LobbyFxLayer {
       this.shake(spec, reduced)
       this.flash(spec, reduced)
     }
+    const area = options.aim?.area
+    if (area && area.durationMs > skipMs)
+      this.mark(handle, area, at, hexToNumber(spec.palette.primary), area.durationMs - skipMs)
     for (const layer of spec.layers) {
       const lost = Math.max(0, skipMs - layer.startMs)
       if (lost >= layer.durationMs) continue
@@ -96,11 +103,12 @@ class LobbyFxLayer {
         lost > 0 ? { ...layer, startMs: 0, durationMs: layer.durationMs - lost } : layer
       handle.timers.push(
         this.scene.time.delayedCall(Math.max(0, layer.startMs - skipMs), () => {
-          if (!handle.finished) this.spawn(handle, spec, trimmed, at, reduced, factor)
+          if (!handle.finished)
+            this.spawn(handle, spec, trimmed, { at, aim: options.aim ?? null, reduced, factor })
         }),
       )
     }
-    const remaining = Math.max(0, effectEndMs(spec) - skipMs)
+    const remaining = Math.max(0, effectEndMs(spec), area?.durationMs ?? 0) - skipMs
     handle.timers.push(this.scene.time.delayedCall(remaining, () => this.finish(handle)))
   }
 
@@ -119,19 +127,16 @@ class LobbyFxLayer {
     this.scene.cameras.main.flash?.(FX_LAYER_CONFIG.flashMs[spec.flash], 255, 255, 255)
   }
 
-  private spawn(
-    handle: FxHandle,
-    spec: EffectSpec,
-    layer: FxLayer,
-    at: TilePoint,
-    reduced: boolean,
-    performance: number,
-  ): void {
+  private spawn(handle: FxHandle, spec: EffectSpec, layer: FxLayer, placement: Placement): void {
+    const { at, aim, reduced, factor: performance } = placement
     const camera = this.scene.cameras.main
+    const target = aim ? this.feet(aim.target) : null
     const anchor =
       layer.anchor === 'screen'
         ? { x: camera.worldView.centerX, y: camera.worldView.centerY }
-        : { x: (at.x + 0.5) * this.tileSize, y: (at.y + 1) * this.tileSize }
+        : layer.anchor === 'target' && target && layer.piece !== 'projectile'
+          ? target
+          : this.feet(at)
     const context: PieceContext = {
       scene: this.scene,
       layer,
@@ -142,6 +147,7 @@ class LobbyFxLayer {
       reduced,
       tint: hexToNumber(spec.palette[layer.color]),
       anchor,
+      toward: target,
       depth: this.depthOf(layer.depth, anchor.y),
       track: (object) => {
         handle.objects.add(object)
@@ -156,6 +162,56 @@ class LobbyFxLayer {
       },
     }
     drawerFor(layer.piece)(context)
+  }
+
+  private feet(point: TilePoint): { x: number; y: number } {
+    return { x: (point.x + 0.5) * this.tileSize, y: (point.y + 1) * this.tileSize }
+  }
+
+  private mark(handle: FxHandle, area: SkillAreaMark, at: TilePoint, tint: number, ms: number) {
+    const { fillAlpha, lineAlpha, lineWidth, fadeMs } = FX_LAYER_CONFIG.mark
+    const size = this.tileSize
+    const origin = { x: (at.x + 0.5) * size, y: (at.y + 0.5) * size }
+    const angle = (area.angleDeg * Math.PI) / 180
+    const heading = { x: Math.cos(angle), y: Math.sin(angle) }
+    const reach = (area.reachTiles + SKILL_AREA.bodyRadiusTiles) * size
+    const graphics = this.scene.add
+      .graphics()
+      .setDepth(FX_LAYER_CONFIG.groundDepth)
+      .fillStyle(tint, fillAlpha)
+      .lineStyle(lineWidth, tint, lineAlpha)
+    handle.objects.add(graphics)
+    if (area.shape === 'circle') {
+      const radius = (area.radiusTiles + SKILL_AREA.bodyRadiusTiles) * size
+      const reachPx = area.reachTiles * size
+      const center = { x: origin.x + heading.x * reachPx, y: origin.y + heading.y * reachPx }
+      graphics.fillCircle(center.x, center.y, radius).strokeCircle(center.x, center.y, radius)
+    } else if (area.shape === 'cone') {
+      const spread = (SKILL_AREA.coneHalfAngleDeg * Math.PI) / 180
+      graphics.slice(origin.x, origin.y, reach, angle - spread, angle + spread).fillPath()
+      graphics.strokePath()
+    } else {
+      const half =
+        ((area.shape === 'line' ? SKILL_AREA.lineHalfWidthTiles : 0) + SKILL_AREA.bodyRadiusTiles) *
+        size
+      const side = { x: -heading.y * half, y: heading.x * half }
+      const tip = { x: origin.x + heading.x * reach, y: origin.y + heading.y * reach }
+      graphics
+        .beginPath()
+        .moveTo(origin.x + side.x, origin.y + side.y)
+        .lineTo(tip.x + side.x, tip.y + side.y)
+        .lineTo(tip.x - side.x, tip.y - side.y)
+        .lineTo(origin.x - side.x, origin.y - side.y)
+        .closePath()
+        .fillPath()
+        .strokePath()
+    }
+    this.scene.tweens.add({
+      targets: graphics,
+      alpha: 0,
+      delay: Math.max(0, ms - fadeMs),
+      duration: Math.min(fadeMs, ms),
+    })
   }
 
   private depthOf(depth: FxDepth, anchorY: number): number {
@@ -190,9 +246,8 @@ class LobbyFxLayer {
     handle.tweens.length = 0
     this.load.particles = Math.max(0, this.load.particles - handle.budget.used('particles'))
     for (const object of handle.objects) {
-      this.scene.tweens.killTweensOf(object)
-      if ('list' in object && Array.isArray(object.list))
-        for (const child of object.list) this.scene.tweens.killTweensOf(child)
+      const children: unknown[] = 'list' in object && Array.isArray(object.list) ? object.list : []
+      this.scene.tweens.killTweensOf([object, ...children])
       object.destroy()
     }
     handle.objects.clear()
@@ -201,4 +256,3 @@ class LobbyFxLayer {
 }
 
 export { LobbyFxLayer }
-export type { FxPlayOptions }

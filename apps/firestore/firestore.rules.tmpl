@@ -213,34 +213,11 @@ service cloud.firestore {
         && (palette.primary + palette.secondary + palette.glow + ' ' + palette.gradient).matches('^(#[0-9a-f]{6}){3} (none|radial|vertical)$');
     }
 
-    function skillLayer(layer) {
-      return layer is map
-        && layer.size() == 13
-        && (layer.piece + ' ' + layer.anchor + ' ' + layer.depth + ' ' + layer.motion + ' ' + layer.motif + ' ' + layer.sprite + ' ' + layer.color + ' ' + layer.blend).matches('^(pillar|ringHalo|magicCircle|burst|projectile|orbit|rain|drop|flyAcross|aura|summon|wings|crest|sparkle) (caster|target|screen) (ground|body|overhead|sky) (static|rise|fall|arc|line|orbit|spiral|pulse|sweep) (none|runes|rings|cardSuits|stars|snowflakes|petals|hearts|leaves|flames|bubbles|feathers|notes|gifts) (none|card|gift|tree|sleigh|star|snowflake|petal|lantern|firework|feather|crystal|heart|balloon|bird|snowman) (primary|secondary|glow) (add|normal)$')
-        && layer.scale >= 0.25 && layer.scale <= 4
-        && layer.count >= 1 && layer.count <= 24
-        && layer.startMs >= 0 && layer.durationMs >= 100 && layer.startMs + layer.durationMs <= 3000
-        && layer.spin >= -2 && layer.spin <= 2;
-    }
-
-    function skillPhase(phase) {
-      return phase is list && phase.size() <= 3
-        && (phase.size() < 1 || skillLayer(phase[0]))
-        && (phase.size() < 2 || skillLayer(phase[1]))
-        && (phase.size() < 3 || skillLayer(phase[2]));
-    }
-
-    function skillPhases(phases) {
-      return phases is map && phases.size() == 3
-        && skillPhase(phases.windup) && skillPhase(phases.impact) && skillPhase(phases.linger)
-        && phases.windup.size() + phases.impact.size() + phases.linger.size() in [1, 2, 3, 4, 5, 6, 7];
-    }
-
     function skillStatus(kind, status) {
       return status is map && status.size() == 3
         && (kind + ' ' + status.type).matches('^((attack knockback)|(defence (shield|guard))|(buff haste)|(debuff (slow|freeze|silence))|([a-z]+ none))$')
-        && status.magnitude is int && status.magnitude >= 0 && status.magnitude <= 40
-        && status.durationMs is int && status.durationMs >= 0 && status.durationMs <= 6000 && status.durationMs % 100 == 0
+        && status.magnitude is int && status.magnitude <= 40
+        && status.durationMs is int && status.durationMs <= 6000 && status.durationMs % 100 == 0
         && (status.type in ['none', 'knockback'] ? status.durationMs == 0 : status.durationMs >= 100)
         && (status.type in ['none', 'freeze', 'silence'] ? status.magnitude == 0 : status.magnitude >= 1);
     }
@@ -266,7 +243,8 @@ service cloud.firestore {
 
     function skillPowerOk(spec) {
       let p = skillPower100(spec);
-      return p <= 12000 && p * 10 <= 8 * spec.cooldownMs;
+      return p <= 12000 && p * 10 <= 8 * spec.cooldownMs
+        && spec.cooldownMs >= 2 * spec.status.durationMs;
     }
 
     function validSkill(spec) {
@@ -290,7 +268,7 @@ service cloud.firestore {
         && fxPalette(spec.palette)
         && spec.shake is int && spec.shake >= 0 && spec.shake <= 2
         && spec.flash is int && spec.flash >= 0 && spec.flash <= 2
-        && skillPhases(spec.phases);
+        && spec.phases is string && spec.phases.size() <= 2400;
     }
 
     match /skills/{uid} {

@@ -131,7 +131,8 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`co
    - `/status/{uid}/sessions/{tabId}` tracks active tabs with `onDisconnect().remove()`, preserving `/status/{uid}/lastSeen`.
    - `/pos/{uid}` publishes quantized coordinates and stationary action IDs from the active tab at most **5 Hz** while moving (0 bytes idle) and unsubscribes while hidden or inside a game.
    - `/fx/{uid}` carries ephemeral lobby projectile shots, paused alongside `/pos`.
-   - `/aifx/{uid}` carries one `/ai` effect spec (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes both. Rules allow one effect per 60 seconds and 20 per UTC day, using the server time. Viewers skip effects that already ended and skip the elapsed part of a running effect.
+   - `/skillFx/{uid}` carries ephemeral saved skill casts `{ k: 'skill', s, x, y, a, t, n }` on its own feed so projectile shots and skill casts never overwrite each other.
+   - `/aifx/{uid}` is a small pointer `{ t, x, y }` for one `/ai` effect. `/aifxBody/{uid}` holds the effect spec `{ t, spec }` (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes all three, and rules require the same server time `t` in each. Rules allow one effect per 60 seconds and 20 per UTC day. Viewers receive only the pointer. A viewer reads the body once, only when it will play the effect, and keeps it in a local cache (`gather:fx-effects`, last 16 effects). The caster removes the pointer and the body when the effect ends. `onDisconnect` also removes them. Viewers skip effects that already ended and skip the elapsed part of a running effect.
 
 ### Cloud Firestore Collections
 
@@ -140,7 +141,7 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`co
 - `sceneObjects/{skinId}__{objectId}`: Collaborative per-skin lobby artwork overrides and added decorations (up to 64 active overrides per skin).
 - `conversations/{conversationId}` (`team-general` or canonical `dm_{minUid}_{maxUid}`) + `messages/{messageId}`: Group and private teammate chat with atomic batch updates verified by `getAfter`.
 - `userState/{uid}`: `{ readCursors }` per-user unread tracking.
-- `skills/{uid}`: `{ revision, generatedAt, spec }`, one saved `/skill` (at most 5 KB). Rules check every field and the power budget. `generatedAt` must equal `request.time`, `revision` must increase by one, and a new save must come at least 10 minutes after the last one. Delete is not allowed.
+- `skills/{uid}`: `{ revision, generatedAt, spec }`, one saved `/skill` (at most 5 KB). Rules check every gameplay field, the power budget, and that the cooldown is at least two times the status duration. `spec.phases` (the visual layers) is stored as a JSON string of at most 2400 characters, because a field-by-field check of seven layers goes above the Firestore limit of 1000 rule expressions. The client cleans every layer when it reads the document. `generatedAt` must equal `request.time`, `revision` must increase by one, and a new save must come at least 10 minutes after the last one. Delete is not allowed.
 - `gameRooms/{gameId}__{roomId}`: Generic optimistic-concurrency (`revision + 1`) game state container with game-scoped rule validation (such as `qq-farm` and `personal-base`).
 - `invitations/{inviteId}`: Pending game invitations.
 
