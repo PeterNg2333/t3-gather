@@ -17,7 +17,7 @@ on:
         type: boolean
         default: true
       run_e2e:
-        description: 'Run Playwright E2E browser tests'
+        description: 'Run Playwright E2E browser tests (4 shards)'
         type: boolean
         default: true
       run_deploy:
@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       scope: ${{ steps.flags.outputs.scope }}
-      run_verify: ${{ steps.flags.outputs.run_verify }}
+      run_checks: ${{ steps.flags.outputs.run_checks }}
       run_emulator: ${{ steps.flags.outputs.run_emulator }}
       run_e2e: ${{ steps.flags.outputs.run_e2e }}
       run_deploy: ${{ steps.flags.outputs.run_deploy }}
@@ -113,13 +113,13 @@ jobs:
             scope="t3-link-only"
           fi
 
-          run_verify="false"
+          run_checks="false"
           run_emulator="false"
           run_e2e="false"
           run_deploy="false"
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            if [ "$DISPATCH_VERIFY" = "true" ]; then run_verify="true"; fi
+            if [ "$DISPATCH_VERIFY" = "true" ]; then run_checks="true"; fi
             if [ "$DISPATCH_EMULATOR" = "true" ]; then run_emulator="true"; fi
             if [ "$DISPATCH_E2E" = "true" ]; then run_e2e="true"; fi
             if [ "$DISPATCH_DEPLOY" = "true" ] && [ "$REF_NAME" = "refs/heads/main" ]; then
@@ -127,24 +127,24 @@ jobs:
             fi
           elif [ "$EVENT_NAME" = "push" ] && [ "$REF_NAME" = "refs/heads/main" ]; then
             if [ "$scope" = "docs-only" ]; then
-              run_verify="false"
+              run_checks="false"
               run_emulator="false"
               run_e2e="false"
               run_deploy="false"
             elif [ "$scope" = "t3-link-only" ]; then
-              run_verify="true"
+              run_checks="true"
               run_emulator="false"
               run_e2e="false"
               run_deploy="false"
             else
-              run_verify="true"
+              run_checks="true"
               run_emulator="true"
               run_e2e="true"
               run_deploy="true"
             fi
           else
             if [ "$scope" != "docs-only" ] || [ "$LABEL_VERIFY" = "true" ] || [ "$LABEL_FULL" = "true" ]; then
-              run_verify="true"
+              run_checks="true"
             fi
             if [ "$LABEL_FULL" = "true" ] || [ "$LABEL_EMULATOR" = "true" ]; then
               run_emulator="true"
@@ -155,7 +155,7 @@ jobs:
           fi
 
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
-          echo "run_verify=$run_verify" >> "$GITHUB_OUTPUT"
+          echo "run_checks=$run_checks" >> "$GITHUB_OUTPUT"
           echo "run_emulator=$run_emulator" >> "$GITHUB_OUTPUT"
           echo "run_e2e=$run_e2e" >> "$GITHUB_OUTPUT"
           echo "run_deploy=$run_deploy" >> "$GITHUB_OUTPUT"
@@ -168,15 +168,15 @@ jobs:
             echo "| Suite | Triggered | Trigger Rule |"
             echo "| --- | --- | --- |"
             echo "| Safety & skill audit | true | _(always runs)_ |"
-            echo "| Fast verify (types, lint, unit, build) | $run_verify | Auto on code changes, or \`run-verify\` / \`run-full\` label |"
+            echo "| Fast checks (types, lint, unit, build) | $run_checks | Auto on code changes, or \`run-verify\` / \`run-full\` label |"
             echo "| Emulator tests (\`test:emulator\`) | $run_emulator | \`run-emulator\` / \`run-full\` label, or app merge to \`main\` |"
-            echo "| Playwright E2E (\`test:e2e\`) | $run_e2e | \`run-e2e\` / \`run-full\` label, or app merge to \`main\` |"
+            echo "| Playwright E2E (4 parallel shards) | $run_e2e | \`run-e2e\` / \`run-full\` label, or app merge to \`main\` |"
             echo "| Production deploy | $run_deploy | App merge to \`main\` after all checks pass |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  verify:
+  checks:
     needs: plan
-    if: needs.plan.outputs.run_verify == 'true'
+    if: needs.plan.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -185,6 +185,15 @@ jobs:
         with:
           node-version: '24'
       - run: corepack enable
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
       - run: corepack pnpm install --frozen-lockfile
       - run: corepack pnpm test:scripts
       - run: corepack pnpm check
@@ -197,7 +206,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_emulator == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -208,6 +217,21 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: corepack enable
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('apps/firestore/package.json') }}
+          restore-keys: |
+            firebase-emulators-${{ runner.os }}-
       - run: corepack pnpm install --frozen-lockfile
       - run: corepack pnpm test:emulator
 
@@ -215,7 +239,11 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_e2e == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -226,19 +254,92 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: corepack enable
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('apps/firestore/package.json') }}
+          restore-keys: |
+            firebase-emulators-${{ runner.os }}-
       - run: corepack pnpm install --frozen-lockfile
-      - run: corepack pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
-      - run: corepack pnpm test:e2e
+      - name: Get Playwright version
+        id: playwright-version
+        run: |
+          VERSION="$(node -e 'console.log(require("./apps/client/node_modules/@playwright/test/package.json").version)')"
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.VERSION }}
+      - name: Install Playwright Chromium browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: corepack pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
+      - name: Install Playwright OS dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: corepack pnpm --filter @t3-gather/client exec playwright install-deps chromium
+      - name: Build emulator rules
+        run: corepack pnpm --filter @t3-gather/firestore rules:build:emulator
+      - name: Run Playwright E2E shard ${{ matrix.shard }}/4
+        run: >-
+          corepack pnpm --filter @t3-gather/firestore exec firebase emulators:exec
+          --project demo-t3-gather
+          --only auth,firestore,database
+          "pnpm --filter @t3-gather/client exec playwright test --shard=${{ matrix.shard }}/4"
+
+  verify:
+    needs: [plan, checks, emulator, e2e]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify required CI suites
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          RUN_CHECKS: ${{ needs.plan.outputs.run_checks }}
+          RUN_EMULATOR: ${{ needs.plan.outputs.run_emulator }}
+          RUN_E2E: ${{ needs.plan.outputs.run_e2e }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          EMULATOR_RESULT: ${{ needs.emulator.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          failed=0
+          if [ "$PLAN_RESULT" != "success" ]; then
+            echo "::error::plan job did not succeed (result: $PLAN_RESULT)"
+            failed=1
+          fi
+          if [ "$RUN_CHECKS" = "true" ] && [ "$CHECKS_RESULT" != "success" ]; then
+            echo "::error::checks job did not succeed (result: $CHECKS_RESULT)"
+            failed=1
+          fi
+          if [ "$RUN_EMULATOR" = "true" ] && [ "$EMULATOR_RESULT" != "success" ]; then
+            echo "::error::emulator job did not succeed (result: $EMULATOR_RESULT)"
+            failed=1
+          fi
+          if [ "$RUN_E2E" = "true" ] && [ "$E2E_RESULT" != "success" ]; then
+            echo "::error::e2e matrix job did not succeed (result: $E2E_RESULT)"
+            failed=1
+          fi
+          echo "Gate summary: plan=$PLAN_RESULT checks=$CHECKS_RESULT(run=$RUN_CHECKS) emulator=$EMULATOR_RESULT(run=$RUN_EMULATOR) e2e=$E2E_RESULT(run=$RUN_E2E)"
+          exit "$failed"
 
   deploy:
-    needs: [plan, verify, emulator, e2e]
+    needs: [plan, checks, emulator, e2e, verify]
     if: >-
-      always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request' &&
-      needs.plan.result == 'success' &&
       needs.plan.outputs.run_deploy == 'true' &&
       needs.verify.result == 'success' &&
+      needs.checks.result == 'success' &&
       needs.emulator.result == 'success' &&
       needs.e2e.result == 'success'
     runs-on: ubuntu-latest
@@ -258,7 +359,7 @@ jobs:
       VITE_FIREBASE_DATABASE_URL: ${{ vars.VITE_FIREBASE_DATABASE_URL }}
       VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
       VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
       VITE_FIREBASE_EMULATORS: 'false'
       GITHUB_RELEASE_SHA: ${{ github.sha }}
     steps:
@@ -267,6 +368,15 @@ jobs:
         with:
           node-version: '24'
       - run: corepack enable
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        run: echo "STORE_PATH=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
       - run: corepack pnpm install --frozen-lockfile
       - name: Validate deployment settings
         run: node apps/firestore/scripts/validate-deployment.mjs
