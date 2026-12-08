@@ -1,4 +1,4 @@
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { openFarm } from '#e2e/support/farm.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
@@ -26,9 +26,14 @@ const encoded = (value: unknown): FireValue => {
   }
 }
 const seedHeidi = async (
+  page: Page,
   request: APIRequestContext,
   mutate: (fields: Record<string, FireValue>) => void,
 ) => {
+  await expect(page.getByRole('group', { name: 'Farm interface', exact: true })).toHaveAttribute(
+    'aria-busy',
+    'false',
+  )
   const url =
     'http://127.0.0.1:8080/v1/projects/demo-t3-gather/databases/(default)/documents/gameRooms/qq-farm__team-farm'
   const response = await request.get(url, { headers: { Authorization: 'Bearer owner' } })
@@ -56,15 +61,12 @@ const seedHeidi = async (
   expect(write.ok(), await write.text()).toBe(true)
 }
 
-test('farm pasture, workshop, pond and decorations persist through the real game UI', async ({
-  page,
-  request,
-}) => {
-  test.setTimeout(120_000)
-  await signInAs(page, 'heidi')
-  await openFarm(page)
-  const farm = page.getByRole('region', { name: 'Farm', exact: true })
-  await seedHeidi(request, (fields) => {
+const prepareFarm = async (
+  page: Page,
+  request: APIRequestContext,
+  production: Record<string, unknown> = {},
+) => {
+  await seedHeidi(page, request, (fields) => {
     fields.level = encoded(8)
     fields.coins = encoded(30000)
     fields.production = encoded({
@@ -82,9 +84,21 @@ test('farm pasture, workshop, pond and decorations persist through the real game
       casts: 0,
       nextFishingAt: 0,
       decorations: [],
+      ...production,
     })
   })
-  await expect(farm.getByLabel('Coins: 30000', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Coins: 30000', { exact: true })).toBeVisible()
+}
+
+test('farm pasture, workshop, pond and decorations persist through the real game UI', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  await prepareFarm(page, request)
   await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
   const pasture = farm.getByRole('region', { name: 'Pasture', exact: true })
   await expect(pasture).toBeVisible()
@@ -101,19 +115,22 @@ test('farm pasture, workshop, pond and decorations persist through the real game
   await catCare.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(pasture).toContainText('Next milk:')
   await pasture.getByRole('button', { name: 'Back to Farm', exact: false }).click()
-  await seedHeidi(request, (fields) => {
+  await seedHeidi(page, request, (fields) => {
     fields.production.mapValue!.fields.milkReadyAt = encoded(Date.now() - 1000)
   })
   await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
   await pasture.getByRole('button', { name: 'Dairy cow', exact: true }).click()
   await cowCare.getByRole('button', { name: 'Collect milk', exact: true }).click()
+  await expect(pasture.getByRole('button', { name: 'Milk storage', exact: true })).toHaveText(
+    '1 milk',
+  )
   await expect(farm.locator('.farm-toast[role="status"]')).toContainText('fresh milk')
   await cowCare.getByRole('button', { name: 'Close', exact: true }).click()
   await pasture.getByRole('button', { name: 'Farm cat', exact: true }).click()
   await catCare.getByRole('button', { name: 'Pet cat', exact: true }).click()
   await expect(farm.locator('.farm-toast[role="status"]')).toContainText('Purr')
   await catCare.getByRole('button', { name: 'Close', exact: true }).click()
-  await seedHeidi(request, (fields) => {
+  await seedHeidi(page, request, (fields) => {
     fields.production.mapValue!.fields.milk = encoded(2)
   })
   await pasture.getByRole('button', { name: 'Workshop', exact: true }).click()
@@ -134,7 +151,7 @@ test('farm pasture, workshop, pond and decorations persist through the real game
     cream.getByRole('progressbar', { name: 'Production progress', exact: true }),
   ).toBeVisible()
   await expect(cream.getByRole('button', { name: 'Collect product', exact: true })).toBeDisabled()
-  await seedHeidi(request, (fields) => {
+  await seedHeidi(page, request, (fields) => {
     fields.production.mapValue!.fields.job.mapValue!.fields.readyAt = encoded(Date.now() - 1000)
   })
   await cream.getByRole('button', { name: 'Collect product', exact: true }).click()
@@ -166,18 +183,32 @@ test('farm pasture, workshop, pond and decorations persist through the real game
     .getByRole('dialog', { name: 'Farm decorations', exact: true })
     .getByRole('button', { name: 'Close', exact: true })
     .click()
-  for (const viewport of [
-    { name: 'full', width: 1440, height: 900 },
-    { name: 'compact', width: 640, height: 480 },
-    { name: 'preview', width: 900, height: 500 },
-  ]) {
+})
+
+for (const viewport of [
+  { name: 'full', width: 1440, height: 900 },
+  { name: 'compact', width: 640, height: 480 },
+  { name: 'preview', width: 900, height: 500 },
+]) {
+  test(`farm production controls fit the ${viewport.name} viewport`, async ({ page, request }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
-    if (viewport.name === 'preview') {
-      await page.goto('/?display=preview')
-      await openFarm(page)
-    }
+    await page.goto(viewport.name === 'preview' ? '/?display=preview' : '/')
+    await signInAs(page, 'heidi')
+    await openFarm(page)
+    await prepareFarm(page, request, {
+      cow: true,
+      cat: true,
+      fedUntil: Date.now() + 3_600_000,
+      milkReadyAt: Date.now() + 900_000,
+      milk: 1,
+      workshop: 1,
+    })
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    const pasture = farm.getByRole('region', { name: 'Pasture', exact: true })
+    const workshop = farm.getByRole('region', { name: 'Workshop', exact: true })
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
     for (const area of [pasture, workshop]) {
+      await expect(area).toBeVisible()
       const canvas = await farm.locator('.farm-canvas').boundingBox()
       const bounds = await area.boundingBox()
       expect(bounds).not.toBeNull()
@@ -186,7 +217,17 @@ test('farm pasture, workshop, pond and decorations persist through the real game
       expect(bounds!.width).toBeCloseTo(canvas!.width, 0)
       expect(bounds!.height).toBeCloseTo(canvas!.height, 0)
       await expect(farm.getByRole('group', { name: 'Choose a plot', exact: true })).toHaveCount(0)
-      for (const button of await area.getByRole('button').all()) {
+      const controls = [
+        'Back to Farm',
+        'Pasture',
+        'Workshop',
+        ...(area === pasture
+          ? ['Dairy cow', 'Farm cat', 'Milk storage']
+          : ['Fresh cream', 'Strawberry jam', 'Golden bouquet']),
+      ]
+      await expect(area.getByRole('button')).toHaveCount(controls.length)
+      for (const name of controls) {
+        const button = area.getByRole('button', { name, exact: true })
         const control = (await button.boundingBox())!
         expect(control.x).toBeGreaterThanOrEqual(bounds!.x)
         expect(control.y).toBeGreaterThanOrEqual(bounds!.y)
@@ -205,6 +246,7 @@ test('farm pasture, workshop, pond and decorations persist through the real game
         name: area === pasture ? 'Dairy cow care' : 'Fresh cream',
         exact: true,
       })
+      await expect(context).toBeVisible()
       const contextBounds = (await context.boundingBox())!
       expect(contextBounds.x).toBeGreaterThanOrEqual(canvas!.x)
       expect(contextBounds.y).toBeGreaterThanOrEqual(canvas!.y)
@@ -248,5 +290,5 @@ test('farm pasture, workshop, pond and decorations persist through the real game
     }
     await workshop.getByRole('button', { name: 'Back to Farm', exact: false }).click()
     await expect(farm.getByRole('group', { name: 'Choose a plot', exact: true })).toBeVisible()
-  }
-})
+  })
+}
