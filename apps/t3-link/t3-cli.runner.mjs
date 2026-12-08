@@ -23,7 +23,9 @@ const runT3 = ({ args, input, timeoutMs, signal }) =>
         }
       },
     )
-    child.stdin.on('error', () => reject(new Error('T3_UNAVAILABLE')))
+    child.stdin.on('error', (error) => {
+      if (error.code !== 'EPIPE') reject(new Error('T3_UNAVAILABLE'))
+    })
     child.stdin.end(input)
   })
 

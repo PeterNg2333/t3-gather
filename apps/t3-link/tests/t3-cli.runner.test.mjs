@@ -46,6 +46,8 @@ test(
   { skip: !posix },
   async () => {
     const options = { args: [], input: '', timeoutMs: 5000, signal: new AbortController().signal }
+    const large = { ...options, input: 'x'.repeat(1024 * 1024) }
+    await withFakeT3('exit 2', () => assert.rejects(runT3(large), /T3_NEEDS_INPUT/))
     await withFakeT3('exit 2', () => assert.rejects(runT3(options), /T3_NEEDS_INPUT/))
     await withFakeT3('exit 1', () => assert.rejects(runT3(options), /T3_UNAVAILABLE/))
   },
