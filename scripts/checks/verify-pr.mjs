@@ -15,6 +15,16 @@ const steps = [
       ? ['scripts/checks/safety-check.mjs', '--base', 'origin/main', '--strict-contributor']
       : ['scripts/checks/safety-check.mjs'],
   },
+  {
+    name: 'Code smells & maintainability',
+    command: 'node',
+    args: ['scripts/checks/code-smells.mjs', '--base', 'origin/main'],
+  },
+  {
+    name: 'Feature verification contracts',
+    command: 'node',
+    args: ['scripts/checks/verification-gate.mjs', '--base', 'origin/main'],
+  },
   { name: 'Script unit tests', command: 'node', args: ['--test', 'scripts/checks/*.test.mjs'] },
   { name: 'TypeScript check', command: 'pnpm', args: ['check'] },
   { name: 'Lint & dependency boundaries', command: 'pnpm', args: ['lint'] },

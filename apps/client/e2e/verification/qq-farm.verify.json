@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "qq-farm",
+  "ownerPaths": ["apps/client/src/plugins/games/qq-farm/"],
+  "userJourney": {
+    "entryPoint": "Sign in as a teammate, open Settings -> Games -> Farm, and dismiss the summary dialog.",
+    "action": "Inspect farm plots, switch tools or scenes, and verify responsive scaling at desktop and compact 16:9 viewports.",
+    "expectedObservation": "Farm canvas, HUD, and barn controls stay visible inside the centered 16:9 frame with zero uncaught page errors."
+  },
+  "guardrails": {
+    "maxBounds": "Max 50 players per room, 999 stock per item, 20 activity logs, and 1,200 daily T3 vouchers.",
+    "legacySaveBehavior": "Older saves missing production or social fields load with safe defaults and zero crashes.",
+    "otherPlayersView": "Visitors view friend farms without owner-only tools or private logs.",
+    "viewportCheck": "Farm HUD and canvas fit inside 1440x900, 900x500, 640x480, and 390x320 frames without clipping."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/farm-responsive.spec.ts",
+    "controlledFailureCase": "Compact viewports and Preview mode reject overflow outside the 16:9 frame and fail if controls overlap the bottom bar.",
+    "snapshotAccounts": ["alice@example.com", "legacy@team.example.com"],
+    "status": "in-sync",
+    "changeNote": "Baseline verification contract for QQ Farm responsive layout and legacy save safety."
+  }
+}

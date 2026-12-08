@@ -1,5 +1,12 @@
 #!/bin/sh
 set -e
 
-echo "[t3-gather pre-push] Running fast safety, type, lint, format, unit, and build checks..."
-pnpm verify:pr:fast
+echo "[t3-gather pre-push] Running fast safety, maintainability, verification, type, lint, format, unit, and build checks..."
+if [ "${GATHER_CONTRIBUTOR_MODE:-0}" = "1" ]; then
+  node scripts/checks/verify-pr.mjs --fast --strict-contributor
+else
+  pnpm verify:pr:fast
+fi
+
+echo "[t3-gather pre-push] Checking real-surface feature verification proof..."
+node scripts/checks/verification-gate.mjs --base origin/main --require-proof

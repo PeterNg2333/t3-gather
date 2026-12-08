@@ -41,6 +41,7 @@ const SAFE_CONTRIBUTOR_PREFIXES = [
   'apps/client/tests/plugins/skins/',
   'apps/client/tests/plugins/games/',
   'apps/client/e2e/ui/',
+  'apps/client/e2e/verification/',
   'docs/',
 ]
 
@@ -416,8 +417,18 @@ function validateAgentSkills(repoRoot) {
   return violations
 }
 
+function cleanGitEnv() {
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('GIT_')) {
+      delete env[key]
+    }
+  }
+  return env
+}
+
 function runGit(repoRoot, args, { trimLeading = true } = {}) {
-  const out = execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
+  const out = execFileSync('git', args, { cwd: repoRoot, env: cleanGitEnv(), encoding: 'utf8' })
   return trimLeading ? out.trim() : out.trimEnd()
 }
 
@@ -570,6 +581,13 @@ if (isDirectExecution) {
     for (const violation of result.violations) {
       const location = violation.line ? `${violation.file}:${violation.line}` : violation.file
       console.error(`  [${violation.rule}] ${location} — ${violation.message}`)
+    }
+    if (result.violations.some((item) => item.rule === 'restricted-contributor-path')) {
+      console.error('\n[AGENT ACTION REQUIRED: TIER 3 BOUNDARY]')
+      console.error('Do NOT bypass hooks with --no-verify.')
+      console.error(
+        'Keep contributor changes inside Tier 1 (apps/client/src/plugins/{skins,games}/, tests, e2e/ui/, e2e/verification/, docs/), or explain in plain language why a technical maintainer must approve this Tier 3 change.',
+      )
     }
     process.exit(1)
   }

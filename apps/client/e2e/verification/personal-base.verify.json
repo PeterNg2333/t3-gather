@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "personal-base",
+  "ownerPaths": ["apps/client/src/plugins/games/personal-base/"],
+  "userJourney": {
+    "entryPoint": "Sign in as a teammate and open Settings -> Games -> My Base.",
+    "action": "Claim daily allowance, buy and rotate furniture, change background, upload and delete a custom asset, then reload.",
+    "expectedObservation": "Balance, placed items, rotation, background, and asset slot count persist across reload inside the 12x8 grid."
+  },
+  "guardrails": {
+    "maxBounds": "Max 12x8 grid, 24 furniture items, 1,000 allowance cap, and 8 shared asset slots per user.",
+    "legacySaveBehavior": "Legacy rooms without allowanceClaimedAt default to claimable state without losing placed items.",
+    "otherPlayersView": "Visitors can inspect another teammate's base in read-only mode and cannot modify items or coins.",
+    "viewportCheck": "Room grid, shop dialog, and workshop dialog remain usable at desktop and 640x480 viewports."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/personal-base.spec.ts",
+    "controlledFailureCase": "Claiming daily decorating coins a second time within 24 hours is disabled and rejected.",
+    "snapshotAccounts": ["alice@example.com", "legacy@team.example.com", "maxed@team.example.com"],
+    "status": "in-sync",
+    "changeNote": "Baseline verification contract for Personal Base persistence, allowance cooldown, and asset slots."
+  }
+}

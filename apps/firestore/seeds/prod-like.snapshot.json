@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 1,
+  "description": "Zero-PII production-like emulator snapshot covering active veteran, teammate visitor, ancient legacy v1 save, and quota-boundary accounts.",
+  "accounts": [
+    {
+      "alias": "alice",
+      "sub": "seed-sub-alice",
+      "email": "alice@example.com",
+      "displayName": "Alice"
+    },
+    {
+      "alias": "bob",
+      "sub": "seed-sub-bob",
+      "email": "bob@example.com",
+      "displayName": "Bob"
+    },
+    {
+      "alias": "legacy",
+      "sub": "seed-sub-legacy",
+      "email": "legacy@team.example.com",
+      "displayName": "Legacy Player"
+    },
+    {
+      "alias": "maxed",
+      "sub": "seed-sub-maxed",
+      "email": "maxed@team.example.com",
+      "displayName": "Maxed Boundary Tester Name"
+    }
+  ],
+  "firestore": {
+    "members": {
+      "{{uid:alice}}": {
+        "displayName": "Alice",
+        "statusText": "Harvesting corn in the office garden",
+        "avatar": {
+          "presetId": "default",
+          "tint": "#4f86f7",
+          "pattern": "stripes"
+        },
+        "createdAt": { "__nowOffsetMs": -2592000000 },
+        "updatedAt": { "__nowOffsetMs": -300000 }
+      },
+      "{{uid:bob}}": {
+        "displayName": "Bob",
+        "statusText": "Reviewing PRs",
+        "avatar": {
+          "presetId": "default",
+          "tint": "#e67e22",
+          "pattern": "solid"
+        },
+        "createdAt": { "__nowOffsetMs": -1728000000 },
+        "updatedAt": { "__nowOffsetMs": -600000 }
+      },
+      "{{uid:legacy}}": {
+        "displayName": "Legacy Player",
+        "avatar": {
+          "presetId": "default"
+        },
+        "createdAt": { "__nowOffsetMs": -7776000000 },
+        "updatedAt": { "__nowOffsetMs": -5184000000 }
+      },
+      "{{uid:maxed}}": {
+        "displayName": "Maxed Boundary Tester Name",
+        "statusText": "Testing full 8/8 asset slots and 999 farm stock limits",
+        "avatar": {
+          "presetId": "default",
+          "tint": "#9b59b6",
+          "pattern": "dots"
+        },
+        "createdAt": { "__nowOffsetMs": -864000000 },
+        "updatedAt": { "__nowOffsetMs": -120000 }
+      }
+    },
+    "assetLibraries": {
+      "{{uid:alice}}": {
+        "slots": {
+          "0": {
+            "id": "asset-alice-0",
+            "name": "Mint Desk",
+            "kind": "furniture",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "1": {
+            "id": "asset-alice-1",
+            "name": "Sunny Meadow",
+            "kind": "background",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          }
+        },
+        "updatedAt": { "__timestampOffsetMs": -600000 }
+      },
+      "{{uid:maxed}}": {
+        "slots": {
+          "0": {
+            "id": "asset-max-0",
+            "name": "Slot 0",
+            "kind": "furniture",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "1": {
+            "id": "asset-max-1",
+            "name": "Slot 1",
+            "kind": "furniture",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "2": {
+            "id": "asset-max-2",
+            "name": "Slot 2",
+            "kind": "furniture",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "3": {
+            "id": "asset-max-3",
+            "name": "Slot 3",
+            "kind": "furniture",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "4": {
+            "id": "asset-max-4",
+            "name": "Slot 4",
+            "kind": "background",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "5": {
+            "id": "asset-max-5",
+            "name": "Slot 5",
+            "kind": "avatar",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "6": {
+            "id": "asset-max-6",
+            "name": "Slot 6",
+            "kind": "actions",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          },
+          "7": {
+            "id": "asset-max-7",
+            "name": "Slot 7",
+            "kind": "furniture",
+            "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+          }
+        },
+        "updatedAt": { "__timestampOffsetMs": -120000 }
+      }
+    },
+    "userState": {
+      "{{uid:alice}}": {
+        "readCursors": {
+          "team-general": { "__nowOffsetMs": -300000 }
+        },
+        "updateLogRead": {
+          "releaseId": "gather-2026-12-completion",
+          "revision": 4
+        }
+      },
+      "{{uid:bob}}": {
+        "readCursors": {
+          "team-general": { "__nowOffsetMs": -300000 }
+        },
+        "updateLogRead": {
+          "releaseId": "gather-2026-12-completion",
+          "revision": 4
+        }
+      },
+      "{{uid:maxed}}": {
+        "readCursors": {
+          "team-general": { "__nowOffsetMs": -120000 }
+        },
+        "updateLogRead": {
+          "releaseId": "gather-2026-12-completion",
+          "revision": 4
+        }
+      }
+    },
+    "conversations": {
+      "team-general": {
+        "type": "group",
+        "title": "General",
+        "participantIds": ["{{uid:alice}}", "{{uid:bob}}", "{{uid:legacy}}", "{{uid:maxed}}"],
+        "lastMessageText": "Welcome to the seeded local team office.",
+        "lastMessageAt": { "__timestampOffsetMs": -300000 },
+        "lastSenderId": "{{uid:alice}}"
+      },
+      "{{dm:alice:bob}}": {
+        "type": "dm",
+        "participantIds": ["{{uid:alice}}", "{{uid:bob}}"],
+        "lastMessageText": "Ready for a quick farm visit?",
+        "lastMessageAt": { "__timestampOffsetMs": -180000 },
+        "lastSenderId": "{{uid:bob}}"
+      }
+    },
+    "subcollections": [
+      {
+        "path": "conversations/team-general/messages/seed-msg-1",
+        "data": {
+          "senderId": "{{uid:alice}}",
+          "body": "Welcome to the seeded local team office.",
+          "createdAt": { "__timestampOffsetMs": -300000 }
+        }
+      },
+      {
+        "path": "conversations/{{dm:alice:bob}}/messages/seed-dm-1",
+        "data": {
+          "senderId": "{{uid:bob}}",
+          "body": "Ready for a quick farm visit?",
+          "createdAt": { "__timestampOffsetMs": -180000 }
+        }
+      }
+    ],
+    "gameRooms": {
+      "personal-base__{{uid:alice}}": {
+        "gameId": "personal-base",
+        "roomId": "{{uid:alice}}",
+        "schemaVersion": 1,
+        "revision": 4,
+        "updatedAt": { "__timestampOffsetMs": -300000 },
+        "updatedBy": "{{uid:alice}}",
+        "state": {
+          "ownerId": "{{uid:alice}}",
+          "coins": 420,
+          "allowanceClaimedAt": { "__nowOffsetMs": -90000000 },
+          "items": {
+            "0": { "kind": "chair", "x": 3, "y": 4, "rotation": 0, "assetId": null },
+            "1": { "kind": "table", "x": 4, "y": 4, "rotation": 0, "assetId": null },
+            "2": { "kind": "plant", "x": 1, "y": 1, "rotation": 0, "assetId": null }
+          },
+          "background": "meadow",
+          "backgroundAssetId": null,
+          "nextId": 3,
+          "lastAction": { "type": "buy", "itemId": "2" }
+        }
+      },
+      "personal-base__{{uid:legacy}}": {
+        "gameId": "personal-base",
+        "roomId": "{{uid:legacy}}",
+        "schemaVersion": 1,
+        "revision": 1,
+        "updatedAt": { "__timestampOffsetMs": -5184000000 },
+        "updatedBy": "{{uid:legacy}}",
+        "state": {
+          "ownerId": "{{uid:legacy}}",
+          "coins": 500,
+          "items": {},
+          "background": "meadow",
+          "backgroundAssetId": null,
+          "nextId": 0,
+          "lastAction": { "type": "create", "itemId": "" }
+        }
+      },
+      "personal-base__{{uid:maxed}}": {
+        "gameId": "personal-base",
+        "roomId": "{{uid:maxed}}",
+        "schemaVersion": 1,
+        "revision": 25,
+        "updatedAt": { "__timestampOffsetMs": -120000 },
+        "updatedBy": "{{uid:maxed}}",
+        "state": {
+          "ownerId": "{{uid:maxed}}",
+          "coins": 1000,
+          "allowanceClaimedAt": { "__nowOffsetMs": -3600000 },
+          "items": {
+            "0": { "kind": "chair", "x": 0, "y": 0, "rotation": 0, "assetId": null },
+            "1": { "kind": "chair", "x": 1, "y": 0, "rotation": 90, "assetId": null },
+            "2": { "kind": "table", "x": 2, "y": 0, "rotation": 0, "assetId": null },
+            "3": { "kind": "plant", "x": 3, "y": 0, "rotation": 0, "assetId": null },
+            "4": { "kind": "lamp", "x": 4, "y": 0, "rotation": 0, "assetId": null },
+            "5": { "kind": "rug", "x": 5, "y": 0, "rotation": 0, "assetId": null },
+            "6": { "kind": "bookshelf", "x": 6, "y": 0, "rotation": 0, "assetId": null },
+            "7": { "kind": "chair", "x": 7, "y": 0, "rotation": 0, "assetId": null },
+            "8": { "kind": "chair", "x": 8, "y": 0, "rotation": 0, "assetId": null },
+            "9": { "kind": "chair", "x": 9, "y": 0, "rotation": 0, "assetId": null },
+            "10": { "kind": "chair", "x": 10, "y": 0, "rotation": 0, "assetId": null },
+            "11": { "kind": "chair", "x": 11, "y": 0, "rotation": 0, "assetId": null },
+            "12": { "kind": "plant", "x": 0, "y": 1, "rotation": 0, "assetId": null },
+            "13": { "kind": "plant", "x": 1, "y": 1, "rotation": 0, "assetId": null },
+            "14": { "kind": "plant", "x": 2, "y": 1, "rotation": 0, "assetId": null },
+            "15": { "kind": "plant", "x": 3, "y": 1, "rotation": 0, "assetId": null },
+            "16": { "kind": "plant", "x": 4, "y": 1, "rotation": 0, "assetId": null },
+            "17": { "kind": "plant", "x": 5, "y": 1, "rotation": 0, "assetId": null },
+            "18": { "kind": "plant", "x": 6, "y": 1, "rotation": 0, "assetId": null },
+            "19": { "kind": "plant", "x": 7, "y": 1, "rotation": 0, "assetId": null },
+            "20": { "kind": "plant", "x": 8, "y": 1, "rotation": 0, "assetId": null },
+            "21": { "kind": "plant", "x": 9, "y": 1, "rotation": 0, "assetId": null },
+            "22": { "kind": "plant", "x": 10, "y": 1, "rotation": 0, "assetId": null },
+            "23": { "kind": "plant", "x": 11, "y": 1, "rotation": 0, "assetId": null }
+          },
+          "background": "night",
+          "backgroundAssetId": null,
+          "nextId": 24,
+          "lastAction": { "type": "buy", "itemId": "23" }
+        }
+      },
+      "qq-farm__team-farm": {
+        "__seedFarmRoom": {
+          "revision": 12,
+          "updatedBy": "{{uid:alice}}",
+          "players": [
+            {
+              "alias": "alice",
+              "seat": 0,
+              "coins": 1850,
+              "vouchers": 320,
+              "xp": 640,
+              "level": 4,
+              "unlockedPlots": 9,
+              "seeds": { "radish": 12, "carrot": 6, "corn": 4, "daisy": 5 },
+              "barn": { "radish": 18, "carrot": 10 },
+              "planted": [
+                { "index": 0, "cropId": "radish", "plantedOffsetMs": -7200000 },
+                { "index": 1, "cropId": "carrot", "plantedOffsetMs": -120000 },
+                { "index": 2, "cropId": "daisy", "plantedOffsetMs": -300000 }
+              ],
+              "includeProduction": true,
+              "includeSocial": true
+            },
+            {
+              "alias": "bob",
+              "seat": 1,
+              "coins": 780,
+              "vouchers": 90,
+              "xp": 210,
+              "level": 2,
+              "unlockedPlots": 6,
+              "seeds": { "radish": 6, "tulip": 3 },
+              "barn": { "radish": 4 },
+              "planted": [{ "index": 0, "cropId": "radish", "plantedOffsetMs": -180000 }],
+              "includeProduction": true,
+              "includeSocial": true
+            },
+            {
+              "alias": "legacy",
+              "seat": 2,
+              "coins": 500,
+              "vouchers": 50,
+              "xp": 0,
+              "level": 1,
+              "unlockedPlots": 6,
+              "seeds": { "radish": 4, "daisy": 2 },
+              "barn": {},
+              "planted": [],
+              "includeProduction": false,
+              "includeSocial": false
+            },
+            {
+              "alias": "maxed",
+              "seat": 3,
+              "coins": 99999,
+              "vouchers": 1200,
+              "xp": 4800,
+              "level": 12,
+              "unlockedPlots": 18,
+              "seeds": { "radish": 999, "carrot": 999, "sunflower": 999 },
+              "barn": { "radish": 999, "carrot": 999, "corn": 999 },
+              "planted": [
+                { "index": 0, "cropId": "sunflower", "plantedOffsetMs": -10800000 },
+                { "index": 1, "cropId": "corn", "plantedOffsetMs": -240000 }
+              ],
+              "includeProduction": true,
+              "includeSocial": true,
+              "fillLogs": 20
+            }
+          ]
+        }
+      }
+    }
+  },
+  "rtdb": {
+    "status": {
+      "{{uid:alice}}": { "online": false, "lastSeen": { "__nowOffsetMs": -300000 } },
+      "{{uid:bob}}": { "online": false, "lastSeen": { "__nowOffsetMs": -600000 } }
+    }
+  }
+}

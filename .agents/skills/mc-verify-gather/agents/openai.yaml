@@ -1,0 +1,5 @@
+interface:
+  display_name: "Verify T3 Gather"
+  short_description: "Run real-surface feature verification against seeded emulators."
+policy:
+  allow_implicit_invocation: false
