@@ -3,9 +3,27 @@ import { DATA_VALUES, PROJECTILE_KINDS } from '@/shared/constants.ts'
 import { EpochMsSchema, GameIdSchema, RoomIdSchema } from '@/shared/data/common.dto.ts'
 import type { PositionSample } from '@/shared/types.ts'
 
+const GameActivityActionSchema = z.enum([
+  'plant',
+  'water',
+  'harvest',
+  'care',
+  'fish',
+  'process',
+  'decorate',
+  'visit',
+])
+
 const PresenceLocationSchema = z.discriminatedUnion('area', [
   z.object({ area: z.literal('lobby') }),
-  z.object({ area: z.literal('game'), gameId: GameIdSchema, roomId: RoomIdSchema }),
+  z.object({
+    area: z.literal('game'),
+    gameId: GameIdSchema,
+    roomId: RoomIdSchema,
+    activity: z.optional(
+      z.object({ action: GameActivityActionSchema, until: z.int().check(z.gte(0)) }),
+    ),
+  }),
 ])
 
 const StatusSessionSchema = z.object({
@@ -44,15 +62,17 @@ const ProjectileShotSchema = z.object({
 })
 
 type PresenceLocation = z.infer<typeof PresenceLocationSchema>
+type GameActivityAction = z.infer<typeof GameActivityActionSchema>
 type StatusSession = z.infer<typeof StatusSessionSchema>
 type UserStatus = z.infer<typeof UserStatusSchema>
 type ProjectileShot = z.infer<typeof ProjectileShotSchema>
 
 export {
   PositionSampleSchema,
+  GameActivityActionSchema,
   PresenceLocationSchema,
   ProjectileShotSchema,
   StatusSessionSchema,
   UserStatusSchema,
 }
-export type { PresenceLocation, ProjectileShot, StatusSession, UserStatus }
+export type { GameActivityAction, PresenceLocation, ProjectileShot, StatusSession, UserStatus }

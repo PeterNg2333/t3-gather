@@ -15,6 +15,7 @@ const AvatarSpecSchema: z.ZodMiniType<AvatarSpec> = z.object({
 
 const MemberDocSchema = z.object({
   displayName: z.string().check(z.minLength(1), z.maxLength(DATA_VALUES.displayNameMaxLength)),
+  statusText: z.optional(z.string().check(z.maxLength(DATA_VALUES.statusTextMaxLength))),
   avatar: AvatarSpecSchema,
   createdAt: EpochMsSchema,
   updatedAt: EpochMsSchema,

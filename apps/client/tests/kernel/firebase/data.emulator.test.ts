@@ -10,6 +10,7 @@ import {
 import type { InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
 import { canonicalDmId } from '@/shared/helpers/index.ts'
+import { createUpdateLogService } from '@/plugins/auto-update/update-log.service.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
 
 interface Player {
@@ -105,6 +106,53 @@ describe('FirestoreAdapter between two teammates', () => {
     stop()
     expect(cursors.other).toBe(5)
     expect(cursors['team-general']).toBeGreaterThan(0)
+  })
+
+  test('update read state reaches another device and preserves concurrent chat cursors', async () => {
+    const alice = player('alice')
+    const ref = { collection: 'userState', id: alice.uid } as const
+    const storage = () => ({ getItem: () => null, setItem: () => {} })
+    const first = createUpdateLogService(storage())
+    const second = createUpdateLogService(storage())
+    let snapshots = 0
+    const stop = second.watch(
+      alice.data,
+      alice.uid,
+      () => {
+        snapshots++
+      },
+      (error) => {
+        throw error
+      },
+    )
+    await waitFor(() => snapshots > 0)
+    try {
+      expect(second.isUnread(alice.uid, 'release-shared', 2)).toBe(true)
+      await Promise.all([
+        first.saveRead(alice.data, alice.uid, 'release-shared', 2),
+        alice.data.merge(ref, { readCursors: { 'concurrent-chat': 10 } }),
+      ])
+      await waitFor(() => !second.isUnread(alice.uid, 'release-shared', 2))
+      const saved = await alice.data.transact((transaction) => transaction.get(ref))
+      expect(saved?.readCursors['concurrent-chat']).toBe(10)
+      expect(saved?.updateLogRead).toEqual({ releaseId: 'release-shared', revision: 2 })
+      await first.saveRead(alice.data, alice.uid, 'old-release', 1)
+      expect(
+        (await alice.data.transact((transaction) => transaction.get(ref)))?.updateLogRead,
+      ).toEqual(saved?.updateLogRead)
+      expect(second.isUnread(alice.uid, 'next-release', 3)).toBe(true)
+      await expect(
+        player('bob').data.merge(ref, { updateLogRead: { releaseId: 'forged', revision: 3 } }),
+      ).rejects.toMatchObject({ code: 'permission-denied' })
+      await expect(
+        alice.data.merge(ref, { updateLogRead: { releaseId: 'x'.repeat(101), revision: 3 } }),
+      ).rejects.toMatchObject({ code: 'permission-denied' })
+      await expect(
+        alice.data.update(ref, { updateLogRead: { releaseId: 'old-release', revision: 1 } }),
+      ).rejects.toMatchObject({ code: 'permission-denied' })
+    } finally {
+      stop()
+    }
   })
 
   test('profile updates replace the avatar map while preserving the stored creation timestamp', async () => {

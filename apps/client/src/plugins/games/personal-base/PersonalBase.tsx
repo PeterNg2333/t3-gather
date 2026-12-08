@@ -6,6 +6,7 @@ import { BASE_BACKGROUNDS, BASE_LIMITS, FURNITURE, FURNITURE_KINDS } from './bas
 import { BaseStateSchema, type BaseAction, type BaseItem, type BaseState } from './base.dto.ts'
 import { changeBase, createBase } from './base.reducer.ts'
 import { BasePanel } from './BasePanel.tsx'
+import { BaseAllowance } from './BaseAllowance.tsx'
 import './personal-base.css'
 
 const PersonalBase = (runtime: GameRuntimeContext) => {
@@ -47,7 +48,7 @@ const PersonalBase = (runtime: GameRuntimeContext) => {
     try {
       await room.transact((current, turn) => {
         if (!current) throw new Error('Open your base again to initialize it.')
-        return changeBase(current, action, turn.player.uid)
+        return changeBase(current, action, turn.player.uid, turn.now)
       })
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
@@ -72,7 +73,9 @@ const PersonalBase = (runtime: GameRuntimeContext) => {
           ← Lobby
         </button>
         <strong>{own ? 'My Base' : `${owner}'s Base`}</strong>
-        <span title="A separate decorating budget">🪙 {base?.coins ?? '…'}</span>
+        <span title="A separate decorating budget" aria-label="Decorating balance">
+          🪙 {base?.coins ?? '…'}
+        </span>
         <button
           type="button"
           onClick={() => setPanel(panel === 'friends' ? null : 'friends')}
@@ -243,6 +246,14 @@ const PersonalBase = (runtime: GameRuntimeContext) => {
           </header>
           {panel === 'shop' && (
             <>
+              {base && own && (
+                <BaseAllowance
+                  base={base}
+                  busy={busy}
+                  now={runtime.now}
+                  onClaim={() => void act({ type: 'claim-allowance' })}
+                />
+              )}
               <p className="base-panel-hint">
                 500 decorating coins to start. Sell furniture for half its price. Up to 24 pieces.
               </p>

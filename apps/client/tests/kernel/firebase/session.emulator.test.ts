@@ -58,12 +58,25 @@ describe('SessionService', () => {
       { collection: 'members', id: before.me.uid },
       {
         displayName: 'Alice Updated',
+        statusText: 'In the garden',
         avatar: { presetId: 'avatar-2' },
         updatedAt: SERVER_TIME,
       },
     )
     await waitFor(() => alice.session.get()?.me.displayName === 'Alice Updated', 2000)
     expect(alice.session.get()?.me.avatar.presetId).toBe('avatar-2')
+    expect(alice.session.get()?.me.statusText).toBe('In the garden')
+    expect(alice.session.get()?.data).toBe(before.data)
+    expect(alice.session.get()?.presence).toBe(before.presence)
+  })
+
+  test('a status-only edit and clearing it refresh the live session', async () => {
+    const before = alice.session.get()!
+    const ref = { collection: 'members', id: before.me.uid } as const
+    await before.data.merge(ref, { statusText: 'Taking a break', updatedAt: SERVER_TIME })
+    await waitFor(() => alice.session.get()?.me.statusText === 'Taking a break', 2000)
+    await before.data.merge(ref, { statusText: '', updatedAt: SERVER_TIME })
+    await waitFor(() => alice.session.get()?.me.statusText === '', 2000)
     expect(alice.session.get()?.data).toBe(before.data)
     expect(alice.session.get()?.presence).toBe(before.presence)
   })

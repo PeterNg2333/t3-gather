@@ -10,7 +10,8 @@ const BaseItemSchema = z.object({
 })
 const BaseStateSchema = z.object({
   ownerId: z.string(),
-  coins: z.int().check(z.gte(0), z.lte(BASE_LIMITS.initialCoins)),
+  coins: z.int().check(z.gte(0), z.lte(BASE_LIMITS.maxCoins)),
+  allowanceClaimedAt: z.optional(z.int().check(z.gte(0))),
   items: z
     .record(z.string().check(z.regex(/^[0-9]{1,7}$/)), BaseItemSchema)
     .check(z.refine((items) => Object.keys(items).length <= BASE_LIMITS.maxItems)),
@@ -18,13 +19,14 @@ const BaseStateSchema = z.object({
   backgroundAssetId: z.nullable(z.string().check(z.regex(/^[A-Za-z0-9-]{1,64}$/))),
   nextId: z.int().check(z.gte(0), z.lte(BASE_LIMITS.maxPurchases)),
   lastAction: z.object({
-    type: z.enum(['create', 'buy', 'move', 'sell', 'background']),
+    type: z.enum(['create', 'buy', 'move', 'sell', 'background', 'claim-allowance']),
     itemId: z.string(),
   }),
 })
 type BaseItem = z.infer<typeof BaseItemSchema>
 type BaseState = z.infer<typeof BaseStateSchema>
 type BaseAction =
+  | { type: 'claim-allowance' }
   | { type: 'buy'; kind: BaseItem['kind']; assetId?: string }
   | { type: 'move'; itemId: string; x: number; y: number; rotation: BaseItem['rotation'] }
   | { type: 'sell'; itemId: string }

@@ -1,0 +1,70 @@
+{
+  "job": "pasture",
+  "model": "gemini-3.1-flash-image",
+  "returnedModel": "gemini-3.1-flash-image",
+  "provider": "UCloud",
+  "prompt": "Original production artwork for a cozy farming browser game. Use the attached game screenshot only as a STYLE AND COMPOSITION REFERENCE, not an image to edit or copy. Match its classic hand-painted 2D three-quarter farming-game perspective, soft dark outlines, warm sunny colors, readable broad shapes and charming slightly rustic materials. This is original new artwork, with no copied logo, branding, characters or exact UI. Not pixel art, not photorealistic, not a dashboard or mockup. No text, numbers, labels, buttons, HUD, icons along the edges, logos, watermark or frame. The whole image is a usable game scene. Create a completely new dedicated PASTURE game scene, in a 16:9 canvas intended for 1280x720 coordinates. Use the attached pasture screenshot's two main fenced paddocks and central stone path composition. The LEFT half is a warm ochre dirt cow corral, broadly clear at x=90..570,y=260..605. The RIGHT half is a bright green grass cat paddock, broadly clear at x=715..1190,y=260..605. A stone walkway separates them near x=640. Use rustic wooden fencing around the dirt area and a low white picket/wire fence around the grass. Place a charming blue-roof wooden animal barn in the upper left around x=200,y=160, and a small cozy animal cottage in the upper right around x=1030,y=150. Add a wooden water trough near an edge, scattered tiny stones on the dirt, meadow flowers along the outer fence and distant trees. Critically there must be NO animals, people, milk pails, floating status icons or feed bags baked into this background: live cow and cat sprites will occupy the two clear paddocks. Keep the top 100 pixels calm for a live HUD and keep the bottom 90 pixels clear of important structures for controls. Full game scene, not a card, menu or modal.",
+  "referenceImages": [
+    {
+      "role": "Style and composition reference, not edit target",
+      "sha256": "bca9bdc2a7b259fef4d5cee2a8a0c044483d9327ad47015a8741f9540c1e59e8"
+    }
+  ],
+  "generatedAt": "2026-12-08T05:33:08.954Z",
+  "usage": {
+    "billing_usage": {
+      "gemini_usage_metadata": {
+        "cachedContentTokenCount": 0,
+        "candidatesTokenCount": 1120,
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "promptTokenCount": 1553,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 433
+          },
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 0,
+        "toolUsePromptTokenCount": 0,
+        "toolUsePromptTokensDetails": [],
+        "totalTokenCount": 2673
+      },
+      "semantic": "gemini",
+      "source": "gemini_chat"
+    },
+    "claude_cache_creation_1_h_tokens": 0,
+    "claude_cache_creation_5_m_tokens": 0,
+    "completion_tokens": 1120,
+    "completion_tokens_details": {
+      "audio_tokens": 0,
+      "image_tokens": 1120,
+      "reasoning_tokens": 0,
+      "text_tokens": 0
+    },
+    "input_tokens": 0,
+    "input_tokens_details": null,
+    "output_tokens": 0,
+    "prompt_tokens": 1553,
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cached_tokens": 0,
+      "image_tokens": 1120,
+      "text_tokens": 433
+    },
+    "total_tokens": 2673
+  },
+  "output": "pasture-scene.webp",
+  "dimensions": [1280, 720],
+  "bytes": 157522,
+  "sha256": "70d6db3fc9aaedfebdfd615c9a1d85dd1214708f97c4069081d7d4b73b4780b2",
+  "processing": "Inspected raw Gemini image; scaled/cropped to 1280x720 and encoded as WebP quality 88."
+}

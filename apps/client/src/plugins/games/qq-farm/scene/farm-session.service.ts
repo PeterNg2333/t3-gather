@@ -1,5 +1,5 @@
 import { createFarmSnapshot } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
-import type { Dispose, GameRoom, GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { Dispose, GameActivityAction, GameRoom, GameRuntimeContext } from '@/kernel/sdk.ts'
 import { applyFarmTransition } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import type { FarmChannel, FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { sanitizeRoomId } from '@/plugins/games/qq-farm/model/state.dto.ts'
@@ -13,6 +13,28 @@ import type {
   T3ActivityInterval,
 } from '@/plugins/games/qq-farm/model/types.ts'
 
+const FARM_ACTIVITIES: Partial<Record<FarmAction['type'], GameActivityAction>> = {
+  plant: 'plant',
+  water: 'water',
+  harvest: 'harvest',
+  plow: 'care',
+  weed: 'care',
+  spray: 'care',
+  fertilize: 'care',
+  'adopt-animal': 'care',
+  'feed-cow': 'care',
+  'collect-milk': 'harvest',
+  'pet-cat': 'care',
+  'adopt-dog': 'care',
+  'feed-dog': 'care',
+  'start-processing': 'process',
+  'collect-product': 'harvest',
+  fish: 'fish',
+  'buy-decoration': 'decorate',
+  'visit-farm': 'visit',
+  steal: 'harvest',
+}
+
 class FarmSession {
   readonly snapshot: FarmUiSnapshot
   private readonly room: GameRoom<FarmRoomState>
@@ -22,6 +44,7 @@ class FarmSession {
   private lastActivityWriteAt = 0
   private active = false
   private entered = false
+  private readonly ownEntry: boolean
   private pendingVisit: string | null = null
 
   constructor(
@@ -30,6 +53,7 @@ class FarmSession {
     private readonly feedback: (action: FarmAction, result: FarmActionFeedback) => void,
   ) {
     this.snapshot = createFarmSnapshot(runtime)
+    this.ownEntry = this.snapshot.ownerId === runtime.me.uid
     this.pendingVisit = this.snapshot.ownerId === runtime.me.uid ? null : this.snapshot.ownerId
     this.room = runtime.openRoom<FarmRoomState>(sanitizeRoomId(runtime.location.roomId))
   }
@@ -72,13 +96,16 @@ class FarmSession {
   private async enter(): Promise<void> {
     await this.dispatch({ type: 'join' })
     if (!this.active) return
-    await this.dispatch({ type: 'enter-farm' })
+    if (this.ownEntry) await this.dispatch({ type: 'enter-farm' })
+    if (!this.active) return
     this.entered = true
+    this.snapshot.entryReady = true
+    this.publish()
     this.flushVisit()
   }
 
   dispose(): void {
-    if (this.active && this.snapshot.ready) {
+    if (this.active && this.snapshot.ready && this.ownEntry) {
       const action: FarmAction = {
         type: 'leave-farm',
         leftAt: this.runtime.now(),
@@ -186,7 +213,16 @@ class FarmSession {
   }
 
   private acceptFeedback(action: FarmAction, result: FarmActionFeedback): void {
-    if (result.entrySummary) this.snapshot.entrySummary = result.entrySummary
+    const activity = FARM_ACTIVITIES[action.type]
+    if (activity && (result.tone === 'success' || action.type === 'visit-farm'))
+      this.runtime.actions.activity(activity)
+    if (
+      result.entrySummary &&
+      this.ownEntry &&
+      this.snapshot.ownerId === this.runtime.me.uid &&
+      this.runtime.entryCount.get() === 1
+    )
+      this.snapshot.entrySummary = result.entrySummary
     const appliedTool =
       action.type === 'fertilize'
         ? `fertilize-${action.kind}`
@@ -224,6 +260,7 @@ class FarmSession {
       channel.on('farm:set-owner', ({ ownerId }) => {
         const changed = ownerId !== this.snapshot.ownerId
         this.snapshot.ownerId = ownerId
+        if (ownerId !== this.runtime.me.uid) this.snapshot.entrySummary = null
         const own = ownerId === this.runtime.me.uid
         this.snapshot.selectedTool = own ? 'smart' : 'steal'
         this.setStatus(own ? 'Back on your home farm.' : 'Visiting a teammate’s farm.')

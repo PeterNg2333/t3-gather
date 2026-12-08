@@ -29,7 +29,7 @@ import marigoldHarvestUrl from '@/plugins/games/qq-farm/assets/marigold-harvest.
 import type { AssetManifest } from '@/kernel/sdk.ts'
 import basketUrl from '@/plugins/games/qq-farm/assets/basket.webp?url'
 import meadowSquareUrl from '@/plugins/games/qq-farm/assets/farm-meadow-square.webp?url'
-import meadowWideUrl from '@/plugins/games/qq-farm/assets/farm-meadow-wide.webp?url'
+import meadowWideUrl from '@/plugins/games/qq-farm/assets/farm-scene-v2.webp?url'
 import soilSurfaceUrl from '@/plugins/games/qq-farm/assets/soil-surface.webp?url'
 import carrotGrowingUrl from '@/plugins/games/qq-farm/assets/carrot-growing.webp?url'
 import carrotMatureUrl from '@/plugins/games/qq-farm/assets/carrot-mature.webp?url'
@@ -86,8 +86,30 @@ import watermelonGrowingUrl from '@/plugins/games/qq-farm/assets/watermelon-grow
 import watermelonMatureUrl from '@/plugins/games/qq-farm/assets/watermelon-mature.webp?url'
 import watermelonSeedlingUrl from '@/plugins/games/qq-farm/assets/watermelon-seedling.webp?url'
 import type { CropId, GrowthStage, SoilTier } from '@/plugins/games/qq-farm/model/types.ts'
+import toolWaterUrl from '@/plugins/games/qq-farm/assets/tool-water.webp?url'
+import toolShovelUrl from '@/plugins/games/qq-farm/assets/tool-shovel.webp?url'
+import toolHarvestUrl from '@/plugins/games/qq-farm/assets/tool-harvest.webp?url'
+import toolSeedsUrl from '@/plugins/games/qq-farm/assets/tool-seeds.webp?url'
+import toolShopUrl from '@/plugins/games/qq-farm/assets/tool-shop.webp?url'
+import toolWorkshopUrl from '@/plugins/games/qq-farm/assets/tool-workshop.webp?url'
+import toolFriendsUrl from '@/plugins/games/qq-farm/assets/tool-friends.webp?url'
+import toolHomeUrl from '@/plugins/games/qq-farm/assets/tool-home.webp?url'
+import toolDecorUrl from '@/plugins/games/qq-farm/assets/tool-decor.webp?url'
+import cowUrl from '@/plugins/games/qq-farm/assets/actor-cow.webp?url'
+import catUrl from '@/plugins/games/qq-farm/assets/actor-cat.webp?url'
 
 const FARM_ASSET_URLS = {
+  'actor-cow': cowUrl,
+  'actor-cat': catUrl,
+  'tool-water': toolWaterUrl,
+  'tool-shovel': toolShovelUrl,
+  'tool-harvest': toolHarvestUrl,
+  'tool-seeds': toolSeedsUrl,
+  'tool-shop': toolShopUrl,
+  'tool-workshop': toolWorkshopUrl,
+  'tool-friends': toolFriendsUrl,
+  'tool-home': toolHomeUrl,
+  'tool-decor': toolDecorUrl,
   'daisy-seedling': daisySeedlingUrl,
   'daisy-growing': daisyGrowingUrl,
   'daisy-mature': daisyMatureUrl,

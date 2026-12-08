@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { UPDATE_LOG } from '#client/plugins/auto-update/update-log.catalog.ts'
 
 const TEAMMATES = ['alice', 'bob', 'carol', 'dave', 'erin', 'frank', 'grace', 'heidi'] as const
 
@@ -38,7 +39,20 @@ const signInAs = async (
   if (name !== OUTSIDER && options.readUpdates !== false) {
     await page.getByRole('main', { name: 'Office', exact: true }).waitFor()
     const log = page.getByRole('dialog', { name: 'Update log', exact: true })
-    if (await log.isVisible()) await log.getByRole('button', { name: 'Mark as read' }).click()
+    await Promise.race([
+      log.waitFor({ state: 'visible' }),
+      page.waitForFunction(
+        (releaseId) =>
+          Object.keys(localStorage).some(
+            (key) =>
+              key.startsWith('gather:update-log:') &&
+              JSON.parse(localStorage.getItem(key)!).releaseId === releaseId,
+          ),
+        UPDATE_LOG[0].id,
+      ),
+    ])
+    if (await log.isVisible()) await log.getByRole('button', { name: 'Got it' }).click()
+    await log.waitFor({ state: 'hidden' })
   }
 }
 

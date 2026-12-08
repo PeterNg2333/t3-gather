@@ -14,6 +14,10 @@ const BASE_LIMITS = {
   rows: 8,
   maxItems: 24,
   initialCoins: 500,
+  allowanceCoins: 100,
+  allowanceCap: 1000,
+  allowanceIntervalMs: 86_400_000,
+  maxCoins: 2200,
   maxPurchases: 1000000,
 } as const
 

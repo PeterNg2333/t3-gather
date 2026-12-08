@@ -1,0 +1,32 @@
+{
+  "job": "farm",
+  "provider": "Google Gemini website",
+  "sourceUrl": "https://gemini.google.com/app/bb92cc0224195702",
+  "model": "Gemini web image generation; exact underlying model not exposed",
+  "modeShown": "Auto / Images",
+  "prompt": "Generate an original polished 2D painted farm GAME BACKGROUND, 16:9, 1280x720. Image 1 is composition reference only: classic isometric farm with central planting space, barn upper-right, small pond lower-right. Image 2 is the EXACT art style reference: warm hand-painted storybook outlines, soft grass texture, welcoming woodland palette. Make one complete landscape edge-to-edge. Central x240-1000 y170-590 must be uninterrupted flat short green grass, clear for runtime isometric crop plots; do not draw soil plots or crops. Small thatched timber barn centered about (1090,150), pond about (1150,535), trees/fences around perimeter, open path entrances on the left for pasture and workshop. Keep buildings outside central planting space. Every pixel is actual landscape, including top and bottom: NO HUD, NO cream rectangle, NO blank bands, NO interface panels, NO text, NO labels, NO buttons, NO signs, NO characters, NO animals. Match the second reference's professional charming game illustration quality, not clipart. Generate the image now.",
+  "referenceImages": [
+    {
+      "file": "6c0423f2-103b-4b33-a76c-7fa8ea138925-15c96184-193f-48e8-bd85-e09814a0b541.png",
+      "role": "User supplied Farm screenshot; composition reference only",
+      "sha256": "269cca943c2403013a1b5d12f88fc9e513834a064a657f35f926cd275ba33b0f"
+    },
+    {
+      "file": "pasture-scene.webp",
+      "role": "Accepted Pasture artwork; painting style reference",
+      "sha256": "70d6db3fc9aaedfebdfd615c9a1d85dd1214708f97c4069081d7d4b73b4780b2"
+    }
+  ],
+  "downloadedAt": "2026-12-08T14:57:19.084+09:00",
+  "raw": {
+    "file": ".state/farm-gemini-web/farm-2.jpg",
+    "dimensions": [2560, 1440],
+    "sha256": "f3b7e4253d2f1caf2ca6bdb12ca2f768bb01a29ebadfec6d430e166241dce5cd"
+  },
+  "output": "farm-scene-v2.webp",
+  "dimensions": [1280, 720],
+  "bytes": 145216,
+  "sha256": "35e1d3dd1e571c3adbb66c0893a6a1ab9b3a18dc9405dbd69e10267b82336aaf",
+  "processing": "Visually inspected full-size generated landscape. FFmpeg scale 1280:720; WebP quality 88, compression level 6. No painting or SVG substitution.",
+  "visualReview": "Continuous painted landscape without HUD washes or bands; empty central grass; upper-right barn, lower-right pond, left entrances. No text, crops or animals."
+}

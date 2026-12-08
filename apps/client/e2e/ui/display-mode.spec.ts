@@ -77,7 +77,9 @@ for (const viewport of [
     }) => {
       await page.setViewportSize(viewport)
       await page.goto(preview ? '/?display=preview' : '/')
-      await signInAs(page, 'frank', { readUpdates: false })
+      await signInAs(page, 'frank')
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('button', { name: 'Update log', exact: true }).click()
       const area = {
         x: 0,
         y: 0,
@@ -88,7 +90,7 @@ for (const viewport of [
       await expect(log).toBeVisible()
       await expectInside(log, area)
       await expectUsable(log.getByRole('button', { name: 'Close Update log', exact: true }), area)
-      const markRead = log.getByRole('button', { name: 'Mark as read', exact: true })
+      const markRead = log.getByRole('button', { name: 'Got it', exact: true })
       await markRead.scrollIntoViewIfNeeded()
       await expectUsable(markRead, area)
       await markRead.click()

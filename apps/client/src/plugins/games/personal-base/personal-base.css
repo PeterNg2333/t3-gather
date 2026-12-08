@@ -166,6 +166,7 @@
   background: #ffffff88;
 }
 .base-panel {
+  bottom: var(--gather-safe-bottom);
   margin: auto;
   border: 0;
   color: #fff7e8;
@@ -173,7 +174,7 @@
   padding: 20px;
   border-radius: 22px;
   width: min(calc(100% - 32px), 480px);
-  max-height: calc(100% - 32px);
+  max-height: calc(var(--gather-page-height) - 32px);
   overflow-y: auto;
   box-shadow: 0 20px 70px #0005;
 }
@@ -195,6 +196,30 @@
   font-size: 12px;
   opacity: 0.8;
   margin: 10px 0 14px;
+}
+.base-allowance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff15;
+}
+.base-allowance > div {
+  flex: 1;
+  min-width: 0;
+}
+.base-allowance p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.base-allowance button {
+  flex: none;
+  padding: 10px;
+  border-radius: 10px;
+  background: #ffda8a;
+  color: #493524;
+  font-weight: 600;
 }
 .base-shop-grid {
   display: grid;

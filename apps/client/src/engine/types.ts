@@ -153,6 +153,7 @@ interface LobbyEntity {
   online?: boolean
   bubble?: string
   action?: string
+  gameActivity?: { gameId: string; description: string }
   arena?: { hp: number; maxHp: number }
 }
 

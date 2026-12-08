@@ -86,10 +86,16 @@ class SessionService implements Readable<SessionPort | null> {
           if (!member || this.active !== services) return
           if (
             member.displayName === me.displayName &&
+            (member.statusText ?? '') === (me.statusText ?? '') &&
             JSON.stringify(member.avatar) === JSON.stringify(me.avatar)
           )
             return
-          me = { uid: me.uid, displayName: member.displayName, avatar: member.avatar }
+          me = {
+            uid: me.uid,
+            displayName: member.displayName,
+            statusText: member.statusText ?? '',
+            avatar: member.avatar,
+          }
           this.store.setState({ me, data: services.data, presence: services.presence }, true)
         },
         (error) => {
@@ -118,7 +124,12 @@ class SessionService implements Readable<SessionPort | null> {
       const existing = await transaction.get(ref)
       if (existing) {
         transaction.merge(ref, { updatedAt: SERVER_TIME })
-        return { uid: me.uid, displayName: existing.displayName, avatar: existing.avatar }
+        return {
+          uid: me.uid,
+          displayName: existing.displayName,
+          statusText: existing.statusText ?? '',
+          avatar: existing.avatar,
+        }
       }
       transaction.set(ref, {
         displayName: me.displayName,

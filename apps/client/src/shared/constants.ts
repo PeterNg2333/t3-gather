@@ -34,6 +34,7 @@ const DATA_VALUES = {
   presenceAreas: ['lobby', 'game'],
   facings: ['up', 'down', 'left', 'right'],
   displayNameMaxLength: 80,
+  statusTextMaxLength: 80,
   messageMaxLength: 2000,
 } as const
 

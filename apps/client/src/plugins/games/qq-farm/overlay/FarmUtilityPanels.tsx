@@ -58,10 +58,12 @@ const FarmSettings = ({ runtime, overlay }: FarmPanelProps) => {
               <Users size={22} />
               {t('friends')}
             </button>
-            <button type="button" onClick={() => open('log')}>
-              <BookOpen size={22} />
-              {t('log')}
-            </button>
+            {own && (
+              <button type="button" onClick={() => open('log')}>
+                <BookOpen size={22} />
+                {t('log')}
+              </button>
+            )}
             {own && (
               <button type="button" onClick={() => open('soil')}>
                 <LandPlot size={22} />

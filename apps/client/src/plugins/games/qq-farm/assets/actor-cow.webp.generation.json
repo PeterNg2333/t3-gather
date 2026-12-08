@@ -1,0 +1,38 @@
+{
+  "job": "standalone-farm-animals",
+  "provider": "Google Gemini website",
+  "sourceUrl": "https://gemini.google.com/app/7773b8e170fbc76c",
+  "model": "Gemini web image generation; exact underlying model not exposed",
+  "modeShown": "Auto / Images",
+  "prompt": "Create two original illustrated farm animal sprites side by side on a plain solid magenta background: one friendly black-and-white dairy cow on the left and one friendly ginger cat on the right. Show their whole bodies, clearly separated, with generous empty space around them. Use the attached Pasture picture only as the painting style reference: warm hand-painted storybook game art, soft brown outlines, charming rustic colors and gentle light. No scenery, ground shadows, text, borders or extra objects. Generate the image.",
+  "referenceImages": [
+    {
+      "file": "pasture-scene.webp",
+      "role": "Actual uploaded accepted Pasture artwork; painting style reference",
+      "sha256": "70d6db3fc9aaedfebdfd615c9a1d85dd1214708f97c4069081d7d4b73b4780b2"
+    }
+  ],
+  "downloadedAt": "2026-12-08T15:09:49.559+09:00",
+  "sourceImage": {
+    "file": ".state/farm-gemini-web/animals-1.jpg",
+    "dimensions": [2720, 1530],
+    "bytes": 1624432,
+    "sha256": "48e5b880ab160d26b27f91b6d87f199287af939a540468b6f22a2e7aaaac2b64"
+  },
+  "extraction": {
+    "animal": "cow",
+    "sourceCrop": [0, 0, 1360, 1530],
+    "alphaBoundsInCrop": [150, 232, 1300, 1332],
+    "ffmpegFilter": "crop=1360:1530:0:0,format=rgba,colorkey=0xFF00FF:0.18:0.03",
+    "edgeProcessing": "Within a 6px raw-image border around transparent pixels, pixels with min(R,B)-G > 10 were alpha-unmixed against magenta (255,0,255); alpha = 1 - (min(R,B)-G)/255. RGB recovered from the matte composite. Alpha below 3/255 cleared. This removes chroma contamination while preserving warm animal colors.",
+    "layout": "Trim to alpha bounds, center on square canvas with 80px extra padding, resize with Lanczos to 384x384.",
+    "encoding": "FFmpeg libwebp quality 90, compression level 6, alpha preserved."
+  },
+  "output": {
+    "file": "actor-cow.webp",
+    "dimensions": [384, 384],
+    "bytes": 35336,
+    "sha256": "f722c4b33660baf4a8a331a1265476f7cdc82d4729ec62f58f7f522b6d21b487"
+  },
+  "visualReview": "Full body and silhouette inspected; no adjacent animal, cropping, text or scenery. Transparent result inspected on light cream and dark charcoal; magenta fringe corrected, no visible green/magenta edges."
+}
