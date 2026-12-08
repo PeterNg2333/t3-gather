@@ -98,7 +98,7 @@ test('sanitizeSnapshot strips real emails, UIDs, sub IDs, DM text, nested identi
           slots: {
             0: {
               id: 'a1',
-              name: 'Desk',
+              name: 'See https://cdn.private.org/inline.png note',
               kind: 'furniture',
               imageUrl: 'https://cdn.private.org/a.png',
             },

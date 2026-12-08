@@ -170,7 +170,7 @@ test('verification-gate rejects uncovered Tier 1 plugins and accepts valid contr
     mkdirSync(path.join(dir, 'apps/client/e2e/ui'), { recursive: true })
     writeFileSync(
       path.join(dir, 'apps/client/e2e/ui/demo-game.spec.ts'),
-      "import { expect, test } from '#e2e/support/fixtures.ts'\ntest('demo', async () => { const user = 'alice'; expect(user).toBe('alice') })\n",
+      "import { expect, test } from '#e2e/support/fixtures.ts'\ntest('demo', async () => { const user = 'alice'; expect(user).toBe('alice'); expect(0).not.toBe(1) })\n",
       'utf8',
     )
     writeFileSync(
@@ -262,6 +262,36 @@ test('validateContractFile rejects placeholder text and missing E2E spec', () =>
     )
     const unsafeResult = validateContractFile(dir, unsafeRel)
     assert.ok(unsafeResult.violations.some((item) => item.rule === 'verification-contract-e2e'))
+
+    mkdirSync(path.join(dir, 'apps/client/e2e/ui'), { recursive: true })
+    writeFileSync(
+      path.join(dir, 'apps/client/e2e/ui/happy-only.spec.ts'),
+      "import { expect, test } from '#e2e/support/fixtures.ts'\ntest('happy', async () => { const u = 'alice'; expect(u).toBe('alice') })\n",
+      'utf8',
+    )
+    const happyRel = 'apps/client/e2e/verification/happy-only.verify.json'
+    writeFileSync(
+      path.join(dir, happyRel),
+      JSON.stringify(
+        sampleContract({
+          featureId: 'happy-only',
+          verification: {
+            e2eSpec: 'apps/client/e2e/ui/happy-only.spec.ts',
+            controlledFailureCase: 'Zero-coin purchase button is disabled safely.',
+            snapshotAccounts: ['alice@example.com'],
+            status: 'updated',
+            changeNote: 'Check missing negative assertion rejection.',
+          },
+        }),
+        null,
+        2,
+      ),
+      'utf8',
+    )
+    const happyResult = validateContractFile(dir, happyRel)
+    assert.ok(
+      happyResult.violations.some((item) => item.rule === 'verification-e2e-no-negative-assertion'),
+    )
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

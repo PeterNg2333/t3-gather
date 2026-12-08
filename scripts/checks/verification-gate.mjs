@@ -10,6 +10,8 @@ const PROOF_PATH_REL = '.state/verify-proof.json'
 const PLACEHOLDER_REGEX = /\b(?:tbd|todo|fixme|placeholder|lorem ipsum|coming soon)\b/i
 const SLUG_FILE_REGEX = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.verify\.json$/
 const E2E_SPEC_PATH_REGEX = /^apps\/client\/e2e\/[a-z0-9/_-]+\.spec\.ts$/
+const NEGATIVE_OR_BOUNDARY_ASSERTION_REGEX =
+  /\b(?:toBeDisabled|toBeHidden|not\.to[A-Z]\w*|toHaveCount\s*\(\s*0\s*\)|rejects|toThrow|toBeLessThanOrEqual|toBeGreaterThanOrEqual|scrollWidth\s*<=\s*clientWidth)\b/
 const TIER1_PLUGIN_PREFIXES = ['apps/client/src/plugins/games/', 'apps/client/src/plugins/skins/']
 const TIER1_SOURCE_EXT_REGEX = /\.(?:ts|tsx|css)$/
 
@@ -210,6 +212,12 @@ const validateContractFile = (repoRoot, relPath) => {
           file: e2eSpec,
           rule: 'verification-e2e-no-assertions',
           message: `Referenced E2E spec ${e2eSpec} must contain real expect() assertions.`,
+        })
+      } else if (!NEGATIVE_OR_BOUNDARY_ASSERTION_REGEX.test(specText)) {
+        violations.push({
+          file: e2eSpec,
+          rule: 'verification-e2e-no-negative-assertion',
+          message: `Referenced E2E spec ${e2eSpec} must include at least one negative or boundary assertion (e.g. toBeDisabled, not.to*, toHaveCount(0), rejects, or viewport bounds) to verify controlledFailureCase.`,
         })
       }
     }

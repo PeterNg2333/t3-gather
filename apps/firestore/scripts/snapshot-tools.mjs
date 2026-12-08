@@ -9,7 +9,7 @@ const STATE_DIR = path.join(REPO_ROOT, '.state')
 const PRIVATE_SNAPSHOT_OUT = path.join(STATE_DIR, 'private-snapshot.json')
 
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
-const EXTERNAL_URL_PATTERN = /^https?:\/\//i
+const EXTERNAL_URL_PATTERN = /https?:\/\/\S+/gi
 const ENCRYPTION_MAGIC = 'GATHER-ENC-V1'
 
 const deriveKey = (passphrase, salt) => scryptSync(passphrase, salt, 32)
@@ -65,13 +65,10 @@ const sanitizeString = (value, uidRewrite, keyName = '') => {
   if (lowerKey === 'body' || lowerKey === 'lastmessagetext' || lowerKey === 'message') {
     return '[redacted team message]'
   }
-  if (EXTERNAL_URL_PATTERN.test(value)) {
-    return ''
-  }
   if (IDENTITY_TEXT_KEYS.has(lowerKey)) {
     return lowerKey === 'statustext' ? 'Working in Gather' : 'Player'
   }
-  let next = value
+  let next = value.replace(EXTERNAL_URL_PATTERN, '').trim()
   for (const [rawUid, safeToken] of uidRewrite.entries()) {
     if (rawUid.length >= 6 && next.includes(rawUid)) {
       next = next.replaceAll(rawUid, safeToken)

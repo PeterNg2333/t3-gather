@@ -95,6 +95,7 @@ The `deploy_dev` and `preview` jobs in `.github/workflows/deploy.yml` use a sepa
    - `VITE_FIREBASE_AUTH_DOMAIN`
    - `VITE_FIREBASE_DATABASE_URL`
    - `VITE_FIREBASE_STORAGE_BUCKET`
+   - `VITE_FIREBASE_APP_ID`
    - `GCP_WORKLOAD_IDENTITY_PROVIDER`
    - `FIREBASE_SERVICE_ACCOUNT`
 5. Configure these Environment secrets (`secrets`) in `staging`:
@@ -102,6 +103,6 @@ The `deploy_dev` and `preview` jobs in `.github/workflows/deploy.yml` use a sepa
    - `ALLOWLIST_DOMAINS`
    - `VITE_FIREBASE_API_KEY`
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
-   - `VITE_FIREBASE_APP_ID`
-6. Optional: set repository variable `MAINTAINER_LOGINS` (comma-separated GitHub logins, defaults to `PeterNg2333`) to control who can edit Tier 3 paths without the `allow-tier3` label.
-7. Merge to `dev` to deploy the dedicated `dev` Firestore, RTDB, and Hosting site automatically, or add the `preview` label to any same-repo PR for a 7-day preview URL.
+6. For `preview` label builds (isolated `preview_build` job with zero deployment credentials), add matching public client repository variables: `STAGING_FIREBASE_PROJECT_ID`, `STAGING_FIREBASE_API_KEY`, `STAGING_FIREBASE_AUTH_DOMAIN`, `STAGING_FIREBASE_DATABASE_URL`, `STAGING_FIREBASE_STORAGE_BUCKET`, `STAGING_FIREBASE_MESSAGING_SENDER_ID`, and `STAGING_FIREBASE_APP_ID`.
+7. Optional: set repository variable `MAINTAINER_LOGINS` (comma-separated GitHub logins, defaults to `PeterNg2333`) to control who can edit Tier 3 paths without the `allow-tier3` label.
+8. Merge to `dev` to deploy the dedicated `dev` Firestore, RTDB, and Hosting site automatically, or add the `preview` label to any same-repo PR for a 7-day preview URL.

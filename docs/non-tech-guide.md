@@ -76,7 +76,7 @@ Read AGENTS.md and .agents/skills/gather-dev-cheatsheet/SKILL.md first.
 Stay strictly inside Tier 1 (apps/client/src/plugins/skins/).
 Task: [Describe the skin color tokens, floor/wall art, or office furniture change].
 Keep all skins data-only with zero npm packages and fallback to the default skin.
-When finished, run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` and `pnpm verify:pr:fast`.
+When finished, run `node scripts/checks/safety-check.mjs --base origin/dev --strict-contributor` and `pnpm verify:pr:fast`.
 ```
 
 ### B. Add a Farm Crop, Flower, or Balance Update
@@ -120,7 +120,7 @@ Do not write code yet.
 
 ```text
 Read .agents/skills/gather-pr-gate/SKILL.md and .agents/skills/mc-verify-gather/SKILL.md now.
-1. Run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor`.
+1. Run `node scripts/checks/safety-check.mjs --base origin/dev --strict-contributor`.
 2. Run `pnpm check:smells` and fix any readability, constant extraction, or boundary placement findings.
 3. Run `pnpm verify:feature <slug>` (or `--allow-draft-ci` if Java is unavailable locally) and show me the screenshots.
 4. Run `pnpm verify:pr:fast` (ensure manual emulators are stopped first).
