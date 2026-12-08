@@ -166,7 +166,7 @@ for (const viewport of [
       const hudBounds = (await hud.boundingBox())!
       expect(hudBounds.width / hudBounds.height).toBeCloseTo(16 / 9, 3)
       const friends = farm
-        .locator('.farm-dock')
+        .locator('.farm-bottom-tools')
         .getByRole('button', { name: 'Friends', exact: true })
       await expectUsable(friends, hudBounds)
       await friends.click()

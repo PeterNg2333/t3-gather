@@ -17,6 +17,8 @@ test('farm uses a shared fixed canvas, hides chat, and keeps readable dialogs in
   for (const viewport of [
     { width: 640, height: 480 },
     { width: 1280, height: 800 },
+    { width: 1280, height: 720 },
+    { width: 900, height: 500 },
     { width: 390, height: 700 },
   ]) {
     await page.setViewportSize(viewport)

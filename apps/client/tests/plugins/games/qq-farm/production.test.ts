@@ -7,8 +7,9 @@ import {
   RECIPES,
   WORKSHOPS,
   createProduction,
-  fishForCast,
 } from '@/plugins/games/qq-farm/model/production.catalog.ts'
+import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
+import { POND_CATALOG } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import type { CropId, FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
@@ -18,8 +19,8 @@ const turn = (state: FarmRoomState, action: FarmAction, now = BASE_TIME) =>
   changeFarm(state, action, { player: alice, now })
 const establishedFarm = () => {
   const state = seedRoomWithPlayers(alice, bob)
-  state.players.alice.level = 8
-  state.players.alice.coins = 100_000
+  state.players.alice.level = 30
+  state.players.alice.coins = 1_000_000
   return state
 }
 
@@ -39,12 +40,24 @@ describe('Farm production economy and persistence', () => {
     state = turn(state, { type: 'feed-cow' })
     expect(() => turn(state, { type: 'feed-cow' })).toThrow(/already/)
     expect(() =>
-      turn(state, { type: 'collect-milk' }, BASE_TIME + PRODUCTION_LIMITS.milkCycleMs - 1),
+      turn(
+        state,
+        { type: 'collect-milk' },
+        BASE_TIME + ANIMAL_CATALOG.cow.growMs + PRODUCTION_LIMITS.milkCycleMs - 1,
+      ),
     ).toThrow(/ready/)
-    state = turn(state, { type: 'collect-milk' }, BASE_TIME + PRODUCTION_LIMITS.milkCycleMs)
-    expect(state.players.alice.production?.milk).toBe(1)
+    state = turn(
+      state,
+      { type: 'collect-milk' },
+      BASE_TIME + ANIMAL_CATALOG.cow.growMs + PRODUCTION_LIMITS.milkCycleMs,
+    )
+    expect(state.players.alice.production?.milk).toBe(2)
     expect(() =>
-      turn(state, { type: 'collect-milk' }, BASE_TIME + PRODUCTION_LIMITS.milkCycleMs),
+      turn(
+        state,
+        { type: 'collect-milk' },
+        BASE_TIME + ANIMAL_CATALOG.cow.growMs + PRODUCTION_LIMITS.milkCycleMs,
+      ),
     ).toThrow(/ready/)
   })
   test('all recipes turn real ingredients into 1.5x–2.5x value after a timer, once', () => {
@@ -63,7 +76,7 @@ describe('Farm production economy and persistence', () => {
       state = turn(state, { type: 'start-processing', recipeId: recipe.id })
       expect(state.players.alice.production?.milk).toBe(0)
       expect(() => turn(state, { type: 'start-processing', recipeId: recipe.id })).toThrow(
-        /current/,
+        recipe.workshop === 1 ? /current/ : /ingredients/,
       )
       expect(() =>
         turn(state, { type: 'collect-product' }, BASE_TIME + recipe.durationMs - 1),
@@ -82,28 +95,32 @@ describe('Farm production economy and persistence', () => {
       expect(() => turn(state, { type: 'sell-product', productId: recipe.id })).toThrow(/Nothing/)
     }
   })
-  test('fishing retries are deterministic, rate-limited and collection stays bounded', () => {
+  test('legacy fishing actions use timed pond slots, preserve stocks and remain deterministic', () => {
     const old = establishedFarm()
-    const first = turn(old, { type: 'fish' })
-    expect(turn(old, { type: 'fish' })).toEqual(first)
-    expect(first.players.alice.coins).toBe(old.players.alice.coins - PRODUCTION_LIMITS.baitCost)
-    expect(() => turn(first, { type: 'fish' })).toThrow(/rest/)
-    const id = fishForCast(alice.uid, 0, 8)
-    expect(first.players.alice.production?.fish[id]).toBe(1)
-    const sold = turn(first, { type: 'sell-fish', fishId: id })
-    expect(sold.players.alice.production?.fish[id]).toBe(0)
-    expect(sold.players.alice.production?.fishBook).toBe(first.players.alice.production?.fishBook)
-    expect(fishForCast('any', 100, 1)).toBe('carp')
+    let state = turn(old, { type: 'fish' })
+    expect(turn(old, { type: 'fish' })).toEqual(state)
+    expect(state.players.alice.coins).toBe(old.players.alice.coins - POND_CATALOG.carp.fryCost)
+    expect(state.players.alice.production!.fish.carp).toBe(0)
+    state = turn(state, { type: 'fish' })
+    expect(() => turn(state, { type: 'fish' })).toThrow(/rest/)
+    state = turn(state, { type: 'fish' }, BASE_TIME + POND_CATALOG.carp.growMs)
+    expect(state.players.alice.production!.fish.carp).toBe(4)
+    state = turn(state, { type: 'sell-fish', fishId: 'carp' }, BASE_TIME + POND_CATALOG.carp.growMs)
+    expect(state.players.alice.production!.fish.carp).toBe(0)
     const full = establishedFarm()
     full.players.alice.production = createProduction()
-    full.players.alice.production.fish[id] = 999
-    expect(() => turn(full, { type: 'fish' })).toThrow(/full/)
-    expect(full.players.alice.coins).toBe(100_000)
+    full.players.alice.production.fish.carp = 999
+    const planted = turn(full, { type: 'fish' })
+    const before = structuredClone(planted)
+    expect(() => turn(planted, { type: 'fish' }, BASE_TIME + POND_CATALOG.carp.growMs)).toThrow(
+      /full/,
+    )
+    expect(planted).toEqual(before)
   })
   test('late decorations consume coins once and are persisted', () => {
     const state = turn(establishedFarm(), { type: 'buy-decoration', decorationId: 'gazebo' })
     expect(state.players.alice.production?.decorations).toEqual(['gazebo'])
-    expect(state.players.alice.coins).toBe(100_000 - DECORATIONS.gazebo.cost)
+    expect(state.players.alice.coins).toBe(1_000_000 - DECORATIONS.gazebo.cost)
     expect(() => turn(state, { type: 'buy-decoration', decorationId: 'gazebo' })).toThrow(/already/)
     expect(normalizeRoomState(state)).toEqual(state)
   })
@@ -139,7 +156,7 @@ describe('Farm production economy and persistence', () => {
       initial - WORKSHOPS.reduce((total, offer) => total + offer.cost, 0),
     )
   })
-  test('late decorations cannot bypass level or coin requirements and fishing remains a sink', () => {
+  test('late decorations cannot bypass requirements and timed fish farming has positive returns', () => {
     for (const [id, offer] of Object.entries(DECORATIONS)) {
       const action = { type: 'buy-decoration', decorationId: id } as FarmAction
       const state = establishedFarm()
@@ -153,9 +170,14 @@ describe('Farm production economy and persistence', () => {
     const state = establishedFarm()
     state.players.alice.level = 1
     const initial = state.players.alice.coins
-    const caught = turn(state, { type: 'fish' })
-    const sold = turn(caught, { type: 'sell-fish', fishId: 'carp' })
-    expect(sold.players.alice.coins).toBeLessThan(initial)
+    const planted = turn(state, { type: 'fish' })
+    const caught = turn(planted, { type: 'fish' }, BASE_TIME + POND_CATALOG.carp.growMs)
+    const sold = turn(
+      caught,
+      { type: 'sell-fish', fishId: 'carp' },
+      BASE_TIME + POND_CATALOG.carp.growMs,
+    )
+    expect(sold.players.alice.coins).toBe(initial + 35)
   })
   test('starter crops harvest within 5–15 minutes with positive gross crop margins', () => {
     for (const id of ['radish', 'carrot', 'corn', 'daisy', 'tulip', 'cosmos'] as const) {

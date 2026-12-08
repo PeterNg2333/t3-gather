@@ -87,7 +87,7 @@ const rollsHazard = (seedHash: number, odds: HazardOdds): boolean =>
 
 const xpForNextLevel = (level: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
   Math.max(
-    10,
+    20,
     Math.round(
       (BASE_XP_PER_LEVEL + (Math.max(1, level) - 1) * PROGRESSION_CONFIG.xpIncreasePerLevel) *
         ratio,

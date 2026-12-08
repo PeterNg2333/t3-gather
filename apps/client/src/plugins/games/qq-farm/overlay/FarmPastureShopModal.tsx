@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { FARM_ASSET_URLS } from '../assets.manifest.ts'
+import { ANIMAL_CATALOG, ANIMAL_IDS } from '../model/pasture.catalog.ts'
+import type { ReadyProduction } from '../model/production.helper.ts'
+import type { Enclosure } from '../model/types.ts'
+import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
+import { useFarmLocale } from './locale.context.ts'
+
+const FarmPastureShopModal = ({
+  overlay,
+  stock,
+  initialTab = 'nest',
+}: {
+  overlay: FarmOverlayModel
+  stock: ReadyProduction
+  initialTab?: Enclosure
+}) => {
+  const { t } = useFarmLocale()
+  const [tab, setTab] = useState<Enclosure>(initialTab)
+  const farm = overlay.viewedFarm
+  const capacity = (tab === 'nest' ? stock.nestLevel : stock.penLevel) * 2
+  const used = stock.animals.filter((animal) => animal.enclosure === tab).length
+  return (
+    <>
+      <div className="farm-tabs" role="group" aria-label={t('animalShop')}>
+        {(['nest', 'pen'] as const).map((name) => (
+          <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>
+            {t(name)}
+          </button>
+        ))}
+      </div>
+      <p>{t('enclosureCapacity', { name: t(tab), used, capacity })}</p>
+      {ANIMAL_IDS.filter((id) => ANIMAL_CATALOG[id].enclosure === tab).map((id) => {
+        const spec = ANIMAL_CATALOG[id]
+        const locked = (farm?.level ?? 1) < spec.level
+        return (
+          <article className="farm-catalog-row" key={id} data-species={id}>
+            <img src={FARM_ASSET_URLS[`actor-${id}`]} alt="" />
+            <div>
+              <strong>{t(id)}</strong>
+              <small>{t('levelCost', { level: spec.level, n: spec.cost })}</small>
+              <button
+                type="button"
+                className="farm-production-button"
+                aria-label={t('animalPurchase', { name: t(id) })}
+                disabled={
+                  !overlay.own ||
+                  overlay.snapshot.busy ||
+                  !farm ||
+                  locked ||
+                  farm.coins < spec.cost ||
+                  used >= capacity
+                }
+                onClick={() => overlay.dispatch({ type: 'buy-animal', species: id })}
+              >
+                {used >= capacity ? t('enclosureFull') : t('animalPurchase', { name: t(id) })}
+              </button>
+            </div>
+          </article>
+        )
+      })}
+    </>
+  )
+}
+export { FarmPastureShopModal }

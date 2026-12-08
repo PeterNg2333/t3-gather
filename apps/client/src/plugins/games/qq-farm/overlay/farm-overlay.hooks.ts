@@ -30,7 +30,6 @@ const useFarmOverlay = (runtime: GameRuntimeContext<FarmChannel>) => {
   }
   const visit = (uid: Uid): void => {
     close()
-    runtime.channel.emit('farm:set-owner', { ownerId: uid })
     runtime.actions.visit(uid)
   }
   const invite = (uid: Uid): void => {

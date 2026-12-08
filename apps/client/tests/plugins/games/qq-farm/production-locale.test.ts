@@ -10,6 +10,10 @@ import type { ActivityKind, FarmProduction } from '@/plugins/games/qq-farm/model
 import { FarmLocaleContext } from '@/plugins/games/qq-farm/overlay/locale.context.ts'
 import { FarmProductionScene } from '@/plugins/games/qq-farm/overlay/FarmProductionScene.tsx'
 import { FarmProductionPanels } from '@/plugins/games/qq-farm/overlay/FarmProductionPanels.tsx'
+import { FarmAnimalCare, FarmCatCare } from '@/plugins/games/qq-farm/overlay/FarmPastureContext.tsx'
+import { FarmMachineContext } from '@/plugins/games/qq-farm/overlay/FarmWorkshopRecipe.tsx'
+import { projectProduction } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
+import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { farmNoticeText } from '@/plugins/games/qq-farm/overlay/farm-notice.helper.ts'
 import type { FarmOverlayModel } from '@/plugins/games/qq-farm/overlay/farm-overlay.hooks.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
@@ -78,7 +82,7 @@ describe('farm production language coverage', () => {
       expect(rendered.html).toContain(`aria-label="${panel === 'pasture' ? '牧場' : '加工坊'}"`)
       expect(rendered.text).toContain('返回農場')
       expect(rendered.html).toContain(
-        panel === 'pasture' ? 'aria-label="乳牛"' : 'aria-label="草莓果醬"',
+        panel === 'pasture' ? 'aria-label="棚"' : 'aria-label="機台 1 · 未解鎖"',
       )
       expect(rendered.text).not.toMatch(/[A-Za-z]{2,}/)
     },
@@ -95,23 +99,40 @@ describe('farm production language coverage', () => {
       workshop: 2,
       job: { recipeId: 'cream' as const, readyAt: BASE_TIME + 60_000 },
     }
+    const pastureOverlay = overlayFor('pasture', stock)
+    const projected = projectProduction(pastureOverlay.viewedFarm, BASE_TIME)
+    const cow = projected.animals[0]
+    cow.fedMs = ANIMAL_CATALOG.cow.cycleMs - 60_000
     const pasture = renderFarm(
       'tc',
-      createElement(FarmProductionScene, { overlay: overlayFor('pasture', stock) }),
+      createElement(
+        'div',
+        null,
+        createElement(FarmAnimalCare, { overlay: pastureOverlay, stock: projected, animal: cow }),
+        createElement(FarmCatCare, { overlay: pastureOverlay, stock: projected }),
+      ),
     )
-    expect(pasture.text).toContain('下次產奶：1 分')
-    expect(pasture.text).toContain('下次互動：1 分')
+    expect(pasture.text).toContain('下次產出：1 分')
+    expect(pasture.text).toContain('下次互動：5 分')
     expect(pasture.text).not.toMatch(/[A-Za-z]{2,}/)
     const workshop = renderFarm(
       'tc',
-      createElement(FarmProductionScene, { overlay: overlayFor('workshop', stock) }),
+      createElement(FarmMachineContext, {
+        overlay: overlayFor('workshop', stock),
+        stock: projectProduction(overlayFor('workshop', stock).viewedFarm, BASE_TIME),
+        slot: 0,
+      }),
     )
     expect(workshop.text).toContain('加工中 · 1 分')
     expect(workshop.text).not.toMatch(/[A-Za-z]{2,}/)
     stock.job.readyAt = BASE_TIME
     const ready = renderFarm(
       'tc',
-      createElement(FarmProductionScene, { overlay: overlayFor('workshop', stock) }),
+      createElement(FarmMachineContext, {
+        overlay: overlayFor('workshop', stock),
+        stock: projectProduction(overlayFor('workshop', stock).viewedFarm, BASE_TIME),
+        slot: 0,
+      }),
     )
     expect(ready.text).toContain('加工完成，可以領取了')
   })
@@ -138,7 +159,7 @@ describe('farm production language coverage', () => {
       createElement(FarmProductionScene, { overlay: overlayFor('workshop') }),
     )
     expect(rendered).toContain('Back to Farm')
-    expect(rendered).toContain('aria-label="Strawberry jam"')
+    expect(rendered).toContain('aria-label="Machine 1 · Locked"')
     expect(rendered).not.toContain('加工坊')
   })
 
@@ -146,11 +167,11 @@ describe('farm production language coverage', () => {
     ['A cow joined your pasture!', '乳牛加入了你的牧場！'],
     ['Cow fed. Milk will be ready in 15 minutes.', '乳牛吃飽了，15 分鐘後可收集牛奶。'],
     ['+1 fresh milk', '+1 份新鮮牛奶'],
-    ['Fresh cream is being prepared.', '正在製作鮮奶油。'],
-    ['+1 Strawberry jam', '+1 份草莓果醬'],
+    ['Fresh Cream is being prepared.', '正在製作鮮奶油。'],
+    ['+1 Strawberry Jam', '+1 份草莓果醬'],
     ['Workshop level 2 unlocked.', '加工坊已解鎖第 2 級。'],
-    ['✨ Caught a Golden koi!', '✨ 釣到了黃金錦鯉！'],
-    ['Golden gazebo added to your farm.', '已在農場擺放黃金涼亭。'],
+    ['✨ Caught a Golden Koi!', '✨ 釣到了黃金錦鯉！'],
+    ['Golden Gazebo added to your farm.', '已在農場擺放黃金涼亭。'],
     ['Sold produce for 240 coins.', '產品已出售，獲得 240 金幣。'],
     ['Not enough crops in your barn.', '倉庫裡的作物不足。'],
     ['The pond needs a rest. Try again in a few minutes.', '池塘需要休息，請過幾分鐘再來。'],

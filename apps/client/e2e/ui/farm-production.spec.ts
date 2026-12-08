@@ -1,252 +1,354 @@
-import type { APIRequestContext } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { openFarm } from '#e2e/support/farm.ts'
+import {
+  farmFixture,
+  establishFarm,
+  record,
+  objects,
+  animalIds,
+  fishIds,
+} from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
-interface FireValue {
-  integerValue?: string
-  stringValue?: string
-  booleanValue?: boolean
-  nullValue?: null
-  mapValue?: { fields: Record<string, FireValue> }
-  arrayValue?: { values: FireValue[] }
-}
-const encoded = (value: unknown): FireValue => {
-  if (value === null) return { nullValue: null }
-  if (typeof value === 'number') return { integerValue: String(value) }
-  if (typeof value === 'string') return { stringValue: value }
-  if (typeof value === 'boolean') return { booleanValue: value }
-  if (Array.isArray(value)) return { arrayValue: { values: value.map(encoded) } }
-  return {
-    mapValue: {
-      fields: Object.fromEntries(
-        Object.entries(value as object).map(([key, item]) => [key, encoded(item)]),
-      ),
-    },
-  }
-}
-const seedHeidi = async (
-  request: APIRequestContext,
-  mutate: (fields: Record<string, FireValue>) => void,
-) => {
-  const url =
-    'http://127.0.0.1:8080/v1/projects/demo-t3-gather/databases/(default)/documents/gameRooms/qq-farm__team-farm'
-  const response = await request.get(url, { headers: { Authorization: 'Bearer owner' } })
-  expect(response.ok()).toBe(true)
-  const document = (await response.json()) as { fields: Record<string, FireValue> }
-  const players = document.fields.state.mapValue!.fields.players.mapValue!.fields
-  const uid = Object.keys(players).find(
-    (key) => players[key].mapValue!.fields.displayName.stringValue === 'Heidi',
-  )!
-  expect(uid).toBeTruthy()
-  mutate(players[uid].mapValue!.fields)
-  const write = await request.patch(
-    `${url}?updateMask.fieldPaths=${encodeURIComponent(`state.players.\`${uid}\``)}`,
-    {
-      headers: { Authorization: 'Bearer owner' },
-      data: {
-        fields: {
-          state: {
-            mapValue: { fields: { players: { mapValue: { fields: { [uid]: players[uid] } } } } },
-          },
-        },
-      },
-    },
-  )
-  expect(write.ok(), await write.text()).toBe(true)
-}
-
-test('farm pasture, workshop, pond and decorations persist through the real game UI', async ({
+test('guard dog upgrades, all decorations and collection rewards survive reload', async ({
   page,
   request,
 }) => {
   test.setTimeout(120_000)
   await signInAs(page, 'heidi')
   await openFarm(page)
-  const farm = page.getByRole('region', { name: 'Farm', exact: true })
-  await seedHeidi(request, (fields) => {
-    fields.level = encoded(8)
-    fields.coins = encoded(30000)
-    fields.production = encoded({
-      cow: false,
-      cat: false,
-      fedUntil: 0,
-      milkReadyAt: 0,
-      milk: 0,
-      catPettedAt: 0,
-      workshop: 0,
-      job: null,
-      products: { cream: 0, jam: 0, bouquet: 0 },
-      fish: { carp: 0, trout: 0, koi: 0 },
-      fishBook: 0,
-      casts: 0,
-      nextFishingAt: 0,
-      decorations: [],
-    })
-  })
-  await expect(farm.getByLabel('Coins: 30000', { exact: true })).toBeVisible()
-  await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
-  const pasture = farm.getByRole('region', { name: 'Pasture', exact: true })
-  await expect(pasture).toBeVisible()
-  await expect(farm.getByRole('dialog', { name: 'Pasture', exact: true })).toHaveCount(0)
-  await expect(farm.getByRole('group', { name: 'Choose a plot', exact: true })).toHaveCount(0)
-  await pasture.getByRole('button', { name: 'Dairy cow', exact: true }).click()
-  const cowCare = farm.getByRole('dialog', { name: 'Dairy cow care', exact: true })
-  await cowCare.getByRole('button', { name: 'Adopt cow', exact: true }).click()
-  await cowCare.getByRole('button', { name: 'Feed cow', exact: true }).click()
-  await cowCare.getByRole('button', { name: 'Close', exact: true }).click()
-  await pasture.getByRole('button', { name: 'Farm cat', exact: true }).click()
-  const catCare = farm.getByRole('dialog', { name: 'Farm cat care', exact: true })
-  await catCare.getByRole('button', { name: 'Adopt cat', exact: true }).click()
-  await catCare.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(pasture).toContainText('Next milk:')
-  await pasture.getByRole('button', { name: 'Back to Farm', exact: false }).click()
-  await seedHeidi(request, (fields) => {
-    fields.production.mapValue!.fields.milkReadyAt = encoded(Date.now() - 1000)
-  })
-  await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
-  await pasture.getByRole('button', { name: 'Dairy cow', exact: true }).click()
-  await cowCare.getByRole('button', { name: 'Collect milk', exact: true }).click()
-  await expect(farm.locator('.farm-toast[role="status"]')).toContainText('fresh milk')
-  await cowCare.getByRole('button', { name: 'Close', exact: true }).click()
-  await pasture.getByRole('button', { name: 'Farm cat', exact: true }).click()
-  await catCare.getByRole('button', { name: 'Pet cat', exact: true }).click()
-  await expect(farm.locator('.farm-toast[role="status"]')).toContainText('Purr')
-  await catCare.getByRole('button', { name: 'Close', exact: true }).click()
-  await seedHeidi(request, (fields) => {
-    fields.production.mapValue!.fields.milk = encoded(2)
-  })
-  await pasture.getByRole('button', { name: 'Workshop', exact: true }).click()
-  const workshop = farm.getByRole('region', { name: 'Workshop', exact: true })
-  await expect(workshop).toBeVisible()
-  await expect(pasture).toHaveCount(0)
-  await expect(farm.getByRole('dialog', { name: 'Workshop', exact: true })).toHaveCount(0)
-  await workshop.getByRole('button', { name: 'Fresh cream', exact: true }).click()
-  const cream = farm.getByRole('dialog', { name: 'Fresh cream', exact: true })
-  await cream.getByRole('button', { name: 'Build workshop', exact: true }).click()
-  await cream.getByRole('button', { name: 'Make Fresh cream', exact: true }).click()
-  await expect(cream.getByRole('button', { name: 'Collect product', exact: true })).toBeDisabled()
-  await page.reload()
-  await openFarm(page)
-  await farm.getByRole('button', { name: 'Workshop', exact: true }).first().click()
-  await workshop.getByRole('button', { name: 'Fresh cream', exact: true }).click()
-  await expect(
-    cream.getByRole('progressbar', { name: 'Production progress', exact: true }),
-  ).toBeVisible()
-  await expect(cream.getByRole('button', { name: 'Collect product', exact: true })).toBeDisabled()
-  await seedHeidi(request, (fields) => {
-    fields.production.mapValue!.fields.job.mapValue!.fields.readyAt = encoded(Date.now() - 1000)
-  })
-  await cream.getByRole('button', { name: 'Collect product', exact: true }).click()
-  await expect(cream).toContainText('Stock: 1')
-  await cream.getByRole('button', { name: 'Sell Fresh cream', exact: true }).click()
-  await expect(cream).toContainText('Stock: 0')
-  await cream.getByRole('button', { name: 'Close', exact: true }).click()
-  await workshop.getByRole('button', { name: 'Back to Farm', exact: false }).click()
-  await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
-  let panel = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
-  await panel.getByRole('button', { name: 'Fish · 18 coins', exact: true }).click()
-  await expect(panel.getByRole('button', { name: /^Resting/ })).toBeDisabled()
-  await expect(panel).toContainText('✓')
-  await panel.getByRole('button', { name: 'Close', exact: true }).click()
-  await farm.getByRole('button', { name: 'Farm decorations', exact: true }).click()
-  panel = farm.getByRole('dialog', { name: 'Farm decorations', exact: true })
-  await panel
-    .locator('.farm-item')
-    .filter({ hasText: 'Garden windmill' })
-    .getByRole('button', { name: 'Add to garden', exact: true })
-    .click()
-  await expect(panel.getByRole('button', { name: 'Placed', exact: true })).toBeVisible()
-  await page.reload()
-  await openFarm(page)
-  await expect(farm.getByRole('button', { name: 'Pet cat', exact: true })).toBeVisible()
-  await farm.getByRole('button', { name: 'Farm decorations', exact: true }).click()
-  await expect(farm.getByRole('button', { name: 'Placed', exact: true })).toBeVisible()
-  await farm
-    .getByRole('dialog', { name: 'Farm decorations', exact: true })
-    .getByRole('button', { name: 'Close', exact: true })
-    .click()
-  for (const viewport of [
-    { name: 'full', width: 1440, height: 900 },
-    { name: 'compact', width: 640, height: 480 },
-    { name: 'preview', width: 900, height: 500 },
-  ]) {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height })
-    if (viewport.name === 'preview') {
-      await page.goto('/?display=preview')
-      await openFarm(page)
-    }
-    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
-    for (const area of [pasture, workshop]) {
-      const canvas = await farm.locator('.farm-canvas').boundingBox()
-      const bounds = await area.boundingBox()
-      expect(bounds).not.toBeNull()
-      expect(bounds!.x).toBeCloseTo(canvas!.x, 0)
-      expect(bounds!.y).toBeCloseTo(canvas!.y, 0)
-      expect(bounds!.width).toBeCloseTo(canvas!.width, 0)
-      expect(bounds!.height).toBeCloseTo(canvas!.height, 0)
-      await expect(farm.getByRole('group', { name: 'Choose a plot', exact: true })).toHaveCount(0)
-      for (const button of await area.getByRole('button').all()) {
-        const control = (await button.boundingBox())!
-        expect(control.x).toBeGreaterThanOrEqual(bounds!.x)
-        expect(control.y).toBeGreaterThanOrEqual(bounds!.y)
-        expect(control.x + control.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1)
-        expect(control.y + control.height).toBeLessThanOrEqual(bounds!.y + bounds!.height + 1)
-        if (await button.isEnabled()) await button.click({ trial: true })
-      }
-      await area.getByRole('button', { name: 'Back to Farm', exact: false }).click({ trial: true })
-      await area
-        .getByRole('button', {
-          name: area === pasture ? 'Dairy cow' : 'Fresh cream',
-          exact: true,
-        })
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update(establishFarm)
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await farm.getByRole('button', { name: 'Guard dog', exact: true }).click()
+    const dog = farm.getByRole('dialog', { name: 'Guard dog', exact: true })
+    for (const breed of ['shiba', 'spotted', 'husky']) {
+      await dog
+        .locator(`[data-breed="${breed}"]`)
+        .getByRole('button', { name: /^Adopt · .*🪙$/ })
         .click()
-      const context = farm.getByRole('dialog', {
-        name: area === pasture ? 'Dairy cow care' : 'Fresh cream',
+      await expect.poll(async () => record((await fixture.read()).dog).breed).toBe(breed)
+    }
+    await dog.getByRole('button', { name: /^Feed · .*coins$/ }).click()
+    await expect(dog).toContainText('Guarding')
+    await dog.getByRole('button', { name: 'Close', exact: true }).click()
+    await farm.getByRole('button', { name: 'Farm decorations', exact: true }).click()
+    const decorations = farm.getByRole('dialog', { name: 'Farm decorations', exact: true })
+    for (let index = 0; index < 6; index++) {
+      await decorations.getByRole('button', { name: 'Add to garden', exact: true }).first().click()
+      await expect(decorations.getByRole('button', { name: 'Placed', exact: true })).toHaveCount(
+        index + 1,
+      )
+    }
+    await expect(decorations).toContainText('Harvest experience bonus: +25%')
+    await decorations.getByRole('button', { name: 'Close', exact: true }).click()
+    await fixture.update((state) =>
+      Object.assign(record(state.production), {
+        cropBook: 2 ** 24 - 1,
+        animalBook: 2 ** 12 - 1,
+        recipeBook: 2 ** 14 - 1,
+        fishBook: 63,
+      }),
+    )
+    const before = (await fixture.read()).coins as number
+    await farm.getByRole('button', { name: 'Menu', exact: true }).click()
+    await farm.getByRole('button', { name: 'Collection book', exact: true }).click()
+    const book = farm.getByRole('dialog', { name: 'Collection book', exact: true })
+    for (const category of ['Crops', 'Animals', 'Fish', 'Recipes']) {
+      await book.getByRole('button', { name: category, exact: true }).click()
+      await book.getByRole('button', { name: 'Claim collection reward', exact: true }).click()
+      await expect(
+        book.getByRole('button', { name: 'Collection reward claimed', exact: true }),
+      ).toBeDisabled()
+    }
+    await expect.poll(async () => (await fixture.read()).coins).toBe(before + 4000)
+    await page.reload()
+    await openFarm(page)
+    expect(record((await fixture.read()).dog).breed).toBe('husky')
+    expect(record((await fixture.read()).production).bookRewards).toBe(15)
+    expect(record((await fixture.read()).production).decorations).toHaveLength(6)
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
+
+test('pasture adopts all twelve species, upgrades both enclosures, uses farm fodder and clears hazards', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000)
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update(establishFarm)
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    for (const enclosure of ['pen', 'nest']) {
+      await farm.locator(`.farm-enclosure-${enclosure}`).click()
+      const panel = farm.getByRole('dialog', {
+        name: enclosure === 'pen' ? 'Pen' : 'Nest',
         exact: true,
       })
-      const contextBounds = (await context.boundingBox())!
-      expect(contextBounds.x).toBeGreaterThanOrEqual(canvas!.x)
-      expect(contextBounds.y).toBeGreaterThanOrEqual(canvas!.y)
-      expect(contextBounds.x + contextBounds.width).toBeLessThanOrEqual(
-        canvas!.x + canvas!.width + 1,
-      )
-      expect(contextBounds.y + contextBounds.height).toBeLessThanOrEqual(
-        canvas!.y + canvas!.height + 1,
-      )
-      expect(
-        await context.evaluate(
-          (element) =>
-            Math.round(
-              ((parseFloat(getComputedStyle(element).fontSize) *
-                element.getBoundingClientRect().width) /
-                parseFloat(getComputedStyle(element).width)) *
-                10,
-            ) / 10,
-        ),
-      ).toBeGreaterThanOrEqual(14)
-      expect(await context.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-        true,
-      )
-      if (viewport.name === 'full') {
-        const nextObject = area.getByRole('button', {
-          name: area === pasture ? 'Farm cat' : 'Golden bouquet',
-          exact: true,
-        })
-        await nextObject.click()
-        await page.keyboard.press('Escape')
-        await expect(nextObject).toBeFocused()
-      } else {
-        await context.getByRole('button', { name: 'Close', exact: true }).click()
+      for (let tier = 0; tier < 2; tier++) {
+        await panel.getByRole('button', { name: /^Upgrade / }).click()
+        await expect
+          .poll(async () => record((await fixture.read()).production)[`${enclosure}Level`])
+          .toBe(tier + 2)
       }
-      await expect(context).toHaveCount(0)
-      await page.screenshot({
-        path: `../../output/playwright/farm-production-${viewport.name}-${area === pasture ? 'pasture' : 'workshop'}.png`,
-      })
-      if (area === pasture)
-        await pasture.getByRole('button', { name: 'Workshop', exact: true }).click()
+      for (const id of animalIds.slice(
+        enclosure === 'nest' ? 0 : 6,
+        enclosure === 'nest' ? 6 : 12,
+      )) {
+        await panel
+          .locator(`[data-species="${id}"]`)
+          .getByRole('button', { name: /^Adopt / })
+          .click()
+        await expect(farm.locator(`.farm-world-animal[data-species="${id}"]`)).toHaveCount(1)
+      }
+      await panel.getByRole('button', { name: 'Close', exact: true }).click()
     }
-    await workshop.getByRole('button', { name: 'Back to Farm', exact: false }).click()
-    await expect(farm.getByRole('group', { name: 'Choose a plot', exact: true })).toBeVisible()
+    await expect(farm.locator('.farm-world-animal[data-species]')).toHaveCount(12)
+    await farm.getByRole('button', { name: 'Farm cat', exact: true }).click()
+    const cat = farm.getByRole('dialog', { name: 'Farm cat care', exact: true })
+    await cat.getByRole('button', { name: /^Adopt cat/ }).click()
+    await cat.getByRole('button', { name: 'Pet cat', exact: true }).click()
+    await cat.getByRole('button', { name: 'Close', exact: true }).click()
+    await farm.locator('.farm-trough').click()
+    const trough = farm.getByRole('dialog', { name: 'Add fodder', exact: true })
+    await trough.getByRole('button', { name: 'Transfer 50 farm fodder', exact: true }).click()
+    await expect.poll(async () => record((await fixture.read()).barn).fodder).toBe(50)
+    await expect(trough).toContainText('Trough · 90/1,000')
+    await trough.getByRole('button', { name: 'Close', exact: true }).click()
+    await fixture.update((state) => {
+      const stock = record(state.production)
+      stock.poopClearedAt = Date.now() - 3_600_000
+      stock.mosquitoClearedAt = Date.now() - 3_600_000
+      stock.animals = objects(stock.animals).map((animal) => ({
+        ...animal,
+        placedAt: Date.now() - 3_600_000,
+        cyclesDone: 1,
+        readyBatches: 1,
+      }))
+    })
+    await farm
+      .locator('.farm-scene-rail')
+      .getByRole('button', { name: 'Swat mosquito', exact: true })
+      .click()
+    await farm
+      .locator('.farm-scene-rail')
+      .getByRole('button', { name: 'Sweep poop', exact: true })
+      .click()
+    await expect.poll(async () => record((await fixture.read()).production).poop).toBe(101)
+    await farm.locator('.farm-world-animal[data-species="cow"]').click()
+    const cow = farm.getByRole('dialog', { name: 'Dairy cow', exact: true })
+    await cow.getByRole('button', { name: 'Collect produce', exact: true }).click()
+    await expect.poll(async () => record((await fixture.read()).production).milk).toBe(102)
+    await cow.getByRole('button', { name: 'Close', exact: true }).click()
+    await fixture.update((state) => {
+      const stock = record(state.production)
+      const cow = objects(stock.animals).find((animal) => animal.species === 'cow')!
+      cow.cyclesDone = 5
+      cow.readyBatches = 0
+    })
+    await farm.locator('.farm-world-animal[data-species="cow"]').click()
+    await cow.getByRole('button', { name: 'Whole harvest', exact: true }).click()
+    await expect(farm.locator('.farm-world-animal[data-species="cow"]')).toHaveCount(0)
+    await page.reload()
+    await openFarm(page)
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    await expect(farm.locator('.farm-world-animal[data-species]')).toHaveCount(11)
+    await expect(farm.locator('.farm-pasture-cat')).toHaveAttribute('data-owned', 'true')
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
+
+test('six machines craft all fourteen recipes, persist countdowns and fulfil a hot order', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000)
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update(establishFarm)
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await farm.getByRole('button', { name: 'Workshop', exact: true }).click()
+    await farm
+      .locator('.farm-scene-rail')
+      .getByRole('button', { name: 'Unlock next machine', exact: true })
+      .click()
+    const upgrade = farm.getByRole('dialog', { name: 'Unlock next machine', exact: true })
+    for (let slots = 1; slots <= 6; slots++) {
+      await upgrade.getByRole('button', { name: 'Unlock next machine', exact: true }).click()
+      await expect.poll(async () => record((await fixture.read()).production).workshop).toBe(slots)
+    }
+    await upgrade.getByRole('button', { name: 'Close', exact: true }).click()
+    const recipes = [
+      ['craft-fert-normal', 'Items'],
+      ['craft-dog-food', 'Items'],
+      ['craft-fert-fast', 'Items'],
+      ['craft-fert-instant', 'Items'],
+      ['seed-crystal-berry', 'Seeds'],
+      ['seed-starfruit', 'Seeds'],
+      ['seed-golden-lotus', 'Seeds'],
+      ['cream', 'Goods'],
+      ['jam', 'Goods'],
+      ['bouquet', 'Goods'],
+      ['cheese-cake', 'Goods'],
+      ['knit-scarf', 'Goods'],
+      ['truffle-pasta', 'Goods'],
+      ['royal-feast', 'Goods'],
+    ] as const
+    for (let offset = 0; offset < recipes.length; offset += 6) {
+      const batch = recipes.slice(offset, offset + 6)
+      for (const [slot, [id, tab]] of batch.entries()) {
+        await farm.locator(`.farm-world-machine[data-machine="${slot}"]`).click()
+        const machine = farm.getByRole('dialog', { name: `Machine ${slot + 1}`, exact: true })
+        await machine.getByRole('button', { name: tab, exact: true }).click()
+        await machine.locator(`[data-recipe="${id}"]`).click()
+        await machine.getByRole('button', { name: /^Make / }).click()
+        await expect(
+          machine.getByRole('button', { name: 'Collect product', exact: true }),
+        ).toBeDisabled()
+        await machine.getByRole('button', { name: 'Close', exact: true }).click()
+      }
+      await expect(farm.locator('.farm-world-machine[data-state="running"]')).toHaveCount(
+        batch.length,
+      )
+      if (offset === 0) {
+        await farm.locator('.farm-world-machine[data-machine="0"]').click()
+        const progress = farm
+          .getByRole('dialog', { name: 'Machine 1', exact: true })
+          .getByRole('status')
+        const before = await progress.innerText()
+        await expect(progress).not.toHaveText(before, { timeout: 4000 })
+        await page.reload()
+        await openFarm(page)
+        await farm.getByRole('button', { name: 'Workshop', exact: true }).click()
+        await expect(farm.locator('.farm-world-machine[data-state="running"]')).toHaveCount(6)
+      }
+      await fixture.update((state) => {
+        const stock = record(state.production)
+        stock.machines = objects(stock.machines).map((job) => ({
+          ...job,
+          readyAt: Date.now() - 1000,
+        }))
+      })
+      for (const slot of batch.keys()) {
+        await farm.locator(`.farm-world-machine[data-machine="${slot}"]`).click()
+        const machine = farm.getByRole('dialog', { name: `Machine ${slot + 1}`, exact: true })
+        await machine.getByRole('button', { name: 'Collect product', exact: true }).click()
+        await expect(machine.locator('.farm-recipe-choice')).toHaveCount(4)
+        await machine.getByRole('button', { name: 'Close', exact: true }).click()
+      }
+    }
+    const state = await fixture.read()
+    expect(record(state.production).recipeBook).toBe(2 ** 14 - 1)
+    expect(record(state.items).fertilizerNormal).toBe(1)
+    expect(record(state.seeds)['crystal-berry']).toBe(11)
+    expect(record(state.production).poop).toBe(91)
+    await farm.locator('.farm-orders-toggle').click()
+    const orders = farm.getByRole('dialog', { name: 'Hot orders', exact: true })
+    await expect(orders.locator('.farm-order')).toHaveCount(3)
+    await orders.getByRole('button', { name: 'Deliver order', exact: true }).first().click()
+    await expect(orders).toContainText('1/10 orders today')
+    await orders.getByRole('button', { name: 'Refresh order', exact: true }).first().click()
+    await expect(orders).toContainText('Refresh in')
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
+
+test('pond upgrades, all six fish, batch farming and daily rewards persist', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update(establishFarm)
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
+    const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
+    for (const count of [4, 6]) {
+      await pond.getByRole('button', { name: 'Upgrade pond', exact: true }).click()
+      await expect(pond).toContainText(`${count} slots`)
+    }
+    for (const [slot, id] of fishIds.entries()) {
+      await pond.getByRole('button', { name: `Pond slot ${slot + 1}`, exact: true }).click()
+      await pond
+        .locator(`[data-fish="${id}"]`)
+        .getByRole('button', { name: /^Stock / })
+        .click()
+      await expect(pond.locator('.farm-pond-slot[data-state="growing"]')).toHaveCount(slot + 1)
+    }
+    await fixture.update((state) => {
+      const stock = record(state.production)
+      stock.pondSlots = objects(stock.pondSlots).map((fish) => ({
+        ...fish,
+        placedAt: Date.now() - 86_400_000,
+      }))
+    })
+    for (let i = 0; i < 6; i++)
+      await pond.getByRole('button', { name: 'Harvest fish', exact: true }).first().click()
+    await expect(pond.locator('.farm-pond-slot[data-state="empty"]')).toHaveCount(6)
+    await expect.poll(async () => record((await fixture.read()).production).fishBook).toBe(63)
+    await pond.getByRole('button', { name: 'Close', exact: true }).click()
+    await fixture.update((state) => {
+      const plots = objects(state.plots)
+      for (const plot of plots.slice(0, 3))
+        Object.assign(plot, {
+          cropId: 'radish',
+          plantedAt: Date.now() - 600_000,
+          withered: false,
+          wateredAt: 0,
+          sabotageWeeds: 1,
+          sabotagePests: 1,
+        })
+      plots[1].plantedAt = Date.now() - 3_600_000
+      plots[2].withered = true
+    })
+    await farm.getByRole('button', { name: 'Care for all', exact: true }).click()
+    await expect.poll(async () => objects((await fixture.read()).plots)[0].sabotagePests).toBe(0)
+    await farm.getByRole('button', { name: 'Harvest all', exact: true }).click()
+    await expect.poll(async () => objects((await fixture.read()).plots)[1].withered).toBe(true)
+    await farm.getByRole('button', { name: 'Clear withered plots', exact: true }).click()
+    await expect.poll(async () => objects((await fixture.read()).plots)[2].cropId).toBe(null)
+    await farm.getByRole('button', { name: 'Show or hide friends', exact: true }).click()
+    await expect(
+      farm.getByRole('button', { name: 'Show or hide friends', exact: true }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    await farm.getByRole('button', { name: 'Menu', exact: true }).click()
+    await farm.getByRole('button', { name: 'Daily rewards', exact: true }).click()
+    const daily = farm.getByRole('dialog', { name: 'Daily rewards', exact: true })
+    await expect(daily.locator('.farm-check-in-days li')).toHaveCount(7)
+    await expect(daily.locator('.farm-daily-quest')).toHaveCount(3)
+    await daily.getByRole('button', { name: 'Check in', exact: true }).click()
+    await expect(
+      daily.getByRole('button', { name: 'Checked in today', exact: true }),
+    ).toBeDisabled()
+    await page.reload()
+    await openFarm(page)
+    await farm.getByRole('button', { name: 'Menu', exact: true }).click()
+    await farm.getByRole('button', { name: 'Daily rewards', exact: true }).click()
+    await expect(
+      daily.getByRole('button', { name: 'Checked in today', exact: true }),
+    ).toBeDisabled()
+  } finally {
+    await page.close()
+    await fixture.restore()
   }
 })

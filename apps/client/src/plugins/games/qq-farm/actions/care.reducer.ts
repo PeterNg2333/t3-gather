@@ -102,7 +102,7 @@ const tendPlot =
         plotIndex: action.plotIndex,
       }
     }
-    const rewarded = grantVisitorHelpReward(self, now, player)
+    const rewarded = grantVisitorHelpReward(self, now, player, undefined, owner.seat)
     appendLog(
       owner,
       now,

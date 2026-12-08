@@ -54,6 +54,13 @@ const LAND_HANDLERS: FarmActionHandlers<'expand-plot' | 'upgrade-soil'> = {
       throw new Error('This plot is already at maximum Gold Soil.')
     }
     const spec = SOIL_CATALOG[targetTier]
+    if (self.level < spec.unlockLevel) throw new Error('This soil tier is not unlocked.')
+    if (
+      self.plots.filter((entry) => entry.unlocked).length < spec.requiredUnlockedPlots ||
+      self.plots.filter((entry) => entry.soil === 'black' || entry.soil === 'gold').length <
+        spec.requiredBlackPlots
+    )
+      throw new Error('Complete the required land and soil upgrades first.')
     spendLevelGated(self, action.currency ?? 'coins', {
       coins: spec.upgradeCost,
       vouchers: spec.voucherCost,

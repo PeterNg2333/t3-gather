@@ -1,4 +1,7 @@
+import { OVERHAUL_TC } from './feedback-overhaul-tc.catalog.ts'
+
 const ERROR_TC: Record<string, string> = {
+  ...OVERHAUL_TC,
   'This plot does not need water right now.': '這塊田地暫時不需要澆水。',
   'There are no weeds on this plot.': '這塊田地沒有雜草。',
   'There are no pests on this plot.': '這塊田地沒有害蟲。',

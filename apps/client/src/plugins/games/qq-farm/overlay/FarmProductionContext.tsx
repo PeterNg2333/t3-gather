@@ -1,8 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import {
-  FARM_CANVAS,
-  farmCanvasLayout,
-} from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
+import { productionContextLayout } from '../scene/production-layout.helper.ts'
+import { containFarmModalTab } from './farm-modal.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 
@@ -21,31 +19,23 @@ const FarmProductionContext = ({
 }) => {
   const { t } = useFarmLocale()
   const close = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
-  const frame = farmCanvasLayout(overlay.size.width, overlay.size.height)
-  const canvasWidth = FARM_CANVAS.width * frame.scale
-  const canvasHeight = FARM_CANVAS.height * frame.scale
-  const width = Math.min(frame.compact ? 260 : 320, Math.max(80, canvasWidth - 16))
-  const height = Math.min(frame.compact ? 208 : 260, Math.max(80, canvasHeight - 16))
-  const left = Math.max(
-    frame.left + 8,
-    Math.min(frame.left + canvasWidth - width - 8, frame.left + point.x * frame.scale + 16),
-  )
-  const top = Math.max(
-    frame.top + 8,
-    Math.min(frame.top + canvasHeight - height - 8, frame.top + point.y * frame.scale - height / 2),
-  )
+  const { frame, width, height, left, top } = productionContextLayout(overlay.size, point)
   useEffect(() => {
     if (!trigger.current && document.activeElement instanceof HTMLElement)
       trigger.current = document.activeElement
-    close.current?.focus()
+    close.current?.focus({ preventScroll: true })
+    return () => {
+      if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true })
+    }
   }, [])
   const dismiss = () => {
     onClose()
-    if (trigger.current?.isConnected) trigger.current.focus()
   }
   return (
     <section
+      ref={panel}
       className="farm-production-context"
       role="dialog"
       aria-label={title}
@@ -58,6 +48,7 @@ const FarmProductionContext = ({
         transformOrigin: 'top left',
       }}
       onKeyDown={(event) => {
+        if (panel.current) containFarmModalTab(panel.current, event.nativeEvent)
         if (event.key !== 'Escape') return
         event.stopPropagation()
         dismiss()

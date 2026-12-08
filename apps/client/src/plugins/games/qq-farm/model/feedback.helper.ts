@@ -8,7 +8,16 @@ import {
   type FarmTextKey,
 } from './locale.helper.ts'
 import { DECORATIONS, FISH, RECIPES } from './production.catalog.ts'
-import type { DecorationId, FarmAction, FarmActionFeedback, FishId, ProductId } from './types.ts'
+import { ANIMAL_CATALOG, ANIMAL_IDS } from './pasture.catalog.ts'
+import { RECIPE_IDS, WORKSHOP_RECIPES } from './workshop.catalog.ts'
+import { DECORATION_IDS, DECORATION_CATALOG } from './decorations.catalog.ts'
+import type {
+  LegacyDecorationId as DecorationId,
+  FarmAction,
+  FarmActionFeedback,
+  LegacyFishId as FishId,
+  LegacyProductId as ProductId,
+} from './types.ts'
 
 const SUCCESS_KEYS: Partial<Record<FarmAction['type'], FarmTextKey>> = {
   plant: 'planted',
@@ -64,6 +73,30 @@ const feedbackText = (
 const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
   if (locale === 'en') return message
   if (ERROR_TC[message]) return ERROR_TC[message]
+  for (const id of RECIPE_IDS) {
+    if (message === WORKSHOP_RECIPES[id].name + ' is being prepared.')
+      return farmText(locale, 'preparingProduct', { name: farmText(locale, id) })
+    if (message === '+1 ' + WORKSHOP_RECIPES[id].name)
+      return farmText(locale, 'receivedProduct', { name: farmText(locale, id) })
+  }
+  for (const id of ANIMAL_IDS) {
+    if (message === ANIMAL_CATALOG[id].name + ' joined your pasture.')
+      return farmText(locale, 'animalJoined', { name: farmText(locale, id) })
+    if (message === 'Harvested ' + ANIMAL_CATALOG[id].name + '.')
+      return farmText(locale, 'animalHarvested', { name: farmText(locale, id) })
+  }
+  for (const id of DECORATION_IDS)
+    if (message === DECORATION_CATALOG[id].name + ' added to your farm.')
+      return farmText(locale, 'decorationAdded', { name: farmText(locale, id) })
+  const batch = /^(Harvested|Cleared) (\d+) plots\.$/.exec(message)
+  if (batch)
+    return farmText(locale, batch[1] === 'Harvested' ? 'batchHarvested' : 'batchCleared', {
+      n: batch[2],
+    })
+  const care = /^Completed (\d+) care actions\.$/.exec(message)
+  if (care) return farmText(locale, 'batchCared', { n: care[1] })
+  const pasture = /^Collected (\d+) pasture items\.$/.exec(message)
+  if (pasture) return farmText(locale, 'pastureCollected', { n: pasture[1] })
   for (const id of Object.keys(RECIPES) as ProductId[]) {
     const name = farmItemName(locale, id)
     if (message === `${RECIPES[id].name} is being prepared.`)
