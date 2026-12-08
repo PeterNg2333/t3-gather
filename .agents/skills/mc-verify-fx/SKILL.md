@@ -31,35 +31,35 @@ Run this skill after any change to `apps/client/src/plugins/lobby/{fx,skill,aren
 1. **TypeScript, lint, unit tests, and HTTP generation harness for `apps/t3-link`:**
 
    ```powershell
-   corepack pnpm --filter @t3-gather/t3-link check
-   corepack pnpm --filter @t3-gather/t3-link lint
-   corepack pnpm --filter @t3-gather/t3-link test
-   corepack pnpm --filter @t3-gather/t3-link verify:gen
+   pnpm --filter @t3-gather/t3-link check
+   pnpm --filter @t3-gather/t3-link lint
+   pnpm --filter @t3-gather/t3-link test
+   pnpm --filter @t3-gather/t3-link verify:gen
    ```
 
    To verify against a real local T3 CLI (when `GATHER_T3_GEN_PROJECT` or `GATHER_T3_GEN_THREAD_ID` is configured in `apps/t3-link/.env.local`):
 
    ```powershell
-   corepack pnpm --filter @t3-gather/t3-link exec node --env-file-if-exists=.env.local simulation/verify-generation.ts --live
+   pnpm --filter @t3-gather/t3-link exec node --env-file-if-exists=.env.local simulation/verify-generation.ts --live
    ```
 
 2. **Client unit and rules-contract checks:**
 
    ```powershell
-   corepack pnpm --filter @t3-gather/client exec vitest run --project unit tests/shared/lobby tests/plugins/lobby tests/plugins/t3-link
+   pnpm --filter @t3-gather/client exec vitest run --project unit tests/shared/lobby tests/plugins/lobby tests/plugins/t3-link
    ```
 
 3. **Firebase rules & RTDB/Firestore emulator integration:**
 
    ```powershell
-   corepack pnpm test:emulator
+   pnpm test:emulator
    ```
 
 4. **Real browser E2E (`fx-commands` and `arena`):**
 
    ```powershell
-   corepack pnpm --filter @t3-gather/firestore rules:build:emulator
-   corepack pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "corepack pnpm --filter @t3-gather/client exec playwright test e2e/ui/fx-commands.spec.ts e2e/ui/arena.spec.ts"
+   pnpm --filter @t3-gather/firestore rules:build:emulator
+   pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "pnpm --filter @t3-gather/client exec playwright test e2e/ui/fx-commands.spec.ts e2e/ui/arena.spec.ts"
    ```
 
 ## 4. Controlled Failing-Case Check

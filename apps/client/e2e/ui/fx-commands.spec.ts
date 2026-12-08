@@ -18,7 +18,7 @@ test('an unlinked user typing /ai sees the Link to T3 card, keeps the text, and 
   await expect(card).toContainText('Teammates can still see effects without a link')
   await expect(message).toHaveValue(`/ai ${marker}`)
   await card.getByRole('button', { name: 'How to link' }).click()
-  await expect(card).toContainText('corepack pnpm t3-link')
+  await expect(card).toContainText('pnpm t3-link')
   await card.getByRole('button', { name: 'Dismiss' }).click()
   await expect(card).toHaveCount(0)
   await expect(message).toHaveValue(`/ai ${marker}`)

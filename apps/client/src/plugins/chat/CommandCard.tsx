@@ -14,7 +14,7 @@ const REASONS: Record<LinkReason, string> = {
 }
 
 const STEPS = [
-  'Start the helper: corepack pnpm t3-link',
+  'Start the helper: pnpm t3-link',
   'Open Link to T3 from the dock and press Connect.',
   'Approve Read only access in T3, then come back here.',
 ]

@@ -82,7 +82,7 @@ Everyone in the lobby sees your effect at your position. Teammates do not need L
 
 1. Create an empty folder on your computer. Add it to T3 as a project.
 2. Set `GATHER_T3_GEN_PROJECT` in `apps/t3-link/.env.local` to that folder.
-3. Restart the helper with `corepack pnpm t3-link`.
+3. Restart the helper with `pnpm t3-link`.
 4. Connect and approve Link to T3 as described above.
 
 The helper starts a new T3 thread in that project for each request. This keeps generation requests out of your normal threads. Do not use the `@T3` question thread for this.
