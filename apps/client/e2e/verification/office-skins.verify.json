@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "office-skins",
+  "ownerPaths": ["apps/client/src/plugins/skins/"],
+  "userJourney": {
+    "entryPoint": "Sign in to the office lobby and open Settings -> Theme.",
+    "action": "Render the office map and controls across desktop and compact 16:9 viewports.",
+    "expectedObservation": "Theme floor, office objects, avatar chrome, and chat bar stay aligned inside the 16:9 frame."
+  },
+  "guardrails": {
+    "maxBounds": "Data-only skin manifests with zero npm packages and fallback to the default skin.",
+    "legacySaveBehavior": "Unknown or removed theme IDs fall back cleanly to the default skin without breaking login.",
+    "otherPlayersView": "Theme selection is local to the viewer and does not alter other teammates' lobby state.",
+    "viewportCheck": "Lobby canvas and chat bar stay inside the centered 16:9 frame at 1440x900, 900x500, 640x480, and 390x320."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/lobby-responsive.spec.ts",
+    "controlledFailureCase": "Layout assertions fail if lobby controls overflow or clip outside the 16:9 frame on compact viewports.",
+    "snapshotAccounts": ["carol@example.com"],
+    "status": "in-sync",
+    "changeNote": "Baseline verification contract for office theme skins and responsive lobby layout."
+  }
+}
