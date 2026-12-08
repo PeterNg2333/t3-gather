@@ -9,7 +9,7 @@ import type {
   KernelServices,
   PluginHostContract,
 } from '@/kernel/types.ts'
-import type { PresenceLocation } from '@/shared/data/presence.dto.ts'
+import { GameActivityActionSchema, type PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { Dispose, KernelEvents } from '@/shared/types.ts'
 
 interface GameRuntimeOptions extends KernelServices {
@@ -18,17 +18,28 @@ interface GameRuntimeOptions extends KernelServices {
 }
 
 const LOBBY: PresenceLocation = { area: 'lobby' }
+const entryKey = (uid: string, active: ActiveGameSession): string =>
+  JSON.stringify([uid, active.gameId, active.roomId, active.playerId ?? uid])
 
 class GameRuntimeService {
   private readonly options: GameRuntimeOptions
   private readonly stops: Dispose[]
+  private readonly entryCounts = new Map<string, number>()
+  private readonly entryListeners = new Map<string, Set<(count: number) => void>>()
 
   constructor(options: GameRuntimeOptions) {
     this.options = options
     this.stops = [
       options.host.subscribe((state, previous) => {
         if (state.activeGame !== previous.activeGame) {
-          this.syncPresence(options.session.get(), state.activeGame)
+          const session = options.session.get()
+          if (session && state.activeGame) {
+            const key = entryKey(session.me.uid, state.activeGame)
+            const count = (this.entryCounts.get(key) ?? 0) + 1
+            this.entryCounts.set(key, count)
+            this.entryListeners.get(key)?.forEach((listener) => listener(count))
+          }
+          this.syncPresence(session, state.activeGame)
         }
       }),
       options.session.subscribe((session) => {
@@ -46,12 +57,22 @@ class GameRuntimeService {
     }
     const { host, events, team, session: currentSession } = this.options
     const { gameId, roomId, playerId } = active
+    const key = entryKey(session.me.uid, active)
+    const listeners = this.entryListeners.get(key) ?? new Set<(count: number) => void>()
+    this.entryListeners.set(key, listeners)
     return {
       get me() {
         const player = currentSession.get()?.me
         return player?.uid === session.me.uid ? player : session.me
       },
       teammates: team,
+      entryCount: {
+        get: () => this.entryCounts.get(key) ?? 0,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
       data: session.data,
       location: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
       now: () => session.presence.now(),
@@ -65,6 +86,20 @@ class GameRuntimeService {
         on: (eventType, handler) => events.on(eventType, handler),
       },
       actions: {
+        activity: (action, durationMs = 8000) => {
+          if (
+            host.getState().activeGame !== active ||
+            currentSession.get()?.presence !== session.presence ||
+            !GameActivityActionSchema.safeParse(action).success ||
+            !Number.isFinite(durationMs) ||
+            durationMs <= 0
+          )
+            return
+          const until = Math.round(session.presence.now() + Math.min(durationMs, 10_000))
+          void session.presence
+            .setLocation({ area: 'game', gameId, roomId, activity: { action, until } })
+            .catch((error) => console.warn('Game activity presence failed', error))
+        },
         exit: () => host.exitGame(),
         visit: (uid) => host.launchGame(gameId, roomId, uid),
         invite: async (uid) => {
@@ -89,6 +124,8 @@ class GameRuntimeService {
 
   dispose(): void {
     this.stops.splice(0).forEach((stop) => stop())
+    this.entryListeners.clear()
+    this.entryCounts.clear()
   }
 
   private syncPresence(session: SessionPort | null, active: ActiveGameSession | null): void {

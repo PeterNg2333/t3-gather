@@ -1,0 +1,33 @@
+﻿{
+  "generator": "Google Gemini web image generation (Nano Banana product)",
+  "route": "https://gemini.google.com/app",
+  "mode": "Auto; exact backend model version not exposed by the website",
+  "generatedAt": "2026-12-08T14:53:34+09:00",
+  "sourceConversation": "https://gemini.google.com/app/f940316d7a53ab1c",
+  "referenceImages": [
+    {
+      "sha256": "e14364723abf2fb7c371eb7b7bc3d4bac7870bd44d609a2e46a767e26a713e6f",
+      "role": "Workshop composition reference"
+    },
+    {
+      "sha256": "70d6db3fc9aaedfebdfd615c9a1d85dd1214708f97c4069081d7d4b73b4780b2",
+      "role": "Accepted Pasture style reference"
+    }
+  ],
+  "initialPrompt": "Create an original game environment image using Nano Banana. Image 1 is a composition reference for a classic farming-game processing workshop. Image 2 is our already accepted farm game\u0027s painted art style. Generate one polished 1280x720 landscape image of a cozy isometric wooden farm workshop interior, matching the detailed hand-painted style, warm sunlight, soft natural colors, and perspective of these references. Physical room with plaster walls at the upper back, timber beams, arched window, shelves of",
+  "acceptedEditPrompt": "Edit the generated room: keep this exact painted style, remove ALL existing machines. Place EXACTLY THREE distinct workstations, no others: cream churn left at (310,430), jam kettle center at (640,430), florist workbench right at (970,430), on a 1280x720 landscape canvas. Leave the bottom quarter clear wooden floor. No text, labels, UI, HUD panels or blank overlay bands. Draw the complete room to every edge. Generate the corrected game background.",
+  "raw": {
+    "sha256": "62d080576f1bf899a1046e4a12c98aad0ba4b7f6fe5086a750593b1cd87ed2ce",
+    "file": "workshop-2.jpg",
+    "bytes": 2748143
+  },
+  "output": {
+    "conversion": "FFmpeg libwebp, scale1280:720, quality87, compression6",
+    "bytes": 196442,
+    "width": 1280,
+    "sha256": "d8f8fa0ced9642858851e289918f8e8f816f4e7f9f6a991b5ccb53add77c227a",
+    "height": 720,
+    "file": "workshop-scene.webp"
+  },
+  "review": "Accepted after visual inspection of full-size image: warm wooden room, exactly three distinct cream/jam/flower stations, no interface bands. Real station positions determine interactive hit targets."
+}

@@ -70,12 +70,18 @@
                       "farm.css": {},
                       "farm-status.css": {},
                       "farm-hud.css": {},
-                      "farm-canvas.css": {}
+                      "farm-canvas.css": {},
+                      "farm-production.css": {}
                     }
                   },
                   "assets": {
-                    "$accepts": ["*.webp"],
-                    "/": { "farm-art.md": {}, "flower-art.md": {}, "gemini-generation.json": {} }
+                    "$accepts": ["*.webp", "*.generation.json"],
+                    "/": {
+                      "farm-art.md": {},
+                      "flower-art.md": {},
+                      "gemini-generation.json": {},
+                      "farm-scene-art.md": {}
+                    }
                   }
                 }
               }

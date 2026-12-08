@@ -4,11 +4,10 @@ import { canVisitorStealPlot, evaluatePlot } from '@/plugins/games/qq-farm/model
 import { isDogActive } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import type {
   ActivityEntry,
-  ActivityKind,
   FarmRoomState,
   PlayerFarm,
 } from '@/plugins/games/qq-farm/model/types.ts'
-import type { FarmTextKey } from '@/plugins/games/qq-farm/model/locale.helper.ts'
+import { farmActivityText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import { FarmModal } from './FarmModal.tsx'
 import { useFarmLocale } from './locale.context.ts'
 interface FarmFriendsModalProps {
@@ -23,20 +22,6 @@ interface FarmFriendsModalProps {
   onInvite(uid: Uid): void
   onChat(uid: Uid): void
   onClose(): void
-}
-const LOG_KEYS: Partial<Record<ActivityKind, FarmTextKey>> = {
-  harvest: 'logHarvest',
-  steal: 'logSteal',
-  'dog-bite': 'logBite',
-  'help-water': 'logWater',
-  'help-weed': 'logWeed',
-  'help-spray': 'logSpray',
-  'sabotage-weed': 'logPrankWeed',
-  'sabotage-pest': 'logPrankPest',
-  expand: 'logExpand',
-  'upgrade-soil': 'logUpgrade',
-  'level-up': 'logLevel',
-  't3-voucher': 'logVoucher',
 }
 const FarmFriendStatus = ({
   farm,
@@ -109,7 +94,7 @@ const FarmFriendRow = ({ friend, seat, ...props }: FarmFriendRowProps) => {
 }
 
 const FarmLogRow = ({ entry, now }: { entry: ActivityEntry; now: number }) => {
-  const { t } = useFarmLocale()
+  const { locale, t } = useFarmLocale()
   const minutes = Math.max(0, Math.floor((now - entry.at) / 60000))
   const when =
     minutes < 1
@@ -122,12 +107,7 @@ const FarmLogRow = ({ entry, now }: { entry: ActivityEntry; now: number }) => {
   return (
     <div className="farm-row" key={entry.id}>
       <div className="farm-row-main">
-        <strong>
-          {LOG_KEYS[entry.kind]
-            ? t(LOG_KEYS[entry.kind]!, { name: entry.actorName })
-            : entry.actorName}
-        </strong>
-        {!LOG_KEYS[entry.kind] && <span>{entry.message}</span>}
+        <strong>{farmActivityText(locale, entry.kind, entry.actorName)}</strong>
         <span className="farm-muted">{when}</span>
       </div>
     </div>
@@ -165,7 +145,9 @@ const FarmFriendList = ({
 
 const FarmFriendsModal = (props: FarmFriendsModalProps) => {
   const { t } = useFarmLocale()
-  const [tab, setTab] = useState(props.initialTab)
+  const own = props.ownerId === props.me.uid
+  const [selectedTab, setTab] = useState(props.initialTab)
+  const tab = own ? selectedTab : 'friends'
   const farms = Object.values(props.roomState?.players ?? {})
   const friends = [
     ...new Map([...farms, ...props.teammates].map((mate) => [mate.uid, mate])).values(),
@@ -176,9 +158,11 @@ const FarmFriendsModal = (props: FarmFriendsModalProps) => {
         <button type="button" aria-pressed={tab === 'friends'} onClick={() => setTab('friends')}>
           {t('friends')} ({friends.length})
         </button>
-        <button type="button" aria-pressed={tab === 'log'} onClick={() => setTab('log')}>
-          {t('log')}
-        </button>
+        {own && (
+          <button type="button" aria-pressed={tab === 'log'} onClick={() => setTab('log')}>
+            {t('log')}
+          </button>
+        )}
       </div>
       {tab === 'friends' ? (
         <FarmFriendList {...props} friends={friends} />

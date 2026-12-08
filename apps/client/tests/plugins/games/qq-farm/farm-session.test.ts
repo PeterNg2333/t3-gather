@@ -12,7 +12,14 @@ const player: User = { uid: 'alice', displayName: 'Alice', avatar: { presetId: '
 
 afterEach(() => vi.useRealTimers())
 
-const setupSession = (options: { deferUpdates?: boolean; initialState?: FarmRoomState } = {}) => {
+const setupSession = (
+  options: {
+    deferUpdates?: boolean
+    initialState?: FarmRoomState
+    ownerId?: string
+    entryCount?: number
+  } = {},
+) => {
   let now = 1_700_000_000_000
   let state: FarmRoomState | null = options.initialState ?? null
   let receive: ((state: FarmRoomState | null) => void) | undefined
@@ -36,12 +43,20 @@ const setupSession = (options: { deferUpdates?: boolean; initialState?: FarmRoom
     data: createFakeSession().session.data,
     me: player,
     teammates: readableOf([]),
-    location: { gameId: 'qq-farm', roomId: 'team-farm', playerId: 'bob' },
+    entryCount: readableOf(options.entryCount ?? 1),
+    location: { gameId: 'qq-farm', roomId: 'team-farm', playerId: options.ownerId ?? 'alice' },
     now: () => now,
     openRoom: <TState>() => room as unknown as GameRoom<TState>,
     events,
     channel,
-    actions: { exit: vi.fn(), visit: vi.fn(), invite: vi.fn(), chat: vi.fn(), toast: vi.fn() },
+    actions: {
+      activity: vi.fn(),
+      exit: vi.fn(),
+      visit: vi.fn(),
+      invite: vi.fn(),
+      chat: vi.fn(),
+      toast: vi.fn(),
+    },
   }
   const changed = vi.fn()
   const feedback = vi.fn()
@@ -65,9 +80,14 @@ const setupSession = (options: { deferUpdates?: boolean; initialState?: FarmRoom
 }
 
 test('a delayed cloud snapshot still records the initial visit exactly once', async () => {
-  const fake = setupSession({ deferUpdates: true, initialState: seedRoomWithPlayers(alice, bob) })
+  const fake = setupSession({
+    deferUpdates: true,
+    initialState: seedRoomWithPlayers(alice, bob),
+    ownerId: 'bob',
+  })
   fake.session.start()
-  await vi.waitFor(() => expect(fake.session.snapshot.entrySummary).not.toBeNull())
+  await vi.waitFor(() => expect(fake.session.snapshot.entryReady).toBe(true))
+  expect(fake.session.snapshot.entrySummary).toBeNull()
   expect(fake.read()!.players.bob.social).toBeUndefined()
   fake.publish()
   await vi.waitFor(() => expect(fake.read()!.players.bob.social?.visits).toBe(1))
@@ -104,7 +124,7 @@ test('a delayed leave transaction preserves visits that arrived after disposal',
 })
 
 test('visiting opens the shared team room and disposes subscriptions and commands', async () => {
-  const fake = setupSession()
+  const fake = setupSession({ ownerId: 'bob' })
   fake.session.start()
   await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
   expect(fake.session.snapshot.ownerId).toBe('bob')
@@ -121,6 +141,31 @@ test('visiting opens the shared team room and disposes subscriptions and command
   fake.channel.emit('farm:dispatch', { action: { type: 'plant', cropId: 'radish', plotIndex: 0 } })
   expect(fake.changed).not.toHaveBeenCalled()
   expect(fake.session.snapshot.ownerId).toBe('alice')
+})
+
+test('only the first own entry exposes a summary and visiting never consumes its cursor', async () => {
+  const state = seedRoomWithPlayers(alice, bob)
+  state.players.alice.social = { visits: 3, seenVisits: 1, lastSeenAt: 1000 }
+  const visit = setupSession({ initialState: state, ownerId: 'bob' })
+  visit.session.start()
+  await vi.waitFor(() => expect(visit.session.snapshot.entryReady).toBe(true))
+  expect(visit.session.snapshot.entrySummary).toBeNull()
+  expect(visit.read()!.players.alice.social).toEqual(state.players.alice.social)
+  visit.session.dispose()
+  expect(visit.read()!.players.alice.social).toEqual(state.players.alice.social)
+
+  const first = setupSession({ initialState: visit.read()!, ownerId: 'alice', entryCount: 1 })
+  first.session.start()
+  await vi.waitFor(() => expect(first.session.snapshot.entryReady).toBe(true))
+  expect(first.session.snapshot.entrySummary?.visitors).toBe(2)
+  first.session.dispose()
+
+  const second = setupSession({ initialState: first.read()!, ownerId: 'alice', entryCount: 2 })
+  second.session.start()
+  await vi.waitFor(() => expect(second.session.snapshot.entryReady).toBe(true))
+  expect(second.session.snapshot.entrySummary).toBeNull()
+  expect(second.read()!.players.alice.social?.seenVisits).toBe(3)
+  second.session.dispose()
 })
 
 test('only consecutive fresh linked activity samples earn vouchers; idle and stale gaps do not', async () => {
@@ -164,6 +209,7 @@ test('an action resolving after scene disposal never publishes UI feedback', asy
   await pending
   expect(fake.changed).not.toHaveBeenCalled()
   expect(fake.runtime.actions.toast).not.toHaveBeenCalled()
+  expect(fake.runtime.actions.activity).not.toHaveBeenCalled()
 })
 
 test('fertilizing returns to contextual interaction and rejected actions never play effects', async () => {
@@ -183,6 +229,29 @@ test('fertilizing returns to contextual interaction and rejected actions never p
   expect(fake.feedback).not.toHaveBeenCalled()
   expect(notices).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error' }))
   expect(fake.session.snapshot.busy).toBe(false)
+  fake.session.dispose()
+})
+
+test('only confirmed actions publish their operation; background sync and failed commands stay quiet', async () => {
+  const fake = setupSession()
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  fake.channel.emit('farm:set-owner', { ownerId: 'alice' })
+  expect(fake.runtime.actions.activity).not.toHaveBeenCalled()
+  await fake.session.dispatch({ type: 'plant', cropId: 'radish', plotIndex: 0 })
+  expect(fake.runtime.actions.activity).toHaveBeenLastCalledWith('plant')
+  vi.mocked(fake.runtime.actions.activity).mockClear()
+  await fake.session.dispatch({ type: 'plant', cropId: 'radish', plotIndex: 0 })
+  expect(fake.runtime.actions.activity).not.toHaveBeenCalled()
+  await fake.session.dispatch({ type: 'fertilize', kind: 'normal', plotIndex: 0 })
+  expect(fake.runtime.actions.activity).toHaveBeenLastCalledWith('care')
+  await fake.session.dispatch({ type: 'fish' })
+  expect(fake.runtime.actions.activity).toHaveBeenLastCalledWith('fish')
+  vi.mocked(fake.runtime.actions.activity).mockClear()
+  await fake.session.dispatch({ type: 'buy-seed', cropId: 'radish', quantity: 1 })
+  await fake.session.dispatch({ type: 't3-heartbeat', intervals: [] })
+  fake.publish()
+  expect(fake.runtime.actions.activity).not.toHaveBeenCalled()
   fake.session.dispose()
 })
 

@@ -93,5 +93,25 @@ describe('asset capacity and base ownership through real data ports', () => {
       coins: 480,
       items: {},
     })
+    const claims = await Promise.allSettled(
+      [0, 1].map(() =>
+        room.transact((current, turn) =>
+          changeBase(current!, { type: 'claim-allowance' }, turn.player.uid, turn.now),
+        ),
+      ),
+    )
+    expect(claims.filter((claim) => claim.status === 'fulfilled')).toHaveLength(1)
+    expect(claims.filter((claim) => claim.status === 'rejected')).toHaveLength(1)
+    expect((await owner.transact((transaction) => transaction.get(ref)))?.state).toMatchObject({
+      coins: 580,
+    })
+    await expect(
+      room.transact((current, turn) => ({
+        ...current!,
+        coins: current!.coins + 100,
+        allowanceClaimedAt: turn.now,
+        lastAction: { type: 'claim-allowance', itemId: '' },
+      })),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
   })
 })

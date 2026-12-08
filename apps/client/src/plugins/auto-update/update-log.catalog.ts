@@ -5,6 +5,7 @@ interface UpdateLogEntry {
 
 interface UpdateLogRelease {
   id: string
+  revision: number
   date: string
   title: string
   entries: readonly UpdateLogEntry[]
@@ -12,7 +13,37 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-completion',
+    revision: 4,
+    date: '2026-12-08',
+    title: 'More ways to make Gather yours',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Set a short personal status in your profile and share it with teammates.',
+      },
+      {
+        kind: 'feature',
+        text: 'Claim a daily decorating allowance in My Base to keep furnishing your room.',
+      },
+      { kind: 'feature', text: 'See what friends are doing on their farms from the lobby garden.' },
+      {
+        kind: 'feature',
+        text: 'Enter dedicated Pasture and Workshop scenes to care for animals and manage production.',
+      },
+      {
+        kind: 'fix',
+        text: 'Your Farm summary appears once per page visit. Visiting friends hides their logs and owner-only tools.',
+      },
+      {
+        kind: 'fix',
+        text: 'Update notes appear automatically once per version for your account. Reopen history from Settings whenever you need it.',
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-landscape',
+    revision: 3,
     date: '2026-12-08',
     title: 'The whole page in landscape',
     entries: [
@@ -32,6 +63,7 @@ const UPDATE_LOG: readonly UpdateLogRelease[] = [
   },
   {
     id: 'gather-2026-12-lobby-layout',
+    revision: 2,
     date: '2026-12-08',
     title: 'Clearer lobby and chat',
     entries: [
@@ -47,6 +79,7 @@ const UPDATE_LOG: readonly UpdateLogRelease[] = [
   },
   {
     id: 'gather-2026-12-lobby',
+    revision: 1,
     date: '2026-12-07',
     title: 'More room to play',
     entries: [

@@ -1,7 +1,7 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { DataPort, GameRoom } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
-import type { PresenceLocation } from '@/shared/data/presence.dto.ts'
+import type { GameActivityAction, PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
   Dispose,
@@ -60,6 +60,7 @@ interface ToastOptions {
 }
 
 interface GameActions {
+  activity(action: GameActivityAction, durationMs?: number): void
   exit(): void
   visit(uid: Uid): void
   invite(uid: Uid): Promise<void>
@@ -79,6 +80,7 @@ interface GameRuntimeContext<TChannel = NoChannel> {
   me: User
   data: DataPort
   teammates: Readable<readonly Teammate[]>
+  readonly entryCount: Readable<number>
   location: GameLocation
   now(): number
   openRoom<TState>(roomId: string): GameRoom<TState>

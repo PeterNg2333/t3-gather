@@ -142,22 +142,30 @@ service cloud.firestore {
     function validBaseEdit(before, after) {
       let action = after.lastAction;
       let id = action.itemId;
+      let now = request.time.toMillis();
       return action.type == 'buy' ? after.diff(before).affectedKeys().hasOnly(['items', 'coins', 'nextId', 'lastAction']) && validBaseBuy(before, after, id)
         : action.type == 'move' ? after.diff(before).affectedKeys().hasOnly(['items', 'lastAction']) && id in before.items && validBaseItem(after.items[id]) && after.items.diff(before.items).affectedKeys().hasOnly([id]) && after.items[id].diff(before.items[id]).affectedKeys().hasOnly(['x', 'y', 'rotation'])
         : action.type == 'sell' ? after.diff(before).affectedKeys().hasOnly(['items', 'coins', 'lastAction']) && id in before.items && after.items.diff(before.items).removedKeys() == [id].toSet() && after.items.diff(before.items).affectedKeys() == [id].toSet() && after.coins == before.coins + baseItemCost(before.items[id].kind) / 2
+        : action.type == 'claim-allowance' ? after.diff(before).affectedKeys().hasOnly(['coins', 'allowanceClaimedAt', 'lastAction'])
+          && action.itemId == '' && before.coins < 1000
+          && (before.get('allowanceClaimedAt', 0) == 0 || now >= before.allowanceClaimedAt + 86400000)
+          && after.allowanceClaimedAt >= now - 60000 && after.allowanceClaimedAt <= now + 60000
+          && after.coins == (before.coins + 100 <= 1000 ? before.coins + 100 : 1000)
         : action.type == 'background' && after.diff(before).affectedKeys().hasOnly(['background', 'backgroundAssetId', 'lastAction']);
     }
 
     function validBaseRoom(before) {
       let state = request.resource.data.state;
+      let now = request.time.toMillis();
       return request.resource.data.roomId == request.auth.uid && state.ownerId == request.auth.uid
-        && state.keys().hasOnly(['ownerId', 'coins', 'items', 'background', 'backgroundAssetId', 'nextId', 'lastAction'])
-        && farmInt(state.coins, 500) && farmInt(state.nextId, 1000000)
+        && state.keys().hasOnly(['ownerId', 'coins', 'items', 'background', 'backgroundAssetId', 'nextId', 'lastAction', 'allowanceClaimedAt'])
+        && farmInt(state.coins, 2200) && farmInt(state.nextId, 1000000)
+        && (!('allowanceClaimedAt' in state) || farmInt(state.allowanceClaimedAt, now + 60000))
         && state.items is map && state.items.size() <= 24
         && state.background in ['meadow', 'sunset', 'night']
         && (state.backgroundAssetId == null || validAssetId(state.backgroundAssetId))
         && state.lastAction.keys().hasOnly(['type', 'itemId']) && state.lastAction.itemId is string
-        && (before == null ? state.coins == 500 && state.items.size() == 0 && state.nextId == 0 && state.background == 'meadow' && state.backgroundAssetId == null && state.lastAction.type == 'create'
+        && (before == null ? state.coins == 500 && state.items.size() == 0 && state.nextId == 0 && state.background == 'meadow' && state.backgroundAssetId == null && state.lastAction.type == 'create' && state.get('allowanceClaimedAt', 0) == 0
           : validBaseEdit(before, state));
     }
 
@@ -190,10 +198,12 @@ service cloud.firestore {
     }
 
     function isValidProfile() {
-      return hasOnlyKeys(['displayName', 'avatar', 'createdAt', 'updatedAt'])
+      return hasOnlyKeys(['displayName', 'avatar', 'statusText', 'createdAt', 'updatedAt'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 80
+        && (!('statusText' in request.resource.data) || (request.resource.data.statusText is string
+          && request.resource.data.statusText.size() <= 80))
         && isValidAvatar(request.resource.data.avatar)
         && request.resource.data.updatedAt == request.time;
     }
@@ -236,12 +246,23 @@ service cloud.firestore {
         && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
     }
 
+    function validUpdateLogRead() {
+      let marker = request.resource.data.get('updateLogRead', null);
+      let previous = resource == null ? null : resource.data.get('updateLogRead', null);
+      return marker == null ? previous == null
+        : marker is map && marker.keys().hasOnly(['releaseId', 'revision'])
+          && marker.releaseId is string && marker.releaseId.size() > 0 && marker.releaseId.size() <= 100
+          && marker.revision is int && marker.revision >= 1 && marker.revision <= 1000000
+          && (previous == null || marker == previous || marker.revision > previous.revision);
+    }
+
     match /userState/{uid} {
       allow read: if isSelf(uid);
       allow create, update: if isSelf(uid)
-        && hasOnlyKeys(['readCursors'])
+        && hasOnlyKeys(['readCursors', 'updateLogRead'])
         && request.resource.data.readCursors is map
-        && request.resource.data.readCursors.size() <= 100;
+        && request.resource.data.readCursors.size() <= 100
+        && validUpdateLogRead();
     }
 
     match /conversations/{conversationId} {

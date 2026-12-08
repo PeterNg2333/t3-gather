@@ -1,0 +1,263 @@
+.farm-production-scene,
+.farm-production-world,
+.farm-production-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.farm-production-scene {
+  pointer-events: auto;
+}
+.farm-production-world {
+  overflow: hidden;
+}
+.farm-production-background {
+  object-fit: cover;
+  pointer-events: none;
+}
+.farm-production-heading {
+  position: absolute;
+  z-index: 2;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border: 3px solid #d4b479;
+  border-radius: 20px;
+  background: #fff8e5ed;
+  box-shadow: 0 4px 12px #4c3b2b40;
+  transform: translateX(-50%);
+}
+.farm-production-heading nav {
+  display: flex;
+  gap: 8px;
+}
+.farm-ui .farm-production-heading button,
+.farm-ui .farm-world-store {
+  min-height: 52px;
+  padding: 8px 20px;
+  border: 2px solid #c9b17b;
+  border-radius: 12px;
+  background: #fff6d8;
+  color: #513a25;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.farm-production-heading button[aria-pressed='true'] {
+  background: #577b39;
+  color: #fffbe9;
+}
+.farm-production-visitor {
+  position: absolute;
+  z-index: 2;
+  top: 24px;
+  right: 24px;
+  max-width: 300px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #fff8e5ed;
+  color: #513a25;
+  font-size: 20px;
+}
+.farm-world-object {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 240px;
+  min-height: 175px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #47311f;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+}
+.farm-world-object img {
+  width: 180px;
+  height: 150px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 3px #3a302633);
+  transition: transform 150ms ease;
+}
+.farm-world-object:hover img,
+.farm-world-object:focus-visible img {
+  transform: translateY(-6px);
+}
+.farm-world-object strong,
+.farm-animal-bubble {
+  max-width: 280px;
+  padding: 5px 12px;
+  border: 2px solid #d0b17b;
+  border-radius: 12px;
+  background: #fff9e8f2;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.farm-animal-bubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  min-width: 180px;
+  font-size: 20px;
+  box-shadow: 0 4px 5px #42302020;
+}
+.farm-world-object[data-owned='false'] img {
+  opacity: 0.55;
+}
+.farm-world-cow {
+  left: 350px;
+  top: 490px;
+}
+.farm-world-cat {
+  left: 930px;
+  top: 490px;
+}
+.farm-world-cat img {
+  width: 130px;
+  height: 130px;
+}
+.farm-world-store {
+  position: absolute;
+  left: 135px;
+  top: 160px;
+}
+.farm-world-station {
+  width: 260px;
+  height: 220px;
+}
+.farm-world-station strong {
+  position: absolute;
+  bottom: -18px;
+}
+.farm-production-context {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid #b98c4d;
+  border-radius: 12px;
+  background: #fff8e9fc;
+  color: #4d3623;
+  box-shadow: 0 6px 24px #2f241f55;
+  pointer-events: auto;
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.farm-production-context > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid #d6bc8d;
+  background: #f2dfb6;
+}
+.farm-production-context h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+}
+.farm-ui .farm-production-context > header button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #fff8e9;
+  font-size: 22px;
+}
+.farm-production-context-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px 12px;
+}
+.farm-production-context p {
+  margin: 0 0 8px;
+}
+.farm-production-context small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #735d40;
+}
+.farm-production-button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #5b7d37;
+  color: #fffdf0;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.farm-production-button.secondary {
+  background: #e7d6b3;
+  color: #513a25;
+}
+.farm-production-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.farm-feed-meter progress,
+.farm-production-batch progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: #6c9248;
+}
+.farm-feed-meter span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.farm-milk-store strong {
+  display: block;
+}
+.farm-production-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.farm-production-actions-row button {
+  flex: 1 1 90px;
+}
+.farm-recipe-card ul {
+  margin: 0;
+  padding: 8px 0;
+  border-block: 1px solid #ddcba8;
+  list-style: none;
+}
+.farm-recipe-card li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.farm-recipe-card li b {
+  flex: none;
+}
+.farm-recipe-card li[data-enough='false'] b {
+  color: #a24129;
+}
+.farm-recipe-hint,
+.farm-production-batch,
+.farm-finished-goods {
+  margin-top: 10px;
+}
+.farm-ui[data-compact='true'] .farm-production-heading button {
+  min-height: 76px;
+  font-size: 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .farm-world-object img {
+    transition: none;
+  }
+}

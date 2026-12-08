@@ -23,6 +23,7 @@ const buildTeam = (
     .map(({ id, data }) => ({
       uid: id,
       displayName: data.displayName,
+      statusText: data.statusText ?? '',
       avatar: {
         ...data.avatar,
         ...(data.avatar.assetId

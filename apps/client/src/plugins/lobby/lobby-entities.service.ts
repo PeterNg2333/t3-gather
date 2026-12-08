@@ -1,7 +1,27 @@
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import { RemoteMotion } from '@/engine/interpolation.ts'
 import type { LobbyEntity, MotionState, ProjectileLaunch } from '@/engine/types.ts'
-import type { Dispose, KernelContext, PositionSample, SessionPort } from '@/kernel/sdk.ts'
+import type {
+  Dispose,
+  GameActivityAction,
+  KernelContext,
+  PositionSample,
+  SessionPort,
+} from '@/kernel/sdk.ts'
+
+const FARM_ACTIVITIES: Record<
+  GameActivityAction,
+  { action: string; bubble: string; description: string }
+> = {
+  plant: { action: 'farm', bubble: '🌱 Planting', description: 'planting crops' },
+  water: { action: 'farm', bubble: '💧 Watering', description: 'watering crops' },
+  harvest: { action: 'celebrate', bubble: '🧺 Harvesting', description: 'collecting produce' },
+  care: { action: 'interact', bubble: '♥ Farm care', description: 'caring for the farm' },
+  fish: { action: 'interact', bubble: '🎣 Fishing', description: 'fishing' },
+  process: { action: 'interact', bubble: '⚙ Preparing', description: 'preparing products' },
+  decorate: { action: 'celebrate', bubble: '✨ Decorating', description: 'decorating' },
+  visit: { action: 'walk', bubble: '👋 Visiting', description: 'visiting a farm' },
+}
 
 class LobbyEntities {
   readonly bubbles = new Map<string, { text: string; until: number }>()
@@ -73,6 +93,8 @@ class LobbyEntities {
       if (member.location?.area === 'game') {
         if (member.location.gameId === 'qq-farm') {
           const slot = Array.from(member.uid).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6
+          const activity = member.location.activity
+          const visual = activity && activity.until > now ? FARM_ACTIVITIES[activity.action] : null
           entities.push({
             id: member.uid,
             spec: member.avatar,
@@ -85,8 +107,9 @@ class LobbyEntities {
               frame: 0,
             },
             online: true,
-            action: 'farm',
-            bubble: '🌱 Farming',
+            action: visual?.action ?? 'farm',
+            bubble: visual?.bubble ?? '🌱 Farming',
+            gameActivity: { gameId: 'qq-farm', description: visual?.description ?? 'farming' },
           })
         }
         continue

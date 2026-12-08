@@ -56,6 +56,29 @@ describe('document schemas', () => {
     expect(UserStateDocSchema.safeParse({ readCursors: { 'team-general': 5 } }).success).toBe(true)
     expect(UserStateDocSchema.safeParse({ readCursors: { x: 'yesterday' } }).success).toBe(false)
   })
+
+  test('update read markers are bounded and old chat state remains readable', () => {
+    const state = { readCursors: { 'team-general': 5 } }
+    expect(UserStateDocSchema.parse(state)).toEqual(state)
+    expect(
+      UserStateDocSchema.parse({
+        ...state,
+        updateLogRead: { releaseId: 'release-1', revision: 1 },
+      }),
+    ).toMatchObject({
+      updateLogRead: { releaseId: 'release-1', revision: 1 },
+    })
+    expect(
+      UserStateDocSchema.safeParse({ ...state, updateLogRead: { releaseId: '', revision: 1 } })
+        .success,
+    ).toBe(false)
+    expect(
+      UserStateDocSchema.safeParse({
+        ...state,
+        updateLogRead: { releaseId: 'x'.repeat(101), revision: 1 },
+      }).success,
+    ).toBe(false)
+  })
 })
 
 describe('realtime schemas', () => {

@@ -1,7 +1,14 @@
 import { CROP_CATALOG, CROP_IDS } from './crops.catalog.ts'
 import { CROP_MESSAGE_RULES, ERROR_TC, FARM_MESSAGE_RULES } from './feedback-tc.catalog.ts'
-import { cropName, farmText, type FarmLocale, type FarmTextKey } from './locale.helper.ts'
-import type { FarmAction, FarmActionFeedback } from './types.ts'
+import {
+  cropName,
+  farmItemName,
+  farmText,
+  type FarmLocale,
+  type FarmTextKey,
+} from './locale.helper.ts'
+import { DECORATIONS, FISH, RECIPES } from './production.catalog.ts'
+import type { DecorationId, FarmAction, FarmActionFeedback, FishId, ProductId } from './types.ts'
 
 const SUCCESS_KEYS: Partial<Record<FarmAction['type'], FarmTextKey>> = {
   plant: 'planted',
@@ -57,6 +64,18 @@ const feedbackText = (
 const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
   if (locale === 'en') return message
   if (ERROR_TC[message]) return ERROR_TC[message]
+  for (const id of Object.keys(RECIPES) as ProductId[]) {
+    const name = farmItemName(locale, id)
+    if (message === `${RECIPES[id].name} is being prepared.`)
+      return farmText(locale, 'preparingProduct', { name })
+    if (message === `+1 ${RECIPES[id].name}`) return farmText(locale, 'receivedProduct', { name })
+  }
+  for (const id of Object.keys(FISH) as FishId[])
+    if (message === `${FISH[id].icon} Caught a ${FISH[id].name}!`)
+      return `${FISH[id].icon} ${farmText(locale, 'caughtFish', { name: farmItemName(locale, id) })}`
+  for (const id of Object.keys(DECORATIONS) as DecorationId[])
+    if (message === `${DECORATIONS[id].name} added to your farm.`)
+      return farmText(locale, 'decorationAdded', { name: farmItemName(locale, id) })
   for (const id of CROP_IDS) {
     const crop = CROP_CATALOG[id]
     const rule = CROP_MESSAGE_RULES.find((candidate) => candidate.matches(message, crop.name))
@@ -66,7 +85,7 @@ const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
     const match = message.match(rule.pattern)
     if (match) return rule.format(match)
   }
-  return farmText(locale, 'actionFailed')
+  return /[\u3400-\u9fff]/.test(message) ? message : farmText(locale, 'actionFailed')
 }
 
 export { feedbackText, localizeFarmMessage }

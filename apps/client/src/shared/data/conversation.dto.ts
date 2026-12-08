@@ -17,13 +17,19 @@ const MessageDocSchema = z.object({
   createdAt: EpochMsSchema,
 })
 
+const UpdateLogReadSchema = z.object({
+  releaseId: z.string().check(z.minLength(1), z.maxLength(100)),
+  revision: z.int().check(z.gte(1), z.lte(1_000_000)),
+})
+
 const UserStateDocSchema = z.object({
   readCursors: z.record(z.string(), EpochMsSchema),
+  updateLogRead: z.optional(UpdateLogReadSchema),
 })
 
 type ConversationDoc = z.infer<typeof ConversationDocSchema>
 type MessageDoc = z.infer<typeof MessageDocSchema>
 type UserStateDoc = z.infer<typeof UserStateDocSchema>
 
-export { ConversationDocSchema, MessageDocSchema, UserStateDocSchema }
+export { ConversationDocSchema, MessageDocSchema, UpdateLogReadSchema, UserStateDocSchema }
 export type { ConversationDoc, MessageDoc, UserStateDoc }

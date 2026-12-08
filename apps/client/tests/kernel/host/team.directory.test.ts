@@ -48,4 +48,19 @@ describe('TeamDirectory', () => {
     expect(team.get()).toEqual([])
     expect(fake.stopMembers).toHaveBeenCalledTimes(1)
   })
+
+  test('publishes personal status changes independently of connection presence', () => {
+    const fake = createFakeSession('alice')
+    const team = new TeamDirectory(fake.readable)
+    fake.setMembers([{ id: 'alice', data: member('Alice') }])
+    expect(team.get()[0]).toMatchObject({ statusText: '', online: false })
+
+    fake.setMembers([{ id: 'alice', data: { ...member('Alice'), statusText: 'Back after lunch' } }])
+    expect(team.get()[0]).toMatchObject({ statusText: 'Back after lunch', online: false })
+
+    fake.setMembers([{ id: 'alice', data: { ...member('Alice'), statusText: '' } }])
+    expect(team.get()[0]).toMatchObject({ statusText: '', online: false })
+    expect(fake.stopMembers).not.toHaveBeenCalled()
+    team.dispose()
+  })
 })

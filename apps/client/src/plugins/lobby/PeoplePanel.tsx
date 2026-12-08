@@ -94,6 +94,15 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
         <span title={displayLabel} className="truncate text-sm font-medium">
           {displayLabel}
         </span>
+        {member.statusText && (
+          <span
+            aria-label={`${member.displayName}'s personal status`}
+            title={member.statusText}
+            className="max-w-[45%] truncate text-xs opacity-65"
+          >
+            {member.statusText}
+          </span>
+        )}
         {member.t3Active && (
           <span
             title="Active in T3"
