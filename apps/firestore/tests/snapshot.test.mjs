@@ -75,15 +75,46 @@ test('expandFarmRoom creates legacy players without optional fields and maxed pl
   assert.equal(maxedPlayer.log.length, 20)
 })
 
-test('sanitizeSnapshot strips real emails, UIDs, DM text, and external URLs', () => {
+test('sanitizeSnapshot strips real emails, UIDs, sub IDs, DM text, nested identities, and external URLs', () => {
   const raw = {
-    accounts: [{ uid: 'realUid123456', email: 'jane@company.io', displayName: 'Jane Real' }],
+    accounts: [
+      {
+        uid: 'realUid123456',
+        sub: 'googleSub987654',
+        email: 'jane@company.io',
+        displayName: 'Jane Real',
+      },
+    ],
     firestore: {
       members: {
-        realUid123456: {
+        googleSub987654: {
           displayName: 'Jane Real',
           statusText: 'Secret internal project',
           avatar: { presetId: 'default', customImageUrl: 'https://private.example.org/pic.png' },
+        },
+      },
+      assetLibraries: {
+        realUid123456: {
+          slots: {
+            0: {
+              id: 'a1',
+              name: 'Desk',
+              kind: 'furniture',
+              imageUrl: 'https://cdn.private.org/a.png',
+            },
+          },
+        },
+      },
+      gameRooms: {
+        'qq-farm__team-farm': {
+          state: {
+            players: {
+              realUid123456: {
+                displayName: 'Jane Real',
+                log: [{ actorName: 'Jane Real', message: 'Jane harvested secret crop' }],
+              },
+            },
+          },
         },
       },
       conversations: {
@@ -97,8 +128,12 @@ test('sanitizeSnapshot strips real emails, UIDs, DM text, and external URLs', ()
   const serialized = JSON.stringify(safe)
   assert.equal(serialized.includes('jane@company.io'), false)
   assert.equal(serialized.includes('realUid123456'), false)
+  assert.equal(serialized.includes('googleSub987654'), false)
+  assert.equal(serialized.includes('Jane Real'), false)
   assert.equal(serialized.includes('Confidential salary'), false)
   assert.equal(serialized.includes('https://private.example.org'), false)
+  assert.equal(serialized.includes('https://cdn.private.org'), false)
+  assert.equal(safe.accounts.length, 1)
   assert.equal(safe.accounts[0].email, 'player1@team.example.com')
 })
 

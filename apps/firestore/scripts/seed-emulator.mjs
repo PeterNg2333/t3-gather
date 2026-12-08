@@ -311,7 +311,12 @@ const resolveSnapshotPath = ({ preferPrivate = false, explicitFile = null } = {}
   if (process.env.GATHER_SNAPSHOT_FILE) {
     return path.resolve(REPO_ROOT, process.env.GATHER_SNAPSHOT_FILE)
   }
-  if (preferPrivate && existsSync(PRIVATE_SNAPSHOT)) {
+  if (preferPrivate) {
+    if (!existsSync(PRIVATE_SNAPSHOT)) {
+      throw new Error(
+        'Private snapshot not found at .state/private-snapshot.json. Run `pnpm snapshot:pull` first.',
+      )
+    }
     return PRIVATE_SNAPSHOT
   }
   return DEFAULT_SNAPSHOT

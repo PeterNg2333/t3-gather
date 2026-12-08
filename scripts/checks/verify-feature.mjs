@@ -15,8 +15,13 @@ import {
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 const hasJavaRuntime = () => {
-  const probe = spawnSync('java', ['-version'], { stdio: 'ignore' })
-  return probe.status === 0
+  const probe = spawnSync('java', ['-version'], { encoding: 'utf8' })
+  if (probe.status !== 0) {
+    return false
+  }
+  const output = `${probe.stdout ?? ''}\n${probe.stderr ?? ''}`
+  const match = output.match(/version "(?:1\.)?(\d+)/)
+  return Boolean(match && Number(match[1]) >= 21)
 }
 
 const isPortInUse = (port, host = '127.0.0.1') =>
@@ -99,6 +104,21 @@ if (contractCheck.violations.length > 0) {
 }
 
 const contract = contractCheck.contract
+const E2E_SPEC_PATH_REGEX = /^apps\/client\/e2e\/[a-z0-9/_-]+\.spec\.ts$/
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+if (!SLUG_REGEX.test(slug)) {
+  console.error(`Invalid feature slug "${slug}". Use lowercase kebab-case only.`)
+  process.exit(1)
+}
+if (
+  !E2E_SPEC_PATH_REGEX.test(contract.verification.e2eSpec) ||
+  contract.verification.e2eSpec.includes('..')
+) {
+  console.error(`Unsafe E2E spec path in contract: ${contract.verification.e2eSpec}`)
+  process.exit(1)
+}
+
 const treeHash = getCurrentTreeHash(REPO_ROOT)
 const snapshotPath = resolveSnapshotPath({ preferPrivate })
 const snapshotLabel =

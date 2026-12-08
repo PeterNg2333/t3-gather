@@ -9,6 +9,7 @@ const VERIFICATION_DIR_REL = 'apps/client/e2e/verification'
 const PROOF_PATH_REL = '.state/verify-proof.json'
 const PLACEHOLDER_REGEX = /\b(?:tbd|todo|fixme|placeholder|lorem ipsum|coming soon)\b/i
 const SLUG_FILE_REGEX = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.verify\.json$/
+const E2E_SPEC_PATH_REGEX = /^apps\/client\/e2e\/[a-z0-9/_-]+\.spec\.ts$/
 const TIER1_PLUGIN_PREFIXES = ['apps/client/src/plugins/games/', 'apps/client/src/plugins/skins/']
 const TIER1_SOURCE_EXT_REGEX = /\.(?:ts|tsx|css)$/
 
@@ -185,12 +186,14 @@ const validateContractFile = (repoRoot, relPath) => {
   checkTextField(violations, file, 'guardrails.viewportCheck', guardrails.viewportCheck)
 
   const verification = contract.verification ?? {}
-  const e2eSpec = typeof verification.e2eSpec === 'string' ? normalizePosix(verification.e2eSpec) : ''
-  if (!e2eSpec.startsWith('apps/client/e2e/') || !e2eSpec.endsWith('.spec.ts')) {
+  const e2eSpec =
+    typeof verification.e2eSpec === 'string' ? normalizePosix(verification.e2eSpec) : ''
+  let specText = ''
+  if (!E2E_SPEC_PATH_REGEX.test(e2eSpec) || e2eSpec.includes('..')) {
     violations.push({
       file,
       rule: 'verification-contract-e2e',
-      message: `verification.e2eSpec must point to a Playwright test under apps/client/e2e/**/*.spec.ts.`,
+      message: `verification.e2eSpec must be a safe relative path under apps/client/e2e/**/*.spec.ts with no traversal or shell characters.`,
     })
   } else {
     const specAbs = path.join(repoRoot, e2eSpec)
@@ -201,7 +204,7 @@ const validateContractFile = (repoRoot, relPath) => {
         message: `Referenced E2E spec does not exist: ${e2eSpec}`,
       })
     } else {
-      const specText = readFileSync(specAbs, 'utf8')
+      specText = readFileSync(specAbs, 'utf8')
       if (!/\bexpect\s*\(/.test(specText)) {
         violations.push({
           file: e2eSpec,
@@ -224,6 +227,20 @@ const validateContractFile = (repoRoot, relPath) => {
       rule: 'verification-contract-accounts',
       message: `verification.snapshotAccounts must list at least one seeded test account.`,
     })
+  } else if (specText) {
+    const aliases = verification.snapshotAccounts
+      .filter((entry) => typeof entry === 'string' && entry.includes('@'))
+      .map((entry) => entry.split('@')[0].toLowerCase())
+    const usesDeclaredAccount = aliases.some(
+      (alias) => specText.includes(`'${alias}'`) || specText.includes(`"${alias}"`) || specText.includes(`${alias}@`),
+    )
+    if (aliases.length > 0 && !usesDeclaredAccount) {
+      violations.push({
+        file,
+        rule: 'verification-contract-accounts-unused',
+        message: `None of the declared snapshotAccounts (${verification.snapshotAccounts.join(', ')}) are referenced in ${e2eSpec}.`,
+      })
+    }
   }
   if (verification.status !== 'in-sync' && verification.status !== 'updated') {
     violations.push({
@@ -325,11 +342,29 @@ const runVerificationGate = ({
     }
   }
 
+  const specOwners = new Map()
+  for (const item of validContracts) {
+    const spec = normalizePosix(item.contract.verification.e2eSpec)
+    if (specOwners.has(spec)) {
+      violations.push({
+        file: item.relPath,
+        rule: 'verification-contract-duplicate-spec',
+        message: `${spec} is already claimed by "${specOwners.get(spec)}". Each feature contract must bind its own dedicated E2E spec.`,
+      })
+    } else {
+      specOwners.set(spec, item.contract.featureId)
+    }
+  }
+
   for (const file of changedFiles) {
-    if (file.startsWith(`${VERIFICATION_DIR_REL}/`) && file.endsWith('.verify.json')) {
-      const match = validContracts.find((item) => item.relPath === file)
-      if (match) {
-        affectedFeatures.set(match.contract.featureId, match)
+    for (const item of validContracts) {
+      if (
+        (file.startsWith(`${VERIFICATION_DIR_REL}/`) &&
+          file.endsWith('.verify.json') &&
+          item.relPath === file) ||
+        file === normalizePosix(item.contract.verification.e2eSpec)
+      ) {
+        affectedFeatures.set(item.contract.featureId, item)
       }
     }
   }

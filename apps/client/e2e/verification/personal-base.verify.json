@@ -16,7 +16,7 @@
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/personal-base.spec.ts",
     "controlledFailureCase": "Claiming daily decorating coins a second time within 24 hours is disabled and rejected.",
-    "snapshotAccounts": ["alice@example.com", "legacy@team.example.com", "maxed@team.example.com"],
+    "snapshotAccounts": ["heidi@example.com"],
     "status": "in-sync",
     "changeNote": "Baseline verification contract for Personal Base persistence, allowance cooldown, and asset slots."
   }

@@ -16,7 +16,7 @@
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/lobby-responsive.spec.ts",
     "controlledFailureCase": "Layout assertions fail if lobby controls overflow or clip outside the 16:9 frame on compact viewports.",
-    "snapshotAccounts": ["alice@example.com", "bob@example.com"],
+    "snapshotAccounts": ["carol@example.com"],
     "status": "in-sync",
     "changeNote": "Baseline verification contract for office theme skins and responsive lobby layout."
   }

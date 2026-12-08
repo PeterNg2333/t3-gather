@@ -28,11 +28,14 @@ const DTO_FILE_REGEX = /\.dto\.ts$/
 
 const normalizePosix = (filePath) => filePath.replace(/\\/g, '/').replace(/^\.\//, '')
 
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 const hasBypass = (lines, lineNumber, ruleId) => {
+  const pattern = new RegExp(`@bypass\\s+${escapeRegex(ruleId)}\\s+--\\s+\\S.{6,}`)
   const start = Math.max(0, lineNumber - 3)
   for (let i = start; i < lineNumber; i += 1) {
     const line = lines[i] ?? ''
-    if (line.includes('@bypass') && line.includes(ruleId)) {
+    if (pattern.test(line)) {
       return true
     }
   }

@@ -16,7 +16,7 @@
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/farm-responsive.spec.ts",
     "controlledFailureCase": "Compact viewports and Preview mode reject overflow outside the 16:9 frame and fail if controls overlap the bottom bar.",
-    "snapshotAccounts": ["alice@example.com", "legacy@team.example.com"],
+    "snapshotAccounts": ["grace@example.com"],
     "status": "in-sync",
     "changeNote": "Baseline verification contract for QQ Farm responsive layout and legacy save safety."
   }

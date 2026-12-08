@@ -502,11 +502,11 @@ jobs:
           restore-keys: |
             pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.FIREBASE_SERVICE_ACCOUNT }}
-      - run: pnpm build
       - name: Deploy staging preview channel (7-day expiry)
         id: deploy-preview
         run: |

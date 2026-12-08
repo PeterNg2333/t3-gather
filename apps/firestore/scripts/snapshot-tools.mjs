@@ -58,16 +58,18 @@ const isEncryptedEnvelope = (text) => {
   }
 }
 
+const IDENTITY_TEXT_KEYS = new Set(['displayname', 'actorname', 'statustext'])
+
 const sanitizeString = (value, uidRewrite, keyName = '') => {
   const lowerKey = keyName.toLowerCase()
-  if (lowerKey === 'body' || lowerKey === 'lastmessagetext') {
+  if (lowerKey === 'body' || lowerKey === 'lastmessagetext' || lowerKey === 'message') {
     return '[redacted team message]'
   }
-  if (
-    (lowerKey === 'customimageurl' || lowerKey === 'photourl') &&
-    EXTERNAL_URL_PATTERN.test(value)
-  ) {
+  if (EXTERNAL_URL_PATTERN.test(value)) {
     return ''
+  }
+  if (IDENTITY_TEXT_KEYS.has(lowerKey)) {
+    return lowerKey === 'statustext' ? 'Working in Gather' : 'Player'
   }
   let next = value
   for (const [rawUid, safeToken] of uidRewrite.entries()) {
@@ -108,8 +110,10 @@ const sanitizeSnapshot = (rawSnapshot) => {
 
   rawAccounts.forEach((account, index) => {
     const alias = `player${index + 1}`
-    if (typeof account.uid === 'string' && account.uid.length > 0) {
-      uidRewrite.set(account.uid, `{{uid:${alias}}}`)
+    for (const rawId of [account.uid, account.sub]) {
+      if (typeof rawId === 'string' && rawId.length > 0) {
+        uidRewrite.set(rawId, `{{uid:${alias}}}`)
+      }
     }
     accounts.push({
       alias,

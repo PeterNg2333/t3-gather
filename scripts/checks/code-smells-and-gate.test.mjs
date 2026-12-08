@@ -121,6 +121,21 @@ test('code-smells flags boundary placement issues and honors @bypass', () => {
     bypassedFindings.some((item) => item.rule === 'maintainable/boundary-placement'),
     false,
   )
+
+  const bareBypass = [
+    'export const attach = () => {',
+    '  /* @bypass maintainable/boundary-placement */',
+    '  window.__secretState = 1',
+    '}',
+  ].join('\n')
+  const bareBypassFindings = inspectSourceFile(
+    'apps/client/src/plugins/games/demo/demo.helper.ts',
+    bareBypass,
+  )
+  assert.equal(
+    bareBypassFindings.some((item) => item.rule === 'maintainable/boundary-placement'),
+    true,
+  )
 })
 
 test('code-smells flags deep nesting, long conditions, and long JSX className', () => {
@@ -155,7 +170,7 @@ test('verification-gate rejects uncovered Tier 1 plugins and accepts valid contr
     mkdirSync(path.join(dir, 'apps/client/e2e/ui'), { recursive: true })
     writeFileSync(
       path.join(dir, 'apps/client/e2e/ui/demo-game.spec.ts'),
-      "import { expect, test } from '#e2e/support/fixtures.ts'\ntest('demo', async () => { expect(1).toBe(1) })\n",
+      "import { expect, test } from '#e2e/support/fixtures.ts'\ntest('demo', async () => { const user = 'alice'; expect(user).toBe('alice') })\n",
       'utf8',
     )
     writeFileSync(
@@ -225,6 +240,28 @@ test('validateContractFile rejects placeholder text and missing E2E spec', () =>
     const rules = new Set(result.violations.map((item) => item.rule))
     assert.ok(rules.has('verification-contract-placeholder'))
     assert.ok(rules.has('verification-contract-e2e-missing'))
+
+    const unsafeRel = 'apps/client/e2e/verification/unsafe-game.verify.json'
+    writeFileSync(
+      path.join(dir, unsafeRel),
+      JSON.stringify(
+        sampleContract({
+          featureId: 'unsafe-game',
+          verification: {
+            e2eSpec: 'apps/client/e2e/ui/x.spec.ts;echo hacked;.spec.ts',
+            controlledFailureCase: 'Zero-coin purchase button is disabled safely.',
+            snapshotAccounts: ['alice@example.com'],
+            status: 'updated',
+            changeNote: 'Check unsafe path rejection.',
+          },
+        }),
+        null,
+        2,
+      ),
+      'utf8',
+    )
+    const unsafeResult = validateContractFile(dir, unsafeRel)
+    assert.ok(unsafeResult.violations.some((item) => item.rule === 'verification-contract-e2e'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
