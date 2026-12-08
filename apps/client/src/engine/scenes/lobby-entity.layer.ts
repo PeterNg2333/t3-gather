@@ -14,7 +14,7 @@ import { LobbyChromeLayer } from './lobby-chrome.layer.ts'
 import { artScale, entityPlacement, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 import { actionFrame, actionName, avatarPose } from '@/shared/assets/action-pattern.helper.ts'
 import type { LobbyReactionLayer } from './lobby-reaction.layer.ts'
-import { horseTexture, HORSE_SIZE } from './lobby-horse.helper.ts'
+import { horseTexture, mountFrame } from './lobby-horse.helper.ts'
 
 const ENTITY_LAYER_CONFIG = {
   walkSheet: { columns: 3, frames: 12, rows: { down: 0, left: 1, right: 2, up: 3 } },
@@ -26,6 +26,9 @@ interface EntityNode {
   entity: LobbyEntity
   sprite: Phaser.GameObjects.Sprite
   horse?: Phaser.GameObjects.Image
+  horseFace?: Phaser.GameObjects.Image
+  mountUrl?: string
+  mountTextureKey?: string
   overlay: Phaser.GameObjects.Image | null
   baseTint: number | null
   customUrl: string | null
@@ -118,6 +121,7 @@ class LobbyEntityLayer {
 
     node?.sprite.destroy()
     node?.horse?.destroy()
+    node?.horseFace?.destroy()
     node?.overlay?.destroy()
     this.chrome.remove(entityId)
     this.reactions.stop(entityId)
@@ -202,21 +206,7 @@ class LobbyEntityLayer {
           actionName(node.entity.action, motion.moving && !motion.mount),
           this.scene.time.now,
         )
-    const stride = motion.frame === 1 ? 1 : motion.frame === 2 ? -1 : 0
-    const riderLift = motion.mount ? this.tileSize * (stride === 0 ? 0.41 : 0.44) : 0
-    if (motion.mount) {
-      const texture = horseTexture(this.scene, motion.facing, stride)
-      node.horse ??= this.scene.add.image(0, 0, texture).setOrigin(0.5, 1)
-      node.horse
-        .setTexture(texture)
-        .setFlipX(motion.facing === 'left')
-        .setScale(this.tileSize / HORSE_SIZE)
-        .setPosition(placement.x, placement.y + lift)
-        .setDepth(placement.depth - LOBBY_LAYOUT.depth.overlayBias)
-    } else if (node.horse) {
-      node.horse.destroy()
-      delete node.horse
-    }
+    const riderLift = this.placeHorse(node, placement.x, placement.y + lift, placement.depth)
     node.sprite
       .setPosition(
         placement.x + workMotion + pose.x,
@@ -236,6 +226,81 @@ class LobbyEntityLayer {
       ?.setPosition(node.sprite.x, node.sprite.y)
       .setDepth(placement.depth + LOBBY_LAYOUT.depth.overlayBias)
     this.chrome.place(id, placement.x, node.sprite.y - node.sprite.displayHeight, motion.py)
+  }
+
+  private placeHorse(node: EntityNode, x: number, y: number, depth: number): number {
+    const { mount, facing, frame } = node.entity.motion
+    if (!mount) {
+      node.horse?.destroy()
+      node.horseFace?.destroy()
+      delete node.horse
+      delete node.horseFace
+      return 0
+    }
+
+    const scale = artScale(this.tileSize)
+    const bias = LOBBY_LAYOUT.depth.overlayBias
+    const stride = frame === 1 ? 1 : frame === 2 ? -1 : 0
+    const customKey = this.customMountTexture(node)
+    if (customKey) {
+      node.horseFace?.setVisible(false)
+      const sheetFrame = mountFrame(this.scene, customKey, facing)
+      node.horse ??= this.scene.add.image(0, 0, customKey).setOrigin(0.5, 1)
+      node.horse.setTexture(customKey, sheetFrame).setFlipX(facing === 'left')
+      const fit = Math.min(
+        (this.tileSize * 1.5) / node.horse.width,
+        (this.tileSize * 1.25) / node.horse.height,
+      )
+      node.horse
+        .setScale(fit)
+        .setPosition(x, y - (stride === 0 ? 0 : scale))
+        .setDepth(depth - bias)
+      return node.horse.displayHeight * 0.55
+    }
+    const texture = horseTexture(this.scene, facing, stride)
+    node.horse ??= this.scene.add.image(0, 0, texture).setOrigin(0.5, 1)
+    node.horse
+      .setTexture(texture)
+      .setFlipX(facing === 'left')
+      .setScale(scale)
+      .setPosition(x, y)
+      .setDepth(depth - bias)
+
+    if (facing === 'down') {
+      const face = horseTexture(this.scene, 'face', 0)
+      node.horseFace ??= this.scene.add.image(0, 0, face).setOrigin(0.5, 1)
+      node.horseFace
+        .setPosition(x, y)
+        .setScale(scale)
+        .setDepth(depth + 2 * bias)
+        .setVisible(true)
+    } else {
+      node.horseFace?.setVisible(false)
+    }
+    return scale * (frame ? 21 : 20)
+  }
+
+  private customMountTexture(node: EntityNode): string | null {
+    const url = node.entity.spec.customMountImageUrl
+    if (!url) {
+      delete node.mountUrl
+      delete node.mountTextureKey
+      return null
+    }
+    if (node.mountUrl === url) return node.mountTextureKey ?? null
+    node.mountUrl = url
+    delete node.mountTextureKey
+    this.avatarService
+      .loadCustomImage(this.scene, url)
+      .then((key) => {
+        if (this.isDestroyed || node.mountUrl !== url) return
+        this.scene.textures
+          .get(key)
+          .setFilter(PHASER_CONSTANTS.filterNearest as Phaser.Textures.FilterMode)
+        node.mountTextureKey = key
+      })
+      .catch(() => {})
+    return null
   }
 
   private applyAppearance(node: EntityNode, activeNamespace: string): void {

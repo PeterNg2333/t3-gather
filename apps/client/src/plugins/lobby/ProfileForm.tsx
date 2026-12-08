@@ -27,12 +27,14 @@ const ProfileForm = ({
   const assetState = useSyncExternalStore(assets.subscribe, assets.get)
   const [assetId, setAssetId] = useState(user.avatar.assetId ?? '')
   const [actionAssetId, setActionAssetId] = useState(user.avatar.actionAssetId ?? '')
+  const [mountAssetId, setMountAssetId] = useState(user.avatar.mountAssetId ?? '')
   const [legacyImage, setLegacyImage] = useState(
     user.avatar.assetId ? '' : (user.avatar.customImageUrl ?? ''),
   )
-  const [uploadKind, setUploadKind] = useState<'avatar' | 'actions'>('avatar')
+  const [uploadKind, setUploadKind] = useState<'avatar' | 'actions' | 'mount'>('avatar')
   const [copied, setCopied] = useState(false)
   const imageUrl = resolveAsset(assetState.library, assetId)?.imageUrl ?? legacyImage
+  const mountUrl = resolveAsset(assetState.library, mountAssetId)?.imageUrl
   const [error, setError] = useState<string | null>(null)
   const save = async (event: FormEvent) => {
     event.preventDefault()
@@ -51,6 +53,7 @@ const ProfileForm = ({
             ...(actionAssetId && resolveAsset(assetState.library, actionAssetId)
               ? { actionAssetId }
               : {}),
+            ...(mountUrl ? { mountAssetId } : {}),
             ...(!assetId && legacyImage ? { customImageUrl: legacyImage } : {}),
           },
           updatedAt: SERVER_TIME,
@@ -98,13 +101,20 @@ const ProfileForm = ({
         Customize
         <select
           value={uploadKind}
-          onChange={(event) => setUploadKind(event.target.value as 'avatar' | 'actions')}
+          onChange={(event) => setUploadKind(event.target.value as 'avatar' | 'actions' | 'mount')}
           className="rounded-lg bg-slate-800 px-3 py-2"
         >
           <option value="avatar">Outfit / appearance</option>
           <option value="actions">Optional action sheet</option>
+          <option value="mount">Mount</option>
         </select>
       </label>
+      {uploadKind === 'mount' && (
+        <p className="text-xs opacity-70">
+          Upload one side view facing right, or a sheet of three equal frames in a row: side (facing
+          right) | front | back.
+        </p>
+      )}
       <AssetLibraryPanel
         library={assetState.library}
         loading={assetState.loading || saving}
@@ -113,6 +123,7 @@ const ProfileForm = ({
         onRemove={(id, assetId) => assets.remove(id, assetId)}
         onSelect={(id) => {
           if (uploadKind === 'actions') setActionAssetId(id)
+          else if (uploadKind === 'mount') setMountAssetId(id)
           else {
             setAssetId(id)
             setLegacyImage('')
@@ -161,6 +172,14 @@ const ProfileForm = ({
       </details>
       {actionAssetId && resolveAsset(assetState.library, actionAssetId) && (
         <p className="text-xs">Custom actions selected. Save profile to apply.</p>
+      )}
+      {mountUrl && (
+        <div className="flex items-center gap-3">
+          <img src={mountUrl} alt="Custom mount preview" className="h-16 w-16 object-contain" />
+          <button type="button" disabled={saving} onClick={() => setMountAssetId('')}>
+            Use default horse
+          </button>
+        </div>
       )}
       {imageUrl && (
         <div className="flex items-center gap-3">

@@ -1,0 +1,104 @@
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Droplet } from 'lucide-react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import type { Input, Move } from './arena.dto.ts'
+import { DIRECTIONS } from './constants.ts'
+
+const MOVES = {
+  up: { label: 'Move up', Icon: ArrowUp, keys: ['ArrowUp', 'w'] },
+  left: { label: 'Move left', Icon: ArrowLeft, keys: ['ArrowLeft', 'a'] },
+  right: { label: 'Move right', Icon: ArrowRight, keys: ['ArrowRight', 'd'] },
+  down: { label: 'Move down', Icon: ArrowDown, keys: ['ArrowDown', 's'] },
+}
+
+const ArenaControls = ({
+  active,
+  send,
+  children,
+}: {
+  active: boolean
+  send: (input: Input) => void
+  children: ReactNode
+}) => {
+  const focus = useRef<HTMLElement>(null)
+  const held = useRef<Move[]>([])
+  const release = () => {
+    held.current = []
+    send({ kind: 'move', direction: null })
+  }
+
+  useEffect(() => {
+    if (active) focus.current?.focus({ preventScroll: true })
+  }, [active])
+
+  const handleKey = (event: KeyboardEvent<HTMLElement>, down: boolean) => {
+    if (!active || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing)
+      return
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+    const move = DIRECTIONS.find((direction) => MOVES[direction].keys.includes(key))
+    if (move) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.repeat) return
+      held.current = held.current.filter((direction) => direction !== move)
+      if (down) held.current.push(move)
+      send({ kind: 'move', direction: held.current.at(-1) ?? null })
+    } else if (down && key === ' ' && event.target === event.currentTarget) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat) send({ kind: 'place' })
+    }
+  }
+
+  return (
+    <section
+      ref={focus}
+      className="water-arena-field"
+      aria-label="Arena controls"
+      tabIndex={active ? 0 : undefined}
+      onKeyDown={(event) => handleKey(event, true)}
+      onKeyUp={(event) => handleKey(event, false)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) release()
+      }}
+    >
+      {children}
+      {active && (
+        <>
+          <p className="water-arena-hint">Arrow keys or WASD to move. Space to place a balloon.</p>
+          <div className="water-arena-actions">
+            {DIRECTIONS.map((direction) => {
+              const { Icon, label } = MOVES[direction]
+              return (
+                <button
+                  key={direction}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return
+                    event.currentTarget.setPointerCapture(event.pointerId)
+                    send({ kind: 'move', direction })
+                  }}
+                  onLostPointerCapture={release}
+                  onClick={(event) => {
+                    if (event.detail === 0) {
+                      send({ kind: 'move', direction })
+                      release()
+                    }
+                  }}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                </button>
+              )
+            })}
+            <button type="button" data-primary onClick={() => send({ kind: 'place' })}>
+              <Droplet size={17} aria-hidden="true" /> Place balloon
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+export { ArenaControls }

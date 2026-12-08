@@ -2,7 +2,7 @@ import * as z from 'zod/mini'
 import { EpochMsSchema } from './common.dto.ts'
 
 const ASSET_SLOT_IDS = ['0', '1', '2', '3', '4', '5', '6', '7'] as const
-const ASSET_KINDS = ['avatar', 'actions', 'furniture', 'background'] as const
+const ASSET_KINDS = ['avatar', 'actions', 'mount', 'furniture', 'background'] as const
 const ASSET_QUOTA = { count: 8, imageLength: 32768, totalLength: 262144 } as const
 const AssetSlotSchema = z.object({
   id: z.string().check(z.regex(/^[A-Za-z0-9-]{1,64}$/)),

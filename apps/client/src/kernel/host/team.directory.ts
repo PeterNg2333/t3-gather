@@ -35,6 +35,12 @@ const buildTeam = (
                 ?.imageUrl,
             }
           : {}),
+        ...(data.avatar.mountAssetId
+          ? {
+              customMountImageUrl: resolveAsset(libraries.get(id), data.avatar.mountAssetId)
+                ?.imageUrl,
+            }
+          : {}),
       },
       online: roster[id]?.online ?? false,
       location: roster[id]?.location ?? null,
@@ -99,7 +105,10 @@ class TeamDirectory implements Readable<readonly Teammate[]> {
           members = docs
           const wanted = new Set(
             members
-              .filter(({ data }) => data.avatar.assetId || data.avatar.actionAssetId)
+              .filter(
+                ({ data }) =>
+                  data.avatar.assetId || data.avatar.actionAssetId || data.avatar.mountAssetId,
+              )
               .map(({ id }) => id),
           )
           for (const [id, stop] of libraryStops)
