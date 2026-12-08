@@ -5,6 +5,61 @@ import type { ReceiveDocs } from '@/kernel/sdk.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 
 describe('lobby service', () => {
+  test('a horse speeds up keyboard and click movement and clears on dismount', () => {
+    const { lobby, kernel, publishPosition } = setup(INTERACTIVE_LAYOUT)
+    const walking = setup(INTERACTIVE_LAYOUT)
+    lobby.toggleMount()
+    lobby.update(120, 'right')
+    walking.lobby.update(120, 'right')
+    expect(lobby.get().motion?.px).toBeGreaterThan(walking.lobby.get().motion!.px)
+    expect(publishPosition).toHaveBeenLastCalledWith(expect.objectContaining({ mount: 'horse' }))
+
+    lobby.click({ x: 4, y: 1 })
+    walking.lobby.click({ x: 4, y: 1 })
+    lobby.update(240, null)
+    walking.lobby.update(240, null)
+    expect(lobby.get().motion?.px).toBeGreaterThan(walking.lobby.get().motion!.px)
+    lobby.toggleMount()
+    lobby.update(150, null)
+    expect(publishPosition.mock.lastCall?.[0]).not.toHaveProperty('mount')
+    expect(lobby.get().entities.find((entity) => entity.isSelf)?.motion.mount).toBeUndefined()
+    lobby.dispose()
+    walking.lobby.dispose()
+    kernel.dispose()
+    walking.kernel.dispose()
+  })
+
+  test('teammates switch between mounted and ordinary position samples', () => {
+    const { lobby, kernel, fake, position } = setup(INTERACTIVE_LAYOUT)
+    fake.setMembers([{ id: 'bob', data: member('Bob') }])
+    fake.setRoster({
+      bob: {
+        uid: 'bob',
+        online: true,
+        sessionCount: 1,
+        location: { area: 'lobby' },
+        lastSeen: 1000,
+      },
+    })
+    const sample = { x: 2, y: 2, f: 'up', m: false, t: 1000 } as const
+    const bob = () => lobby.get().entities.find((entity) => entity.id === 'bob')
+    position('bob', sample)
+    lobby.update(16, null)
+    expect(bob()?.motion).toMatchObject({ px: 2, py: 2 })
+    expect(bob()?.motion.mount).toBeUndefined()
+    position('bob', { ...sample, mount: 'horse', t: 1001 })
+    lobby.update(16, null)
+    expect(bob()?.motion.mount).toBe('horse')
+    position('bob', { ...sample, t: 1002 })
+    lobby.update(16, null)
+    expect(bob()?.motion.mount).toBeUndefined()
+    position('bob', null)
+    lobby.update(16, null)
+    expect(bob()).toBeUndefined()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
   test('unrelated library uploads preserve movement while deleting referenced artwork restores the scene', () => {
     const { fake, kernel, lobby } = setup(INTERACTIVE_LAYOUT, INTERACTIVE_LAYOUT)
     let receiveObjects!: ReceiveDocs<'sceneObjects'>
@@ -271,9 +326,11 @@ describe('lobby service', () => {
     lobby.update(16, null)
     const start = lobby.get().motion!
     lobby.hit('bob', 'snow')
+    expect(lobby.get().frozen).toBe(false)
     lobby.update(150, 'right')
     expect(lobby.get().motion!.px).toBe(start.px + 1)
     lobby.hit('alice', 'snow')
+    expect(lobby.get()).toMatchObject({ frozen: true, lastHit: 'snow' })
     const frozen = lobby.get().motion!
     kernel.events.emit('chat:said', { uid: 'alice', text: 'Hello!', at: 1000 })
     lobby.update(150, 'right')

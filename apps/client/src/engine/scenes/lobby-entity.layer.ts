@@ -14,6 +14,7 @@ import { LobbyChromeLayer } from './lobby-chrome.layer.ts'
 import { artScale, entityPlacement, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 import { actionFrame, actionName, avatarPose } from '@/shared/assets/action-pattern.helper.ts'
 import type { LobbyReactionLayer } from './lobby-reaction.layer.ts'
+import { horseTexture, HORSE_SIZE } from './lobby-horse.helper.ts'
 
 const ENTITY_LAYER_CONFIG = {
   walkSheet: { columns: 3, frames: 12, rows: { down: 0, left: 1, right: 2, up: 3 } },
@@ -24,6 +25,7 @@ const ENTITY_LAYER_CONFIG = {
 interface EntityNode {
   entity: LobbyEntity
   sprite: Phaser.GameObjects.Sprite
+  horse?: Phaser.GameObjects.Image
   overlay: Phaser.GameObjects.Image | null
   baseTint: number | null
   customUrl: string | null
@@ -115,6 +117,7 @@ class LobbyEntityLayer {
     }
 
     node?.sprite.destroy()
+    node?.horse?.destroy()
     node?.overlay?.destroy()
     this.chrome.remove(entityId)
     this.reactions.stop(entityId)
@@ -195,9 +198,30 @@ class LobbyEntityLayer {
     const workMotion = Math.sin(this.scene.time.now / periodMs) * sway
     const pose = node.renderedActionSheet
       ? { x: 0, y: 0, scaleY: 1, angle: 0 }
-      : avatarPose(actionName(node.entity.action, motion.moving), this.scene.time.now)
+      : avatarPose(
+          actionName(node.entity.action, motion.moving && !motion.mount),
+          this.scene.time.now,
+        )
+    const stride = motion.frame === 1 ? 1 : motion.frame === 2 ? -1 : 0
+    const riderLift = motion.mount ? this.tileSize * (stride === 0 ? 0.41 : 0.44) : 0
+    if (motion.mount) {
+      const texture = horseTexture(this.scene, motion.facing, stride)
+      node.horse ??= this.scene.add.image(0, 0, texture).setOrigin(0.5, 1)
+      node.horse
+        .setTexture(texture)
+        .setFlipX(motion.facing === 'left')
+        .setScale(this.tileSize / HORSE_SIZE)
+        .setPosition(placement.x, placement.y + lift)
+        .setDepth(placement.depth - LOBBY_LAYOUT.depth.overlayBias)
+    } else if (node.horse) {
+      node.horse.destroy()
+      delete node.horse
+    }
     node.sprite
-      .setPosition(placement.x + workMotion + pose.x, placement.y + lift + offsetY + pose.y)
+      .setPosition(
+        placement.x + workMotion + pose.x,
+        placement.y + lift + offsetY + pose.y - riderLift,
+      )
       .setScale(node.baseScaleX, node.baseScaleY * pose.scaleY)
       .setAngle(pose.angle)
       .setDepth(placement.depth)
@@ -216,7 +240,8 @@ class LobbyEntityLayer {
 
   private applyAppearance(node: EntityNode, activeNamespace: string): void {
     const spec = normalizeAvatarSpec(node.entity.spec)
-    const { facing, moving, frame } = node.entity.motion
+    const { facing, moving, frame, mount } = node.entity.motion
+    const walking = moving && !mount
     node.renderedActionSheet = false
     node.sprite.setOrigin(0.5, 1)
     if (!spec.customActionImageUrl) {
@@ -250,7 +275,7 @@ class LobbyEntityLayer {
     const resolved = this.avatarService.resolveVisual(spec, this.presets, activeNamespace, facing)
     const visual = resolved.visual
     const isWalkSheet = this.isWalkSheet(visual)
-    if (!moving && 'texture' in visual) {
+    if (!walking && 'texture' in visual) {
       const sourceFrame =
         visual.frame ?? (isWalkSheet ? ENTITY_LAYER_CONFIG.walkSheet.rows[facing] * 3 : '__BASE')
       const sheet = this.avatarService.ensureDefaultActionSheet(
@@ -273,10 +298,12 @@ class LobbyEntityLayer {
     if (isWalkSheet) {
       if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
       const { columns, rows } = ENTITY_LAYER_CONFIG.walkSheet
-      node.sprite.setTexture(visual.texture, rows[facing] * columns + frame).setFlipX(false)
+      node.sprite
+        .setTexture(visual.texture, rows[facing] * columns + (walking ? frame : 0))
+        .setFlipX(false)
       node.sprite.setScale(artScale(this.tileSize))
     } else {
-      this.avatarService.applyToSprite(node.sprite, resolved, moving)
+      this.avatarService.applyToSprite(node.sprite, resolved, walking)
       node.sprite.setDisplaySize(this.tileSize, this.tileSize)
     }
     this.syncOverlay(node, spec, !isWalkSheet)
@@ -369,7 +396,10 @@ class LobbyEntityLayer {
     node.sprite
       .setTexture(
         node.actionTextureKey,
-        actionFrame(actionName(node.entity.action, node.entity.motion.moving), this.scene.time.now),
+        actionFrame(
+          actionName(node.entity.action, node.entity.motion.moving && !node.entity.motion.mount),
+          this.scene.time.now,
+        ),
       )
       .setFlipX(node.entity.motion.facing === 'left')
       .setDisplaySize(this.tileSize * 2, this.tileSize * 2)

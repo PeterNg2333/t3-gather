@@ -33,6 +33,7 @@ interface PositionSample {
   m: boolean
   t: number
   action?: string
+  mount?: 'horse'
   arena?: { hp: number; maxHp: number }
 }
 
