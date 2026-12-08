@@ -2,7 +2,7 @@ import type { ComponentType, LazyExoticComponent } from 'react'
 import type { DataPort, GameRoom } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { GameActivityAction, PresenceLocation } from '@/shared/data/presence.dto.ts'
-import type { AvatarArt } from '@/shared/lobby/avatar-art.helper.ts'
+import type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
   AvatarSpec,

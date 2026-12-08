@@ -1,19 +1,20 @@
 import { memo } from 'react'
-import { step } from './arena.reducer.ts'
-import { CELL_COUNT, DIRECTIONS, MAP, SPAWNS, WALLS, WIDTH } from './constants.ts'
+import { neighbors } from '@/plugins/games/water-balloon-arena/model/grid.helper.ts'
+import {
+  CELL_COUNT,
+  MAP,
+  SPAWNS,
+  WALLS,
+  WIDTH,
+} from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 const SIZE = 32
 const HEIGHT_PX = (CELL_COUNT / WIDTH) * SIZE
 const WIDTH_PX = WIDTH * SIZE
 
-const waterNeighbors = (cell: number) =>
-  DIRECTIONS.filter((direction) => {
-    const next = step(cell, direction)
-    return next !== null && MAP[next] === '~'
-  }).length
-
 const LAGOON = Array.from({ length: CELL_COUNT }, (_, cell) => cell).filter(
-  (cell) => MAP[cell] === '~' || waterNeighbors(cell) >= 2,
+  (cell) =>
+    MAP[cell] === '~' || neighbors(cell).filter((next) => MAP[next.cell] === '~').length >= 2,
 )
 const SAND_SPOTS = Array.from({ length: CELL_COUNT }, (_, cell) => cell).filter(
   (cell) => !LAGOON.includes(cell) && !WALLS.has(cell) && !SPAWNS.includes(cell),

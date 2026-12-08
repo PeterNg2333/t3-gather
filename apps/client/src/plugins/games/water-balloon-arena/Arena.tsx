@@ -1,14 +1,19 @@
 import type { GameRuntimeContext } from '@/kernel/sdk.ts'
-import { ArenaBoard } from './ArenaBoard.tsx'
-import { ArenaClock } from './ArenaClock.tsx'
-import { ArenaControls } from './ArenaControls.tsx'
-import { ArenaPowerList } from './ArenaPowerIcon.tsx'
-import { ArenaHelp, ArenaRoster } from './ArenaRoster.tsx'
-import { useArenaSession, useAvatarLookup, useClock, usePractice } from './arena.hooks.ts'
-import { MAP_NAME } from './constants.ts'
-import { PracticeView } from './PracticeView.tsx'
-import { RoomActions } from './RoomActions.tsx'
-import { describeRoom } from './room-view.helper.ts'
+import { ArenaBoard } from '@/plugins/games/water-balloon-arena/view/ArenaBoard.tsx'
+import { ArenaClock } from '@/plugins/games/water-balloon-arena/view/ArenaClock.tsx'
+import { ArenaControls } from '@/plugins/games/water-balloon-arena/view/ArenaControls.tsx'
+import { ArenaPowerList } from '@/plugins/games/water-balloon-arena/view/ArenaPowerIcon.tsx'
+import { ArenaHelp, ArenaRoster } from '@/plugins/games/water-balloon-arena/view/ArenaRoster.tsx'
+import {
+  useArenaSession,
+  useAvatarLookup,
+  useClock,
+  usePractice,
+} from '@/plugins/games/water-balloon-arena/view/arena.hooks.ts'
+import { MAP_NAME } from '@/plugins/games/water-balloon-arena/model/constants.ts'
+import { PracticeView } from '@/plugins/games/water-balloon-arena/view/PracticeView.tsx'
+import { RoomActions } from '@/plugins/games/water-balloon-arena/view/RoomActions.tsx'
+import { describeRoom } from '@/plugins/games/water-balloon-arena/view/room-view.helper.ts'
 import './arena.css'
 
 const Arena = (runtime: GameRuntimeContext) => {

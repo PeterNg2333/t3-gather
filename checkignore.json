@@ -61,7 +61,12 @@
               },
               "water-balloon-arena": {
                 "$accepts": ["*.ts", "*.tsx"],
-                "/": { "arena.css": {} }
+                "/": {
+                  "arena.css": {},
+                  "model": { "/": {} },
+                  "session": { "/": {} },
+                  "view": { "/": {} }
+                }
               },
               "qq-farm": {
                 "$accepts": ["*.ts", "*.tsx"],

@@ -3,8 +3,9 @@ import { ArenaBoard, type AvatarLookup } from './ArenaBoard.tsx'
 import { ArenaClock } from './ArenaClock.tsx'
 import { ArenaControls } from './ArenaControls.tsx'
 import { ArenaPowerList } from './ArenaPowerIcon.tsx'
-import type { ArenaFrame, Input } from './arena.dto.ts'
-import { MAP_NAME, MATCH_MS } from './constants.ts'
+import { describePractice } from './room-view.helper.ts'
+import type { ArenaFrame, Input } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { MAP_NAME } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 const PracticeView = ({
   frame,
@@ -21,21 +22,13 @@ const PracticeView = ({
   restart: () => void
   leave: () => void
 }) => {
-  const player = frame.players.find((seat) => seat.uid === uid)
+  const { player, active, heading, status, seconds } = describePractice(frame, uid)
   const { result } = frame
-  const seconds = Math.max(0, Math.ceil((MATCH_MS - frame.elapsed) / 1000))
-  const heading = !result
-    ? 'You vs Computer'
-    : result.winner === null
-      ? 'Draw'
-      : result.winner === player?.team
-        ? 'You win'
-        : 'Computer wins'
 
   return (
     <div className="water-arena">
       <div className="water-arena-layout">
-        <ArenaControls active={!result && player?.status === 'ready'} send={send}>
+        <ArenaControls active={active} send={send}>
           <div className="water-arena-heading">
             <div>
               <p className="water-arena-map-name">{MAP_NAME} · Practice</p>
@@ -47,13 +40,7 @@ const PracticeView = ({
         </ArenaControls>
         <div className="water-arena-controls">
           <ArenaPowerList player={player} />
-          <p role="status">
-            {result
-              ? 'Practice match complete.'
-              : player?.status === 'trapped'
-                ? 'Trapped. With no teammate to free you, the bubble will burst.'
-                : 'Trap the computer, then touch its bubble to win.'}
-          </p>
+          <p role="status">{status}</p>
           {result && (
             <button type="button" data-primary onClick={restart}>
               <RotateCcw size={17} aria-hidden="true" /> Play again
