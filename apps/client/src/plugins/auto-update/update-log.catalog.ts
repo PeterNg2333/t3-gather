@@ -14,7 +14,7 @@ interface UpdateLogRelease {
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
     id: 'gather-2026-12-effects-skills',
-    revision: 1,
+    revision: 5,
     date: '2026-12-08',
     title: 'Effects and skills made by your T3',
     entries: [
