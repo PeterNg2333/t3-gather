@@ -3,12 +3,15 @@ import type { KernelContext } from '@/kernel/sdk.ts'
 import type { ChatService } from './types.ts'
 import { useComposer } from './composer.hook.ts'
 import { ConversationPreview } from './ConversationPreview.tsx'
+import { CommandCard } from './CommandCard.tsx'
+import { commandHints } from './command.helper.ts'
 import { ComposerForm } from './ComposerForm.tsx'
 import './composer.css'
 
 const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService }) => {
   const composer = useComposer(ctx, chat)
   const { open, setOpen, setExpanded, input } = composer
+  const showCard = composer.fx !== null || commandHints(composer.text).length > 0
   const container = useRef<HTMLElement>(null)
   const formId = useId()
   useEffect(() => {
@@ -51,7 +54,12 @@ const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService 
         }
       }}
     >
-      {open && <ConversationPreview composer={composer} />}
+      {open &&
+        (showCard ? (
+          <CommandCard composer={composer} />
+        ) : (
+          <ConversationPreview composer={composer} />
+        ))}
       <ComposerForm composer={composer} formId={formId} />
     </section>
   )

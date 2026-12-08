@@ -64,6 +64,8 @@ interface ToastRequest {
   source: string
 }
 
+type LinkReason = 'off' | 'approval' | 'unavailable' | 'ok'
+
 interface KernelEvents {
   'game:launch': { gameId: string; roomId: string }
   'game:exit': { gameId: string }
@@ -73,6 +75,8 @@ interface KernelEvents {
   'chat:unread-changed': { total: number }
   'chat:said': { uid: Uid; text: string; at: number }
   't3:activity': { active: boolean; at: number }
+  't3:link-status': { ready: boolean; reason: LinkReason }
+  't3:link-status-request': Record<string, never>
   'assistant:request': { id: string; target: 't3' | 'agent'; text: string }
   'assistant:cancel': { id: string }
   'assistant:result': { id: string; target: 't3' | 'agent'; text?: string; error?: string }
@@ -92,6 +96,7 @@ export type {
   GridPosition,
   HexColor,
   KernelEvents,
+  LinkReason,
   MountFn,
   PortalSpec,
   PositionSample,

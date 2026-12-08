@@ -5,6 +5,7 @@ import { T3_LINK_CONFIG } from './constants.ts'
 import { T3LinkService } from './t3-link.service.ts'
 import { T3LinkPanel } from './T3LinkPanel.tsx'
 import { QuestionService } from './question.service.ts'
+import { linkReason } from './activity.helper.ts'
 
 const t3LinkPlugin = defineFeature({
   kind: 'feature',
@@ -15,6 +16,15 @@ const t3LinkPlugin = defineFeature({
       emit: (activity) => ctx.events.emit('t3:activity', activity),
     })
     const questions = new QuestionService(ctx)
+    const publishStatus = (): void => {
+      const reason = linkReason(link.get().status)
+      ctx.events.emit('t3:link-status', { ready: reason === 'ok', reason })
+    }
+    const stopStatus = link.subscribe(publishStatus)
+    const stopRequest = ctx.events.on('t3:link-status-request', () => {
+      publishStatus()
+      link.refresh()
+    })
     ctx.slots.register('sidebar', {
       id: T3_LINK_CONFIG.pluginId,
       order: 30,
@@ -23,6 +33,8 @@ const t3LinkPlugin = defineFeature({
       Component: () => createElement(T3LinkPanel, { link }),
     })
     return () => {
+      stopStatus()
+      stopRequest()
       questions.dispose()
       link.dispose()
     }

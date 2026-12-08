@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { KernelContext } from '@/kernel/sdk.ts'
+import type { KernelEvents } from '@/shared/types.ts'
+import { CHAT_CONFIG } from './constants.ts'
+import { parseCommand, type FxCommandKind } from './command.helper.ts'
 import type { ChatService } from './types.ts'
 import {
   conversationFor,
@@ -9,19 +12,31 @@ import {
   type Recipient,
 } from './recipient.helper.ts'
 
+type FxNotice = {
+  kind: FxCommandKind
+  problem: 'empty' | 'too-long' | 'needs-link' | 'not-ready'
+}
+
 const useComposer = (ctx: KernelContext, chat: ChatService) => {
   const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
   const state = useSyncExternalStore(chat.subscribe, chat.get)
   const sidebar = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().sidebar)
   const recipients = recipientsFor(team)
   const [recipient, setRecipient] = useState<Recipient>(recipients[0])
-  const [text, setText] = useState('')
+  const [text, setTextState] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [answer, setAnswer] = useState<{ target: string; text: string } | null>(null)
   const [index, setIndex] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [open, setOpen] = useState(false)
+  const [fx, setFx] = useState<FxNotice | null>(null)
+  const setText = (value: string) => {
+    setFx(null)
+    setTextState(value)
+  }
+  const [link, setLink] = useState<KernelEvents['t3:link-status']>({ ready: false, reason: 'off' })
+  const linkRef = useRef(link)
   const pending = useRef<string | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const query = open ? mentionQuery(text) : null
@@ -66,6 +81,14 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       }),
     [ctx],
   )
+  useEffect(() => {
+    const stop = ctx.events.on('t3:link-status', (status) => {
+      linkRef.current = status
+      setLink(status)
+    })
+    ctx.events.emit('t3:link-status-request', {})
+    return stop
+  }, [ctx])
   useEffect(
     () => () => {
       if (pending.current) ctx.events.emit('assistant:cancel', { id: pending.current })
@@ -127,6 +150,19 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       setError('This teammate is no longer available.')
       return
     }
+    const parsed = parseCommand(text)
+    if (parsed.status !== 'none') {
+      input.current?.focus()
+      setError('')
+      setAnswer(null)
+      if (parsed.status === 'empty') return setFx({ kind: parsed.kind, problem: 'empty' })
+      if (parsed.status === 'tooLong') return setFx({ kind: parsed.kind, problem: 'too-long' })
+      ctx.events.emit('t3:link-status-request', {})
+      return setFx({
+        kind: parsed.command.kind,
+        problem: linkRef.current.ready ? 'not-ready' : 'needs-link',
+      })
+    }
     input.current?.focus()
     setError('')
     setBusy(true)
@@ -153,7 +189,16 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     setBusy(false)
     setError('Request cancelled. A T3 turn already sent may continue in T3.')
   }
+  const openLinkPanel = () => {
+    if (ctx.host.getState().sidebar !== CHAT_CONFIG.t3LinkSidebarId)
+      ctx.host.toggleSidebar(CHAT_CONFIG.t3LinkSidebarId)
+    ctx.events.emit('t3:link-status-request', {})
+  }
   return {
+    fx,
+    link,
+    setFx,
+    openLinkPanel,
     team,
     sidebar,
     recipient,
