@@ -1,13 +1,6 @@
 import type { ArenaFrame, Seat } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
 import { TEAM_NAMES } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
-type Player = ArenaFrame['players'][number]
-
-const statusLabel = (pawn: Player) => {
-  if (pawn.status === 'ready') return TEAM_NAMES[pawn.team]
-  return pawn.status === 'out' ? 'Out' : 'Trapped'
-}
-
 const RosterRow = ({ seat, frame, uid }: { seat: Seat; frame: ArenaFrame | null; uid: string }) => {
   const pawn = frame?.players.find((player) => player.uid === seat.uid)
   return (
@@ -21,7 +14,11 @@ const RosterRow = ({ seat, frame, uid }: { seat: Seat; frame: ArenaFrame | null;
         {seat.name}
         {seat.uid === uid ? ' (you)' : ''}
       </span>
-      {pawn && <span className="water-arena-status">{statusLabel(pawn)}</span>}
+      {pawn && (
+        <span className="water-arena-status">
+          {{ ready: TEAM_NAMES[pawn.team], trapped: 'Trapped', out: 'Out' }[pawn.status]}
+        </span>
+      )}
     </li>
   )
 }

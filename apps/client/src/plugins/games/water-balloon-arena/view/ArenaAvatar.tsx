@@ -3,6 +3,7 @@ import type { AvatarArt } from '@/kernel/sdk.ts'
 
 const sizes = new Map<string, { width: number; height: number }>()
 
+/* @bypass maintainable/single-use-helper -- React hook that caches image sizes outside the render. */
 const useImageSize = (url: string) => {
   const [loaded, setLoaded] = useState<{ url: string; width: number; height: number } | null>(null)
   useEffect(() => {
@@ -22,6 +23,7 @@ const useImageSize = (url: string) => {
   return sizes.get(url) ?? (loaded?.url === url ? loaded : null)
 }
 
+/* @bypass maintainable/single-use-helper -- Pure sprite-sheet geometry, kept apart from the component. */
 const spriteStyle = (art: AvatarArt, size: { width: number; height: number } | null) => {
   const image = `url("${art.url.replaceAll('"', '%22')}")`
   if (!art.frame) {

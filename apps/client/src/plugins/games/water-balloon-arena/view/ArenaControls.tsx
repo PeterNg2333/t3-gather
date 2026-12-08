@@ -10,6 +10,14 @@ const MOVES = {
   down: { label: 'Move down', Icon: ArrowDown, keys: ['ArrowDown', 's'] },
 }
 
+/* @bypass maintainable/single-use-helper -- Maps a key event to an arena command. */
+const keyCommand = (event: KeyboardEvent<HTMLElement>, down: boolean): Move | 'place' | null => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return null
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+  if (down && key === ' ' && event.target === event.currentTarget) return 'place'
+  return DIRECTIONS.find((direction) => MOVES[direction].keys.includes(key)) ?? null
+}
+
 const ArenaControls = ({
   active,
   send,
@@ -31,22 +39,18 @@ const ArenaControls = ({
   }, [active])
 
   const handleKey = (event: KeyboardEvent<HTMLElement>, down: boolean) => {
-    if (!active || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing)
+    const command = active ? keyCommand(event, down) : null
+    if (!command) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.repeat) return
+    if (command === 'place') {
+      send({ kind: 'place' })
       return
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-    const move = DIRECTIONS.find((direction) => MOVES[direction].keys.includes(key))
-    if (move) {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.repeat) return
-      held.current = held.current.filter((direction) => direction !== move)
-      if (down) held.current.push(move)
-      send({ kind: 'move', direction: held.current.at(-1) ?? null })
-    } else if (down && key === ' ' && event.target === event.currentTarget) {
-      event.preventDefault()
-      event.stopPropagation()
-      if (!event.repeat) send({ kind: 'place' })
     }
+    held.current = held.current.filter((direction) => direction !== command)
+    if (down) held.current.push(command)
+    send({ kind: 'move', direction: held.current.at(-1) ?? null })
   }
 
   return (
