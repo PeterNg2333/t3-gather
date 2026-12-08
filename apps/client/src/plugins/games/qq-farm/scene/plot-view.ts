@@ -45,10 +45,8 @@ const addCrop = (
   }
   const asset = cropAssetKey(plot.cropId, conditions.stage)
   if (!asset) return
-  const crop = scene.add
-    .image(0, 8, options.texture(asset))
-    .setOrigin(0.5, 0.92)
-    .setDisplaySize(74, 98)
+  const crop = scene.add.image(0, 8, options.texture(asset)).setOrigin(0.5, 0.92)
+  crop.setScale(Math.min(74 / crop.width, 98 / crop.height))
   container.add(crop)
   if (!options.reducedMotion && conditions.stage !== 'withered') {
     const tween = scene.tweens.add({
@@ -125,7 +123,7 @@ const renderFarmPlot = (
   layer: Phaser.GameObjects.Container,
   plot: PlotState,
   options: PlotViewOptions,
-): void => {
+): Phaser.GameObjects.Container => {
   const pos = plotPosition(plot.index, options.layout)
   const container = scene.add.container(pos.x, pos.y).setDepth(pos.y)
   layer.add(container)
@@ -165,6 +163,7 @@ const renderFarmPlot = (
   })
   hit.on('pointerup', () => options.select(plot.index))
   container.add(hit)
+  return container
 }
 
 export { FIELD_LAYOUT, plotPosition, addCrop, addPlotMarkers, renderFarmPlot }

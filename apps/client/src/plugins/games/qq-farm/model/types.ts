@@ -16,6 +16,15 @@ type CropId =
   | 'daisy'
   | 'tulip'
   | 'lavender'
+  | 'fodder'
+  | 'grape'
+  | 'crystal-berry'
+  | 'blueberry'
+  | 'peach'
+  | 'starfruit'
+  | 'dragonfruit'
+  | 'ginseng'
+  | 'golden-lotus'
 
 type SoilTier = 'ordinary' | 'red' | 'black' | 'gold'
 
@@ -25,7 +34,8 @@ type FertilizerKind = 'normal' | 'fast' | 'instant'
 
 type CurrencyKind = 'coins' | 'vouchers'
 
-type DogBreed = 'none' | 'shiba' | 'spotted'
+type DogBreed = 'none' | 'shiba' | 'spotted' | 'husky'
+type LegacyDogBreed = 'shiba' | 'spotted'
 
 type FarmTone = 'info' | 'success' | 'warning' | 'error'
 
@@ -80,6 +90,7 @@ interface CropSpec {
   harvestXp: number
   description: string
   harvestColor?: number
+  source: 'shop' | 'workshop'
 }
 
 interface SoilTierSpec {
@@ -92,6 +103,8 @@ interface SoilTierSpec {
   growthTimeMultiplier: number
   xpMultiplier: number
   badgeColor: string
+  requiredUnlockedPlots: number
+  requiredBlackPlots: number
 }
 
 interface LandExpansionSpec {
@@ -206,9 +219,87 @@ interface PlayerFarm {
   social?: FarmSocial
 }
 
-type ProductId = 'cream' | 'jam' | 'bouquet'
-type FishId = 'carp' | 'trout' | 'koi'
-type DecorationId = 'windmill' | 'gazebo'
+type LegacyProductId = 'cream' | 'jam' | 'bouquet'
+type ProductId = LegacyProductId | 'cheese-cake' | 'knit-scarf' | 'truffle-pasta' | 'royal-feast'
+type LegacyFishId = 'carp' | 'trout' | 'koi'
+type FishId = LegacyFishId | 'crab' | 'salmon' | 'arowana'
+type LegacyDecorationId = 'windmill' | 'gazebo'
+type DecorationId =
+  LegacyDecorationId | 'stone-fence' | 'flower-arch' | 'wooden-cottage' | 'golden-fountain'
+type AnimalId =
+  | 'chicken'
+  | 'rabbit'
+  | 'duck'
+  | 'goose'
+  | 'peacock'
+  | 'swan'
+  | 'cow'
+  | 'sheep'
+  | 'pig'
+  | 'goat'
+  | 'alpaca'
+  | 'deer'
+type ByproductId =
+  | 'egg'
+  | 'rabbit-fur'
+  | 'duck-egg'
+  | 'down-feather'
+  | 'peacock-plume'
+  | 'golden-egg'
+  | 'milk'
+  | 'wool'
+  | 'truffle'
+  | 'goat-milk'
+  | 'alpaca-fleece'
+  | 'antler-velvet'
+type WorkshopRecipeId =
+  | ProductId
+  | 'craft-fert-normal'
+  | 'craft-dog-food'
+  | 'craft-fert-fast'
+  | 'craft-fert-instant'
+  | 'seed-crystal-berry'
+  | 'seed-starfruit'
+  | 'seed-golden-lotus'
+type Enclosure = 'nest' | 'pen'
+
+interface PastureAnimalSlot {
+  id: string
+  species: AnimalId
+  enclosure: Enclosure
+  placedAt: number
+  lastProducedAt: number
+  cyclesDone: number
+  readyBatches: number
+  stolenBySeats: number
+  fedMs?: number
+  stolenCount?: number
+}
+
+interface WorkshopMachineSlot {
+  slot: number
+  recipeId: WorkshopRecipeId
+  readyAt: number
+}
+
+interface PondFishSlot {
+  slot: number
+  fishId: FishId
+  placedAt: number
+  stolenCount: number
+  stolenBySeats: number
+}
+
+type OrderIngredient =
+  | { kind: 'crop'; id: CropId; quantity: number }
+  | { kind: 'byproduct'; id: ByproductId; quantity: number }
+  | { kind: 'product'; id: ProductId; quantity: number }
+  | { kind: 'fish'; id: FishId; quantity: number }
+
+interface HotOrder {
+  slot: number
+  ingredients: OrderIngredient[]
+}
 
 interface FarmProduction {
   cow: boolean
@@ -218,13 +309,48 @@ interface FarmProduction {
   milk: number
   catPettedAt: number
   workshop: number
-  job: { recipeId: ProductId; readyAt: number } | null
-  products: Record<ProductId, number>
-  fish: Record<FishId, number>
+  job: { recipeId: LegacyProductId; readyAt: number } | null
+  products: Record<LegacyProductId, number> & Partial<Record<ProductId, number>>
+  fish: Record<LegacyFishId, number> & Partial<Record<FishId, number>>
   fishBook: number
   casts: number
   nextFishingAt: number
   decorations: DecorationId[]
+  nestLevel?: number
+  penLevel?: number
+  fodder?: number
+  fodderUsed?: number
+  troughUpdatedAt?: number
+  poop?: number
+  poopClearedAt?: number
+  mosquitoClearedAt?: number
+  animals?: PastureAnimalSlot[]
+  animalSeq?: number
+  byproducts?: Partial<Record<ByproductId, number>>
+  machines?: WorkshopMachineSlot[]
+  orderGenerations?: number[]
+  ordersDayKey?: number
+  ordersCompletedToday?: number
+  orderRefreshAt?: number
+  pondLevel?: number
+  pondSlots?: PondFishSlot[]
+  cropBook?: number
+  animalBook?: number
+  recipeBook?: number
+  bookRewards?: number
+  checkIn?: { lastDayKey: number; streak: number }
+  dailyQuests?: {
+    dayKey: number
+    harvested: number
+    cared: number
+    crafted: number
+    claimedMask: number
+    pastureCollected?: number
+    hazardsCleared?: number
+    ordersCompleted?: number
+    helped?: number
+    helpedBySeats?: number
+  }
 }
 
 interface FarmSocial {
@@ -251,6 +377,31 @@ interface FarmRoomState {
 }
 
 type FarmAction =
+  | { type: 'claim-book-milestone'; category: 'crops' | 'animals' | 'fish' | 'recipes' }
+  | { type: 'harvest-all' }
+  | { type: 'plow-all' }
+  | { type: 'care-all'; ownerId: Uid }
+  | { type: 'buy-animal'; species: AnimalId }
+  | { type: 'upgrade-enclosure'; enclosure: Enclosure }
+  | { type: 'add-fodder'; quantity: number; source: 'barn' | 'coins' }
+  | { type: 'collect-pasture'; animalId: string }
+  | { type: 'collect-all-pasture' }
+  | { type: 'harvest-animal'; animalId: string }
+  | { type: 'steal-pasture'; ownerId: Uid; animalId: string }
+  | { type: 'swat-mosquito'; ownerId: Uid }
+  | { type: 'sweep-poop'; ownerId: Uid }
+  | { type: 'help-fodder'; ownerId: Uid; source?: 'barn' | 'coins' }
+  | { type: 'sell-byproduct'; byproductId: ByproductId | 'poop' }
+  | { type: 'start-machine'; slot: number; recipeId: WorkshopRecipeId }
+  | { type: 'collect-machine'; slot: number }
+  | { type: 'complete-order'; slot: number; dayKey: number; generation: number }
+  | { type: 'refresh-order'; slot: number; dayKey: number; generation: number }
+  | { type: 'upgrade-pond' }
+  | { type: 'plant-fry'; slot: number; fishId: FishId }
+  | { type: 'harvest-fish'; slot: number }
+  | { type: 'steal-fish'; ownerId: Uid; slot: number }
+  | { type: 'check-in' }
+  | { type: 'claim-daily-quest'; questId: 'harvest' | 'pasture' | 'workshop' }
   | { type: 'join' }
   | { type: 'enter-farm' }
   | { type: 'leave-farm'; leftAt: number; seenVisits: number }
@@ -260,7 +411,7 @@ type FarmAction =
   | { type: 'collect-milk' }
   | { type: 'pet-cat' }
   | { type: 'upgrade-workshop' }
-  | { type: 'start-processing'; recipeId: ProductId }
+  | { type: 'start-processing'; recipeId: LegacyProductId }
   | { type: 'collect-product' }
   | { type: 'sell-product'; productId: ProductId | 'milk' }
   | { type: 'fish' }
@@ -298,6 +449,19 @@ interface FarmActionFeedback {
 }
 
 export type {
+  AnimalId,
+  ByproductId,
+  Enclosure,
+  PastureAnimalSlot,
+  WorkshopMachineSlot,
+  WorkshopRecipeId,
+  PondFishSlot,
+  HotOrder,
+  OrderIngredient,
+  LegacyProductId,
+  LegacyFishId,
+  LegacyDecorationId,
+  LegacyDogBreed,
   ActivityEntry,
   ActivityKind,
   CropId,

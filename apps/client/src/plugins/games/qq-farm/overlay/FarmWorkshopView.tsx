@@ -1,152 +1,30 @@
-import { useState } from 'react'
-import workshopUrl from '@/plugins/games/qq-farm/assets/workshop-scene.webp?url'
-import {
-  cropName,
-  farmCountdown,
-  farmItemName,
-} from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import {
-  RECIPES,
-  WORKSHOPS,
-  productionOf,
-} from '@/plugins/games/qq-farm/model/production.catalog.ts'
-import type { CropId, ProductId } from '@/plugins/games/qq-farm/model/types.ts'
-import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
+import { Fragment, useState } from 'react'
+import { FARM_ASSET_URLS } from '../assets.manifest.ts'
+import { projectProduction } from '../model/production-view.helper.ts'
+import { farmCountdown } from '../model/locale.helper.ts'
+import { MACHINE_ANCHORS } from '../scene/production-layout.helper.ts'
 import { FarmProductionContext } from './FarmProductionContext.tsx'
+import { FarmMachineContext, FarmWorkshopUpgrade } from './FarmWorkshopRecipe.tsx'
+import { FarmOrdersPanel } from './FarmOrdersPanel.tsx'
+import { FarmWorkshopStock } from './FarmWorkshopStock.tsx'
+import { FarmProductionToolbar, FarmSceneTool } from './FarmProductionToolbar.tsx'
+import { recipeName } from './recipe-display.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
-
-const FarmWorkshopRecipe = ({ overlay, id }: { overlay: FarmOverlayModel; id: ProductId }) => {
-  const { viewedFarm, own, now, snapshot, dispatch } = overlay
-  const { locale, t } = useFarmLocale()
-  const stock = productionOf(viewedFarm)
-  const level = viewedFarm?.level ?? 1
-  const upgrade = WORKSHOPS[stock.workshop]
-  const recipe = RECIPES[id]
-  const name = farmItemName(locale, id)
-  const job = stock.job
-  const ready = job && job.readyAt <= now
-  const ingredients = [
-    ...(recipe.milk ? [{ name: t('milk'), held: stock.milk, needed: recipe.milk }] : []),
-    ...Object.entries(recipe.crops).map(([crop, amount]) => ({
-      name: cropName(locale, crop as CropId),
-      held: viewedFarm?.barn[crop as CropId] ?? 0,
-      needed: amount,
-    })),
-  ]
-  const available = ingredients.every((ingredient) => ingredient.held >= ingredient.needed)
-  const locked = level < recipe.level || stock.workshop < recipe.workshop
-  return (
-    <article className="farm-recipe-card" aria-label={name}>
-      {own && upgrade && stock.workshop < recipe.workshop && (
-        <div className="farm-workshop-upgrade">
-          <button
-            type="button"
-            className="farm-production-button secondary"
-            disabled={
-              snapshot.busy || level < upgrade.level || (viewedFarm?.coins ?? 0) < upgrade.cost
-            }
-            onClick={() => dispatch({ type: 'upgrade-workshop' })}
-            aria-label={t(stock.workshop === 0 ? 'buildWorkshop' : 'upgradeWorkshop')}
-          >
-            {t('coinAction', {
-              action: t(stock.workshop === 0 ? 'buildWorkshop' : 'upgradeWorkshop'),
-              n: upgrade.cost,
-            })}
-          </button>
-          <small>{t('requiresLevel', { n: upgrade.level })}</small>
-        </div>
-      )}
-      {job?.recipeId !== id && (
-        <p>
-          {farmCountdown(locale, recipe.durationMs)} · {t('valueMultiplier')}
-        </p>
-      )}
-      {job?.recipeId !== id && (
-        <ul aria-label={t('recipeIngredients', { name })}>
-          {ingredients.map((ingredient) => (
-            <li key={ingredient.name} data-enough={ingredient.held >= ingredient.needed}>
-              <span>{ingredient.name}</span>
-              <b>
-                {ingredient.held}/{ingredient.needed}
-              </b>
-            </li>
-          ))}
-        </ul>
-      )}
-      {(locked || !available || (job && job.recipeId !== id)) && job?.recipeId !== id && (
-        <p className="farm-recipe-hint">
-          {locked
-            ? t('recipeRequirements', { level: recipe.level, workshop: recipe.workshop })
-            : !available
-              ? t('missingIngredients')
-              : job
-                ? t('waitBatch')
-                : t('readyToMake')}
-        </p>
-      )}
-      {own && !job && (
-        <button
-          type="button"
-          className="farm-production-button"
-          disabled={snapshot.busy || locked || Boolean(job) || !available}
-          onClick={() => dispatch({ type: 'start-processing', recipeId: id })}
-        >
-          {t('makeProduct', { name })}
-        </button>
-      )}
-      {job?.recipeId === id && (
-        <div className="farm-production-batch" aria-label={t('currentProductionBatch')}>
-          <p role="status">
-            {ready
-              ? t('batchReady')
-              : t('processing', { time: farmCountdown(locale, job.readyAt - now) })}
-          </p>
-          <progress
-            aria-label={t('productionProgress')}
-            max={1}
-            value={Math.max(0, Math.min(1, 1 - (job.readyAt - now) / recipe.durationMs))}
-          />
-          {own && (
-            <button
-              className="farm-production-button"
-              type="button"
-              disabled={snapshot.busy || !ready}
-              onClick={() => dispatch({ type: 'collect-product' })}
-            >
-              {t('collectProduct')}
-            </button>
-          )}
-        </div>
-      )}
-      <div className="farm-finished-goods">
-        <strong>{t('productStock', { n: stock.products[id] })}</strong>
-        {own && stock.products[id] > 0 && (
-          <button
-            type="button"
-            className="farm-production-button secondary"
-            disabled={snapshot.busy || stock.products[id] === 0}
-            onClick={() => dispatch({ type: 'sell-product', productId: id })}
-            aria-label={t('sellProduct', { name })}
-          >
-            {t('sellEachValue', { n: recipe.sellPrice })}
-          </button>
-        )}
-      </div>
-    </article>
-  )
-}
-
-const STATIONS: { id: ProductId; x: number; y: number }[] = [
-  { id: 'cream', x: 380, y: 585 },
-  { id: 'jam', x: 655, y: 440 },
-  { id: 'bouquet', x: 975, y: 570 },
-]
+import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
 const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { locale, t } = useFarmLocale()
-  const [selected, select] = useState<ProductId | null>(null)
-  const stock = productionOf(overlay.viewedFarm)
-  const point = STATIONS.find(({ id }) => id === selected)
+  const [selected, select] = useState<number | 'orders' | 'stock' | 'upgrade' | null>(null)
+  const stock = projectProduction(overlay.viewedFarm, overlay.now)
+  const point = typeof selected === 'number' ? MACHINE_ANCHORS[selected] : { x: 930, y: 260 }
+  const title =
+    typeof selected === 'number'
+      ? t('machineNumber', { n: selected + 1 })
+      : selected === 'orders'
+        ? t('hotOrders')
+        : selected === 'stock'
+          ? t('workshopStock')
+          : t('upgradeMachine')
   return (
     <div
       className="farm-production-world"
@@ -154,43 +32,102 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         if (event.target === event.currentTarget) select(null)
       }}
     >
-      <img className="farm-production-background" src={workshopUrl} alt="" />
-      {STATIONS.map(({ id, x, y }) => {
-        const job = stock.job?.recipeId === id ? stock.job : null
+      <img
+        className="farm-production-background"
+        src={FARM_ASSET_URLS['workshop-scene-v2']}
+        alt=""
+      />
+      {MACHINE_ANCHORS.map((anchor, slot) => {
+        const job = stock.machines.find((machine) => machine.slot === slot)
+        const state = job
+          ? job.readyAt <= overlay.now
+            ? 'ready'
+            : 'running'
+          : slot < stock.workshop
+            ? 'idle'
+            : 'locked'
+        const status = t(
+          state === 'ready'
+            ? 'machineReady'
+            : state === 'running'
+              ? 'machineRunning'
+              : state === 'idle'
+                ? 'machineIdle'
+                : 'locked',
+        )
         return (
-          <button
-            key={id}
-            type="button"
-            className="farm-world-object farm-world-station"
-            style={{ left: x, top: y }}
-            aria-label={farmItemName(locale, id)}
-            data-working={Boolean(job && job.readyAt > overlay.now)}
-            onClick={() => select(id)}
-          >
-            {job && (
-              <span className="farm-animal-bubble" role="status">
-                {job.readyAt <= overlay.now
-                  ? t('batchReady')
-                  : t('processing', { time: farmCountdown(locale, job.readyAt - overlay.now) })}
-              </span>
-            )}
-            <strong>{farmItemName(locale, id)}</strong>
-          </button>
+          <Fragment key={slot}>
+            <button
+              type="button"
+              className="farm-world-machine"
+              data-machine={slot}
+              data-state={state}
+              style={{ left: anchor.x, top: anchor.y, zIndex: Math.round(anchor.y) }}
+              aria-label={t('machineLabel', { n: slot + 1, status })}
+              aria-describedby={`farm-machine-status-${slot}`}
+              onClick={() => select(slot)}
+            >
+              <img src={FARM_ASSET_URLS['workshop-machine']} alt="" />
+              <span className="farm-machine-number">{slot + 1}</span>
+              {job && <span className="sr-only">{recipeName(locale, job.recipeId)}</span>}
+            </button>
+            <span
+              id={`farm-machine-status-${slot}`}
+              className="farm-small-bubble farm-machine-status"
+              style={{ left: anchor.x, top: anchor.y }}
+              role="status"
+            >
+              {job
+                ? job.readyAt <= overlay.now
+                  ? t('machineReady')
+                  : farmCountdown(locale, job.readyAt - overlay.now)
+                : status}
+            </span>
+          </Fragment>
         )
       })}
-      {selected && point && (
+      <button
+        type="button"
+        className="farm-orders-toggle"
+        aria-expanded={selected === 'orders'}
+        aria-label={t('hotOrders')}
+        onClick={() => select(selected === 'orders' ? null : 'orders')}
+      >
+        <img src={FARM_ASSET_URLS['icon-orders']} alt="" />
+        <strong>{t('hotOrders')}</strong>
+      </button>
+      <FarmProductionToolbar overlay={overlay}>
+        {overlay.own && (
+          <FarmSceneTool
+            label={t('upgradeMachine')}
+            asset="icon-upgrade"
+            onClick={() => select('upgrade')}
+          />
+        )}
+        <FarmSceneTool label={t('workshopStock')} asset="basket" onClick={() => select('stock')} />
+        <FarmSceneTool
+          label={t('hotOrders')}
+          asset="icon-orders"
+          onClick={() => select('orders')}
+        />
+      </FarmProductionToolbar>
+      {selected !== null && (
         <FarmProductionContext
           key={selected}
           overlay={overlay}
-          title={farmItemName(locale, selected)}
           point={point}
+          title={title}
           onClose={() => select(null)}
         >
-          <FarmWorkshopRecipe overlay={overlay} id={selected} />
+          {typeof selected === 'number' && (
+            <FarmMachineContext overlay={overlay} stock={stock} slot={selected} />
+          )}
+          {selected === 'orders' && <FarmOrdersPanel overlay={overlay} stock={stock} />}
+          {selected === 'stock' && <FarmWorkshopStock overlay={overlay} stock={stock} />}
+          {selected === 'upgrade' && <FarmWorkshopUpgrade overlay={overlay} stock={stock} />}
         </FarmProductionContext>
       )}
     </div>
   )
 }
-
 export { FarmWorkshopView }

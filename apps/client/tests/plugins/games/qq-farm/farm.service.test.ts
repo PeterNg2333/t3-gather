@@ -62,10 +62,11 @@ describe('qq-farm farm.service', () => {
     expect(state.players[alice.uid].xp).toBe(xpBeforePlow + CARE_REWARDS.plowXp)
   })
 
-  test('supports land expansion and soil upgrades with coins or T3 Vouchers and Black Soil double yield', () => {
+  test('supports land expansion and soil upgrades with coins or T3 Vouchers and Black Soil triple yield', () => {
     let state = seedRoomWithPlayers(alice)
     state.players[alice.uid].vouchers = 1500
     state.players[alice.uid].coins = 2000
+    state.players[alice.uid].level = 30
 
     state = changeFarm(
       state,
@@ -73,6 +74,7 @@ describe('qq-farm farm.service', () => {
       { player: alice, now: BASE_TIME },
     )
     expect(state.players[alice.uid].plots[6].unlocked).toBe(true)
+    for (const plot of state.players[alice.uid].plots) plot.unlocked = true
 
     state = changeFarm(
       state,
@@ -103,12 +105,12 @@ describe('qq-farm farm.service', () => {
       Math.round(CROP_CATALOG.rose.growthSeconds * 1000 * SOIL_CATALOG.black.growthTimeMultiplier)
     expect(computeReadyAt(blackPlot)).toBe(expectedReady)
     const cond = evaluatePlot(blackPlot, expectedReady + 1_000)
-    expect(cond.maxYield).toBe(CROP_CATALOG.rose.baseYield * 2)
+    expect(cond.maxYield).toBe(CROP_CATALOG.rose.baseYield * 3)
   })
 
   test('enforces Normal (1/season), Fast (unlimited), and Instant fertilizers', () => {
     let state = seedRoomWithPlayers(alice)
-    state.players[alice.uid].level = 2
+    state.players[alice.uid].level = 5
     state.players[alice.uid].vouchers = 300
     state.players[alice.uid].coins = 1000
 

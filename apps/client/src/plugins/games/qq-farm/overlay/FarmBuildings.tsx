@@ -1,7 +1,7 @@
 import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
-import { isDogActive } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
+import { guardDogAsset } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import type { PlayerFarm, FarmAction } from '@/plugins/games/qq-farm/model/types.ts'
-import { productionOf } from '@/plugins/games/qq-farm/model/production.catalog.ts'
+import { projectProduction } from '../model/production-view.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 interface FarmBuildingsProps {
   farm: PlayerFarm | undefined
@@ -18,17 +18,7 @@ interface FarmBuildingsProps {
 }
 const DogBuilding = ({ farm, now, onDog }: Pick<FarmBuildingsProps, 'farm' | 'now' | 'onDog'>) => {
   const { t } = useFarmLocale()
-  const active = farm ? isDogActive(farm.dog, now) : false
-  const dogAsset =
-    !farm || farm.dog.breed === 'none'
-      ? 'dog-kennel'
-      : farm.dog.breed === 'spotted'
-        ? active
-          ? 'dog-spotted-awake'
-          : 'dog-spotted-sleeping'
-        : active
-          ? 'dog-awake'
-          : 'dog-sleeping'
+  const dogAsset = guardDogAsset(farm?.dog, now)
   return (
     <button type="button" className="farm-building farm-dog-building" onClick={onDog}>
       <img src={FARM_ASSET_URLS[dogAsset]} alt="" />
@@ -51,15 +41,20 @@ const FarmBuildings = ({
   onDispatch,
 }: FarmBuildingsProps) => {
   const { t } = useFarmLocale()
-  const production = productionOf(farm)
-  const milkReady =
-    production.cow &&
-    production.milkReadyAt > 0 &&
-    production.milkReadyAt <= now &&
-    production.milkReadyAt <= production.fedUntil
+  const production = projectProduction(farm, now)
+  const pastureReady = production.animals.filter((animal) => animal.readyBatches > 0).length
   const count = Object.values(farm?.barn ?? {}).reduce((total, n) => total + n, 0)
   return (
     <div className="farm-buildings">
+      {production.decorations.map((id, index) => (
+        <img
+          key={id}
+          className="farm-decoration-preview"
+          style={{ left: 290 + index * 78, top: 100 }}
+          src={FARM_ASSET_URLS[`decoration-${id}`]}
+          alt={t(id)}
+        />
+      ))}
       <button type="button" className="farm-building farm-market-building" onClick={onMarket}>
         <img src={FARM_ASSET_URLS['tool-shop']} alt="" />
         <span>{t('market')}</span>
@@ -77,9 +72,9 @@ const FarmBuildings = ({
       >
         <img src={FARM_ASSET_URLS['actor-cow']} alt="" />
         <span>{t('pasture')}</span>
-        {production.cow && (
+        {production.animals.length > 0 && (
           <b className="farm-building-badge">
-            {milkReady ? '✓' : production.fedUntil <= now ? '!' : '♥'}
+            {pastureReady || (production.fodder === 0 ? '!' : '♥')}
           </b>
         )}
       </button>
@@ -102,8 +97,10 @@ const FarmBuildings = ({
       >
         <img src={FARM_ASSET_URLS['tool-workshop']} alt="" />
         <span>{t('workshop')}</span>
-        {production.job && production.job.readyAt <= now && (
-          <b className="farm-building-badge">✓</b>
+        {production.machines.some((machine) => machine.readyAt <= now) && (
+          <b className="farm-building-badge">
+            {production.machines.filter((machine) => machine.readyAt <= now).length}
+          </b>
         )}
       </button>
       <button
@@ -113,6 +110,9 @@ const FarmBuildings = ({
         onClick={onPond}
       >
         <span>{t('pond')}</span>
+        {production.pondSlots.length > 0 && (
+          <b className="farm-building-badge">{production.pondSlots.length}</b>
+        )}
       </button>
       <button
         type="button"

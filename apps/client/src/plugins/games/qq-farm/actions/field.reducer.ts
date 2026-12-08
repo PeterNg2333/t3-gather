@@ -1,5 +1,9 @@
 import { CARE_REWARDS, FERTILIZER_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
+import { CROP_IDS } from '../model/crops.catalog.ts'
+import { decorationXpBonus } from '../model/decorations.catalog.ts'
+import { productionFor } from '../model/production.helper.ts'
+import { progressDaily } from '../model/daily.helper.ts'
 import { formatDurationShort } from '@/plugins/games/qq-farm/model/format.helper.ts'
 import {
   computeGrowthDurationMs,
@@ -82,7 +86,7 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
     }
     if (self.seeds[action.cropId] > 0) {
       self.seeds[action.cropId] -= 1
-    } else if (action.autoBuy !== false && self.coins >= crop.seedCost) {
+    } else if (crop.source === 'shop' && action.autoBuy !== false && self.coins >= crop.seedCost) {
       self.coins -= crop.seedCost
     } else {
       throw new Error(`Not enough ${crop.name} seeds or coins (${crop.seedCost} coins).`)
@@ -108,7 +112,14 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
       throw new Error(`${crop.name} is still growing.`)
     }
     const harvested = conditions.remainingYield
-    const xpGain = Math.round(crop.harvestXp * SOIL_CATALOG[plot.soil].xpMultiplier)
+    const stock = productionFor(self, now)
+    const xpGain = Math.round(
+      crop.harvestXp *
+        SOIL_CATALOG[plot.soil].xpMultiplier *
+        (1 + decorationXpBonus(stock.decorations)),
+    )
+    stock.cropBook |= 2 ** CROP_IDS.indexOf(cropId)
+    progressDaily(self, now, 'harvested')
     const season = conditions.season
     const hasMoreSeasons = season < crop.seasons
     self.barn[cropId] += harvested

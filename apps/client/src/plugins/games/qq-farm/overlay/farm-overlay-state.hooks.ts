@@ -39,7 +39,11 @@ const useFarmOverlayState = (runtime: GameRuntimeContext<FarmChannel>) => {
       runtime.teammates.subscribe(setTeammates),
     ]
     runtime.channel.emit('farm:request-sync', {})
-    const timer = window.setInterval(() => setNow(runtime.now()), 1000)
+    const updateClock = (): void => {
+      if (document.visibilityState !== 'hidden') setNow(runtime.now())
+    }
+    const timer = window.setInterval(updateClock, 1000)
+    document.addEventListener('visibilitychange', updateClock)
     const observer = new ResizeObserver(([entry]) =>
       setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
     )
@@ -47,6 +51,7 @@ const useFarmOverlayState = (runtime: GameRuntimeContext<FarmChannel>) => {
     return () => {
       off.forEach((dispose) => dispose())
       window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', updateClock)
       observer.disconnect()
     }
   }, [runtime])

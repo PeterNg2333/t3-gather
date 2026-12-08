@@ -9,6 +9,9 @@ import type { FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/ty
 import { createTestClient, signInTestUser } from '@tests/kernel/firebase/emulator.helper.ts'
 
 import { seedRoom } from './farm-security.fixture.ts'
+import legacyJson from './legacy-v1.fixture.json?raw'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { maxedRoom } from './farm-capacity.fixture.ts'
 
 type TestClient = ReturnType<typeof createTestClient>
 interface Player {
@@ -58,6 +61,52 @@ const createRoom = () => {
 }
 
 describe('Farm writes follow basic structural and allowlist Firestore Rules', () => {
+  test('frozen v1 cow, cat and in-flight cream migrate through real transactions without rewriting Bob', async () => {
+    const room = createRoom()
+    const frozen = normalizeRoomState(JSON.parse(legacyJson))
+    const alice = frozen.players.alice
+    const bob = frozen.players.bob
+    alice.uid = players.alice.user.uid
+    bob.uid = players.bob.user.uid
+    const legacy = { schemaVersion: 1 as const, players: { [alice.uid]: alice, [bob.uid]: bob } }
+    const originalBob = structuredClone(bob)
+    await seedRoom(room, legacy)
+    await room.turn('alice', { type: 'join' })
+    let saved = await room.read()
+    const migrated = saved.players[alice.uid].production!
+    expect(migrated).toMatchObject({ cow: true, cat: true, milk: 5, fodder: 40, job: null })
+    expect(migrated.animals).toHaveLength(1)
+    expect(migrated.animals![0]).toMatchObject({ species: 'cow', enclosure: 'pen' })
+    expect(migrated.machines).toEqual([{ slot: 0, recipeId: 'cream', readyAt: 1700000600000 }])
+    expect(saved.players[bob.uid]).toEqual(originalBob)
+    await room.turn('alice', { type: 'collect-product' })
+    saved = await room.read()
+    expect(saved.players[alice.uid].production!.products.cream).toBe(3)
+    expect(saved.players[alice.uid].production!.milk).toBe(5)
+    expect(saved.players[bob.uid]).toEqual(originalBob)
+    await expect(room.turn('alice', { type: 'collect-product' })).rejects.toThrow(/ready/)
+  })
+
+  test('the full 50-player expanded save persists and accepts a rules-enforced acting-player write', async () => {
+    const room = createRoom()
+    const full = maxedRoom()
+    const [firstKey] = Object.keys(full.players)
+    const first = full.players[firstKey]
+    delete full.players[firstKey]
+    first.uid = players.alice.user.uid
+    full.players[first.uid] = first
+    await seedRoom(room, full)
+    const siblingKey = Object.keys(full.players).find((uid) => uid !== first.uid)!
+    const sibling = structuredClone(full.players[siblingKey])
+    await room.turn('alice', { type: 'join' })
+    const saved = await room.read()
+    expect(Object.keys(saved.players)).toHaveLength(50)
+    expect(saved.players[first.uid].production!.animals).toHaveLength(12)
+    expect(saved.players[first.uid].production!.machines).toHaveLength(6)
+    expect(saved.players[first.uid].production!.pondSlots).toHaveLength(6)
+    expect(saved.players[siblingKey]).toEqual(sibling)
+  })
+
   test('a delayed exit preserves unseen visits and stale exits cannot roll back the summary cursor', async () => {
     const room = createRoom()
     await room.turn('alice', { type: 'join' })
@@ -149,7 +198,8 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     await room.turn('alice', { type: 'join' })
     await room.turn('alice', { type: 'fish' })
     const state = await room.read()
-    expect(state.players[players.alice.user.uid].production!.fish.carp).toBe(1)
+    expect(state.players[players.alice.user.uid].production!.fish.carp).toBe(0)
+    expect(state.players[players.alice.user.uid].production!.pondSlots).toHaveLength(1)
   })
 
   test('planting, fertilizer and cross-player stealing fit the Rules limit in a full 50-player room', async () => {
@@ -203,20 +253,27 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     await room.turn('alice', { type: 'pet-cat' })
     state = await room.read()
     state.players[players.alice.user.uid].production!.milkReadyAt = Date.now() - 1000
+    state.players[players.alice.user.uid].production!.animals![0].placedAt = Date.now() - 35 * 60000
+    state.players[players.alice.user.uid].production!.troughUpdatedAt =
+      Date.now() - 15 * 60000 - 1000
     await seedRoom(room, state)
     await room.turn('alice', { type: 'collect-milk' })
     state = await room.read()
-    expect(state.players[players.alice.user.uid].production!.milk).toBe(1)
+    expect(state.players[players.alice.user.uid].production!.milk).toBe(2)
     state.players[players.alice.user.uid].production!.milk = 2
     await seedRoom(room, state)
     await room.turn('alice', { type: 'upgrade-workshop' })
     await room.turn('alice', { type: 'start-processing', recipeId: 'cream' })
     state = await room.read()
     expect(state.players[players.alice.user.uid].production!.milk).toBe(0)
-    state.players[players.alice.user.uid].production!.job!.readyAt = Date.now() - 1000
+    state.players[players.alice.user.uid].production!.machines![0].readyAt = Date.now() - 1000
     await seedRoom(room, state)
     await room.turn('alice', { type: 'collect-product' })
     await room.turn('alice', { type: 'sell-product', productId: 'cream' })
+    await room.turn('alice', { type: 'fish' })
+    state = await room.read()
+    state.players[players.alice.user.uid].production!.pondSlots![0].placedAt = Date.now() - 600001
+    await seedRoom(room, state)
     await room.turn('alice', { type: 'fish' })
     await room.turn('alice', { type: 'buy-decoration', decorationId: 'windmill' })
     state = await room.read()

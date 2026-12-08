@@ -13,6 +13,12 @@ import { SHOP_HANDLERS } from './shop.reducer.ts'
 import { T3_HANDLERS } from './t3.reducer.ts'
 import { PRODUCTION_HANDLERS } from './production.reducer.ts'
 import { SOCIAL_HANDLERS } from './social.reducer.ts'
+import { BATCH_HANDLERS } from './batch.reducer.ts'
+import { PASTURE_HANDLERS } from './pasture.reducer.ts'
+import { WORKSHOP_HANDLERS } from './workshop.reducer.ts'
+import { ORDERS_HANDLERS } from './orders.reducer.ts'
+import { POND_HANDLERS } from './pond.reducer.ts'
+import { DAILY_HANDLERS } from './daily.reducer.ts'
 import type {
   FarmActionHandler,
   FarmActionHandlers,
@@ -30,6 +36,12 @@ const FARM_ACTION_HANDLERS: FarmActionHandlers<FarmActionType> = {
   ...RAID_HANDLERS,
   ...PRODUCTION_HANDLERS,
   ...SOCIAL_HANDLERS,
+  ...BATCH_HANDLERS,
+  ...PASTURE_HANDLERS,
+  ...WORKSHOP_HANDLERS,
+  ...ORDERS_HANDLERS,
+  ...POND_HANDLERS,
+  ...DAILY_HANDLERS,
 }
 
 const applyFarmTransition = (
@@ -37,7 +49,7 @@ const applyFarmTransition = (
   action: FarmAction,
   turn: FarmTurn,
 ): FarmTransitionResult => {
-  const state = normalizeRoomState(current, turn.player.uid)
+  const state = normalizeRoomState(current, turn.player.uid, turn.now)
   const { player, now } = turn
   const displayName = player.displayName.slice(0, ROOM_LIMITS.maxNameLength)
   const self = state.players[player.uid] ?? admitPlayer(state, player.uid, displayName, now)
