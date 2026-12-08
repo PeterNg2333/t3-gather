@@ -3,8 +3,12 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.33.0",
-  "engines": {
-    "node": ">=22.16.0"
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.x",
+      "onFail": "download"
+    }
   },
   "scripts": {
     "dev": "pnpm --filter @t3-gather/client dev",
@@ -27,5 +31,6 @@
     "prepare": "node scripts/checks/setup-hooks.mjs",
     "verify:pr": "node scripts/checks/verify-pr.mjs",
     "verify:pr:fast": "node scripts/checks/verify-pr.mjs --fast"
-  }
+  },
+  "devDependencies": {}
 }

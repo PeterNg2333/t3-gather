@@ -27,7 +27,7 @@ Contributors never need production Firebase credentials, allowlists, or cloud ac
    git checkout -b feat/<short-description>
    ```
 
-2. Install Node 22.16 or later and pnpm 10 (`npm install -g pnpm`). Then run locally against the isolated Firebase emulators (`demo-t3-gather`):
+2. Install Node.js and pnpm 10 (`npm install -g pnpm`). pnpm downloads Node 24 for all project scripts. Then run locally against the isolated Firebase emulators (`demo-t3-gather`):
 
    ```powershell
    pnpm install --frozen-lockfile
