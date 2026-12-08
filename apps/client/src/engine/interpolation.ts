@@ -74,10 +74,17 @@ class LocalMotion {
     else delete this.currentState.mount
   }
 
-  knockback(direction: MoveDirection): void {
+  knockback(direction: MoveDirection, tiles = 1): void {
     this.heldDirection = null
-    const target = this.world.step(this.currentTile, direction)
-    if (target.x === this.currentTile.x && target.y === this.currentTile.y) return
+    let target = this.currentTile
+    let pushed = 0
+    while (pushed < tiles) {
+      const next = this.world.step(target, direction)
+      if (next.x === target.x && next.y === target.y) break
+      target = next
+      pushed += 1
+    }
+    if (pushed === 0) return
     const from = { x: this.currentState.px, y: this.currentState.py }
     const steps = Math.ceil(Math.hypot(target.x - from.x, target.y - from.y) / 0.1)
     for (let index = 1; index <= steps; index += 1) {
@@ -89,7 +96,7 @@ class LocalMotion {
       from,
       to: target,
       elapsedMs: 0,
-      durationMs: 300,
+      durationMs: 300 * pushed,
       knockback: true,
       footFrame: 1,
     }

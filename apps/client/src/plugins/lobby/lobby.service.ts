@@ -2,6 +2,7 @@ import { createStore } from 'zustand/vanilla'
 import { LobbyEntities } from './lobby-entities.service.ts'
 import type { MoveDirection } from '@/engine/movement.helper.ts'
 import type {
+  FxPlayOptions,
   LobbyEntity,
   MapObject,
   MotionState,
@@ -15,24 +16,49 @@ import type {
   KernelContext,
   ProjectileKind,
   SessionPort,
+  StoredDoc,
 } from '@/kernel/sdk.ts'
-import { PROJECTILE_RULES } from '@/shared/constants.ts'
-import { LobbyLayoutSchema, type LobbyLayout } from '@/shared/lobby/layout.dto.ts'
+import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
+import type { EffectSpec } from '@/shared/lobby/fx/fx.types.ts'
+import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
+import type { LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { aimedAngle, facingAngle, nearbyPortal, spawnFor, initialSnapshot } from './lobby.helper.ts'
+import {
+  aimedAngle,
+  facingAngle,
+  initialSnapshot,
+  nearbyPortal,
+  positionSampleFor,
+  selectBaseLayout,
+  spawnFor,
+} from './lobby.helper.ts'
+import {
+  applyProjectileHit,
+  enterLobbyPortal,
+  runObjectInteraction,
+  toastSkillResult,
+} from './lobby-interaction.helper.ts'
 import { officeMap } from './office.map.ts'
 import { LobbyNavigation } from './navigation.service.ts'
-import type { LobbyRenderer, LobbySnapshot, LobbyState } from './types.ts'
-import type { StoredDoc } from '@/kernel/sdk.ts'
-import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
-import { applySceneObjects } from './scene-objects.helper.ts'
-import { ARENA, inArena, validArenaHp } from '@/shared/lobby/arena.helper.ts'
-import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
-import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
+import type {
+  ArenaControls,
+  LobbyRenderer,
+  LobbySnapshot,
+  LobbyState,
+  SkillArena,
+  SkillCastView,
+  SkillPlayOptions,
+  SkillViewer,
+} from './types.ts'
+import { SceneArtwork } from './scene-artwork.service.ts'
+import { inArena, validArenaHp } from '@/shared/lobby/arena/arena.helper.ts'
+import { skillToEffect } from '@/shared/lobby/skill/skill-spec.dto.ts'
+import { ArenaCombat } from '@/plugins/lobby/arena/arena-combat.service.ts'
+import { skillAim } from '@/plugins/lobby/skill/skill-view.helper.ts'
 
 const DEFAULT_LAYOUT = officeMap()
 
-class LobbyService implements LobbyState {
+class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena {
   world: World
   private layout: LobbyLayout
   private readonly store = createStore<LobbySnapshot>()(initialSnapshot)
@@ -41,20 +67,24 @@ class LobbyService implements LobbyState {
   private navigation: LobbyNavigation | null = null
   private readonly entities: LobbyEntities
   private actionUntil = 0
-  private sceneObjects: readonly StoredDoc<SceneObjectDoc>[] = []
-  private readonly assetLibraries = new Map<string, AssetLibraryDoc>()
-  private readonly assetStops = new Map<string, Dispose>()
-  private stopObjects: Dispose = () => {}
-  private objectSkinId: string | null = null
+  private readonly artwork: SceneArtwork
   private baseLayout: LobbyLayout | null = null
   private stopPresence: Dispose = () => {}
   private renderer: LobbyRenderer | null = null
-  private frozenUntil = 0
+  private readonly combat = new ArenaCombat()
+  private reducedFx: () => boolean = () => false
   private locateUntil = 0
   private action: LobbyEntity['action']
 
+  private skills: { castMine(angleDeg: number): 'cast' | 'none' | 'cooldown' | 'closed' } | null =
+    null
+
   constructor(private readonly ctx: KernelContext) {
     this.entities = new LobbyEntities(ctx)
+    this.artwork = new SceneArtwork(ctx, () => {
+      this.baseLayout = null
+      this.followLayout()
+    })
     this.layout = this.readLayout()
     this.world = new World(this.layout)
     this.stops = [
@@ -79,29 +109,33 @@ class LobbyService implements LobbyState {
   readonly get = (): LobbySnapshot => this.store.getState()
   readonly subscribe = (listener: (state: LobbySnapshot) => void): Dispose =>
     this.store.subscribe(listener)
-
   get paused(): boolean {
     return this.ctx.host.getState().activeGame !== null
   }
-
   get inputBlocked(): boolean {
     const { activeGame, sidebar, modal } = this.ctx.host.getState()
     return Boolean(activeGame || sidebar || modal)
   }
+  get objects(): readonly StoredDoc<SceneObjectDoc>[] {
+    return this.artwork.objects
+  }
+  private get knockedOut(): boolean {
+    const { active, hp } = this.get().arena
+    return active && hp === 0
+  }
 
   attach(renderer: LobbyRenderer): Dispose {
     this.renderer = renderer
+    this.combat.forgetView()
     return () => {
       if (this.renderer === renderer) this.renderer = null
     }
   }
-
   selectProjectile = (projectile: ProjectileKind | null): void => {
     if (this.inputBlocked && projectile !== null) return
     this.navigation?.cancel()
     this.store.setState({ projectile, routeTarget: null, interaction: null })
   }
-
   toggleMount = (): void => {
     const navigation = this.navigation
     if (!navigation || this.inputBlocked || this.get().frozen) return
@@ -111,12 +145,10 @@ class LobbyService implements LobbyState {
     this.action = undefined
     this.store.setState({ motion: navigation.state, interaction: null, projectile: null })
   }
-
   locate = (uid: string): void => {
     this.locateUntil = (this.session?.presence.now() ?? 0) + LOBBY_CONFIG.locateMs
     this.store.setState({ locateUid: uid })
   }
-
   setMaxHp = (maxHp: number): void => {
     if (this.get().arena.active || !validArenaHp(maxHp)) return
     this.store.setState({ arena: { active: false, hp: maxHp, maxHp, respawnAt: 0 } })
@@ -127,35 +159,27 @@ class LobbyService implements LobbyState {
     if (!session || !navigation || this.paused) return
     const now = session.presence.now()
     if (now >= this.actionUntil) this.action = undefined
-    const frozen = now < this.frozenUntil
-    const motion = this.frameMotion(deltaMs, direction, frozen)
+    const frozen = this.combat.isFrozen(now)
+    const motion = this.frameMotion(deltaMs * this.combat.speed(now), direction, frozen)
     const previous = this.get().arena
     const active = inArena({ x: motion.px, y: motion.py })
     if (active && motion.mount) {
       navigation.setMount(undefined)
       delete motion.mount
     }
-    const recovered = previous.hp === 0 && now >= previous.respawnAt
-    const arena = {
-      ...previous,
-      active,
-      ...(recovered ? { hp: previous.maxHp, respawnAt: 0 } : {}),
+    const arena = this.combat.step(previous, active, now)
+    if (active !== previous.active) {
+      if (!active) this.combat.reset()
+      this.store.setState({ projectile: active ? 'fire' : null })
     }
-    if (active !== previous.active) this.store.setState({ projectile: active ? 'fire' : null })
-    session.presence.publishPosition({
-      x: motion.px,
-      y: motion.py,
-      f: motion.facing,
-      m: motion.moving,
-      t: now,
-      ...(motion.mount ? { mount: motion.mount } : {}),
-      ...(!motion.moving && this.action ? { action: this.action } : {}),
-      ...(active ? { arena: { hp: arena.hp, maxHp: arena.maxHp } } : {}),
-    })
+    const view = this.combat.view(now)
+    session.presence.publishPosition(positionSampleFor(motion, arena, this.action, now))
+    if (view.badges) this.renderer?.badges(session.me.uid, view.badges)
     this.store.setState({
       motion,
       arena,
       frozen,
+      ...(view.effects ? { effects: view.effects } : {}),
       portal: nearbyPortal(this.world, navigation.tile)?.id ?? null,
       routeTarget: navigation.target,
       entities: this.entities.current(
@@ -168,6 +192,10 @@ class LobbyService implements LobbyState {
       ),
       locateUid: now < this.locateUntil ? this.get().locateUid : null,
     })
+  }
+
+  private entity(uid: string | undefined): LobbyEntity | undefined {
+    return this.get().entities.find((entity) => entity.id === uid)
   }
 
   private frameMotion(
@@ -184,19 +212,84 @@ class LobbyService implements LobbyState {
     return navigation.update(deltaMs, direction)
   }
 
+  useReducedFx = (reduced: () => boolean) => {
+    this.reducedFx = reduced
+  }
+  useSkills = (
+    skills: { castMine(angleDeg: number): 'cast' | 'none' | 'cooldown' | 'closed' } | null,
+  ) => {
+    this.skills = skills
+  }
+  isSilenced = (): boolean => this.combat.isSilenced(this.session?.presence.now() ?? 0)
+  applySelfStatus = (spec: SkillSpec): void => {
+    if (this.session && this.get().arena.active)
+      this.combat.applySelf(spec, this.session.presence.now())
+  }
+
+  skillTick(attackerUid: string, spec: SkillSpec, cast: SkillCastView, withStatus: boolean) {
+    const { session, navigation } = this
+    if (!session || !navigation || this.paused) return false
+    const outcome = this.combat.resolveSkillHit({
+      attackerUid,
+      selfUid: session.me.uid,
+      attackerArena: this.entity(attackerUid)?.arena,
+      arena: this.get().arena,
+      spec,
+      cast,
+      here: { x: navigation.state.px, y: navigation.state.py },
+      withStatus,
+      now: session.presence.now(),
+      isWalkable: (x, y) => this.world.isWalkable(x, y),
+    })
+    if (!outcome) return false
+    if (outcome.label) this.renderer?.damage(session.me.uid, outcome.label, this.reducedFx())
+    this.store.setState((state) => ({ arena: outcome.arena, hitCount: state.hitCount + 1 }))
+    if (outcome.knockback)
+      navigation.knockback(outcome.knockback.direction, outcome.knockback.magnitude)
+    if (outcome.reaction) this.renderer?.reaction(session.me.uid, outcome.reaction)
+    return true
+  }
+
+  castSkill(): void {
+    const motion = this.navigation?.state
+    if (!motion || !this.skills || this.inputBlocked || this.paused || this.knockedOut) return
+    if (this.isSilenced()) return void this.ctx.host.toast('You are silenced for a moment.')
+    if (this.session && this.combat.isFrozen(this.session.presence.now())) return
+    toastSkillResult(this.ctx, this.skills.castMine(facingAngle(motion.facing)))
+  }
+
   throwProjectile(target?: TilePoint): void {
     const { session, navigation } = this
-    if (!session || !navigation || this.inputBlocked) return
-    if (this.get().arena.active && this.get().arena.hp === 0) return
-    if (session.presence.now() < this.frozenUntil) return
-    const motion = navigation.state
-    const origin = { x: motion.px, y: motion.py }
     const kind = this.get().projectile
-    if (!kind) return
-    const angle = target ? aimedAngle(origin, target) : facingAngle(motion.facing)
-    if (session.presence.throwProjectile({ k: kind, ...origin, a: angle })) {
+    if (!session || !navigation || !kind || this.inputBlocked || this.knockedOut) return
+    if (this.combat.isFrozen(session.presence.now())) return
+    const origin = { x: navigation.state.px, y: navigation.state.py }
+    const angle = target ? aimedAngle(origin, target) : facingAngle(navigation.state.facing)
+    if (session.presence.throwProjectile({ k: kind, ...origin, a: angle }))
       this.renderer?.projectile({ ownerId: session.me.uid, kind, ...origin, angleDeg: angle })
-    }
+  }
+
+  selfPosition = (): TilePoint | null =>
+    this.navigation ? { x: this.navigation.state.px, y: this.navigation.state.py } : null
+  playEffect = (spec: EffectSpec, options?: FxPlayOptions): boolean => {
+    const at = this.selfPosition()
+    return at ? this.playEffectAt(spec, at, options) : false
+  }
+  playEffectAt = (spec: EffectSpec, at: TilePoint, options?: FxPlayOptions): boolean =>
+    this.renderer && !this.paused ? this.renderer.effect(spec, at, options) : false
+  playSkill = (spec: SkillSpec, cast: SkillCastView, options: SkillPlayOptions): boolean =>
+    this.playEffectAt(skillToEffect(spec), cast, {
+      ...options,
+      aim: skillAim(spec, cast, (x, y) => this.world.isWalkable(x, y)),
+    })
+  previewSkill = (spec: SkillSpec, options: SkillPlayOptions): boolean => {
+    const motion = this.navigation?.state
+    if (!motion) return false
+    return this.playSkill(
+      spec,
+      { x: motion.px, y: motion.py, a: facingAngle(motion.facing) },
+      options,
+    )
   }
 
   click(point: TilePoint): void {
@@ -210,39 +303,20 @@ class LobbyService implements LobbyState {
   }
 
   private interact(object: MapObject): void {
-    const action = object.interaction
     const session = this.session
-    if (!action || !session) return
-    this.navigation?.setMount(undefined)
-    this.store.setState({ interaction: action.label })
-    if (action.kind === 'game') {
-      this.action = undefined
-      const game = this.ctx.host.getState().games[action.gameId]
-      if (game) this.ctx.host.launchGame(game.id, game.defaultRoomId)
-      return
-    }
-    this.applyInteractionPose(action, session)
-    if (action.kind === 'seat') {
-      this.entities.bubbles.set(session.me.uid, {
-        text: `Seated · ${action.label}`,
-        until: session.presence.now() + LOBBY_CONFIG.bubbleMs,
-      })
-      return
-    }
-    this.entities.bubbles.set(session.me.uid, {
-      text: action.text,
-      until: session.presence.now() + LOBBY_CONFIG.bubbleMs,
+    if (!session) return
+    runObjectInteraction(object, {
+      ctx: this.ctx,
+      session,
+      entities: this.entities,
+      navigation: this.navigation,
+      renderer: this.renderer,
+      setLabel: (interaction) => this.store.setState({ interaction }),
+      setPose: (action, until) => {
+        this.action = action
+        this.actionUntil = until
+      },
     })
-    if (action.reaction) this.renderer?.reaction(session.me.uid, action.reaction)
-  }
-
-  private applyInteractionPose(
-    action: NonNullable<MapObject['interaction']>,
-    session: SessionPort,
-  ): void {
-    this.action = action.action ?? (action.kind === 'seat' ? 'seated' : undefined)
-    this.actionUntil = action.durationMs ? session.presence.now() + action.durationMs : Infinity
-    if (action.facing || action.kind === 'seat') this.navigation?.face(action.facing ?? 'down')
   }
 
   hit(
@@ -251,155 +325,38 @@ class LobbyService implements LobbyState {
     direction?: GridPosition,
     launch?: ProjectileLaunch,
   ): void {
-    if (this.paused) return
-    const target = this.get().entities.find((entity) => entity.id === uid)
-    const arena = this.get().arena
-    const targetInside = uid === this.session?.me.uid ? arena.active : Boolean(target?.arena)
-    if (targetInside !== Boolean(launch && inArena(launch))) return
-    if (targetInside) {
-      const attacker = this.get().entities.find((entity) => entity.id === launch?.ownerId)
-      if (!attacker?.arena || attacker.arena.hp === 0 || launch?.ownerId === uid) return
-      if (uid === this.session?.me.uid) {
-        if (arena.hp === 0) return
-        const hp = Math.max(0, arena.hp - ARENA.damage)
-        this.store.setState({
-          arena: {
-            ...arena,
-            hp,
-            respawnAt: hp === 0 ? this.session.presence.now() + ARENA.respawnMs : 0,
-          },
-        })
-      }
-    }
-    this.renderer?.reaction(uid, kind)
-    if (uid !== this.session?.me.uid) return
-    if (kind === 'water' && direction) this.navigation?.knockback(direction)
-    if (kind === 'snow') this.frozenUntil = this.session.presence.now() + PROJECTILE_RULES.frozenMs
-    this.store.setState((state) => ({
-      lastHit: kind,
-      hitCount: state.hitCount + 1,
-      frozen: kind === 'snow' || state.frozen,
-    }))
+    applyProjectileHit(uid, kind, direction, launch, {
+      paused: this.paused,
+      session: this.session,
+      arena: this.get().arena,
+      knockedOut: this.knockedOut,
+      entity: (id) => this.entity(id),
+      combat: this.combat,
+      navigation: this.navigation,
+      renderer: this.renderer,
+      updateHit: ({ arena, kind: hitKind }) =>
+        this.store.setState((state) => ({
+          ...(arena ? { arena } : {}),
+          lastHit: hitKind,
+          hitCount: state.hitCount + 1,
+          frozen: hitKind === 'snow' || state.frozen,
+        })),
+    })
   }
 
   enterPortal(): void {
-    if (this.inputBlocked) return
-    const portalId = this.get().portal
-    if (portalId === 'scene-artwork') {
-      this.ctx.host.toggleSidebar('scene-artwork')
-      return
-    }
-    const game = portalId ? this.ctx.host.getState().games[portalId] : null
-    if (game) {
-      this.ctx.events.emit('portal:enter', { portalId: game.id })
-      this.ctx.host.launchGame(game.id, game.defaultRoomId)
-    }
+    if (!this.inputBlocked) enterLobbyPortal(this.ctx, this.get().portal)
   }
 
   private readLayout(): LobbyLayout {
-    const state = this.ctx.host.getState()
-    const declared = state.skins[state.skinId]?.lobby.layout ?? state.skins.default?.lobby.layout
-    const base =
-      declared && LobbyLayoutSchema.safeParse(declared).success ? declared : DEFAULT_LAYOUT
+    const base = selectBaseLayout(this.ctx.host.getState(), DEFAULT_LAYOUT)
     if (base === this.baseLayout) return this.layout
     this.baseLayout = base
-    return applySceneObjects(
-      base,
-      this.sceneObjects.map((doc) => ({
-        ...doc,
-        data: {
-          ...doc.data,
-          ...(doc.data.assetId
-            ? {
-                imageUrl: resolveAsset(
-                  this.assetLibraries.get(doc.data.assetOwnerId ?? ''),
-                  doc.data.assetId,
-                )?.imageUrl,
-              }
-            : {}),
-        },
-      })),
-    )
-  }
-
-  get objects(): readonly StoredDoc<SceneObjectDoc>[] {
-    return this.sceneObjects
-  }
-
-  private followObjects(): void {
-    const skinId = this.ctx.host.getState().skinId
-    if (skinId === this.objectSkinId) return
-    this.stopObjects()
-    this.assetStops.forEach((stop) => stop())
-    this.assetStops.clear()
-    this.assetLibraries.clear()
-    this.objectSkinId = skinId
-    if (this.sceneObjects.length) this.baseLayout = null
-    this.sceneObjects = []
-    const session = this.session
-    if (!session) return
-    this.stopObjects = session.data.watchQuery(
-      {
-        collection: 'sceneObjects',
-        where: [
-          { field: 'skinId', op: '==', value: skinId },
-          { field: 'enabled', op: '==', value: true },
-        ],
-        limit: 64,
-      },
-      (documents) => {
-        if (this.session?.presence !== session.presence || this.objectSkinId !== skinId) return
-        if (!documents.length && !this.sceneObjects.length) return
-        this.sceneObjects = documents
-        this.followAssetLibraries()
-        this.baseLayout = null
-        this.followLayout()
-      },
-      () => this.ctx.host.toast('Shared scene artwork could not be loaded.', { tone: 'error' }),
-    )
-  }
-
-  private followAssetLibraries(): void {
-    const session = this.session
-    if (!session) return
-    const wanted = new Set(
-      this.sceneObjects.flatMap(({ data }) => (data.assetOwnerId ? [data.assetOwnerId] : [])),
-    )
-    for (const [id, stop] of this.assetStops)
-      if (!wanted.has(id)) {
-        stop()
-        this.assetStops.delete(id)
-        this.assetLibraries.delete(id)
-      }
-    for (const id of wanted)
-      if (!this.assetStops.has(id)) {
-        this.assetStops.set(
-          id,
-          session.data.watchDoc(
-            { collection: 'assetLibraries', id },
-            (library) => {
-              if (this.session?.data !== session.data) return
-              const previous = this.assetLibraries.get(id)
-              const changed = this.sceneObjects.some(
-                ({ data }) =>
-                  data.assetOwnerId === id &&
-                  resolveAsset(previous, data.assetId)?.imageUrl !==
-                    resolveAsset(library, data.assetId)?.imageUrl,
-              )
-              if (library) this.assetLibraries.set(id, library)
-              else this.assetLibraries.delete(id)
-              if (!changed) return
-              this.baseLayout = null
-              this.followLayout()
-            },
-            () => this.ctx.host.toast('Scene artwork could not be loaded.', { tone: 'error' }),
-          ),
-        )
-      }
+    return this.artwork.apply(base)
   }
 
   private followLayout(): void {
-    this.followObjects()
+    if (this.artwork.follow(this.session, this.ctx.host.getState().skinId)) this.baseLayout = null
     const layout = this.readLayout()
     if (layout === this.layout) return
     const previous = this.navigation?.tile
@@ -425,28 +382,26 @@ class LobbyService implements LobbyState {
   dispose(): void {
     this.stops.forEach((stop) => stop())
     this.stopPresence()
-    this.stopObjects()
-    this.assetStops.forEach((stop) => stop())
+    this.artwork.dispose()
     this.renderer = null
   }
 
   private follow(session: SessionPort | null): void {
-    if (session === this.session) return
-    if (
-      session &&
-      session.me.uid === this.session?.me.uid &&
-      session.presence === this.session.presence
-    ) {
+    const same =
+      session === this.session ||
+      (session?.me.uid === this.session?.me.uid && session?.presence === this.session?.presence)
+    if (same) {
       this.session = session
       return
     }
     this.stopPresence()
     this.stopPresence = () => {}
     this.session = session
-    this.objectSkinId = null
+    this.artwork.reset()
     this.followLayout()
     this.entities.clear()
-    this.frozenUntil = 0
+    this.combat.reset()
+    this.combat.forgetView()
     this.action = undefined
     this.navigation = session
       ? new LobbyNavigation(this.world, spawnFor(session.me.uid, this.world), (object) =>
@@ -454,10 +409,10 @@ class LobbyService implements LobbyState {
         )
       : null
     this.store.setState({ ...initialSnapshot(), layoutRevision: this.get().layoutRevision }, true)
-    if (!session) return
-    this.stopPresence = this.entities.follow(session, (shot) => {
-      if (!this.paused) this.renderer?.projectile(shot)
-    })
+    if (session)
+      this.stopPresence = this.entities.follow(session, (shot) => {
+        if (!this.paused) this.renderer?.projectile(shot)
+      })
   }
 }
 

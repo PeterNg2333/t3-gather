@@ -46,7 +46,7 @@ test('classifyChangedPath separates Tier 1, Tier 2, and Tier 3 paths', () => {
   assert.equal(classifyChangedPath('apps/firestore/firestore.rules.tmpl'), 'protected')
   assert.equal(classifyChangedPath('.github/workflows/deploy.yml'), 'protected')
   assert.equal(classifyChangedPath('apps/client/src/kernel/firebase/auth.adapter.ts'), 'protected')
-  assert.equal(classifyChangedPath('apps/t3-link/server.mjs'), 'protected')
+  assert.equal(classifyChangedPath('apps/t3-link/server.ts'), 'protected')
   assert.equal(classifyChangedPath('scripts/checks/safety-check.mjs'), 'protected')
   assert.equal(classifyChangedPath('scripts/my-helper.mjs'), 'shared-feature')
   assert.equal(classifyChangedPath('.agents/skills/gather-pr-gate/SKILL.md'), 'protected')

@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "kind": {
+      "type": "string",
+      "const": "effect"
+    },
+    "name": {
+      "type": "string"
+    },
+    "palette": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "type": "string"
+        },
+        "secondary": {
+          "type": "string"
+        },
+        "glow": {
+          "type": "string"
+        },
+        "gradient": {
+          "type": "string",
+          "enum": ["none", "radial", "vertical"]
+        }
+      },
+      "required": ["primary", "secondary", "glow", "gradient"],
+      "additionalProperties": false
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "shake": {
+      "type": "number"
+    },
+    "flash": {
+      "type": "number"
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "piece": {
+            "type": "string",
+            "enum": [
+              "pillar",
+              "ringHalo",
+              "magicCircle",
+              "burst",
+              "projectile",
+              "orbit",
+              "rain",
+              "drop",
+              "flyAcross",
+              "aura",
+              "summon",
+              "wings",
+              "crest",
+              "sparkle"
+            ]
+          },
+          "anchor": {
+            "type": "string",
+            "enum": ["caster", "target", "screen"]
+          },
+          "depth": {
+            "type": "string",
+            "enum": ["ground", "body", "overhead", "sky"]
+          },
+          "motion": {
+            "type": "string",
+            "enum": ["static", "rise", "fall", "arc", "line", "orbit", "spiral", "pulse", "sweep"]
+          },
+          "motif": {
+            "type": "string",
+            "enum": [
+              "none",
+              "runes",
+              "rings",
+              "cardSuits",
+              "stars",
+              "snowflakes",
+              "petals",
+              "hearts",
+              "leaves",
+              "flames",
+              "bubbles",
+              "feathers",
+              "notes",
+              "gifts"
+            ]
+          },
+          "sprite": {
+            "type": "string",
+            "enum": [
+              "none",
+              "card",
+              "gift",
+              "tree",
+              "sleigh",
+              "star",
+              "snowflake",
+              "petal",
+              "lantern",
+              "firework",
+              "feather",
+              "crystal",
+              "heart",
+              "balloon",
+              "bird",
+              "snowman"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": ["primary", "secondary", "glow"]
+          },
+          "blend": {
+            "type": "string",
+            "enum": ["add", "normal"]
+          },
+          "scale": {
+            "type": "number"
+          },
+          "count": {
+            "type": "number"
+          },
+          "startMs": {
+            "type": "number"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "spin": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "piece",
+          "anchor",
+          "depth",
+          "motion",
+          "motif",
+          "sprite",
+          "color",
+          "blend",
+          "scale",
+          "count",
+          "startMs",
+          "durationMs",
+          "spin"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["v", "kind", "name", "palette", "durationMs", "shake", "flash", "layers"],
+  "additionalProperties": false
+}

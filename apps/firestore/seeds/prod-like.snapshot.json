@@ -46,7 +46,7 @@
         "avatar": {
           "presetId": "default",
           "tint": "#e67e22",
-          "pattern": "solid"
+          "pattern": "none"
         },
         "createdAt": { "__nowOffsetMs": -1728000000 },
         "updatedAt": { "__nowOffsetMs": -600000 }

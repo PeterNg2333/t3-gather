@@ -19,7 +19,13 @@
           "types.ts": {},
           "helpers": { "/": {} },
           "assets": { "/": {} },
-          "lobby": { "/": {} },
+          "lobby": {
+            "/": {
+              "fx": { "/": {} },
+              "skill": { "/": {} },
+              "arena": { "/": {} }
+            }
+          },
           "data": { "/": {} },
           "components": { "/": {} }
         }
@@ -36,7 +42,10 @@
           "firebase": { "/": {} }
         }
       },
-      "engine": { "$accepts": ["*.ts"], "/": { "scenes": { "/": {} } } },
+      "engine": {
+        "$accepts": ["*.ts"],
+        "/": { "scenes": { "/": {} }, "fx": { "/": {} }, "skill": { "/": {} } }
+      },
       "ui": {
         "$accepts": ["*.ts", "*.tsx", "*.css"],
         "/": {
@@ -49,7 +58,16 @@
         "$description": "One folder per plugin; files never sit directly here",
         "/": {
           "chat": { "$accepts": ["*.ts", "*.tsx"], "/": { "composer.css": {} } },
-          "lobby": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "lobby": {
+            "$accepts": ["*.ts", "*.tsx"],
+            "/": {
+              "fx": { "/": {} },
+              "skill": { "/": {} },
+              "arena": { "/": {} },
+              "cache": { "/": {} },
+              "command": { "/": {} }
+            }
+          },
           "auto-update": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "bug-report": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "t3-link": { "$accepts": ["*.ts", "*.tsx"], "/": {} },

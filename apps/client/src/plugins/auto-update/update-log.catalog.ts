@@ -13,6 +13,26 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-effects-skills',
+    revision: 5,
+    date: '2026-12-08',
+    title: 'Effects and skills made by your T3',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Type /ai and a short idea in the chat box. Your own T3 Code makes a lobby effect, and everyone online sees it. Link to T3 in Settings first. Each person gets one effect a minute.',
+      },
+      {
+        kind: 'feature',
+        text: 'Type /skill and a short idea to design a skill for Arena duels. Preview it, reroll or discard it, then save it. A saved skill starts a 10 minute wait before you can save another. Press 4 to cast it.',
+      },
+      {
+        kind: 'feature',
+        text: 'In the Arena you now see damage numbers and status icons above your character. Settings has an Effects panel to hide effects from others or reduce flashing.',
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-completion',
     revision: 4,
     date: '2026-12-08',

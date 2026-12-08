@@ -8,6 +8,7 @@ import {
 import { GameRoomDocSchema, InvitationDocSchema } from '@/shared/data/game.dto.ts'
 import { MemberDocSchema } from '@/shared/data/member.dto.ts'
 import { SceneObjectDocSchema } from '@/shared/data/scene-object.dto.ts'
+import { SkillDocSchema } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import { AssetLibraryDocSchema } from '@/shared/data/asset-library.dto.ts'
 
 type CollectionSchemas = { [TName in CollectionName]: z.ZodMiniType<CollectionDocs[TName]> }
@@ -21,6 +22,7 @@ const COLLECTION_SCHEMAS: CollectionSchemas = {
   userState: UserStateDocSchema,
   gameRooms: GameRoomDocSchema,
   invitations: InvitationDocSchema,
+  skills: SkillDocSchema,
 }
 
 const COLLECTION_PARENTS: Partial<Record<CollectionName, CollectionName>> = {

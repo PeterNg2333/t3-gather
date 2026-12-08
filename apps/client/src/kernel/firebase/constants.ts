@@ -18,6 +18,10 @@ const RTDB_PATHS = {
   status: 'status',
   pos: 'pos',
   fx: 'fx',
+  skillFx: 'skillFx',
+  aifx: 'aifx',
+  aifxBody: 'aifxBody',
+  aifxQuota: 'aifxQuota',
   connected: '.info/connected',
   serverTimeOffset: '.info/serverTimeOffset',
 } as const
@@ -27,6 +31,7 @@ const PRESENCE_SYNC = {
   stopTimeoutMs: 2000,
   projectileStaleMs: 3000,
   projectilePrecision: 100,
+  effectStaleMs: 12_000,
 } as const
 
 const GOOGLE_SIGN_IN = {
