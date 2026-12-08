@@ -56,8 +56,92 @@ const RARITY_LABEL = {
   legendary: 'Legendary',
 } as const
 
+const PreviewDetails = ({ preview }: { preview: NonNullable<ComposerModel['run']>['preview'] }) => {
+  if (!preview) return null
+  return (
+    <>
+      <p className="gather-conversation-hint">{preview.flavor}</p>
+      <p className="gather-conversation-hint text-xs opacity-80">{preview.summary}</p>
+      {preview.adjusted && (
+        <p className="gather-conversation-hint text-xs opacity-80">
+          Toned down to fit the Arena power limit.
+        </p>
+      )}
+      <p className="gather-conversation-hint text-xs opacity-80">
+        Saving starts a 10 minute cooldown. Reroll and Discard do not.
+      </p>
+    </>
+  )
+}
+
+const RunActions = ({
+  composer,
+  phase,
+}: {
+  composer: ComposerModel
+  phase: NonNullable<ComposerModel['run']>['phase']
+}) => {
+  const { fxActive, cancelFx, retryFx, decide, openLinkPanel } = composer
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {phase === 'preview' && (
+        <>
+          <button
+            type="button"
+            onClick={() => decide('save')}
+            className="rounded-xl bg-(--accent) px-3 py-2 text-sm font-medium text-slate-950"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => decide('reroll')}
+            className="rounded-xl bg-white/10 px-3 py-2 text-sm"
+          >
+            Reroll
+          </button>
+          <button
+            type="button"
+            onClick={() => decide('discard')}
+            className="rounded-xl bg-white/10 px-3 py-2 text-sm"
+          >
+            Discard
+          </button>
+        </>
+      )}
+      {fxActive && phase !== 'saving' && (
+        <button
+          type="button"
+          onClick={cancelFx}
+          className="rounded-xl bg-white/10 px-3 py-2 text-sm"
+        >
+          Cancel
+        </button>
+      )}
+      {phase === 'error' && (
+        <>
+          <button
+            type="button"
+            onClick={retryFx}
+            className="rounded-xl bg-(--accent) px-3 py-2 text-sm font-medium text-slate-950"
+          >
+            Retry
+          </button>
+          <button
+            type="button"
+            onClick={openLinkPanel}
+            className="rounded-xl bg-white/10 px-3 py-2 text-sm"
+          >
+            Open Link to T3
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
 const RunCard = ({ composer }: { composer: ComposerModel }) => {
-  const { run, fxActive, cancelFx, retryFx, dismissRun, decide } = composer
+  const { run, fxActive, dismissRun } = composer
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!fxActive) return
@@ -93,80 +177,14 @@ const RunCard = ({ composer }: { composer: ComposerModel }) => {
         </button>
       </header>
       <p className="gather-conversation-hint">{copy}</p>
-      {run.preview && (
-        <>
-          <p className="gather-conversation-hint">{run.preview.flavor}</p>
-          <p className="gather-conversation-hint text-xs opacity-80">{run.preview.summary}</p>
-          {run.preview.adjusted && (
-            <p className="gather-conversation-hint text-xs opacity-80">
-              Toned down to fit the Arena power limit.
-            </p>
-          )}
-          <p className="gather-conversation-hint text-xs opacity-80">
-            Saving starts a 10 minute cooldown. Reroll and Discard do not.
-          </p>
-        </>
-      )}
+      <PreviewDetails preview={run.preview} />
       {!fxActive && run.phase !== 'preview' && <CooldownLine composer={composer} kind={run.kind} />}
       {fxActive && run.phase !== 'saving' && (
         <p className="gather-conversation-hint mt-1 text-xs opacity-70">
           Cancelling does not stop a T3 run that already started.
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {run.phase === 'preview' && (
-          <>
-            <button
-              type="button"
-              onClick={() => decide('save')}
-              className="rounded-xl bg-(--accent) px-3 py-2 text-sm font-medium text-slate-950"
-            >
-              Save
-            </button>
-            <button
-              type="button"
-              onClick={() => decide('reroll')}
-              className="rounded-xl bg-white/10 px-3 py-2 text-sm"
-            >
-              Reroll
-            </button>
-            <button
-              type="button"
-              onClick={() => decide('discard')}
-              className="rounded-xl bg-white/10 px-3 py-2 text-sm"
-            >
-              Discard
-            </button>
-          </>
-        )}
-        {fxActive && run.phase !== 'saving' && (
-          <button
-            type="button"
-            onClick={cancelFx}
-            className="rounded-xl bg-white/10 px-3 py-2 text-sm"
-          >
-            Cancel
-          </button>
-        )}
-        {run.phase === 'error' && (
-          <>
-            <button
-              type="button"
-              onClick={retryFx}
-              className="rounded-xl bg-(--accent) px-3 py-2 text-sm font-medium text-slate-950"
-            >
-              Retry
-            </button>
-            <button
-              type="button"
-              onClick={composer.openLinkPanel}
-              className="rounded-xl bg-white/10 px-3 py-2 text-sm"
-            >
-              Open Link to T3
-            </button>
-          </>
-        )}
-      </div>
+      <RunActions composer={composer} phase={run.phase} />
     </aside>
   )
 }

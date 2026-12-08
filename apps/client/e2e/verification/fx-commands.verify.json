@@ -7,12 +7,7 @@
     "apps/client/src/plugins/lobby/arena/",
     "apps/client/src/plugins/lobby/command/",
     "apps/client/src/plugins/lobby/cache/",
-    "apps/client/src/shared/lobby/fx/",
-    "apps/client/src/shared/lobby/skill/",
-    "apps/client/src/shared/lobby/arena/",
-    "apps/client/src/engine/fx/",
-    "apps/client/src/engine/skill/",
-    "apps/t3-link/"
+    "apps/client/src/plugins/t3-link/"
   ],
   "userJourney": {
     "entryPoint": "Sign in as a teammate, link local T3 helper, and use /ai or /skill from the unified chat input.",

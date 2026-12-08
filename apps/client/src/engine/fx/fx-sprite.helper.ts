@@ -11,31 +11,33 @@ const FX_TEXTURES = {
   circlePrefix: 'fx:circle:',
 } as const
 
-const GLOW_SIZE = 64
-const RING_SIZE = 64
+const SPRITE = {
+  glow: 64,
+  ring: 64,
+  burst: 96,
+  twinkle: 24,
+  white: 0xffffff,
+} as const
 const PILLAR = { width: 32, height: 128, slices: 16 } as const
-const BURST_SIZE = 96
-const TWINKLE_SIZE = 24
 const CIRCLE_SIZE = 128
-const WHITE = 0xffffff
 
 type Graphics = Phaser.GameObjects.Graphics
 
 const ensureGlowTexture = (scene: Phaser.Scene): string =>
-  ensureDrawnTexture(scene, FX_TEXTURES.glow, GLOW_SIZE, GLOW_SIZE, (graphics) => {
-    const center = GLOW_SIZE / 2
+  ensureDrawnTexture(scene, FX_TEXTURES.glow, SPRITE.glow, SPRITE.glow, (graphics) => {
+    const center = SPRITE.glow / 2
     for (let step = 0; step < 8; step += 1) {
       graphics
-        .fillStyle(WHITE, 0.07 + step * 0.03)
+        .fillStyle(SPRITE.white, 0.07 + step * 0.03)
         .fillCircle(center, center, center * (1 - step / 8))
     }
   })
 
 const ensureRingTexture = (scene: Phaser.Scene): string =>
-  ensureDrawnTexture(scene, FX_TEXTURES.ring, RING_SIZE, RING_SIZE, (graphics) => {
-    const center = RING_SIZE / 2
-    graphics.lineStyle(4, WHITE, 0.35).strokeCircle(center, center, center - 4)
-    graphics.lineStyle(2, WHITE, 1).strokeCircle(center, center, center - 4)
+  ensureDrawnTexture(scene, FX_TEXTURES.ring, SPRITE.ring, SPRITE.ring, (graphics) => {
+    const center = SPRITE.ring / 2
+    graphics.lineStyle(4, SPRITE.white, 0.35).strokeCircle(center, center, center - 4)
+    graphics.lineStyle(2, SPRITE.white, 1).strokeCircle(center, center, center - 4)
   })
 
 const ensurePillarTexture = (scene: Phaser.Scene): string =>
@@ -44,15 +46,19 @@ const ensurePillarTexture = (scene: Phaser.Scene): string =>
     for (let slice = 0; slice < PILLAR.slices; slice += 1) {
       const fade = slice / (PILLAR.slices - 1)
       const y = slice * sliceHeight
-      graphics.fillStyle(WHITE, 0.18 * fade).fillRect(0, y, PILLAR.width, sliceHeight + 1)
-      graphics.fillStyle(WHITE, 0.3 * fade).fillRect(6, y, PILLAR.width - 12, sliceHeight + 1)
-      graphics.fillStyle(WHITE, 0.55 * fade).fillRect(12, y, PILLAR.width - 24, sliceHeight + 1)
+      graphics.fillStyle(SPRITE.white, 0.18 * fade).fillRect(0, y, PILLAR.width, sliceHeight + 1)
+      graphics
+        .fillStyle(SPRITE.white, 0.3 * fade)
+        .fillRect(6, y, PILLAR.width - 12, sliceHeight + 1)
+      graphics
+        .fillStyle(SPRITE.white, 0.55 * fade)
+        .fillRect(12, y, PILLAR.width - 24, sliceHeight + 1)
     }
   })
 
 const ensureBurstTexture = (scene: Phaser.Scene): string =>
-  ensureDrawnTexture(scene, FX_TEXTURES.burst, BURST_SIZE, BURST_SIZE, (graphics) => {
-    const center = BURST_SIZE / 2
+  ensureDrawnTexture(scene, FX_TEXTURES.burst, SPRITE.burst, SPRITE.burst, (graphics) => {
+    const center = SPRITE.burst / 2
     const spikes = 12
     const points: { x: number; y: number }[] = []
     for (let index = 0; index < spikes * 2; index += 1) {
@@ -60,23 +66,23 @@ const ensureBurstTexture = (scene: Phaser.Scene): string =>
       const angle = (index / (spikes * 2)) * Math.PI * 2
       points.push({ x: center + Math.cos(angle) * radius, y: center + Math.sin(angle) * radius })
     }
-    graphics.fillStyle(WHITE, 0.55)
+    graphics.fillStyle(SPRITE.white, 0.55)
     graphics.beginPath()
     points.forEach((point, index) =>
       index === 0 ? graphics.moveTo(point.x, point.y) : graphics.lineTo(point.x, point.y),
     )
     graphics.closePath().fillPath()
-    graphics.fillStyle(WHITE, 0.9).fillCircle(center, center, center * 0.3)
+    graphics.fillStyle(SPRITE.white, 0.9).fillCircle(center, center, center * 0.3)
   })
 
 const ensureTwinkleTexture = (scene: Phaser.Scene): string =>
-  ensureDrawnTexture(scene, FX_TEXTURES.twinkle, TWINKLE_SIZE, TWINKLE_SIZE, (graphics) => {
-    const center = TWINKLE_SIZE / 2
-    graphics.fillStyle(WHITE, 0.4).fillCircle(center, center, 4)
-    graphics.lineStyle(2, WHITE, 1)
-    graphics.lineBetween(center, 1, center, TWINKLE_SIZE - 1)
-    graphics.lineBetween(1, center, TWINKLE_SIZE - 1, center)
-    graphics.fillStyle(WHITE, 1).fillCircle(center, center, 2)
+  ensureDrawnTexture(scene, FX_TEXTURES.twinkle, SPRITE.twinkle, SPRITE.twinkle, (graphics) => {
+    const center = SPRITE.twinkle / 2
+    graphics.fillStyle(SPRITE.white, 0.4).fillCircle(center, center, 4)
+    graphics.lineStyle(2, SPRITE.white, 1)
+    graphics.lineBetween(center, 1, center, SPRITE.twinkle - 1)
+    graphics.lineBetween(1, center, SPRITE.twinkle - 1, center)
+    graphics.fillStyle(SPRITE.white, 1).fillCircle(center, center, 2)
   })
 
 /* @bypass maintainable/single-use-helper -- Keep the per-motif glyph shapes out of the circle texture loop. */
@@ -88,7 +94,7 @@ const drawGlyph = (
   size: number,
 ): void => {
   if (motif === 'cardSuits' || motif === 'hearts') {
-    graphics.fillStyle(WHITE, 1)
+    graphics.fillStyle(SPRITE.white, 1)
     graphics.fillCircle(x - size * 0.3, y - size * 0.2, size * 0.35)
     graphics.fillCircle(x + size * 0.3, y - size * 0.2, size * 0.35)
     graphics.fillTriangle(
@@ -114,7 +120,7 @@ const drawGlyph = (
     return
   }
   if (motif === 'stars' || motif === 'petals' || motif === 'flames') {
-    graphics.fillStyle(WHITE, 1)
+    graphics.fillStyle(SPRITE.white, 1)
     graphics.fillTriangle(
       x,
       y - size,
@@ -141,9 +147,9 @@ const ensureCircleTexture = (scene: Phaser.Scene, motif: FxMotif): string => {
   const key = `${FX_TEXTURES.circlePrefix}${motif}`
   return ensureDrawnTexture(scene, key, CIRCLE_SIZE, CIRCLE_SIZE, (graphics) => {
     const center = CIRCLE_SIZE / 2
-    graphics.lineStyle(3, WHITE, 1).strokeCircle(center, center, center - 3)
-    graphics.lineStyle(2, WHITE, 0.8).strokeCircle(center, center, center * 0.74)
-    graphics.lineStyle(1, WHITE, 0.7).strokeCircle(center, center, center * 0.42)
+    graphics.lineStyle(3, SPRITE.white, 1).strokeCircle(center, center, center - 3)
+    graphics.lineStyle(2, SPRITE.white, 0.8).strokeCircle(center, center, center * 0.74)
+    graphics.lineStyle(1, SPRITE.white, 0.7).strokeCircle(center, center, center * 0.42)
     for (let tick = 0; tick < 24; tick += 1) {
       const angle = (tick / 24) * Math.PI * 2
       const inner = center * 0.9
@@ -155,7 +161,7 @@ const ensureCircleTexture = (scene: Phaser.Scene, motif: FxMotif): string => {
         center + Math.sin(angle) * outer,
       )
     }
-    graphics.lineStyle(2, WHITE, 0.9)
+    graphics.lineStyle(2, SPRITE.white, 0.9)
     for (let glyph = 0; glyph < 6; glyph += 1) {
       const angle = (glyph / 6) * Math.PI * 2
       drawGlyph(

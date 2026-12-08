@@ -1,4 +1,7 @@
-import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
+import { inSkillArea } from '@/engine/skill/skill-area.helper.ts'
+import type { ProjectileLaunch, TilePoint } from '@/engine/types.ts'
+import { ARENA, canFight, inArena } from '@/shared/lobby/arena/arena.helper.ts'
+import { damageLabel } from '@/shared/lobby/skill/combat-text.helper.ts'
 import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import {
   applyStatus,
@@ -12,9 +15,18 @@ import {
   type SkillStatuses,
   type StatusBadge,
 } from '@/shared/lobby/skill/skill-status.helper.ts'
-import type { LobbySnapshot } from '@/plugins/lobby/types.ts'
+import type { LobbySnapshot, SkillCastView } from '@/plugins/lobby/types.ts'
+
+const HITTING_KINDS: ReadonlySet<SkillSpec['skillKind']> = new Set(['attack', 'debuff'])
 
 type ArenaState = LobbySnapshot['arena']
+
+interface SkillHitOutcome {
+  arena: ArenaState
+  label: ReturnType<typeof damageLabel>
+  knockback?: { direction: TilePoint; magnitude: number }
+  reaction?: 'fire' | 'water' | 'snow'
+}
 
 interface CombatView {
   effects?: readonly string[]
@@ -100,6 +112,70 @@ class ArenaCombat {
     return view
   }
 
+  private canHitTarget(params: {
+    attackerUid: string
+    selfUid: string
+    attackerArena: { hp: number; maxHp: number } | undefined
+    arena: ArenaState
+    spec: SkillSpec
+    cast: SkillCastView
+    here: TilePoint
+    isWalkable: (x: number, y: number) => boolean
+  }): boolean {
+    const { attackerUid, selfUid, attackerArena, arena, spec, cast, here } = params
+    if (attackerUid === selfUid || !HITTING_KINDS.has(spec.skillKind)) return false
+    if (!arena.active || arena.hp === 0 || !inArena(cast) || !canFight(attackerArena)) return false
+    return inSkillArea(spec, cast, cast.a, here, params.isWalkable)
+  }
+
+  private reactionOf(element: SkillSpec['element']): SkillHitOutcome['reaction'] {
+    return element === 'fire' || element === 'water' || element === 'snow' ? element : undefined
+  }
+
+  resolveSkillHit(params: {
+    attackerUid: string
+    selfUid: string
+    attackerArena: { hp: number; maxHp: number } | undefined
+    arena: ArenaState
+    spec: SkillSpec
+    cast: SkillCastView
+    here: TilePoint
+    withStatus: boolean
+    now: number
+    isWalkable: (x: number, y: number) => boolean
+  }): SkillHitOutcome | null {
+    if (!this.canHitTarget(params)) return null
+    const { arena, spec, cast, here, withStatus, now } = params
+    const damage = this.absorb(spec.damage, now)
+    const label = damageLabel(spec, damage, spec.damage)
+    const nextArena = this.hurt(arena, damage, now)
+    let knockback: SkillHitOutcome['knockback']
+    if (nextArena.hp > 0 && withStatus) {
+      if (spec.status.type === 'knockback') {
+        knockback = {
+          direction: { x: here.x - cast.x, y: here.y - cast.y },
+          magnitude: spec.status.magnitude,
+        }
+      } else this.afflict(spec, now)
+    }
+    return { arena: nextArena, label, knockback, reaction: this.reactionOf(spec.element) }
+  }
+
+  projectileLands(params: {
+    self: boolean
+    uid: string
+    targetInside: boolean
+    knockedOut: boolean
+    attackerArena: { hp: number; maxHp: number } | undefined
+    launch: ProjectileLaunch | undefined
+  }): boolean {
+    const { self, uid, targetInside, knockedOut, attackerArena, launch } = params
+    if (targetInside !== Boolean(launch && inArena(launch))) return false
+    if (!targetInside) return true
+    if (launch?.ownerId === uid || !canFight(attackerArena)) return false
+    return !(self && knockedOut)
+  }
+
   forgetView(): void {
     this.effectsKey = ''
     this.badgesKey = ''
@@ -107,4 +183,4 @@ class ArenaCombat {
 }
 
 export { ArenaCombat }
-export type { ArenaState, CombatView }
+export type { ArenaState, CombatView, SkillHitOutcome }

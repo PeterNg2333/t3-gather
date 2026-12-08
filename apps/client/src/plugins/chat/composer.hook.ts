@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type RefObject,
+} from 'react'
 import type { KernelContext } from '@/kernel/sdk.ts'
-import type { KernelEvents } from '@/shared/types.ts'
-import { CHAT_CONFIG } from './constants.ts'
-import { advanceRun, parseCommand, type FxCommandKind, type FxRun } from './command.helper.ts'
+import { useComposerFx } from './composer-fx.hook.ts'
 import type { ChatService } from './types.ts'
 import {
   conversationFor,
@@ -12,62 +17,35 @@ import {
   type Recipient,
 } from './recipient.helper.ts'
 
-type FxNotice = {
-  kind: FxCommandKind
-  problem: 'empty' | 'too-long' | 'needs-link'
+type Answer = { target: string; text: string } | null
+
+interface SyncDeps {
+  ctx: KernelContext
+  chat: ChatService
+  sidebar: string | null
+  open: boolean
+  expanded: boolean
+  query: string | null
+  recipientKind: Recipient['kind']
+  conversationId: string | null
+  pending: RefObject<string | null>
+  input: RefObject<HTMLTextAreaElement | null>
+  setBusy: (busy: boolean) => void
+  setError: (error: string) => void
+  setAnswer: (answer: Answer) => void
+  setExpanded: (expanded: boolean) => void
+  setOpen: (open: boolean) => void
+  setTextState: (value: string) => void
+  setRecipient: (recipient: Recipient) => void
 }
 
-type FxCooldown = { reason: 'cooldown' | 'daily'; until: number }
-type FxCooldowns = { effect: FxCooldown | null; skill: FxCooldown | null }
-
-const useComposer = (ctx: KernelContext, chat: ChatService) => {
-  const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
-  const state = useSyncExternalStore(chat.subscribe, chat.get)
-  const sidebar = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().sidebar)
-  const recipients = recipientsFor(team)
-  const [recipient, setRecipient] = useState<Recipient>(recipients[0])
-  const [text, setTextState] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [answer, setAnswer] = useState<{ target: string; text: string } | null>(null)
-  const [index, setIndex] = useState(0)
-  const [expanded, setExpanded] = useState(false)
-  const [open, setOpen] = useState(false)
-  const [fx, setFx] = useState<FxNotice | null>(null)
-  const [run, setRun] = useState<FxRun | null>(null)
-  const runRef = useRef<FxRun | null>(null)
-  const [cooldown, setCooldown] = useState<FxCooldowns>({ effect: null, skill: null })
-  const fxActive =
-    run?.phase === 'generating' || run?.phase === 'retrying' || run?.phase === 'saving'
-  const previewing = run?.phase === 'preview'
-  const updateRun = (next: FxRun | null) => {
-    runRef.current = next
-    setRun(next)
-  }
-  const setText = (value: string) => {
-    setFx(null)
-    if (!fxActive && !previewing) updateRun(null)
-    setTextState(value)
-  }
-  const [link, setLink] = useState<KernelEvents['t3:link-status']>({ ready: false, reason: 'off' })
-  const linkRef = useRef(link)
-  const pending = useRef<string | null>(null)
-  const input = useRef<HTMLTextAreaElement>(null)
-  const query = open ? mentionQuery(text) : null
-  const choices =
-    query === null
-      ? []
-      : recipients.filter(
-          (item) =>
-            item.label.toLowerCase().includes(query.toLowerCase()) ||
-            (item.id === 'general' && 'general'.includes(query.toLowerCase())),
-        )
-  const conversationId = state.me ? conversationFor(recipient, state.me) : null
-  const messages = conversationId ? (state.feeds[conversationId] ?? []) : []
-
+const useComposerSync = (deps: SyncDeps) => {
+  const { ctx, chat, sidebar, open, expanded, query, recipientKind, conversationId } = deps
+  const { pending, input, setBusy, setError, setAnswer, setExpanded, setOpen } = deps
+  const { setTextState, setRecipient } = deps
   useEffect(() => {
     chat.setVisible(
-      sidebar === 'chat' || (open && expanded && query === null && recipient.kind === 'chat'),
+      sidebar === 'chat' || (open && expanded && query === null && recipientKind === 'chat'),
     )
     if (
       open &&
@@ -78,8 +56,7 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     )
       chat.select(conversationId)
     return () => chat.setVisible(false)
-  }, [chat, sidebar, open, expanded, query, recipient.kind, conversationId])
-
+  }, [chat, sidebar, open, expanded, query, recipientKind, conversationId])
   useEffect(
     () =>
       ctx.events.on('assistant:result', (result) => {
@@ -93,193 +70,212 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
           setTextState('')
         }
       }),
-    [ctx],
+    [ctx, pending, setAnswer, setBusy, setError, setExpanded, setTextState],
   )
-  useEffect(
-    () =>
-      ctx.events.on('fx:command-status', (status) => {
-        const current = runRef.current
-        if (!current || current.id !== status.id) return
-        updateRun(advanceRun(current, status, Date.now()))
-        if (status.phase === 'done') setTextState('')
-      }),
-    [ctx],
-  )
-  useEffect(() => {
-    const stop = ctx.events.on('fx:cooldowns', ({ effect, skill }) => {
-      const now = Date.now()
-      setCooldown({
-        effect: effect ? { reason: effect.reason, until: now + effect.readyInMs } : null,
-        skill: skill ? { reason: 'cooldown', until: now + skill.readyInMs } : null,
-      })
-    })
-    ctx.events.emit('fx:cooldowns-request', {})
-    return stop
-  }, [ctx])
-  useEffect(
-    () => () => {
-      if (runRef.current && ['generating', 'retrying', 'preview'].includes(runRef.current.phase))
-        ctx.events.emit('fx:command-cancel', { id: runRef.current.id })
-    },
-    [ctx],
-  )
-  useEffect(() => {
-    const stop = ctx.events.on('t3:link-status', (status) => {
-      linkRef.current = status
-      setLink(status)
-    })
-    ctx.events.emit('t3:link-status-request', {})
-    return stop
-  }, [ctx])
   useEffect(
     () => () => {
       if (pending.current) ctx.events.emit('assistant:cancel', { id: pending.current })
     },
-    [ctx],
+    [ctx, pending],
   )
   useEffect(
     () =>
       ctx.events.on('chat:open-dm', ({ uid }) => {
         if (pending.current) return
         const person = ctx.team.get().find((member) => member.uid === uid)
-        if (person) {
-          setRecipient({ id: uid, uid, kind: 'chat', label: person.displayName })
-          setOpen(true)
-          setExpanded(true)
-          setAnswer(null)
-          setError('')
-          input.current?.focus()
-        }
+        if (!person) return
+        setRecipient({ id: uid, uid, kind: 'chat', label: person.displayName })
+        setOpen(true)
+        setExpanded(true)
+        setAnswer(null)
+        setError('')
+        input.current?.focus()
       }),
-    [ctx],
+    [ctx, input, pending, setAnswer, setError, setExpanded, setOpen, setRecipient],
   )
   useEffect(() => {
     let selected = chat.get().selectedId
     return chat.subscribe((next) => {
-      if (pending.current) return
-      if (next.selectedId === selected || !next.selectedId || !next.me) return
+      if (pending.current || next.selectedId === selected || !next.selectedId || !next.me) return
       selected = next.selectedId
       const target = recipientsFor(ctx.team.get()).find(
         (item) => conversationFor(item, next.me!) === selected,
       )
-      if (target) {
-        setRecipient(target)
-        setAnswer(null)
-        setError('')
-      }
+      if (!target) return
+      setRecipient(target)
+      setAnswer(null)
+      setError('')
     })
-  }, [ctx, chat])
+  }, [ctx, chat, pending, setAnswer, setError, setRecipient])
+}
 
+const filterChoices = (recipients: readonly Recipient[], query: string | null): Recipient[] =>
+  query === null
+    ? []
+    : recipients.filter(
+        (item) =>
+          item.label.toLowerCase().includes(query.toLowerCase()) ||
+          (item.id === 'general' && 'general'.includes(query.toLowerCase())),
+      )
+
+interface SendParams {
+  ctx: KernelContext
+  chat: ChatService
+  text: string
+  busy: boolean
+  me: boolean
+  query: string | null
+  recipient: Recipient
+  team: readonly { uid: string }[]
+  conversationId: string | null
+  pending: RefObject<string | null>
+  input: RefObject<HTMLTextAreaElement | null>
+  fxState: ReturnType<typeof useComposerFx>
+  setError: (error: string) => void
+  setAnswer: (answer: Answer) => void
+  setBusy: (busy: boolean) => void
+  setText: (value: string) => void
+}
+
+const dispatchComposerSend = async (params: SendParams) => {
+  const { ctx, chat, text, busy, me, query, recipient, team, conversationId } = params
+  const { pending, input, fxState, setError, setAnswer, setBusy, setText } = params
+  if (!text.trim() || busy || fxState.fxActive || fxState.previewing || !me) return
+  if (query !== null) return setError('Choose a recipient from the @ list first.')
+  if (recipient.uid && !team.some((member) => member.uid === recipient.uid))
+    return setError('This teammate is no longer available.')
+  input.current?.focus()
+  setError('')
+  setAnswer(null)
+  if (fxState.submitCommand(text)) return
+  setBusy(true)
+  if (recipient.kind !== 'chat') {
+    const id = crypto.randomUUID()
+    pending.current = id
+    ctx.events.emit('assistant:request', { id, target: recipient.kind, text: text.trim() })
+    return
+  }
+  try {
+    await chat.send(conversationId!, text)
+    setText('')
+  } catch (caught) {
+    setError(caught instanceof Error ? caught.message : String(caught))
+  } finally {
+    setBusy(false)
+  }
+}
+
+const useComposerState = (initialRecipient: Recipient) => {
+  const [recipient, setRecipient] = useState<Recipient>(initialRecipient)
+  const [text, setTextState] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [answer, setAnswer] = useState<Answer>(null)
+  const [index, setIndex] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+  const [open, setOpen] = useState(false)
+  return {
+    recipient,
+    setRecipient,
+    text,
+    setTextState,
+    busy,
+    setBusy,
+    error,
+    setError,
+    answer,
+    setAnswer,
+    index,
+    setIndex,
+    expanded,
+    setExpanded,
+    open,
+    setOpen,
+  }
+}
+
+const useComposer = (ctx: KernelContext, chat: ChatService) => {
+  const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
+  const state = useSyncExternalStore(chat.subscribe, chat.get)
+  const sidebar = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().sidebar)
+  const recipients = recipientsFor(team)
+  const ui = useComposerState(recipients[0])
+  const pending = useRef<string | null>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const fxState = useComposerFx(ctx, input, ui.setTextState)
+  const setText = (value: string) => {
+    fxState.setFx(null)
+    if (!fxState.fxActive && !fxState.previewing) fxState.updateRun(null)
+    ui.setTextState(value)
+  }
+  const query = ui.open ? mentionQuery(ui.text) : null
+  const choices = filterChoices(recipients, query)
+  const conversationId = state.me ? conversationFor(ui.recipient, state.me) : null
+  const messages = conversationId ? (state.feeds[conversationId] ?? []) : []
+
+  useComposerSync({
+    ctx,
+    chat,
+    sidebar,
+    open: ui.open,
+    expanded: ui.expanded,
+    query,
+    recipientKind: ui.recipient.kind,
+    conversationId,
+    pending,
+    input,
+    setBusy: ui.setBusy,
+    setError: ui.setError,
+    setAnswer: ui.setAnswer,
+    setExpanded: ui.setExpanded,
+    setOpen: ui.setOpen,
+    setTextState: ui.setTextState,
+    setRecipient: ui.setRecipient,
+  })
   const choose = (item: Recipient) => {
-    setRecipient(item)
-    setText(removeMention(text))
-    setError('')
-    setAnswer(null)
-    setIndex(0)
-    setExpanded(true)
+    ui.setRecipient(item)
+    setText(removeMention(ui.text))
+    ui.setError('')
+    ui.setAnswer(null)
+    ui.setIndex(0)
+    ui.setExpanded(true)
     const id = state.me ? conversationFor(item, state.me) : null
     if (id) chat.select(id)
     input.current?.focus()
   }
-  const send = async (event: FormEvent) => {
+  const send = (event: FormEvent) => {
     event.preventDefault()
-    if (!text.trim() || busy || fxActive || previewing || !state.me) return
-    if (query !== null) {
-      setError('Choose a recipient from the @ list first.')
-      return
-    }
-    if (recipient.uid && !team.some((member) => member.uid === recipient.uid)) {
-      setError('This teammate is no longer available.')
-      return
-    }
-    const parsed = parseCommand(text)
-    if (parsed.status !== 'none') {
-      input.current?.focus()
-      setError('')
-      setAnswer(null)
-      if (parsed.status === 'empty') return setFx({ kind: parsed.kind, problem: 'empty' })
-      if (parsed.status === 'tooLong') return setFx({ kind: parsed.kind, problem: 'too-long' })
-      ctx.events.emit('t3:link-status-request', {})
-      if (!linkRef.current.ready) return setFx({ kind: parsed.command.kind, problem: 'needs-link' })
-      const id = crypto.randomUUID()
-      const kind = parsed.command.kind === 'skill' ? 'skill' : 'effect'
-      updateRun({ id, kind, phase: 'generating', startedAt: Date.now() })
-      ctx.events.emit('fx:command', { id, kind, prompt: parsed.command.prompt })
-      return
-    }
-    input.current?.focus()
-    setError('')
-    setBusy(true)
-    setAnswer(null)
-    if (recipient.kind !== 'chat') {
-      const id = crypto.randomUUID()
-      pending.current = id
-      ctx.events.emit('assistant:request', { id, target: recipient.kind, text: text.trim() })
-      return
-    }
-    try {
-      await chat.send(conversationId!, text)
-      setText('')
-    } catch (error) {
-      setError(error instanceof Error ? error.message : String(error))
-    } finally {
-      setBusy(false)
-    }
+    return dispatchComposerSend({
+      ctx,
+      chat,
+      text: ui.text,
+      busy: ui.busy,
+      me: Boolean(state.me),
+      query,
+      recipient: ui.recipient,
+      team,
+      conversationId,
+      pending,
+      input,
+      fxState,
+      setError: ui.setError,
+      setAnswer: ui.setAnswer,
+      setBusy: ui.setBusy,
+      setText,
+    })
   }
-
   const cancel = () => {
     ctx.events.emit('assistant:cancel', { id: pending.current! })
     pending.current = null
-    setBusy(false)
-    setError('Request cancelled. A T3 turn already sent may continue in T3.')
-  }
-  const cancelFx = () => {
-    const current = runRef.current
-    if (!current) return
-    ctx.events.emit('fx:command-cancel', { id: current.id })
-    updateRun({
-      ...current,
-      phase: 'error',
-      message: 'Cancelled. A T3 run that already started may finish in T3.',
-    })
-  }
-  const decide = (decision: 'save' | 'reroll' | 'discard') => {
-    const current = runRef.current
-    if (!current || current.phase !== 'preview') return
-    ctx.events.emit('fx:command-decision', { id: current.id, decision })
-  }
-  const dismissRun = () => {
-    updateRun(null)
-    input.current?.focus()
-  }
-  const openLinkPanel = () => {
-    if (ctx.host.getState().sidebar !== CHAT_CONFIG.t3LinkSidebarId)
-      ctx.host.toggleSidebar(CHAT_CONFIG.t3LinkSidebarId)
-    ctx.events.emit('t3:link-status-request', {})
+    ui.setBusy(false)
+    ui.setError('Request cancelled. A T3 turn already sent may continue in T3.')
   }
   return {
-    fx,
-    run,
-    cooldown,
-    cancelFx,
-    retryFx: () => input.current?.form?.requestSubmit(),
-    dismissRun,
-    decide,
-    fxActive,
-    previewing,
-    link,
-    setFx,
-    openLinkPanel,
+    ...fxState,
+    ...ui,
     team,
     sidebar,
-    recipient,
-    text,
-    busy: busy || fxActive,
-    error,
-    answer,
-    index,
-    expanded,
-    open,
+    busy: ui.busy || fxState.fxActive,
     pending,
     input,
     query,
@@ -289,9 +285,6 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     send,
     cancel,
     setText,
-    setIndex,
-    setExpanded,
-    setOpen,
   }
 }
 

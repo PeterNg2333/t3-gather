@@ -6,8 +6,9 @@ import { checkCast, type EffectQuota } from '@/shared/lobby/fx/fx-quota.helper.t
 import { FX_RUNTIME } from '@/shared/lobby/fx/fx.constants.ts'
 import type { EffectSpec } from '@/shared/lobby/fx/fx.types.ts'
 import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
-import type { FxPreview, GenerateError } from '@/shared/types.ts'
+import type { FxPreview } from '@/shared/types.ts'
 import type { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
+import { COMMAND_MESSAGES, COOLDOWN_COPY, ERROR_COPY } from './constants.ts'
 
 type Reply = KernelEvents['generate:reply']
 
@@ -20,40 +21,6 @@ interface FxPlayer {
 interface FxPrefsReader {
   get(): { reduceFlashing: boolean }
 }
-
-const ERROR_COPY: Readonly<Record<GenerateError, string>> = {
-  NOT_CONFIGURED:
-    'Effect generation is not set up on this computer. Set GATHER_T3_GEN_PROJECT in the helper settings, restart the helper, and try again. Your text is kept.',
-  HELPER_OUTDATED: 'The local helper is out of date. Pull the latest code and restart it.',
-  BUSY: 'Your T3 is already generating one effect. Wait for it to finish.',
-  T3_UNAVAILABLE: 'The helper could not reach T3. Check that T3 is running, then retry.',
-  T3_NEEDS_INPUT:
-    'T3 is waiting for your answer in the generation project. Open T3, answer, then retry.',
-  T3_INCOMPLETE: 'T3 did not finish the reply. Check the generation project in T3, then retry.',
-  INVALID_REPLY:
-    'T3 replied, but not with a usable effect. Try rewording, or check the generation project in T3.',
-  TIMEOUT: 'T3 took too long. It may still be running in T3. Retry when it is done.',
-  CANCELLED: 'Cancelled. A T3 run that already started may finish in T3.',
-  LINK_LOST:
-    'Lost the link to T3 while generating. Nothing was played. Check Link to T3 and retry.',
-}
-
-const COOLDOWN_COPY = {
-  cooldown: 'Effects have a 60 second cooldown. Wait for the timer, then try again.',
-  daily: 'Daily effect limit reached. It resets at 00:00 UTC.',
-} as const
-
-const SKILL_COOLDOWN_COPY = 'Your next skill is not ready yet. Wait for the timer, then try again.'
-const SKILL_SAVE_REJECTED =
-  'A skill was saved a moment ago, maybe in another tab. Wait for the timer, then try again.'
-const SKILL_SAVE_FAILED = 'The skill could not be saved. Check your connection and try again.'
-const SKILL_SAVED = 'Saved. Press 4 in the lobby to cast it for your teammates.'
-const SKILL_DISCARDED = 'Discarded. Your skill and your cooldown did not change.'
-
-const SEND_FAILED = 'T3 could not produce a usable effect. Try rewording and retry.'
-const SHARE_FAILED =
-  'Your effect played for you, but it could not be shared. You may have reached the effect limit.'
-const HIDDEN_LOBBY = 'Effects can only play while the lobby is visible.'
 
 interface Run {
   id: string
@@ -170,10 +137,10 @@ class FxCommandService {
       return this.status(command.id, 'error', ERROR_COPY.BUSY)
     }
     if (command.kind === 'skill') {
-      if (!this.skills) return this.status(command.id, 'error', SEND_FAILED)
+      if (!this.skills) return this.status(command.id, 'error', COMMAND_MESSAGES.sendFailed)
       if (this.skills.readyInMs() > 0) {
         this.announce()
-        return this.status(command.id, 'error', SKILL_COOLDOWN_COPY)
+        return this.status(command.id, 'error', COMMAND_MESSAGES.skillCooldown)
       }
     } else {
       const gate = checkCast(this.quota, this.now())
@@ -220,12 +187,12 @@ class FxCommandService {
       }
       if (attempt === 1) this.status(command.id, 'retrying')
     }
-    if (this.current === run) this.finish(run, 'error', SEND_FAILED)
+    if (this.current === run) this.finish(run, 'error', COMMAND_MESSAGES.sendFailed)
   }
 
   private preview(run: Run, spec: SkillSpec, adjusted: boolean): void {
     if (!this.player.previewSkill(spec, { reduced: this.prefs.get().reduceFlashing, skipMs: 0 })) {
-      return this.finish(run, 'error', HIDDEN_LOBBY)
+      return this.finish(run, 'error', COMMAND_MESSAGES.hiddenLobby)
     }
     run.skill = spec
     const seconds = Math.round(spec.cooldownMs / 100) / 10
@@ -243,7 +210,7 @@ class FxCommandService {
     if (!run.skill) return
     if (decision === 'discard') {
       run.skill = undefined
-      return this.finish(run, 'done', SKILL_DISCARDED)
+      return this.finish(run, 'done', COMMAND_MESSAGES.skillDiscarded)
     }
     if (decision === 'reroll') {
       run.skill = undefined
@@ -255,13 +222,17 @@ class FxCommandService {
     this.status(run.id, 'saving')
     try {
       await this.skills!.save(spec)
-      if (this.current === run) this.finish(run, 'done', SKILL_SAVED)
+      if (this.current === run) this.finish(run, 'done', COMMAND_MESSAGES.skillSaved)
     } catch (error) {
       const denied = /permission|denied/i.test(
         `${(error as { code?: string })?.code} ${String(error)}`,
       )
       if (this.current === run)
-        this.finish(run, 'error', denied ? SKILL_SAVE_REJECTED : SKILL_SAVE_FAILED)
+        this.finish(
+          run,
+          'error',
+          denied ? COMMAND_MESSAGES.skillSaveRejected : COMMAND_MESSAGES.skillSaveFailed,
+        )
     }
   }
 
@@ -269,7 +240,7 @@ class FxCommandService {
     const at = this.player.selfPosition()
     const reduced = this.prefs.get().reduceFlashing
     if (!at || !this.player.playEffect(spec, { reduced })) {
-      return this.finish(run, 'error', HIDDEN_LOBBY)
+      return this.finish(run, 'error', COMMAND_MESSAGES.hiddenLobby)
     }
     const seconds = Math.round(spec.durationMs / 100) / 10
     const presence = this.ctx.session.get()?.presence
@@ -287,7 +258,7 @@ class FxCommandService {
         this.finish(run, 'done', note)
       })
       .catch(() => {
-        if (this.current === run) this.finish(run, 'error', SHARE_FAILED)
+        if (this.current === run) this.finish(run, 'error', COMMAND_MESSAGES.shareFailed)
       })
   }
 
