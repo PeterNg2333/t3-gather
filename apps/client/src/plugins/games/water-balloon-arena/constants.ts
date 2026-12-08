@@ -4,34 +4,20 @@ const CELL_COUNT = WIDTH * HEIGHT
 const SPAWNS = [0, CELL_COUNT - 1, WIDTH - 1, CELL_COUNT - WIDTH]
 const MAP_NAME = 'Coral Cove'
 const MAP = [
-  '..b.+.r..',
+  '..+.+.+..',
   '.#~#~#~#.',
-  's~+~~~+~b',
-  '~#~#r#~#~',
-  'b~+~~~+~s',
+  '+~+~~~+~+',
+  '~#~#+#~#~',
+  '+~+~~~+~+',
   '.#~#~#~#.',
-  '..r.+.b..',
+  '..+.+.+..',
 ].join('')
 const POWER_UPS = ['capacity', 'range', 'speed'] as const
 type PowerUp = (typeof POWER_UPS)[number]
-const CRATE_DROPS: ReadonlyMap<number, PowerUp> = new Map(
-  [...MAP].flatMap<[number, PowerUp]>((tile, cell) => {
-    switch (tile) {
-      case 'b':
-        return [[cell, 'capacity']]
-      case 'r':
-        return [[cell, 'range']]
-      case 's':
-        return [[cell, 'speed']]
-      default:
-        return []
-    }
-  }),
-)
 const WALLS = new Set([...MAP].flatMap((tile, cell) => (tile === '#' ? [cell] : [])))
-const CRATES = [...MAP].flatMap((tile, cell) =>
-  tile === '+' || CRATE_DROPS.has(cell) ? [cell] : [],
-)
+const CRATES = [...MAP].flatMap((tile, cell) => (tile === '+' ? [cell] : []))
+const DROPS_PER_SIDE: readonly PowerUp[] = ['capacity', 'capacity', 'range', 'range', 'speed']
+const STARTER_CRATES = [2, WIDTH - 3]
 const DIRECTIONS = ['up', 'left', 'right', 'down'] as const
 const TEAM_NAMES = ['Tide', 'Reef'] as const
 const FRAME_MS = 50
@@ -56,8 +42,8 @@ export {
   CELL_COUNT,
   CONNECT_MS,
   CRATES,
-  CRATE_DROPS,
   DIRECTIONS,
+  DROPS_PER_SIDE,
   FRAME_MS,
   HEIGHT,
   IDLE_MS,
@@ -71,6 +57,7 @@ export {
   SPAWNS,
   SPLASH_MS,
   SPEED_STEP_MS,
+  STARTER_CRATES,
   STARTING_POWER,
   TEAM_NAMES,
   TRAP_MS,

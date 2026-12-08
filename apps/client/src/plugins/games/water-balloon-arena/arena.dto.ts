@@ -48,6 +48,10 @@ const frame = z.object({
     z.array(z.object({ cell, kind: z.enum(POWER_UPS) })).check(z.maxLength(CELL_COUNT)),
     [],
   ),
+  drops: z._default(
+    z.array(z.object({ cell, kind: z.enum(POWER_UPS) })).check(z.maxLength(CELL_COUNT)),
+    [],
+  ),
   splashes: z.array(cell).check(z.maxLength(CELL_COUNT)),
   splashUntil: elapsed,
   result: z.nullable(z.object({ winner: z.nullable(team) })),

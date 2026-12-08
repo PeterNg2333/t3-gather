@@ -10,6 +10,7 @@ import {
 } from './arena.dto.ts'
 import { advance, createFrame } from './arena.reducer.ts'
 import { FRAME_MS } from './constants.ts'
+import { newSeed } from './drops.helper.ts'
 import { InputBuffer } from './input.helper.ts'
 import { createIdentity, localSdp, newPeer, seal, sharedKey, unseal } from './peer.helper.ts'
 import { changeRoom, type RoomAction } from './room.reducer.ts'
@@ -281,7 +282,7 @@ class ArenaSession {
 
   private run(room: RoomState) {
     const start = performance.now()
-    let frame = createFrame(room.players)
+    let frame = createFrame(room.players, newSeed())
     const tick = () => {
       const current = this.view.room
       if (!current || current.round !== room.round || current.phase !== 'playing') return

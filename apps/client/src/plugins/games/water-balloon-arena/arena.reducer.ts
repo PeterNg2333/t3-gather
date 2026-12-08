@@ -1,8 +1,8 @@
 import type { ArenaFrame, Move, Seat } from './arena.dto.ts'
+import { placeDrops } from './drops.helper.ts'
 import {
   BALLOON_MS,
   CRATES,
-  CRATE_DROPS,
   DIRECTIONS,
   HEIGHT,
   MATCH_MS,
@@ -35,7 +35,7 @@ const step = (cell: number, direction: Move): number | null => {
   }
 }
 
-const createFrame = (seats: readonly Seat[]): ArenaFrame => ({
+const createFrame = (seats: readonly Seat[], seed = 0): ArenaFrame => ({
   elapsed: 0,
   players: seats.map((seat, index) => ({
     ...seat,
@@ -50,6 +50,7 @@ const createFrame = (seats: readonly Seat[]): ArenaFrame => ({
   crates: [...CRATES],
   balloons: [],
   pickups: [],
+  drops: placeDrops(seed),
   splashes: [],
   splashUntil: 0,
   result: null,
@@ -164,10 +165,7 @@ const advance = (
     })
   }
   const { bursts, splash } = burstsAt(balloons, state.crates, time)
-  const revealed = state.crates.flatMap((cell) => {
-    const kind = CRATE_DROPS.get(cell)
-    return kind && splash.has(cell) ? [{ cell, kind }] : []
-  })
+  const revealed = state.drops.filter(({ cell }) => splash.has(cell) && state.crates.includes(cell))
   const players = collected.players.map((player): Player =>
     player.status === 'ready' && splash.has(player.cell)
       ? { ...player, status: 'trapped', trappedUntil: time + TRAP_MS }
@@ -181,6 +179,7 @@ const advance = (
     balloons: balloons.filter(({ cell }) => !bursts.has(cell)),
     crates: state.crates.filter((cell) => !splash.has(cell)),
     pickups: [...collected.pickups, ...revealed],
+    drops: state.drops,
     splashes: splash.size
       ? [...new Set([...(time < state.splashUntil ? state.splashes : []), ...splash])]
       : time < state.splashUntil

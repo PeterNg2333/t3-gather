@@ -2,6 +2,7 @@ import type { ArenaFrame, Input } from './arena.dto.ts'
 import { advance, createFrame } from './arena.reducer.ts'
 import { BOT_PLAN_MS, COMPUTER_UID, planBot } from './bot.helper.ts'
 import { FRAME_MS } from './constants.ts'
+import { newSeed } from './drops.helper.ts'
 import { InputBuffer } from './input.helper.ts'
 
 class PracticeSession {
@@ -13,7 +14,7 @@ class PracticeSession {
     private readonly player: { uid: string; name: string },
     private readonly receive: (frame: ArenaFrame) => void,
   ) {
-    this.frame = createFrame([player, { uid: COMPUTER_UID, name: 'Computer' }])
+    this.frame = createFrame([player, { uid: COMPUTER_UID, name: 'Computer' }], newSeed())
   }
 
   start() {
