@@ -42,6 +42,7 @@ class LobbyDecorLayer {
   private readonly tileSize: number
   private readonly assetLoader: AssetLoader
   private readonly items: Phaser.GameObjects.GameObject[] = []
+  private readonly imageKeys: string[] = []
   private generation = 0
   private readonly images = new AvatarService()
 
@@ -65,6 +66,8 @@ class LobbyDecorLayer {
       item.destroy()
     }
     this.items.length = 0
+    for (const key of this.imageKeys) this.images.releaseTexture(this.scene, key)
+    this.imageKeys.length = 0
   }
 
   private addObject(theme: LobbyTheme, namespace: string, object: MapObject): void {
@@ -92,7 +95,11 @@ class LobbyDecorLayer {
       void this.images
         .loadCustomImage(this.scene, object.imageUrl)
         .then((key) => {
-          if (generation !== this.generation) return
+          if (generation !== this.generation) {
+            this.images.releaseTexture(this.scene, key)
+            return
+          }
+          this.imageKeys.push(key)
           sprite.setTexture(key)
           sprite.setScale(
             Math.min(

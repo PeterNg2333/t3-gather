@@ -1,12 +1,13 @@
 import Phaser from 'phaser'
 import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
-import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { canVisitorStealPlot, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import type {
   CropId,
   FarmAction,
   FarmActionFeedback,
   PlayerFarm,
+  PlotState,
 } from '@/plugins/games/qq-farm/model/types.ts'
 import { fieldLayout, plotPosition, type FieldLayout } from './field-layout.helper.ts'
 import { renderFarmPlot } from './plot-view.ts'
@@ -17,7 +18,12 @@ class FarmFieldView {
   private readonly field: Phaser.GameObjects.Container
   private readonly effects: Phaser.GameObjects.Container
   private snapshot: FarmUiSnapshot | null = null
-  private signature = ''
+  private readonly plots = new Map<
+    number,
+    { container: Phaser.GameObjects.Container; signature: string }
+  >()
+  private terrainSize = ''
+  private layoutSignature = ''
   private layout: FieldLayout = fieldLayout(390, 700, 7)
   private crops = new Map<number, CropId>()
   private motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -42,20 +48,17 @@ class FarmFieldView {
     this.snapshot = { ...snapshot }
     const farm = snapshot.roomState?.players[snapshot.ownerId]
     const { width, height } = this.scene.scale
-    const signature = [
-      width,
-      height,
-      snapshot.ownerId,
-      snapshot.locale,
-      this.motion.matches,
-      this.selected,
-      farm ? this.appearance(farm, now) : '',
-    ].join('|')
-    if (signature === this.signature) return
-    this.signature = signature
-    this.terrain.setDisplaySize(width, height)
-    this.field.removeAll(true)
-    if (!farm) return
+    const terrainSize = `${width}:${height}`
+    if (this.terrainSize !== terrainSize) {
+      this.terrainSize = terrainSize
+      this.terrain.setDisplaySize(width, height)
+    }
+    if (!farm) {
+      this.field.removeAll(true)
+      this.plots.clear()
+      this.layoutSignature = ''
+      return
+    }
     this.renderPlots(snapshot, farm, now)
   }
 
@@ -63,16 +66,47 @@ class FarmFieldView {
     const { width, height } = this.scene.scale
     const next = farm.plots.findIndex((plot) => !plot.unlocked)
     const plots = farm.plots.filter((plot) => plot.unlocked || plot.index === next)
-    this.layout = fieldLayout(width, height, plots.length)
-    this.field.setPosition(this.layout.x, this.layout.y).setScale(this.layout.scale)
+    const layoutSignature = `${width}:${height}:${plots.length}`
+    const layoutChanged = layoutSignature !== this.layoutSignature
+    if (layoutChanged) {
+      this.layoutSignature = layoutSignature
+      this.layout = fieldLayout(width, height, plots.length)
+      this.field.setPosition(this.layout.x, this.layout.y).setScale(this.layout.scale)
+    }
+    let changed = layoutChanged
+    const visible = new Set(plots.map((plot) => plot.index))
+    for (const [index, view] of this.plots) {
+      if (visible.has(index)) continue
+      view.container.destroy()
+      this.plots.delete(index)
+      changed = true
+    }
+    const visitorSeat = snapshot.roomState?.players[this.me]?.seat
     for (const plot of plots) {
       if (plot.cropId) this.crops.set(plot.index, plot.cropId)
-      renderFarmPlot(this.scene, this.field, plot, {
+      const selected = plot.index === this.selected
+      const signature = [
+        snapshot.ownerId,
+        this.motion.matches,
+        selected,
+        this.appearance(plot, now),
+        snapshot.ownerId === this.me || canVisitorStealPlot(plot, visitorSeat, now),
+      ].join('|')
+      const previous = this.plots.get(plot.index)
+      if (previous?.signature === signature) {
+        if (layoutChanged) {
+          const pos = plotPosition(plot.index, this.layout)
+          previous.container.setPosition(pos.x, pos.y).setDepth(pos.y)
+        }
+        continue
+      }
+      previous?.container.destroy()
+      const container = renderFarmPlot(this.scene, this.field, plot, {
         own: snapshot.ownerId === this.me,
         now,
-        selected: plot.index === this.selected,
+        selected,
         nextExpandable: plot.index === next,
-        visitorSeat: snapshot.roomState?.players[this.me]?.seat,
+        visitorSeat,
         texture: this.texture,
         layout: this.layout,
         reducedMotion: this.motion.matches,
@@ -82,8 +116,10 @@ class FarmFieldView {
           this.select(index)
         },
       })
+      this.plots.set(plot.index, { container, signature })
+      changed = true
     }
-    this.field.sort('depth')
+    if (changed) this.field.sort('depth')
   }
   tick(now: number): void {
     if (this.snapshot) this.render(this.snapshot, now)
@@ -112,23 +148,19 @@ class FarmFieldView {
       reducedMotion: this.motion.matches,
     })
   }
-  private appearance(farm: PlayerFarm, now: number): string {
-    return farm.plots
-      .map((plot) => {
-        const { stage, season, dry, weeds, pests } = evaluatePlot(plot, now)
-        return [
-          plot.cropId,
-          stage,
-          season,
-          dry,
-          weeds,
-          pests,
-          plot.soil,
-          plot.unlocked,
-          plot.stolenCount,
-        ].join(':')
-      })
-      .join('|')
+  private appearance(plot: PlotState, now: number): string {
+    const { stage, season, dry, weeds, pests } = evaluatePlot(plot, now)
+    return [
+      plot.cropId,
+      stage,
+      season,
+      dry,
+      weeds,
+      pests,
+      plot.soil,
+      plot.unlocked,
+      plot.stolenCount,
+    ].join(':')
   }
 }
 export { FarmFieldView }

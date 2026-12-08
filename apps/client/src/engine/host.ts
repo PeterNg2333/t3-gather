@@ -27,6 +27,7 @@ class PhaserHost implements PhaserHandle {
   private startupError: Error | null = null
   private isPaused = false
   private isDestroyed = false
+  private readonly visibilityChanged = (): void => this.syncPauseState()
 
   constructor(
     container: HTMLElement,
@@ -36,6 +37,8 @@ class PhaserHost implements PhaserHandle {
     this.container = container
     this.options = options
     this.loadPhaser = loadPhaser
+    if (typeof document !== 'undefined')
+      document.addEventListener('visibilitychange', this.visibilityChanged)
     this.ready = this.boot()
   }
 
@@ -47,14 +50,13 @@ class PhaserHost implements PhaserHandle {
     this.isPaused = true
     if (this.game?.isBooted) {
       this.game.pause()
+      if (this.game.isRunning) this.game.loop.sleep()
     }
   }
 
   resume(): void {
     this.isPaused = false
-    if (this.game?.isBooted) {
-      this.game.resume()
-    }
+    this.syncPauseState()
   }
 
   destroy(): void {
@@ -62,14 +64,43 @@ class PhaserHost implements PhaserHandle {
       return
     }
     this.isDestroyed = true
+    if (typeof document !== 'undefined')
+      document.removeEventListener('visibilitychange', this.visibilityChanged)
 
     this.resizeObserver?.disconnect()
     this.resizeObserver = null
 
     if (this.game !== null) {
-      this.game.destroy(true)
+      this.destroyGame(this.game)
       this.game = null
     }
+  }
+
+  private syncPauseState(): void {
+    const game = this.game
+    if (!game?.isRunning || this.isDestroyed) return
+    if (
+      this.isPaused ||
+      (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+    ) {
+      if (!game.isPaused) game.pause()
+      game.loop.sleep()
+    } else {
+      if (game.isPaused) game.resume()
+      game.loop.wake()
+    }
+  }
+
+  private destroyGame(game: Phaser.Game): void {
+    game.destroy(true)
+    queueMicrotask(() => {
+      if (!game.isRunning || !game.loop.started) return
+      const renderer = game.renderer
+      const extension =
+        renderer && 'gl' in renderer ? renderer.gl?.getExtension('WEBGL_lose_context') : null
+      game.loop.tick()
+      extension?.loseContext()
+    })
   }
 
   private async boot(): Promise<Phaser.Game> {
@@ -84,6 +115,8 @@ class PhaserHost implements PhaserHandle {
       const normalizedError =
         caughtError instanceof Error ? caughtError : new Error(String(caughtError))
       this.startupError = normalizedError
+      if (typeof document !== 'undefined')
+        document.removeEventListener('visibilitychange', this.visibilityChanged)
       this.options.onError?.(normalizedError)
       throw normalizedError
     }
@@ -134,7 +167,7 @@ class PhaserHost implements PhaserHandle {
 
   private handlePostBoot(bootedGame: Phaser.Game, resolve: (game: Phaser.Game) => void): void {
     if (this.isDestroyed) {
-      bootedGame.destroy(true)
+      this.destroyGame(bootedGame)
       this.game = null
       return
     }
@@ -148,6 +181,8 @@ class PhaserHost implements PhaserHandle {
     if (this.isPaused) {
       bootedGame.pause()
     }
+
+    queueMicrotask(() => this.syncPauseState())
 
     resolve(bootedGame)
   }

@@ -6,6 +6,15 @@ interface FakeGameRecord {
   config: Phaser.Types.Core.GameConfig
   instance: {
     isBooted: boolean
+    isRunning: boolean
+    isPaused: boolean
+    renderer: { gl: { getExtension: ReturnType<typeof vi.fn> } } | null
+    loop: {
+      started: boolean
+      sleep: ReturnType<typeof vi.fn>
+      wake: ReturnType<typeof vi.fn>
+      tick: ReturnType<typeof vi.fn>
+    }
     canvas: { tabIndex: number; setAttribute: ReturnType<typeof vi.fn> }
     scale: { resize: ReturnType<typeof vi.fn> }
     pause: ReturnType<typeof vi.fn>
@@ -13,10 +22,12 @@ interface FakeGameRecord {
     destroy: ReturnType<typeof vi.fn>
   }
   triggerPostBoot(): void
+  loseContext: ReturnType<typeof vi.fn>
+  cleanupOrder: string[]
 }
 
 const createFakePhaserEnvironment = (
-  options: { autoBoot?: boolean; throwOnCreate?: Error } = {},
+  options: { autoBoot?: boolean; throwOnCreate?: Error; webgl?: boolean } = {},
 ) => {
   const createdGames: FakeGameRecord[] = []
   const autoBoot = options.autoBoot ?? true
@@ -27,8 +38,24 @@ const createFakePhaserEnvironment = (
         throw options.throwOnCreate
       }
 
-      const instance = {
+      let destroyRequested = false
+      const cleanupOrder: string[] = []
+      const loseContext = vi.fn(() => cleanupOrder.push('context'))
+      const instance: FakeGameRecord['instance'] = {
         isBooted: false,
+        isRunning: false,
+        isPaused: false,
+        renderer: options.webgl ? { gl: { getExtension: vi.fn(() => ({ loseContext })) } } : null,
+        loop: {
+          started: false,
+          sleep: vi.fn(),
+          wake: vi.fn(),
+          tick: vi.fn(() => {
+            if (!destroyRequested) return
+            cleanupOrder.push('renderer')
+            instance.loop.started = false
+          }),
+        },
         canvas: {
           tabIndex: -1,
           setAttribute: vi.fn(),
@@ -36,17 +63,27 @@ const createFakePhaserEnvironment = (
         scale: {
           resize: vi.fn(),
         },
-        pause: vi.fn(),
-        resume: vi.fn(),
-        destroy: vi.fn(),
+        pause: vi.fn(() => {
+          instance.isPaused = true
+        }),
+        resume: vi.fn(() => {
+          instance.isPaused = false
+        }),
+        destroy: vi.fn(() => {
+          destroyRequested = true
+        }),
       }
 
       const record: FakeGameRecord = {
         config,
         instance,
+        loseContext,
+        cleanupOrder,
         triggerPostBoot: () => {
           instance.isBooted = true
+          instance.isRunning = true
           config.callbacks?.postBoot?.(instance as unknown as Phaser.Game)
+          instance.loop.started = true
         },
       }
       createdGames.push(record)
@@ -204,6 +241,51 @@ describe('PhaserHost', () => {
     await expect(host.ready).rejects.toThrow('WebGL unavailable')
     expect(host.error).toBe(startupFailure)
     expect(onError).toHaveBeenCalledWith(startupFailure)
+  })
+
+  test('hidden tabs stop the loop and visibility never resumes an explicitly paused host', async () => {
+    const documentState = Object.assign(new EventTarget(), { visibilityState: 'hidden' })
+    vi.stubGlobal('document', documentState)
+    const remove = vi.spyOn(documentState, 'removeEventListener')
+    const fake = createFakePhaserEnvironment()
+    const host = new PhaserHost(
+      createFakeContainer(),
+      { scenes: [], label: 'Hidden' },
+      fake.loadPhaser,
+    )
+    await host.ready
+    const game = fake.createdGames[0].instance
+    expect(game.isPaused).toBe(true)
+    expect(game.loop.sleep).toHaveBeenCalledOnce()
+    host.resume()
+    expect(game.resume).not.toHaveBeenCalled()
+    documentState.visibilityState = 'visible'
+    documentState.dispatchEvent(new Event('visibilitychange'))
+    expect(game.resume).toHaveBeenCalledOnce()
+    expect(game.loop.wake).toHaveBeenCalledOnce()
+    host.pause()
+    documentState.dispatchEvent(new Event('visibilitychange'))
+    expect(game.resume).toHaveBeenCalledOnce()
+    host.destroy()
+    expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+  })
+
+  test('a sleeping game completes Phaser cleanup before releasing its WebGL context', async () => {
+    const fake = createFakePhaserEnvironment({ webgl: true })
+    const host = new PhaserHost(
+      createFakeContainer(),
+      { scenes: [], label: 'GPU' },
+      fake.loadPhaser,
+    )
+    await host.ready
+    host.pause()
+    host.destroy()
+    host.destroy()
+    const record = fake.createdGames[0]
+    expect(record.loseContext).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(record.instance.loop.tick).toHaveBeenCalledOnce()
+    expect(record.cleanupOrder).toEqual(['renderer', 'context'])
   })
 })
 

@@ -125,7 +125,7 @@ const renderFarmPlot = (
   layer: Phaser.GameObjects.Container,
   plot: PlotState,
   options: PlotViewOptions,
-): void => {
+): Phaser.GameObjects.Container => {
   const pos = plotPosition(plot.index, options.layout)
   const container = scene.add.container(pos.x, pos.y).setDepth(pos.y)
   layer.add(container)
@@ -165,6 +165,7 @@ const renderFarmPlot = (
   })
   hit.on('pointerup', () => options.select(plot.index))
   container.add(hit)
+  return container
 }
 
 export { FIELD_LAYOUT, plotPosition, addCrop, addPlotMarkers, renderFarmPlot }

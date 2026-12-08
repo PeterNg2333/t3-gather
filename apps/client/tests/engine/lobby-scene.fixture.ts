@@ -120,6 +120,7 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
     tweens: { add: vi.fn(), killTweensOf: vi.fn() },
     textures: {
       exists: vi.fn((key: string) => frameTotals.has(key)),
+      remove: vi.fn((key: string) => frameTotals.delete(key)),
       get: vi.fn((key: string) => ({
         frameTotal: frameTotals.get(key) ?? 1,
         get: () => ({ width: 32, height: 32 }),
@@ -156,6 +157,7 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
     input,
     scale,
     ofKind: (kind: string) => created.filter((item) => item.kind === kind),
+    registerTexture: (key: string) => frameTotals.set(key, 1),
     renderTexture: () => created.find((item) => item.kind === 'renderTexture') as FakeObject,
     triggerShutdown: () => {
       for (const handler of Array.from(shutdownHandlers)) {
