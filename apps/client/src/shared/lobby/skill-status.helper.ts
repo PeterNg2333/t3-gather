@@ -1,9 +1,16 @@
 import { clamp } from '@/shared/helpers/index.ts'
-import type { SkillStacking, SkillStatus } from './fx.types.ts'
+import type { FxMotif, SkillStacking, SkillStatus } from './fx.types.ts'
 
 interface TimedStatus {
   amount: number
   until: number
+}
+
+type BadgeType = 'shield' | 'guard' | 'haste' | 'slow' | 'silence' | 'freeze'
+
+interface StatusMeta {
+  icon: FxMotif
+  total: number
 }
 
 interface SkillStatuses {
@@ -12,6 +19,7 @@ interface SkillStatuses {
   haste: TimedStatus | null
   slow: TimedStatus | null
   silenceUntil: number
+  meta: Partial<Record<BadgeType, StatusMeta>>
 }
 
 const STATUS_SPEED = { min: 0.3, max: 1.5 } as const
@@ -22,6 +30,7 @@ const emptyStatuses = (): SkillStatuses => ({
   haste: null,
   slow: null,
   silenceUntil: 0,
+  meta: {},
 })
 
 const active = (status: TimedStatus | null, now: number): status is TimedStatus =>
@@ -42,17 +51,21 @@ const applyStatus = (
   status: SkillStatus,
   stacking: SkillStacking,
   now: number,
+  icon: FxMotif = 'none',
 ): SkillStatuses => {
+  const meta = { ...state.meta, [status.type]: { icon, total: status.durationMs } }
   switch (status.type) {
     case 'shield':
     case 'guard':
     case 'haste':
-    case 'slow':
-      return { ...state, [status.type]: timed(state[status.type], status, stacking, now) }
+    case 'slow': {
+      const next = timed(state[status.type], status, stacking, now)
+      return next === state[status.type] ? state : { ...state, [status.type]: next, meta }
+    }
     case 'silence':
       return stacking === 'ignore' && state.silenceUntil > now
         ? state
-        : { ...state, silenceUntil: now + status.durationMs }
+        : { ...state, silenceUntil: now + status.durationMs, meta }
     default:
       return state
   }
@@ -96,5 +109,85 @@ const describeStatuses = (state: SkillStatuses, now: number): string[] => {
   return labels
 }
 
-export { applyStatus, describeStatuses, emptyStatuses, isSilenced, mitigate, speedFactor }
-export type { SkillStatuses }
+interface StatusBadge {
+  type: BadgeType
+  polarity: 'buff' | 'debuff'
+  label: string
+  icon: FxMotif
+  remainingMs: number
+  totalMs: number
+}
+
+interface FreezeBadge {
+  until: number
+  total: number
+  icon: FxMotif
+}
+
+const BADGE_POLARITY: Readonly<Record<BadgeType, StatusBadge['polarity']>> = {
+  shield: 'buff',
+  guard: 'buff',
+  haste: 'buff',
+  slow: 'debuff',
+  silence: 'debuff',
+  freeze: 'debuff',
+}
+
+const describeBadges = (
+  state: SkillStatuses,
+  now: number,
+  freeze: FreezeBadge | null = null,
+): StatusBadge[] => {
+  const badges: StatusBadge[] = []
+  const add = (type: BadgeType, label: string, until: number, total: number, icon: FxMotif) => {
+    if (until > now)
+      badges.push({
+        type,
+        polarity: BADGE_POLARITY[type],
+        label,
+        icon,
+        remainingMs: until - now,
+        totalMs: Math.max(1, total),
+      })
+  }
+  const timedBadge = (
+    type: 'shield' | 'guard' | 'haste' | 'slow',
+    label: (n: number) => string,
+  ) => {
+    const status = state[type]
+    if (!active(status, now)) return
+    const meta = state.meta[type]
+    add(
+      type,
+      label(status.amount),
+      status.until,
+      meta?.total ?? status.until - now,
+      meta?.icon ?? 'none',
+    )
+  }
+  timedBadge('shield', (n) => `Shield ${n}`)
+  timedBadge('guard', (n) => `Guard ${n}%`)
+  timedBadge('haste', (n) => `Haste +${n}%`)
+  timedBadge('slow', (n) => `Slow -${n}%`)
+  const silence = state.meta.silence
+  add(
+    'silence',
+    'Silenced',
+    state.silenceUntil,
+    silence?.total ?? state.silenceUntil - now,
+    silence?.icon ?? 'none',
+  )
+  if (freeze) add('freeze', 'Frozen', freeze.until, freeze.total, freeze.icon)
+  return badges
+}
+
+export {
+  applyStatus,
+  describeBadges,
+  describeStatuses,
+  emptyStatuses,
+  isSilenced,
+  mitigate,
+  speedFactor,
+}
+export type { BadgeType, FreezeBadge, SkillStatuses, StatusBadge }

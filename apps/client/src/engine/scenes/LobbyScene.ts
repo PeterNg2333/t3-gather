@@ -13,6 +13,9 @@ import { LobbyFxLayer, type FxPlayOptions } from './lobby-fx.layer.ts'
 import { LobbyEntityLayer } from './lobby-entity.layer.ts'
 import { LOBBY_LAYOUT, worldToTile } from './lobby-layout.helper.ts'
 import { LobbyProjectileLayer } from './lobby-projectile.layer.ts'
+import type { CombatLabel } from '@/shared/lobby/combat-text.helper.ts'
+import type { StatusBadge } from '@/shared/lobby/skill-status.helper.ts'
+import { LobbyCombatLayer } from './lobby-combat.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
 import { lobbyCameraZoom } from './lobby-camera.helper.ts'
@@ -37,6 +40,7 @@ interface LobbyLayers {
   entities: LobbyEntityLayer
   projectiles: LobbyProjectileLayer
   fx: LobbyFxLayer
+  combat: LobbyCombatLayer
 }
 
 class LobbyScene extends Phaser.Scene {
@@ -94,6 +98,7 @@ class LobbyScene extends Phaser.Scene {
       entities: new LobbyEntityLayer(this, this.tileSize, this.avatarService, reactions),
       projectiles: new LobbyProjectileLayer(this, world, this.tileSize, this.assetLoader),
       fx: new LobbyFxLayer(this, this.tileSize),
+      combat: new LobbyCombatLayer(this, this.tileSize),
     }
 
     this.applyThemeVisuals(this.layers)
@@ -123,6 +128,7 @@ class LobbyScene extends Phaser.Scene {
     }
     layers.reactions.update()
     layers.entities.layout()
+    layers.combat.update((entityId) => layers.entities.spriteOf(entityId))
   }
 
   setEntities(entities: readonly LobbyEntity[]): void {
@@ -142,6 +148,15 @@ class LobbyScene extends Phaser.Scene {
 
   playReaction(entityId: string, kind: ProjectileKind): void {
     this.layers?.reactions.play(entityId, kind, this.layers.entities.spriteOf(entityId))
+  }
+
+  showDamage(entityId: string, label: CombatLabel, reduced: boolean): void {
+    const layers = this.layers
+    layers?.combat.damage(layers.entities.spriteOf(entityId), label, { reduced })
+  }
+
+  showBadges(entityId: string, badges: readonly StatusBadge[]): void {
+    this.layers?.combat.badges(entityId, badges)
   }
 
   async setTheme(nextTheme: LobbyTheme): Promise<void> {
@@ -198,6 +213,7 @@ class LobbyScene extends Phaser.Scene {
     layers.projectiles.clear()
     layers.reactions.clear()
     layers.fx.clear()
+    layers.combat.clear()
     layers.tiles.render(theme, this.activeNamespace)
     layers.decor.render(theme, this.activeNamespace, zoom)
     layers.entities.setTheme(
@@ -249,6 +265,7 @@ class LobbyScene extends Phaser.Scene {
     layers?.projectiles.clear()
     layers?.reactions.clear()
     layers?.fx.clear()
+    layers?.combat.clear()
     layers?.entities.destroy()
     layers?.decor.destroy()
     layers?.tiles.destroy()

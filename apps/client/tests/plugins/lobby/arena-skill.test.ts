@@ -181,4 +181,50 @@ describe('arena skills (victim side)', () => {
     for (let frame = 0; frame < 30; frame += 1) lobby.update(16, null)
     expect(lobby.get().motion!.px).toBeLessThan(before)
   })
+
+  test('a hit shows its damage above the victim and a shield shows Blocked', () => {
+    const { lobby, renderer } = arenaSetup()
+    lobby.skillTick('bob', skill({ damageText: 'crit' }), ORIGIN, LEFT)
+    expect(renderer.damage).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ text: '12!' }),
+      false,
+    )
+    lobby.skillTick('bob', skill({ damageText: 'none' }), ORIGIN, LEFT)
+    expect(renderer.damage).toHaveBeenCalledTimes(1)
+    lobby.applySelfStatus(
+      skill({
+        skillKind: 'defence',
+        shape: 'self',
+        damage: 0,
+        status: { type: 'shield', magnitude: 40, durationMs: 4000 },
+      }),
+    )
+    lobby.skillTick('bob', skill(), ORIGIN, LEFT)
+    expect(renderer.damage).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ text: 'Blocked' }),
+      false,
+    )
+  })
+
+  test('status badges follow the statuses on the player and clear when they end', () => {
+    const { lobby, renderer } = arenaSetup()
+    lobby.applySelfStatus(
+      skill({
+        skillKind: 'buff',
+        shape: 'self',
+        damage: 0,
+        statusIcon: 'hearts',
+        status: { type: 'haste', magnitude: 20, durationMs: 1000 },
+      }),
+    )
+    lobby.update(16, null)
+    const shown = renderer.badges.mock.calls.at(-1)!
+    expect(shown[1]).toEqual([
+      expect.objectContaining({ type: 'haste', polarity: 'buff', icon: 'hearts' }),
+    ])
+    lobby.update(16, null)
+    expect(renderer.badges).toHaveBeenCalledTimes(1)
+  })
 })

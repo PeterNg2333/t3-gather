@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   applyStatus,
+  describeBadges,
   describeStatuses,
   emptyStatuses,
   isSilenced,
@@ -109,5 +110,38 @@ describe('skill statuses', () => {
     expect(describeStatuses(state, NOW)).toEqual(['Shield 20', 'Slow -25%', 'Silenced'])
     expect(describeStatuses(state, NOW + 1000)).toEqual(['Shield 20'])
     expect(describeStatuses(emptyStatuses(), NOW)).toEqual([])
+  })
+
+  test('badges carry the polarity, the skill icon and the time left for every active status', () => {
+    let state = applyStatus(emptyStatuses(), shield, 'refresh', NOW, 'snowflakes')
+    state = applyStatus(
+      state,
+      { type: 'slow', magnitude: 20, durationMs: 2000 },
+      'refresh',
+      NOW,
+      'flames',
+    )
+    state = applyStatus(state, { type: 'silence', magnitude: 0, durationMs: 1000 }, 'refresh', NOW)
+    const badges = describeBadges(state, NOW + 500, {
+      until: NOW + 1000,
+      total: 1500,
+      icon: 'stars',
+    })
+    expect(badges.map((badge) => [badge.type, badge.polarity, badge.icon])).toEqual([
+      ['shield', 'buff', 'snowflakes'],
+      ['slow', 'debuff', 'flames'],
+      ['silence', 'debuff', 'none'],
+      ['freeze', 'debuff', 'stars'],
+    ])
+    expect(badges[0]).toMatchObject({ remainingMs: 2500, totalMs: 3000 })
+    expect(badges[3]).toMatchObject({ remainingMs: 500, totalMs: 1500 })
+  })
+
+  test('expired statuses leave no badge', () => {
+    const state = applyStatus(emptyStatuses(), shield, 'refresh', NOW)
+    expect(describeBadges(state, NOW + 3000)).toEqual([])
+    expect(
+      describeBadges(emptyStatuses(), NOW, { until: NOW - 1, total: 100, icon: 'none' }),
+    ).toEqual([])
   })
 })

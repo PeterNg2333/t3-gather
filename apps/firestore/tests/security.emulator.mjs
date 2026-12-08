@@ -34,6 +34,8 @@ import {
   skillSpec,
   skillRef,
   writeSkill,
+  backdateSkill,
+  saveAgain,
 } from './security.setup.mjs'
 
 describe('verified Google allowlist and profile boundaries', () => {
@@ -609,6 +611,33 @@ describe('skill document boundaries', () => {
       }),
     )
     await denied(deleteDoc(skillRef(clients.carol)))
+  })
+
+  const TEN_MINUTES = 600_000
+
+  it('lets a second save through once ten minutes have passed and then blocks the next one', async () => {
+    await writeSkill(clients.bob)
+    await backdateSkill(clients.bob, TEN_MINUTES + 2000)
+    await saveAgain(clients.bob, 'Second Skill')
+    const seen = await getDoc(skillRef(clients.bob))
+    assert.equal(seen.data().spec.name, 'Second Skill')
+    assert.equal(seen.data().revision, 2)
+    await denied(
+      setDoc(skillRef(clients.bob), {
+        revision: 3,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec({ name: 'Third' }),
+      }),
+    )
+  })
+
+  it('blocks a second save that is a few seconds short of ten minutes', async () => {
+    await writeSkill(clients.corporate)
+    await backdateSkill(clients.corporate, TEN_MINUTES - 5000)
+    await denied(saveAgain(clients.corporate, 'Too Early'))
+    const seen = await getDoc(skillRef(clients.corporate))
+    assert.equal(seen.data().revision, 1)
+    assert.equal(seen.data().spec.name, 'Ember Lance')
   })
 
   it('accepts a maximum-power skill that satisfies the budget exactly', async () => {

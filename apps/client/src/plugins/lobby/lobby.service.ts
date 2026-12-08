@@ -30,9 +30,12 @@ import { applySceneObjects } from './scene-objects.helper.ts'
 import { ARENA, inArena, validArenaHp } from '@/shared/lobby/arena.helper.ts'
 import { inSkillArea } from '@/engine/skill-area.helper.ts'
 import type { SkillSpec } from '@/shared/lobby/fx.types.ts'
+import { damageLabel } from '@/shared/lobby/combat-text.helper.ts'
 import {
   applyStatus,
+  describeBadges,
   describeStatuses,
+  type FreezeBadge,
   emptyStatuses,
   isSilenced,
   mitigate,
@@ -64,6 +67,9 @@ class LobbyService implements LobbyState {
   private frozenUntil = 0
   private statuses: SkillStatuses = emptyStatuses()
   private effectsKey = ''
+  private badgesKey = ''
+  private freeze: FreezeBadge | null = null
+  private reducedFx: () => boolean = () => false
   private locateUntil = 0
   private action: LobbyEntity['action']
 
@@ -148,6 +154,15 @@ class LobbyService implements LobbyState {
       this.effectsKey = effectsKey
       this.store.setState({ effects })
     }
+    if (recovered) this.freeze = null
+    const badges = describeBadges(this.statuses, now, this.freeze)
+    const badgesKey = badges
+      .map((badge) => `${badge.type}:${badge.icon}:${Math.round(now + badge.remainingMs)}`)
+      .join('|')
+    if (badgesKey !== this.badgesKey) {
+      this.badgesKey = badgesKey
+      this.renderer?.badges(session.me.uid, badges)
+    }
     session.presence.publishPosition({
       x: motion.px,
       y: motion.py,
@@ -189,6 +204,10 @@ class LobbyService implements LobbyState {
     return navigation.update(deltaMs, direction)
   }
 
+  useReducedFx(reduced: () => boolean) {
+    this.reducedFx = reduced
+  }
+
   useSkills(
     skills: { castMine(angleDeg: number): 'cast' | 'none' | 'cooldown' | 'closed' } | null,
   ) {
@@ -206,6 +225,7 @@ class LobbyService implements LobbyState {
       spec.status,
       spec.stacking,
       this.session.presence.now(),
+      spec.statusIcon,
     )
   }
 
@@ -224,6 +244,8 @@ class LobbyService implements LobbyState {
     const mitigated = mitigate(this.statuses, spec.damage, now)
     const hp = Math.max(0, arena.hp - mitigated.damage)
     this.statuses = hp === 0 ? emptyStatuses() : mitigated.state
+    const label = damageLabel(spec, mitigated.damage, spec.damage)
+    if (label) this.renderer?.damage(session.me.uid, label, this.reducedFx())
     this.store.setState((state) => ({
       arena: { ...arena, hp, respawnAt: hp === 0 ? now + ARENA.respawnMs : 0 },
       hitCount: state.hitCount + 1,
@@ -237,8 +259,11 @@ class LobbyService implements LobbyState {
     const { type, durationMs } = spec.status
     if (type === 'knockback')
       this.navigation?.knockback({ x: here.x - origin.x, y: here.y - origin.y })
-    else if (type === 'freeze') this.frozenUntil = Math.max(this.frozenUntil, now + durationMs)
-    else this.statuses = applyStatus(this.statuses, spec.status, spec.stacking, now)
+    else if (type === 'freeze') {
+      this.frozenUntil = Math.max(this.frozenUntil, now + durationMs)
+      this.freeze = { until: this.frozenUntil, total: durationMs, icon: spec.statusIcon }
+    } else
+      this.statuses = applyStatus(this.statuses, spec.status, spec.stacking, now, spec.statusIcon)
   }
 
   castSkill(): void {

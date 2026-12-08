@@ -23,6 +23,7 @@ const lobbyPlugin = defineFeature({
     const broadcast = new FxBroadcastService(ctx, lobby, prefs)
     const skills = new SkillService(ctx, lobby, prefs, lobby)
     lobby.useSkills(skills)
+    lobby.useReducedFx(() => prefs.get().reduceFlashing)
     const fx = new FxCommandService(ctx, lobby, prefs, skills)
     ctx.slots.register('sidebar', {
       id: 'arena-settings',

@@ -35,6 +35,8 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
       detach = lobby.attach({
         projectile: (launch) => this.spawnProjectile(launch),
         reaction: (uid, kind) => this.playReaction(uid, kind),
+        damage: (uid, label, reduced) => this.showDamage(uid, label, reduced),
+        badges: (uid, badges) => this.showBadges(uid, badges),
         effect: (spec, at, options) => this.playEffect(spec, at, options),
       })
     }

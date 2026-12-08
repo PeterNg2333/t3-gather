@@ -188,7 +188,27 @@ const skillRef = (client, uid = client.uid) => doc(client.firestore, 'skills', u
 const writeSkill = (client, spec = skillSpec(), changes = {}) =>
   setDoc(skillRef(client), { revision: 1, generatedAt: serverTimestamp(), spec, ...changes })
 
+const backdateSkill = async (client, ageMs) => {
+  const base = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${process.env.GCLOUD_PROJECT ?? 'demo-t3-gather'}/databases/(default)/documents/skills/${client.uid}`
+  const response = await fetch(`${base}?updateMask.fieldPaths=generatedAt`, {
+    method: 'PATCH',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: { generatedAt: { timestampValue: new Date(Date.now() - ageMs).toISOString() } },
+    }),
+  })
+  assert.equal(response.status, 200, await response.text())
+}
+const saveAgain = (client, name) =>
+  setDoc(skillRef(client), {
+    revision: 2,
+    generatedAt: serverTimestamp(),
+    spec: skillSpec({ name }),
+  })
+
 export {
+  backdateSkill,
+  saveAgain,
   denied,
   memberRef,
   writeProfile,

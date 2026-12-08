@@ -103,7 +103,13 @@ const setup = (layout?: LobbyLayout, alternate?: LobbyLayout) => {
     events: kernel.events,
   } as unknown as KernelContext
   const lobby = new LobbyService(ctx)
-  const renderer = { projectile: vi.fn(), reaction: vi.fn(), effect: vi.fn(() => true) }
+  const renderer = {
+    projectile: vi.fn(),
+    reaction: vi.fn(),
+    damage: vi.fn(),
+    badges: vi.fn(),
+    effect: vi.fn(() => true),
+  }
   lobby.attach(renderer)
   return {
     fake,
