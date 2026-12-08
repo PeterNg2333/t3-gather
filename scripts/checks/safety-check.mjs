@@ -299,6 +299,54 @@ function validateFileStructure(repoRoot, policy) {
   return violations
 }
 
+const LOWERCASE_FILE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/
+const PASCAL_TSX_REGEX = /^[A-Z][A-Za-z0-9]*\.tsx$/
+const PASCAL_SCENE_REGEX = /^[A-Z][A-Za-z0-9]*Scene\.ts$/
+const LOWERCASE_TSX_EXCEPTIONS = new Set([
+  'apps/client/src/main.tsx',
+  'apps/client/src/ui/index.tsx',
+])
+
+function validateFileNaming(files) {
+  const violations = []
+  for (const rawFile of files) {
+    const file = normalizePosix(rawFile)
+    if (!file.startsWith('apps/client/src/')) {
+      continue
+    }
+    const base = path.posix.basename(file)
+    if (base.endsWith('.js') || base.endsWith('.mjs') || base.endsWith('.cjs')) {
+      violations.push({
+        file,
+        rule: 'ts-first-client-src',
+        message: `Use TypeScript (.ts/.tsx) instead of JavaScript inside apps/client/src/: ${file}`,
+      })
+      continue
+    }
+    if (base.endsWith('.tsx')) {
+      if (!LOWERCASE_TSX_EXCEPTIONS.has(file) && !PASCAL_TSX_REGEX.test(base)) {
+        violations.push({
+          file,
+          rule: 'file-naming-pascal-tsx',
+          message: `React component files (*.tsx) must use PascalCase: ${file}`,
+        })
+      }
+      continue
+    }
+    if (PASCAL_SCENE_REGEX.test(base)) {
+      continue
+    }
+    if (!LOWERCASE_FILE_REGEX.test(base)) {
+      violations.push({
+        file,
+        rule: 'file-naming-kebab-case',
+        message: `Non-component/non-scene files under apps/client/src/ must use lowercase kebab-case: ${file}`,
+      })
+    }
+  }
+  return violations
+}
+
 function validateAgentSkills(repoRoot) {
   const skillsRoot = path.join(repoRoot, '.agents', 'skills')
   if (!existsSync(skillsRoot)) {
@@ -428,6 +476,7 @@ function runSafetyChecks({
     violations.push(...validateFileStructure(repoRoot, policy))
   }
 
+  violations.push(...validateFileNaming(trackedFiles))
   violations.push(...validateAgentSkills(repoRoot))
 
   const changedFiles = baseRef || strictContributor ? listChangedFiles(repoRoot, baseRef) : []
@@ -530,5 +579,6 @@ export {
   runSafetyChecks,
   scanTextForHazards,
   validateAgentSkills,
+  validateFileNaming,
   validateFileStructure,
 }

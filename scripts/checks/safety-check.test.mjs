@@ -9,6 +9,7 @@ import {
   parsePorcelainStatus,
   scanTextForHazards,
   validateAgentSkills,
+  validateFileNaming,
   validateFileStructure,
 } from './safety-check.mjs'
 
@@ -200,4 +201,26 @@ test('validateAgentSkills catches missing SKILL.md, bad frontmatter, and broken 
   } finally {
     rmSync(tempRoot, { recursive: true, force: true })
   }
+})
+
+test('validateFileNaming enforces PascalCase components/scenes, kebab-case modules, and TS-first', () => {
+  const violations = validateFileNaming([
+    'apps/client/src/main.tsx',
+    'apps/client/src/ui/index.tsx',
+    'apps/client/src/ui/ToastStack.tsx',
+    'apps/client/src/engine/scenes/LobbyScene.ts',
+    'apps/client/src/plugins/chat/chat.helper.ts',
+    'apps/client/src/plugins/chat/badPanel.tsx',
+    'apps/client/src/plugins/chat/BadHelper.ts',
+    'apps/client/src/plugins/chat/legacy.mjs',
+  ])
+
+  assert.deepEqual(
+    violations.map((v) => `${v.rule}:${v.file}`),
+    [
+      'file-naming-pascal-tsx:apps/client/src/plugins/chat/badPanel.tsx',
+      'file-naming-kebab-case:apps/client/src/plugins/chat/BadHelper.ts',
+      'ts-first-client-src:apps/client/src/plugins/chat/legacy.mjs',
+    ],
+  )
 })
