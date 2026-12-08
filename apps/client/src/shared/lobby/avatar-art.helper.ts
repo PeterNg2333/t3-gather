@@ -1,19 +1,13 @@
 import { ACTION_PATTERN } from '@/shared/assets/action-pattern.helper.ts'
 import type { AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
-import type { AvatarSpec, Facing, HexColor } from '@/shared/types.ts'
+import type { AvatarSpec, Facing } from '@/shared/types.ts'
+import type { AvatarArt } from './avatar-art.dto.ts'
 import type { LobbyTheme } from './theme.dto.ts'
-
-interface AvatarArt {
-  url: string
-  frame: { width: number; height: number; index: number } | null
-  flipX: boolean
-  pixel: boolean
-  tint: HexColor | null
-}
 
 const WALK_SHEET = { columns: 3, frames: 12, rows: { down: 0, left: 1, right: 2, up: 3 } }
 const SAFE_URL = /^(https:\/\/|\/|\.\/|data:image\/(png|webp|jpeg|svg\+xml);base64,)/i
 
+/* @bypass maintainable/single-use-helper -- Resolves an animation reference to its first frame. */
 const firstFrame = (manifest: AssetManifest, ref: AssetRef) => {
   if (!('animation' in ref)) return ref
   const frames = manifest.animations?.[ref.animation]?.frames
@@ -24,6 +18,7 @@ const firstFrame = (manifest: AssetManifest, ref: AssetRef) => {
 type ThemeArt = Omit<AvatarArt, 'tint'>
 type SheetSource = Extract<AssetManifest['assets'][string], { kind: 'spritesheet' }>
 
+/* @bypass maintainable/single-use-helper -- Keeps walk-sheet geometry apart from theme lookup. */
 const sliceSheet = (source: SheetSource, frame: number | undefined, facing: Facing) => {
   const walkSheet = frame === undefined && (source.frameCount ?? 0) >= WALK_SHEET.frames
   return {
@@ -36,6 +31,7 @@ const sliceSheet = (source: SheetSource, frame: number | undefined, facing: Faci
   }
 }
 
+/* @bypass maintainable/single-use-helper -- Tries one theme; the caller falls back across themes. */
 const fromTheme = (
   theme: LobbyTheme | undefined,
   presetId: string,
@@ -78,4 +74,3 @@ const resolveAvatarArt = (
 }
 
 export { resolveAvatarArt }
-export type { AvatarArt }
