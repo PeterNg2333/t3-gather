@@ -71,32 +71,37 @@ This seeds four allowlisted test accounts:
 
 All writes happen inside the local `demo-t3-gather` emulator. Production Firebase data stays untouched.
 
-## 4. Isolated Staging Branch Previews (`preview` Label)
+## 4. Isolated `dev` Firebase Environment and Staging Previews
 
-The `preview` job in `.github/workflows/deploy.yml` deploys same-repo Pull Requests to a 7-day Firebase Hosting preview channel on a separate staging Firebase project.
+The `deploy_dev` and `preview` jobs in `.github/workflows/deploy.yml` use a separate Firebase project configured under the GitHub `staging` environment:
+
+- **`dev` branch (`deploy_dev` job):** Merging any approved PR into `dev` automatically deploys Firestore rules, RTDB rules, and Hosting to your dedicated `dev` Firebase project. All team contributors can test together against an isolated Firestore and RTDB database without touching production.
+- **PR Preview (`preview` label):** Adding the `preview` label to a same-repo Pull Request deploys a 7-day Firebase Hosting preview channel (`pr-<number>`) on that same `dev` Firebase project.
 
 ### Security Boundaries
 
 - External fork Pull Requests never trigger `preview` and never receive staging secrets.
-- The staging Firebase project uses the same Google Auth and team allowlist rules as production. Unauthenticated visitors get 0 database reads.
-- Staging uses a separate Firebase project so test branches never corrupt production saves.
+- The `dev` Firebase project uses the same Google Auth and team allowlist rules (`ALLOWLIST_EMAILS` / `ALLOWLIST_DOMAINS`) as production. Unauthenticated visitors get 0 database reads.
+- `dev` uses a separate Firebase project so test branches never corrupt production saves.
+- Branch rulesets enforce different review gates: any contributor can review and approve PRs into `dev`, while merging `dev` into `main` requires maintainer (`@PeterNg2333`) code-owner approval.
 
 ### One-Time Maintainer Setup
 
-1. Create a second free Firebase Spark project (for example `t3-gather-staging`).
-2. Enable Google Sign-In, Firestore, Realtime Database, and Firebase Hosting on `t3-gather-staging`.
-3. Deploy your allowlist security rules to `t3-gather-staging`.
-4. Create a GitHub Environment named `staging` in repository Settings -> Environments.
-5. Configure these Environment variables (`vars`) in `staging`:
+1. Create a second free Firebase Spark project (for example `t3-gather-dev`).
+2. Enable Google Sign-In, Firestore, Realtime Database, and Firebase Hosting on `t3-gather-dev`.
+3. Create a GitHub Environment named `staging` in repository Settings -> Environments.
+4. Configure these Environment variables (`vars`) in `staging`:
    - `FIREBASE_PROJECT_ID`
    - `VITE_FIREBASE_AUTH_DOMAIN`
    - `VITE_FIREBASE_DATABASE_URL`
    - `VITE_FIREBASE_STORAGE_BUCKET`
    - `GCP_WORKLOAD_IDENTITY_PROVIDER`
    - `FIREBASE_SERVICE_ACCOUNT`
-6. Configure these Environment secrets (`secrets`) in `staging`:
+5. Configure these Environment secrets (`secrets`) in `staging`:
+   - `ALLOWLIST_EMAILS`
+   - `ALLOWLIST_DOMAINS`
    - `VITE_FIREBASE_API_KEY`
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
    - `VITE_FIREBASE_APP_ID`
-7. Optional: set repository variable `MAINTAINER_LOGINS` (comma-separated GitHub logins, defaults to `PeterNg2333`) to control who can edit Tier 3 paths without the `allow-tier3` label.
-8. Add the `preview` label to any same-repo Pull Request to deploy a 7-day staging preview link.
+6. Optional: set repository variable `MAINTAINER_LOGINS` (comma-separated GitHub logins, defaults to `PeterNg2333`) to control who can edit Tier 3 paths without the `allow-tier3` label.
+7. Merge to `dev` to deploy the dedicated `dev` Firestore, RTDB, and Hosting site automatically, or add the `preview` label to any same-repo PR for a 7-day preview URL.

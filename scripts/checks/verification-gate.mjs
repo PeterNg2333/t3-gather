@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cleanGitEnv, resolveDefaultBaseRef } from './base-ref.mjs'
 
 const VERIFICATION_DIR_REL = 'apps/client/e2e/verification'
 const PROOF_PATH_REL = '.state/verify-proof.json'
@@ -12,16 +13,6 @@ const TIER1_PLUGIN_PREFIXES = ['apps/client/src/plugins/games/', 'apps/client/sr
 const TIER1_SOURCE_EXT_REGEX = /\.(?:ts|tsx|css)$/
 
 const normalizePosix = (filePath) => filePath.replace(/\\/g, '/').replace(/^\.\//, '')
-
-const cleanGitEnv = () => {
-  const env = { ...process.env }
-  for (const key of Object.keys(env)) {
-    if (key.startsWith('GIT_')) {
-      delete env[key]
-    }
-  }
-  return env
-}
 
 const runGit = (repoRoot, args, { allowFail = false, trimLeading = true } = {}) => {
   try {
@@ -70,7 +61,7 @@ const listChangedFiles = (repoRoot, baseRef) => {
   return [...changed].sort()
 }
 
-const getCurrentTreeHash = (repoRoot, baseRef = 'origin/main') => {
+const getCurrentTreeHash = (repoRoot, baseRef = resolveDefaultBaseRef(repoRoot)) => {
   const hash = createHash('sha256')
   const mergeBase = runGit(repoRoot, ['merge-base', baseRef, 'HEAD'], { allowFail: true }) || 'local'
   hash.update(`base:${mergeBase}\n`)
@@ -382,7 +373,7 @@ const runVerificationGate = ({
 
   if (requireProof && affectedFeatures.size > 0) {
     const proof = readVerifyProof(repoRoot)
-    const currentHash = getCurrentTreeHash(repoRoot, baseRef ?? 'origin/main')
+    const currentHash = getCurrentTreeHash(repoRoot, baseRef ?? resolveDefaultBaseRef(repoRoot))
     for (const { contract } of affectedFeatures.values()) {
       const entry = proof?.features?.[contract.featureId]
       if (!entry) {
@@ -505,7 +496,8 @@ const isDirectExecution =
 if (isDirectExecution) {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
   const options = parseCliArgs(process.argv.slice(2))
-  const result = runVerificationGate({ repoRoot, ...options })
+  const resolvedBase = options.baseRef ?? (options.requireProof ? resolveDefaultBaseRef(repoRoot) : null)
+  const result = runVerificationGate({ repoRoot, ...options, baseRef: resolvedBase })
 
   if (options.printAffectedSpecs) {
     console.log(result.affectedSpecs.join('\n'))

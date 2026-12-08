@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveDefaultBaseRef } from './base-ref.mjs'
 
 const requireClient = createRequire(new URL('../../apps/client/package.json', import.meta.url))
 const ts = requireClient('typescript')
@@ -464,18 +465,6 @@ const parseCliArgs = (argv) => {
   return { baseRef, scanAll, writeGithubSummary }
 }
 
-const hasGitRef = (repoRoot, ref) => {
-  try {
-    execFileSync('git', ['rev-parse', '--verify', '--quiet', ref], {
-      cwd: repoRoot,
-      stdio: 'ignore',
-    })
-    return true
-  } catch {
-    return false
-  }
-}
-
 const isDirectExecution =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 
@@ -484,7 +473,7 @@ if (isDirectExecution) {
   const options = parseCliArgs(process.argv.slice(2))
   const resolvedBase = options.scanAll
     ? null
-    : (options.baseRef ?? (hasGitRef(repoRoot, 'origin/main') ? 'origin/main' : null))
+    : (options.baseRef ?? resolveDefaultBaseRef(repoRoot))
   const result = runCodeSmellChecks({
     repoRoot,
     baseRef: resolvedBase,

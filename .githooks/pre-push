@@ -9,4 +9,4 @@ else
 fi
 
 echo "[t3-gather pre-push] Checking real-surface feature verification proof..."
-node scripts/checks/verification-gate.mjs --base origin/main --require-proof
+node scripts/checks/verification-gate.mjs --require-proof

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { resolveDefaultBaseRef } from './base-ref.mjs'
 import { inspectSourceFile } from './code-smells.mjs'
 import { classifyChangedPath } from './safety-check.mjs'
 import {
@@ -224,6 +225,32 @@ test('validateContractFile rejects placeholder text and missing E2E spec', () =>
     const rules = new Set(result.violations.map((item) => item.rule))
     assert.ok(rules.has('verification-contract-placeholder'))
     assert.ok(rules.has('verification-contract-e2e-missing'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('resolveDefaultBaseRef picks the closest integration branch (dev vs main)', () => {
+  const dir = makeTempGitRepo()
+  try {
+    const env = cleanGitEnv()
+    execFileSync('git', ['checkout', '-b', 'dev'], { cwd: dir, env, stdio: 'ignore' })
+    writeFileSync(path.join(dir, 'dev.txt'), 'dev\n', 'utf8')
+    execFileSync('git', ['add', 'dev.txt'], { cwd: dir, env, stdio: 'ignore' })
+    execFileSync('git', ['commit', '--no-gpg-sign', '-m', 'dev base'], {
+      cwd: dir,
+      env,
+      stdio: 'ignore',
+    })
+    execFileSync('git', ['checkout', '-b', 'feat/x'], { cwd: dir, env, stdio: 'ignore' })
+    writeFileSync(path.join(dir, 'feat.txt'), 'feat\n', 'utf8')
+    execFileSync('git', ['add', 'feat.txt'], { cwd: dir, env, stdio: 'ignore' })
+    execFileSync('git', ['commit', '--no-gpg-sign', '-m', 'feat'], {
+      cwd: dir,
+      env,
+      stdio: 'ignore',
+    })
+    assert.equal(resolveDefaultBaseRef(dir), 'dev')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

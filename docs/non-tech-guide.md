@@ -37,11 +37,11 @@ Tell your AI agent to respect these project limits:
 
 ## 4. Standard Local Workflow
 
-1. Create a new branch from `main` (never commit directly to `main`):
+1. Create a new branch from `dev` (never commit directly to `dev` or `main`):
 
    ```powershell
-   git checkout main
-   git pull origin main
+   git checkout dev
+   git pull origin dev
    git checkout -b feat/my-change
    ```
 
@@ -62,7 +62,8 @@ Tell your AI agent to respect these project limits:
 4. Test your feature in the browser using both `alice@example.com` (active account) and `legacy@team.example.com` (older save).
 5. Stop the emulators, then ask your AI agent to run `pnpm verify:feature <slug>` and inspect the screenshots in `.state/verify-screenshots/<slug>/`.
 6. If your machine does not have Java installed, ask your agent to run `pnpm verify:feature <slug> --allow-draft-ci`, push your branch, and open a **Draft PR**. Wait for CI to run E2E and post screenshots before marking the PR ready.
-7. Ask a maintainer to add the `preview` label on a same-repo PR when you want a private 7-day staging preview link (`docs/staging-and-snapshots.md`).
+7. Open your Pull Request against **`dev`** (any teammate contributor can review and merge Tier 1 PRs into `dev`). When configured, merging to `dev` updates the dedicated team testing environment automatically.
+8. Ask a maintainer to add the `preview` label on a same-repo PR when you want a private 7-day staging preview link (`docs/staging-and-snapshots.md`).
 
 ## 5. Ready-to-Copy Prompt Helpers
 

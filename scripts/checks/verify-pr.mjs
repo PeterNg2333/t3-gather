@@ -1,29 +1,31 @@
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveDefaultBaseRef } from './base-ref.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const args = new Set(process.argv.slice(2))
 const fastMode = args.has('--fast')
 const strictContributor = args.has('--strict-contributor')
+const baseRef = resolveDefaultBaseRef(repoRoot)
 
 const steps = [
   {
     name: 'Safety & layout check',
     command: 'node',
     args: strictContributor
-      ? ['scripts/checks/safety-check.mjs', '--base', 'origin/main', '--strict-contributor']
+      ? ['scripts/checks/safety-check.mjs', '--base', baseRef, '--strict-contributor']
       : ['scripts/checks/safety-check.mjs'],
   },
   {
     name: 'Code smells & maintainability',
     command: 'node',
-    args: ['scripts/checks/code-smells.mjs', '--base', 'origin/main'],
+    args: ['scripts/checks/code-smells.mjs', '--base', baseRef],
   },
   {
     name: 'Feature verification contracts',
     command: 'node',
-    args: ['scripts/checks/verification-gate.mjs', '--base', 'origin/main'],
+    args: ['scripts/checks/verification-gate.mjs', '--base', baseRef],
   },
   { name: 'Script unit tests', command: 'node', args: ['--test', 'scripts/checks/*.test.mjs'] },
   { name: 'TypeScript check', command: 'pnpm', args: ['check'] },
