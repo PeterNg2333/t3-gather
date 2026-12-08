@@ -1,13 +1,15 @@
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/asset-loader.ts'
 import { AvatarService } from '@/engine/avatar.ts'
-import type { LobbyEntity, LobbySceneConfig, ProjectileLaunch } from '@/engine/types.ts'
+import type { LobbyEntity, LobbySceneConfig, ProjectileLaunch, TilePoint } from '@/engine/types.ts'
+import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { clamp } from '@/shared/helpers/index.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { ThemeResolver } from '@/shared/lobby/theme.resolver.ts'
 import type { ProjectileKind } from '@/shared/types.ts'
 import { LobbyDecorLayer } from './lobby-decor.layer.ts'
+import { LobbyFxLayer } from './lobby-fx.layer.ts'
 import { LobbyEntityLayer } from './lobby-entity.layer.ts'
 import { LOBBY_LAYOUT, worldToTile } from './lobby-layout.helper.ts'
 import { LobbyProjectileLayer } from './lobby-projectile.layer.ts'
@@ -34,6 +36,7 @@ interface LobbyLayers {
   reactions: LobbyReactionLayer
   entities: LobbyEntityLayer
   projectiles: LobbyProjectileLayer
+  fx: LobbyFxLayer
 }
 
 class LobbyScene extends Phaser.Scene {
@@ -90,6 +93,7 @@ class LobbyScene extends Phaser.Scene {
       reactions,
       entities: new LobbyEntityLayer(this, this.tileSize, this.avatarService, reactions),
       projectiles: new LobbyProjectileLayer(this, world, this.tileSize, this.assetLoader),
+      fx: new LobbyFxLayer(this, this.tileSize),
     }
 
     this.applyThemeVisuals(this.layers)
@@ -128,6 +132,12 @@ class LobbyScene extends Phaser.Scene {
 
   spawnProjectile(launch: ProjectileLaunch): void {
     this.layers?.projectiles.spawn(launch, this.activeTheme, this.activeNamespace)
+  }
+
+  playEffect(spec: EffectSpec, at: TilePoint): boolean {
+    if (!this.layers) return false
+    this.layers.fx.play(spec, at)
+    return true
   }
 
   playReaction(entityId: string, kind: ProjectileKind): void {
@@ -187,6 +197,7 @@ class LobbyScene extends Phaser.Scene {
 
     layers.projectiles.clear()
     layers.reactions.clear()
+    layers.fx.clear()
     layers.tiles.render(theme, this.activeNamespace)
     layers.decor.render(theme, this.activeNamespace, zoom)
     layers.entities.setTheme(
@@ -237,6 +248,7 @@ class LobbyScene extends Phaser.Scene {
     this.layers = null
     layers?.projectiles.clear()
     layers?.reactions.clear()
+    layers?.fx.clear()
     layers?.entities.destroy()
     layers?.decor.destroy()
     layers?.tiles.destroy()

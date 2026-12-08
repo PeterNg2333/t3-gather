@@ -23,9 +23,16 @@ const replyText = (response, status, text) => {
 }
 
 class LinkHttpHost {
-  constructor({ connection, questions, address = LINK_ADDRESS, origins = APP_ORIGINS }) {
+  constructor({
+    connection,
+    questions,
+    generation,
+    address = LINK_ADDRESS,
+    origins = APP_ORIGINS,
+  }) {
     this.connection = connection
     this.questions = questions
+    this.generation = generation
     this.host = `${address.hostname}:${address.port}`
     this.allowed = new Set(origins)
     this.server = createServer((request, response) => {
@@ -107,6 +114,8 @@ class LinkHttpHost {
     if (url.pathname === '/activity') return this.serveActivity(request, response)
     if (url.pathname === '/qa/config' || url.pathname === '/qa/ask')
       return this.serveQuestion(request, response, url)
+    if (url.pathname === '/gen/config' || url.pathname === '/gen/ask')
+      return this.serveGeneration(request, response, url)
     return this.serveNavigation(request, response, url)
   }
 
@@ -125,6 +134,33 @@ class LinkHttpHost {
     return this.answerQuestion(request, response, cors)
   }
 
+  async serveGeneration(request, response, url) {
+    const origin = request.headers.origin
+    if (!origin) return replyJson(response, 403, { error: 'Origin required.' })
+    const cors = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
+    const method = url.pathname === '/gen/config' ? 'GET' : 'POST'
+    if (request.method === 'OPTIONS') return this.preflightQuestion(request, response, cors, method)
+    if (request.method !== method)
+      return replyJson(response, 405, { error: 'METHOD_NOT_ALLOWED' }, cors)
+    if (method === 'GET')
+      return replyJson(
+        response,
+        200,
+        this.generation?.available() ?? { protocol: 1, effect: false, skill: false },
+        cors,
+      )
+    if (request.headers['content-type']?.split(';')[0] !== 'application/json')
+      return replyJson(response, 415, { error: 'JSON_REQUIRED' }, cors)
+    if (!this.generation) return replyJson(response, 503, { error: 'NOT_CONFIGURED' }, cors)
+    return this.answerWith(
+      request,
+      response,
+      cors,
+      (input, signal) => this.generation.ask(input, signal),
+      { limit: 4000, timeoutMs: 100000 },
+    )
+  }
+
   questionAvailability() {
     return this.questions?.available() ?? { t3: false, agent: false }
   }
@@ -140,13 +176,13 @@ class LinkHttpHost {
     })
   }
 
-  async readQuestion(request) {
+  async readQuestion(request, limit = 16000) {
     const chunks = []
     let size = 0
     request.setTimeout(5000, () => request.destroy())
     for await (const chunk of request) {
       size += chunk.length
-      if (size > 16000) throw Object.assign(new Error('REQUEST_TOO_LARGE'), { status: 413 })
+      if (size > limit) throw Object.assign(new Error('REQUEST_TOO_LARGE'), { status: 413 })
       chunks.push(chunk)
     }
     request.setTimeout(0)
@@ -158,16 +194,26 @@ class LinkHttpHost {
   }
 
   async answerQuestion(request, response, cors) {
+    return this.answerWith(
+      request,
+      response,
+      cors,
+      (input, signal) => this.questions.ask(input, signal),
+      { limit: 16000, timeoutMs: 120000 },
+    )
+  }
+
+  async answerWith(request, response, cors, handler, { limit, timeoutMs }) {
     const controller = new AbortController()
     const cancel = () => controller.abort()
     response.once('close', cancel)
-    const timer = setTimeout(cancel, 120000)
+    const timer = setTimeout(cancel, timeoutMs)
     try {
-      const input = await this.readQuestion(request)
-      const result = await this.questions.ask(input, controller.signal)
+      const input = await this.readQuestion(request, limit)
+      const result = await handler(input, controller.signal)
       if (!response.destroyed) replyJson(response, 200, result, cors)
     } catch (error) {
-      const code = /^[A-Z_]+$/.test(error.message) ? error.message : 'UNAVAILABLE'
+      const code = /^[A-Z0-9_]+$/.test(error.message) ? error.message : 'UNAVAILABLE'
       if (!response.destroyed) replyJson(response, error.status ?? 503, { error: code }, cors)
     } finally {
       clearTimeout(timer)

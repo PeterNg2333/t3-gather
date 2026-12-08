@@ -54,3 +54,113 @@ test('empty and over-long commands show guidance instead of posting', async ({ p
   await page.keyboard.press('Enter')
   await expect(card).toContainText('280 characters')
 })
+
+const VALID_EFFECT = {
+  v: 1,
+  kind: 'effect',
+  name: 'Aurora Bloom',
+  palette: { primary: '#66ffcc', secondary: '#9966ff', glow: '#ffffff', gradient: 'radial' },
+  durationMs: 6000,
+  shake: 0,
+  flash: 0,
+  layers: [
+    {
+      piece: 'magicCircle',
+      anchor: 'caster',
+      depth: 'ground',
+      motion: 'static',
+      motif: 'runes',
+      sprite: 'none',
+      color: 'primary',
+      blend: 'add',
+      scale: 1.2,
+      count: 1,
+      startMs: 0,
+      durationMs: 5000,
+      spin: 0.5,
+    },
+    {
+      piece: 'pillar',
+      anchor: 'caster',
+      depth: 'body',
+      motion: 'rise',
+      motif: 'none',
+      sprite: 'none',
+      color: 'glow',
+      blend: 'add',
+      scale: 1,
+      count: 1,
+      startMs: 300,
+      durationMs: 4000,
+      spin: 0,
+    },
+  ],
+}
+
+const linkWithMockedHelper = async (
+  page: import('@playwright/test').Page,
+  onAsk: (body: Record<string, unknown>) => unknown,
+) => {
+  await page.route('http://127.0.0.1:17879/activity', (route) =>
+    route.fulfill({ json: { active: false, at: Date.now() } }),
+  )
+  await page.route('http://127.0.0.1:17879/authorize', (route) => route.abort())
+  await page.route('http://127.0.0.1:17879/gen/ask', async (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>
+    const result = onAsk(body)
+    await route.fulfill(
+      typeof result === 'object' && result && 'status' in result
+        ? {
+            status: Number((result as { status: number }).status),
+            json: { error: 'T3_NEEDS_INPUT' },
+          }
+        : { json: { id: body.id, kind: body.kind, payload: result } },
+    )
+  })
+  await signInAs(page, 'alice')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Link to T3', exact: true }).click()
+  const popupOpened = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await (await popupOpened).close()
+  await expect(page.getByLabel('T3 link status')).toHaveText('Connected · no active provider run')
+  await page.getByRole('button', { name: 'Close Link to T3', exact: true }).click()
+}
+
+test('a linked user turns /ai into an effect, retries once after an invalid reply, and posts nothing to chat', async ({
+  page,
+}) => {
+  const asks: Record<string, unknown>[] = []
+  await linkWithMockedHelper(page, (body) => {
+    asks.push(body)
+    return asks.length === 1 ? { v: 1, kind: 'effect', layers: 'bad' } : VALID_EFFECT
+  })
+  const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  const card = page.getByRole('complementary', { name: 'Command status' })
+  const marker = `aurora ${Date.now()}`
+  await message.fill(`/ai ${marker}`)
+  await page.keyboard.press('Enter')
+  await expect(card).toContainText("'Aurora Bloom' is playing")
+  expect(asks).toHaveLength(2)
+  expect(asks[0]).toMatchObject({ kind: 'effect', prompt: marker, attempt: 1 })
+  expect(asks[1]).toMatchObject({ attempt: 2 })
+  expect(String(asks[1]!.id)).toBe(`${String(asks[0]!.id)}-2`)
+  expect(asks[1]!.repairHints).toEqual(expect.arrayContaining([expect.stringMatching(/^[\w.]+: /)]))
+  await expect(message).toHaveValue('')
+  await expect(page.getByLabel('Recent messages')).not.toContainText(marker)
+})
+
+test('a helper that needs setup shows a clear error and keeps the prompt for a retry', async ({
+  page,
+}) => {
+  await linkWithMockedHelper(page, () => ({ status: 503 }))
+  const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  await message.fill('/ai snowfall')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('complementary', { name: 'Command status' })
+  await expect(card).toContainText('T3 is waiting for your answer')
+  await expect(message).toHaveValue('/ai snowfall')
+  await expect(card.getByRole('button', { name: 'Retry' })).toBeVisible()
+  await card.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(card).toHaveCount(0)
+})

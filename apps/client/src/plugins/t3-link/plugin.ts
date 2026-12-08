@@ -5,6 +5,7 @@ import { T3_LINK_CONFIG } from './constants.ts'
 import { T3LinkService } from './t3-link.service.ts'
 import { T3LinkPanel } from './T3LinkPanel.tsx'
 import { QuestionService } from './question.service.ts'
+import { GenerationService } from './generation.service.ts'
 import { linkReason } from './activity.helper.ts'
 
 const t3LinkPlugin = defineFeature({
@@ -16,6 +17,7 @@ const t3LinkPlugin = defineFeature({
       emit: (activity) => ctx.events.emit('t3:activity', activity),
     })
     const questions = new QuestionService(ctx)
+    const generation = new GenerationService(ctx)
     const publishStatus = (): void => {
       const reason = linkReason(link.get().status)
       ctx.events.emit('t3:link-status', { ready: reason === 'ok', reason })
@@ -36,6 +38,7 @@ const t3LinkPlugin = defineFeature({
       stopStatus()
       stopRequest()
       questions.dispose()
+      generation.dispose()
       link.dispose()
     }
   },

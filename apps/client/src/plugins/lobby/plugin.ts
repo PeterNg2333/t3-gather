@@ -8,12 +8,14 @@ import { LobbyStage } from './LobbyStage.tsx'
 import { PeoplePanel } from './PeoplePanel.tsx'
 import { SceneObjectsPanel } from './SceneObjectsPanel.tsx'
 import { ArenaPanel } from './ArenaPanel.tsx'
+import { FxCommandService } from './fx-command.service.ts'
 
 const lobbyPlugin = defineFeature({
   kind: 'feature',
   id: LOBBY_CONFIG.pluginId,
   setup: (ctx) => {
     const lobby = new LobbyService(ctx)
+    const fx = new FxCommandService(ctx, lobby)
     ctx.slots.register('sidebar', {
       id: 'arena-settings',
       order: 26,
@@ -46,7 +48,10 @@ const lobbyPlugin = defineFeature({
       icon: Image,
       Component: () => createElement(SceneObjectsPanel, { ctx, lobby }),
     })
-    return () => lobby.dispose()
+    return () => {
+      fx.dispose()
+      lobby.dispose()
+    }
   },
 })
 

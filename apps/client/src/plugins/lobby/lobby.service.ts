@@ -17,6 +17,7 @@ import type {
   SessionPort,
 } from '@/kernel/sdk.ts'
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
+import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
 import { LobbyLayoutSchema, type LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import { aimedAngle, facingAngle, nearbyPortal, spawnFor, initialSnapshot } from './lobby.helper.ts'
@@ -178,6 +179,12 @@ class LobbyService implements LobbyState {
     if (session.presence.throwProjectile({ k: kind, ...origin, a: angle })) {
       this.renderer?.projectile({ ownerId: session.me.uid, kind, ...origin, angleDeg: angle })
     }
+  }
+
+  playEffect(spec: EffectSpec): boolean {
+    const motion = this.navigation?.state
+    if (!motion || !this.renderer || this.paused) return false
+    return this.renderer.effect(spec, { x: motion.px, y: motion.py })
   }
 
   click(point: TilePoint): void {

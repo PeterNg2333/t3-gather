@@ -64,6 +64,22 @@ interface ToastRequest {
   source: string
 }
 
+type FxKind = 'effect'
+
+type GenerateError =
+  | 'NOT_CONFIGURED'
+  | 'HELPER_OUTDATED'
+  | 'BUSY'
+  | 'T3_UNAVAILABLE'
+  | 'T3_NEEDS_INPUT'
+  | 'T3_INCOMPLETE'
+  | 'INVALID_REPLY'
+  | 'TIMEOUT'
+  | 'CANCELLED'
+  | 'LINK_LOST'
+
+type FxPhase = 'generating' | 'retrying' | 'done' | 'error'
+
 type LinkReason = 'off' | 'approval' | 'unavailable' | 'ok'
 
 interface KernelEvents {
@@ -77,6 +93,18 @@ interface KernelEvents {
   't3:activity': { active: boolean; at: number }
   't3:link-status': { ready: boolean; reason: LinkReason }
   't3:link-status-request': Record<string, never>
+  'generate:request': {
+    id: string
+    kind: FxKind
+    prompt: string
+    attempt: 1 | 2
+    repairHints?: string[]
+  }
+  'generate:cancel': { id: string }
+  'generate:reply': { id: string; kind: FxKind; payload?: unknown; error?: GenerateError }
+  'fx:command': { id: string; kind: FxKind; prompt: string }
+  'fx:command-cancel': { id: string }
+  'fx:command-status': { id: string; phase: FxPhase; message?: string }
   'assistant:request': { id: string; target: 't3' | 'agent'; text: string }
   'assistant:cancel': { id: string }
   'assistant:result': { id: string; target: 't3' | 'agent'; text?: string; error?: string }
@@ -93,6 +121,9 @@ export type {
   AvatarSpec,
   Dispose,
   Facing,
+  FxKind,
+  FxPhase,
+  GenerateError,
   GridPosition,
   HexColor,
   KernelEvents,

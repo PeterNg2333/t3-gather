@@ -51,6 +51,11 @@ const T3LinkPanel = ({ link }: { link: T3LinkService }) => {
         Only activity and its timestamp are shared with teammates. Disconnect stops activity
         sharing; closing the helper clears its T3 approval.
       </p>
+      <h3 className="text-sm font-semibold">Create effects</h3>
+      <p className="text-sm opacity-75">
+        Type /ai and a short description in the input at the bottom of the office. Your own T3 Code
+        designs the effect. Set GATHER_T3_GEN_PROJECT in the helper settings first.
+      </p>
       <h3 className="text-sm font-semibold">Ask T3 or an agent</h3>
       <p className="text-sm opacity-75">
         Choose @T3 or @agent in the input at the bottom of the office. Your question and answer stay

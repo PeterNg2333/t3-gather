@@ -64,6 +64,40 @@ Configure optional Q&A targets in `apps/t3-link/.env.local`, then restart the he
 
 `GET /qa/config` returns `{ "t3": boolean, "agent": boolean }`. `POST /qa/ask` accepts `{ "id", "target": "t3" | "agent", "text" }` with a 2,000-character question cap and 16 KB body limit. Concurrent requests to the same target return `BUSY`, the latest 100 request IDs are deduplicated in memory, replies are capped at 64,000 characters, and sign-out/cancellation aborts the helper request (terminating any active ACP child process).
 
+## Effects from the Unified Input (`/ai`)
+
+Type `/ai` and a short description in the input to play a visual effect. Example: `/ai fireworks over the cafe`. Your own T3 Code designs the effect. You must link T3 to create an effect.
+
+In this version, only you see the effect. Teammates see effects in a later update. The `/skill` command is not available yet.
+
+### Set Up Effect Generation
+
+1. Create an empty folder on your computer. Add it to T3 as a project.
+2. Set `GATHER_T3_GEN_PROJECT` in `apps/t3-link/.env.local` to that folder.
+3. Restart the helper with `corepack pnpm t3-link`.
+4. Connect and approve Link to T3 as described above.
+
+The helper starts a new T3 thread in that project for each request. This keeps generation requests out of your normal threads. Do not use the `@T3` question thread for this.
+
+| Setting                    | Purpose                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `GATHER_T3_GEN_PROJECT`    | Folder of the empty generation project. Recommended.                                        |
+| `GATHER_T3_GEN_THREAD_ID`  | One idle T3 thread for generation. Use it only if you cannot set a project. Context grows.  |
+| `GATHER_T3_GEN_PROVIDER`   | Optional provider ID. Set it together with `GATHER_T3_GEN_MODEL`.                           |
+| `GATHER_T3_GEN_MODEL`      | Optional model name. A fast model gives quicker results.                                    |
+
+### How a Request Works
+
+- Gather sends your description to the local helper. The helper sends it to T3 with the instruction file `apps/t3-link/prompts/fx-generator.v1.md` and the JSON Schema `apps/t3-link/schemas/effect-spec.v1.json`.
+- T3 returns data only. Gather checks every field, limits every number, and draws the effect with built-in drawing pieces. Gather never runs code from the reply.
+- If the reply is not valid, Gather asks once more. If the second reply is not valid, Gather shows an error.
+- Each attempt waits at most 95 seconds. Select **Cancel** to stop waiting. Cancel does not stop a T3 run that already started.
+- Gather does not store your description or the T3 conversation in Firebase.
+
+`GET /gen/config` returns `{ "protocol": 1, "effect": boolean, "skill": boolean }`. `POST /gen/ask` accepts `{ "id", "kind", "prompt", "attempt", "repairHints" }` with a 280-character prompt cap and a 4 KB body limit. The helper runs one generation at a time and returns `BUSY` for a second request.
+
+If you reduce motion in your system settings, Gather skips screen shake and lowers the glow of effects.
+
 ## Verification
 
 Unit tests (included in `corepack pnpm test`):

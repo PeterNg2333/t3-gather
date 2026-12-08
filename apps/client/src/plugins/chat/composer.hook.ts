@@ -12,6 +12,13 @@ import {
   type Recipient,
 } from './recipient.helper.ts'
 
+type FxRun = {
+  id: string
+  phase: KernelEvents['fx:command-status']['phase']
+  message?: string
+  startedAt: number
+}
+
 type FxNotice = {
   kind: FxCommandKind
   problem: 'empty' | 'too-long' | 'needs-link' | 'not-ready'
@@ -31,8 +38,16 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   const [expanded, setExpanded] = useState(false)
   const [open, setOpen] = useState(false)
   const [fx, setFx] = useState<FxNotice | null>(null)
+  const [run, setRun] = useState<FxRun | null>(null)
+  const runRef = useRef<FxRun | null>(null)
+  const fxActive = run?.phase === 'generating' || run?.phase === 'retrying'
+  const updateRun = (next: FxRun | null) => {
+    runRef.current = next
+    setRun(next)
+  }
   const setText = (value: string) => {
     setFx(null)
+    if (!fxActive) updateRun(null)
     setTextState(value)
   }
   const [link, setLink] = useState<KernelEvents['t3:link-status']>({ ready: false, reason: 'off' })
@@ -76,9 +91,26 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
         else {
           setAnswer({ target: result.target === 't3' ? 'T3' : 'agent', text: result.text ?? '' })
           setExpanded(true)
-          setText('')
+          setTextState('')
         }
       }),
+    [ctx],
+  )
+  useEffect(
+    () =>
+      ctx.events.on('fx:command-status', ({ id, phase, message }) => {
+        const current = runRef.current
+        if (!current || current.id !== id) return
+        updateRun({ ...current, phase, ...(message ? { message } : {}) })
+        if (phase === 'done') setTextState('')
+      }),
+    [ctx],
+  )
+  useEffect(
+    () => () => {
+      if (runRef.current && ['generating', 'retrying'].includes(runRef.current.phase))
+        ctx.events.emit('fx:command-cancel', { id: runRef.current.id })
+    },
     [ctx],
   )
   useEffect(() => {
@@ -141,7 +173,7 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   }
   const send = async (event: FormEvent) => {
     event.preventDefault()
-    if (!text.trim() || busy || !state.me) return
+    if (!text.trim() || busy || fxActive || !state.me) return
     if (query !== null) {
       setError('Choose a recipient from the @ list first.')
       return
@@ -158,10 +190,12 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       if (parsed.status === 'empty') return setFx({ kind: parsed.kind, problem: 'empty' })
       if (parsed.status === 'tooLong') return setFx({ kind: parsed.kind, problem: 'too-long' })
       ctx.events.emit('t3:link-status-request', {})
-      return setFx({
-        kind: parsed.command.kind,
-        problem: linkRef.current.ready ? 'not-ready' : 'needs-link',
-      })
+      if (!linkRef.current.ready) return setFx({ kind: parsed.command.kind, problem: 'needs-link' })
+      if (parsed.command.kind === 'skill') return setFx({ kind: 'skill', problem: 'not-ready' })
+      const id = crypto.randomUUID()
+      updateRun({ id, phase: 'generating', startedAt: Date.now() })
+      ctx.events.emit('fx:command', { id, kind: 'effect', prompt: parsed.command.prompt })
+      return
     }
     input.current?.focus()
     setError('')
@@ -189,6 +223,20 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     setBusy(false)
     setError('Request cancelled. A T3 turn already sent may continue in T3.')
   }
+  const cancelFx = () => {
+    const current = runRef.current
+    if (!current) return
+    ctx.events.emit('fx:command-cancel', { id: current.id })
+    updateRun({
+      ...current,
+      phase: 'error',
+      message: 'Cancelled. A T3 run that already started may finish in T3.',
+    })
+  }
+  const dismissRun = () => {
+    updateRun(null)
+    input.current?.focus()
+  }
   const openLinkPanel = () => {
     if (ctx.host.getState().sidebar !== CHAT_CONFIG.t3LinkSidebarId)
       ctx.host.toggleSidebar(CHAT_CONFIG.t3LinkSidebarId)
@@ -196,6 +244,11 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   }
   return {
     fx,
+    run,
+    cancelFx,
+    retryFx: () => input.current?.form?.requestSubmit(),
+    dismissRun,
+    fxActive,
     link,
     setFx,
     openLinkPanel,
@@ -203,7 +256,7 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     sidebar,
     recipient,
     text,
-    busy,
+    busy: busy || fxActive,
     error,
     answer,
     index,

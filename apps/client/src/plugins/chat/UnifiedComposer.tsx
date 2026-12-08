@@ -11,7 +11,8 @@ import './composer.css'
 const UnifiedComposer = ({ ctx, chat }: { ctx: KernelContext; chat: ChatService }) => {
   const composer = useComposer(ctx, chat)
   const { open, setOpen, setExpanded, input } = composer
-  const showCard = composer.fx !== null || commandHints(composer.text).length > 0
+  const showCard =
+    composer.fx !== null || composer.run !== null || commandHints(composer.text).length > 0
   const container = useRef<HTMLElement>(null)
   const formId = useId()
   useEffect(() => {

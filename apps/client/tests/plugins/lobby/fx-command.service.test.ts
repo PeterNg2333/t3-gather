@@ -1,0 +1,151 @@
+import { describe, expect, test, vi } from 'vitest'
+import { createEventBus, type KernelEvents as BusEvents, type SessionPort } from '@/kernel/sdk.ts'
+import { FxCommandService } from '@/plugins/lobby/fx-command.service.ts'
+import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
+import type { KernelEvents } from '@/shared/types.ts'
+
+type Status = KernelEvents['fx:command-status']
+type Request = KernelEvents['generate:request']
+
+const layer = {
+  piece: 'pillar',
+  anchor: 'caster',
+  depth: 'body',
+  motion: 'rise',
+  motif: 'none',
+  sprite: 'none',
+  color: 'primary',
+  blend: 'add',
+  scale: 1,
+  count: 1,
+  startMs: 0,
+  durationMs: 1000,
+  spin: 0,
+}
+const valid = {
+  v: 1,
+  kind: 'effect',
+  name: 'Snow Waltz',
+  palette: { primary: '#ffffff', secondary: '#99ccff', glow: '#ffffff', gradient: 'none' },
+  durationMs: 8000,
+  shake: 0,
+  flash: 0,
+  layers: [layer],
+}
+
+const setup = (play = vi.fn<(spec: EffectSpec) => boolean>(() => true)) => {
+  const kernel = {
+    events: createEventBus<BusEvents>(),
+    session: { get: () => ({ me: { uid: 'alice' } }) as SessionPort, subscribe: () => () => {} },
+  }
+  const requests: Request[] = []
+  const statuses: Status[] = []
+  const cancels: string[] = []
+  kernel.events.on('generate:request', (request) => requests.push(request))
+  kernel.events.on('generate:cancel', ({ id }) => cancels.push(id))
+  kernel.events.on('fx:command-status', (status) => statuses.push(status))
+  const service = new FxCommandService(kernel, { playEffect: play })
+  const reply = (
+    id: string,
+    rest: { payload?: unknown; error?: KernelEvents['generate:reply']['error'] },
+  ) => kernel.events.emit('generate:reply', { id, kind: 'effect', ...rest })
+  const start = (id = 'cmd-0001-aaaa') =>
+    kernel.events.emit('fx:command', { id, kind: 'effect', prompt: 'snow' })
+  return { kernel, service, requests, statuses, cancels, reply, start, play }
+}
+
+const phases = (statuses: Status[]) => statuses.map((status) => status.phase)
+
+describe('FxCommandService', () => {
+  test('a valid reply plays the effect once and reports success', async () => {
+    const { requests, statuses, reply, start, play } = setup()
+    start()
+    expect(requests).toEqual([{ id: 'cmd-0001-aaaa', kind: 'effect', prompt: 'snow', attempt: 1 }])
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'done']))
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(play.mock.calls[0]![0].name).toBe('Snow Waltz')
+    expect(statuses[1]!.message).toContain('Snow Waltz')
+    expect(statuses[1]!.message).toContain('8 s')
+  })
+
+  test('an invalid first reply retries once with repair hints, then plays', async () => {
+    const { requests, statuses, reply, start, play } = setup()
+    start()
+    reply('cmd-0001-aaaa', { payload: { ...valid, layers: [{ ...layer, piece: 'meteor' }] } })
+    await vi.waitFor(() => expect(requests).toHaveLength(2))
+    expect(requests[1]).toMatchObject({ id: 'cmd-0001-aaaa-2', attempt: 2 })
+    expect(requests[1]!.repairHints).toEqual(['layers.0.piece: not an allowed value'])
+    for (const hint of requests[1]!.repairHints!) expect(hint).not.toContain('meteor')
+    reply('cmd-0001-aaaa-2', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'retrying', 'done']))
+    expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  test('two invalid replies end in an error and never play', async () => {
+    const { requests, statuses, reply, start, play } = setup()
+    start()
+    reply('cmd-0001-aaaa', { payload: { nope: true } })
+    await vi.waitFor(() => expect(requests).toHaveLength(2))
+    reply('cmd-0001-aaaa-2', { payload: [] })
+    await vi.waitFor(() => expect(phases(statuses).at(-1)).toBe('error'))
+    expect(requests).toHaveLength(2)
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  test('a transport error is final and not retried', async () => {
+    const { requests, statuses, reply, start } = setup()
+    start()
+    reply('cmd-0001-aaaa', { error: 'LINK_LOST' })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'error']))
+    expect(statuses[1]!.message).toContain('Nothing was played')
+    expect(requests).toHaveLength(1)
+  })
+
+  test('cancel stops the run, cancels the active request, and ignores a late reply', async () => {
+    const { kernel, requests, statuses, cancels, reply, start, play } = setup()
+    start()
+    kernel.events.emit('fx:command-cancel', { id: 'cmd-0001-aaaa' })
+    expect(cancels).toEqual([requests[0]!.id])
+    reply('cmd-0001-aaaa', { payload: valid })
+    await Promise.resolve()
+    expect(play).not.toHaveBeenCalled()
+    expect(phases(statuses)).toEqual(['generating'])
+    start('cmd-0002-bbbb')
+    expect(requests).toHaveLength(2)
+  })
+
+  test('cancelling during the retry cancels the second request id', async () => {
+    const { kernel, requests, cancels, reply, start } = setup()
+    start()
+    reply('cmd-0001-aaaa', { payload: {} })
+    await vi.waitFor(() => expect(requests).toHaveLength(2))
+    kernel.events.emit('fx:command-cancel', { id: 'cmd-0001-aaaa' })
+    expect(cancels).toEqual(['cmd-0001-aaaa-2'])
+  })
+
+  test('a second command while one runs is refused without a request', () => {
+    const { requests, statuses, start } = setup()
+    start()
+    start('cmd-0002-bbbb')
+    expect(requests).toHaveLength(1)
+    expect(statuses.at(-1)).toMatchObject({ id: 'cmd-0002-bbbb', phase: 'error' })
+  })
+
+  test('a hidden lobby reports an error instead of success', async () => {
+    const { statuses, reply, start } = setup(vi.fn(() => false))
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses).at(-1)).toBe('error'))
+    expect(statuses.at(-1)!.message).toContain('lobby')
+  })
+
+  test('a reply with the wrong id is ignored and dispose cancels the run', () => {
+    const { service, requests, statuses, cancels, reply, start } = setup()
+    start()
+    reply('someone-else-1', { payload: valid })
+    expect(phases(statuses)).toEqual(['generating'])
+    service.dispose()
+    expect(cancels).toEqual([requests[0]!.id])
+  })
+})

@@ -1,4 +1,5 @@
-import type { LobbyEntity, MotionState, ProjectileLaunch } from '@/engine/types.ts'
+import type { LobbyEntity, MotionState, ProjectileLaunch, TilePoint } from '@/engine/types.ts'
+import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
 import type { GridPosition, ProjectileKind, Readable } from '@/kernel/sdk.ts'
 
 interface LobbySnapshot {
@@ -19,6 +20,7 @@ interface LobbySnapshot {
 interface LobbyRenderer {
   projectile(launch: ProjectileLaunch): void
   reaction(uid: string, kind: ProjectileKind): void
+  effect(spec: EffectSpec, at: TilePoint): boolean
 }
 
 interface LobbyState extends Readable<LobbySnapshot> {

@@ -9,7 +9,9 @@
     "#oauth": "./oauth-memory.provider.mjs",
     "#t3": "./t3.connection.mjs",
     "#qa": "./qa.service.mjs",
-    "#acp-question": "./acp-question.service.mjs"
+    "#acp-question": "./acp-question.service.mjs",
+    "#gen": "./generation.service.mjs",
+    "#t3-cli": "./t3-cli.runner.mjs"
   },
   "engines": {
     "node": ">=22.16.0"

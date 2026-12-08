@@ -1,34 +1,28 @@
-import { execFile } from 'node:child_process'
+import { runT3 } from './t3-cli.runner.mjs'
 
-const askT3 = (text, requestId, { threadId }, signal) =>
-  new Promise((resolve, reject) => {
-    if (!threadId || !/^[a-zA-Z0-9:_-]{1,128}$/.test(threadId))
-      return reject(new Error('NOT_CONFIGURED'))
-    const args = ['thread', 'send', '--json', '--wait', threadId, '-']
-    const windows = process.platform === 'win32'
-    const child = execFile(
-      windows ? process.env.ComSpec || 'cmd.exe' : 't3',
-      windows ? ['/d', '/c', 't3', ...args] : args,
-      { timeout: 110000, windowsHide: true, maxBuffer: 1024 * 1024, signal },
-      (error, stdout) => {
-        if (error) return reject(new Error(signal.aborted ? 'CANCELLED' : 'T3_UNAVAILABLE'))
-        try {
-          const result = JSON.parse(stdout)
-          if (
-            result.threadId !== threadId ||
-            result.status !== 'completed' ||
-            typeof result.reply !== 'string' ||
-            !result.reply.trim()
-          )
-            throw new Error('T3_INCOMPLETE')
-          resolve({ text: result.reply.trim(), provider: 'local-t3' })
-        } catch {
-          reject(new Error('T3_INCOMPLETE'))
-        }
-      },
-    )
-    child.stdin.on('error', () => reject(new Error('T3_UNAVAILABLE')))
-    child.stdin.end(`Gather question ${requestId}\n\n${text}`)
-  })
+const askT3 = async (text, requestId, { threadId }, signal) => {
+  if (!threadId || !/^[a-zA-Z0-9:_-]{1,128}$/.test(threadId)) throw new Error('NOT_CONFIGURED')
+  let result
+  try {
+    result = await runT3({
+      args: ['thread', 'send', '--json', '--wait', threadId, '-'],
+      input: `Gather question ${requestId}\n\n${text}`,
+      timeoutMs: 110000,
+      signal,
+    })
+  } catch (error) {
+    throw new Error(error.message === 'CANCELLED' ? 'CANCELLED' : 'T3_UNAVAILABLE', {
+      cause: error,
+    })
+  }
+  if (
+    result?.threadId !== threadId ||
+    result.status !== 'completed' ||
+    typeof result.reply !== 'string' ||
+    !result.reply.trim()
+  )
+    throw new Error('T3_INCOMPLETE')
+  return { text: result.reply.trim(), provider: 'local-t3' }
+}
 
 export { askT3 }

@@ -1,0 +1,125 @@
+import type { FxPalette } from './fx.types.ts'
+
+const FX_PIECES = [
+  'pillar',
+  'ringHalo',
+  'magicCircle',
+  'burst',
+  'projectile',
+  'orbit',
+  'rain',
+  'drop',
+  'flyAcross',
+  'aura',
+  'summon',
+  'wings',
+  'crest',
+  'sparkle',
+] as const
+
+const FX_MOTIFS = [
+  'none',
+  'runes',
+  'rings',
+  'cardSuits',
+  'stars',
+  'snowflakes',
+  'petals',
+  'hearts',
+  'leaves',
+  'flames',
+  'bubbles',
+  'feathers',
+  'notes',
+  'gifts',
+] as const
+
+const FX_SPRITES = [
+  'none',
+  'card',
+  'gift',
+  'tree',
+  'sleigh',
+  'star',
+  'snowflake',
+  'petal',
+  'lantern',
+  'firework',
+  'feather',
+  'crystal',
+  'heart',
+  'balloon',
+  'bird',
+  'snowman',
+] as const
+
+const FX_ANCHORS = ['caster', 'target', 'screen'] as const
+const FX_DEPTHS = ['ground', 'body', 'overhead', 'sky'] as const
+const FX_MOTIONS = [
+  'static',
+  'rise',
+  'fall',
+  'arc',
+  'line',
+  'orbit',
+  'spiral',
+  'pulse',
+  'sweep',
+] as const
+const FX_COLOR_SLOTS = ['primary', 'secondary', 'glow'] as const
+const FX_BLENDS = ['add', 'normal'] as const
+const FX_GRADIENTS = ['none', 'radial', 'vertical'] as const
+
+const FX_LIMITS = {
+  payloadMaxBytes: 16_000,
+  promptMax: 280,
+  nameMax: 32,
+  nameFallback: 'Untitled',
+  effectLayersMax: 6,
+  effectDurationMs: { min: 500, max: 10_000 },
+  layerDurationMinMs: 100,
+  scale: { min: 0.25, max: 4 },
+  count: { min: 1, max: 24 },
+  spin: { min: -2, max: 2 },
+  intensityMax: 2,
+  hintsMax: 8,
+} as const
+
+const FX_RUNTIME = {
+  maxConcurrentEffects: 3,
+  maxQueuedEffects: 3,
+  maxParticlesPerEffect: 120,
+  maxSpritesPerEffect: 24,
+  maxEmittersPerEffect: 6,
+  referenceViewportArea: 1280 * 720,
+  minViewportFactor: 0.4,
+  endGraceMs: 500,
+} as const
+
+const FX_TIMING = {
+  attemptTimeoutMs: 95_000,
+  attempts: 2,
+} as const
+
+const FX_DEFAULT_PALETTE: FxPalette = {
+  primary: '#ffd24a',
+  secondary: '#ff7ab8',
+  glow: '#fff3b0',
+  gradient: 'radial',
+}
+
+export {
+  FX_ANCHORS,
+  FX_BLENDS,
+  FX_COLOR_SLOTS,
+  FX_DEFAULT_PALETTE,
+  FX_DEPTHS,
+  FX_GRADIENTS,
+  FX_LIMITS,
+  FX_MOTIFS,
+  FX_MOTIONS,
+  FX_PIECES,
+  FX_RUNTIME,
+  FX_SPRITES,
+  FX_TIMING,
+}

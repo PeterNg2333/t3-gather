@@ -1,0 +1,110 @@
+type HexColor = `#${string}`
+
+type FxPiece =
+  | 'pillar'
+  | 'ringHalo'
+  | 'magicCircle'
+  | 'burst'
+  | 'projectile'
+  | 'orbit'
+  | 'rain'
+  | 'drop'
+  | 'flyAcross'
+  | 'aura'
+  | 'summon'
+  | 'wings'
+  | 'crest'
+  | 'sparkle'
+
+type FxMotif =
+  | 'none'
+  | 'runes'
+  | 'rings'
+  | 'cardSuits'
+  | 'stars'
+  | 'snowflakes'
+  | 'petals'
+  | 'hearts'
+  | 'leaves'
+  | 'flames'
+  | 'bubbles'
+  | 'feathers'
+  | 'notes'
+  | 'gifts'
+
+type FxSprite =
+  | 'none'
+  | 'card'
+  | 'gift'
+  | 'tree'
+  | 'sleigh'
+  | 'star'
+  | 'snowflake'
+  | 'petal'
+  | 'lantern'
+  | 'firework'
+  | 'feather'
+  | 'crystal'
+  | 'heart'
+  | 'balloon'
+  | 'bird'
+  | 'snowman'
+
+type FxAnchor = 'caster' | 'target' | 'screen'
+type FxDepth = 'ground' | 'body' | 'overhead' | 'sky'
+type FxMotion = 'static' | 'rise' | 'fall' | 'arc' | 'line' | 'orbit' | 'spiral' | 'pulse' | 'sweep'
+type FxColorSlot = 'primary' | 'secondary' | 'glow'
+type FxBlend = 'add' | 'normal'
+type FxGradient = 'none' | 'radial' | 'vertical'
+type FxIntensity = 0 | 1 | 2
+
+interface FxPalette {
+  primary: HexColor
+  secondary: HexColor
+  glow: HexColor
+  gradient: FxGradient
+}
+
+interface FxLayer {
+  piece: FxPiece
+  anchor: FxAnchor
+  depth: FxDepth
+  motion: FxMotion
+  motif: FxMotif
+  sprite: FxSprite
+  color: FxColorSlot
+  blend: FxBlend
+  scale: number
+  count: number
+  startMs: number
+  durationMs: number
+  spin: number
+}
+
+interface EffectSpec {
+  v: 1
+  kind: 'effect'
+  name: string
+  palette: FxPalette
+  durationMs: number
+  shake: FxIntensity
+  flash: FxIntensity
+  layers: FxLayer[]
+}
+
+export type {
+  EffectSpec,
+  FxAnchor,
+  FxBlend,
+  FxColorSlot,
+  FxDepth,
+  FxGradient,
+  FxIntensity,
+  FxLayer,
+  FxMotif,
+  FxMotion,
+  FxPalette,
+  FxPiece,
+  FxSprite,
+  HexColor,
+}
