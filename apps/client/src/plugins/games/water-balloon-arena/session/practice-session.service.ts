@@ -1,52 +1,50 @@
-import type { ArenaFrame, Input } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
-import { advance, createFrame } from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
+import type {
+  ArenaFrame,
+  Input,
+  Seat,
+} from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
 import {
   BOT_PLAN_MS,
   COMPUTER_UID,
   planBot,
 } from '@/plugins/games/water-balloon-arena/model/bot.helper.ts'
-import { FRAME_MS } from '@/plugins/games/water-balloon-arena/model/constants.ts'
-import { InputBuffer } from './input.helper.ts'
+import { MatchLoop } from './match-loop.service.ts'
 
 class PracticeSession {
-  private readonly input = new InputBuffer()
-  private timer: ReturnType<typeof setInterval> | null = null
-  private frame: ArenaFrame
+  private readonly loop: MatchLoop
+  private plannedAt = -BOT_PLAN_MS
 
   constructor(
-    private readonly player: { uid: string; name: string },
-    private readonly receive: (frame: ArenaFrame) => void,
+    private readonly player: Seat,
+    receive: (frame: ArenaFrame) => void,
   ) {
-    this.frame = createFrame([player, { uid: COMPUTER_UID, name: 'Computer' }])
+    this.loop = new MatchLoop([player, { uid: COMPUTER_UID, name: 'Computer' }], {
+      beforeTick: (frame, elapsed) => {
+        if (elapsed - this.plannedAt >= BOT_PLAN_MS) this.planComputer(frame, elapsed)
+        return true
+      },
+      onFrame: receive,
+    })
+  }
+
+  private planComputer(frame: ArenaFrame, elapsed: number) {
+    this.plannedAt = elapsed
+    const plan = planBot(frame)
+    this.loop.record(COMPUTER_UID, { kind: 'move', direction: plan.direction })
+    if (plan.place) this.loop.record(COMPUTER_UID, { kind: 'place' })
   }
 
   start() {
-    const start = performance.now()
-    let plannedAt = -BOT_PLAN_MS
-    const tick = () => {
-      const elapsed = Math.round(performance.now() - start)
-      if (elapsed - plannedAt >= BOT_PLAN_MS) {
-        plannedAt = elapsed
-        const plan = planBot(this.frame)
-        this.input.record(COMPUTER_UID, { kind: 'move', direction: plan.direction })
-        if (plan.place) this.input.record(COMPUTER_UID, { kind: 'place' })
-      }
-      this.frame = advance(this.frame, elapsed, this.input.consume(this.frame.players, elapsed))
-      this.receive(this.frame)
-      if (this.frame.result) this.stop()
-    }
-    this.timer = setInterval(tick, FRAME_MS)
-    tick()
+    this.plannedAt = -BOT_PLAN_MS
+    this.loop.start()
   }
 
   send(input: Input) {
-    if (!this.frame.result) this.input.record(this.player.uid, input)
+    this.loop.record(this.player.uid, input)
   }
 
   stop() {
-    if (this.timer) clearInterval(this.timer)
-    this.timer = null
-    this.input.clear()
+    this.loop.stop()
   }
 }
 

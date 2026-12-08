@@ -22,25 +22,26 @@ class InputBuffer {
   }
 
   consume(players: ArenaFrame['players'], time: number): Map<string, Controls> {
+    for (const { uid } of players.filter(({ status }) => status !== 'ready')) {
+      this.held.delete(uid)
+      this.taps.delete(uid)
+    }
     const next = new Map<string, Controls>()
-    for (const { uid, nextMoveAt, status } of players) {
-      if (status !== 'ready') {
-        this.held.delete(uid)
-        this.taps.delete(uid)
-        continue
-      }
-      const controls = this.held.get(uid)
-      const tap = nextMoveAt <= time ? this.taps.get(uid) : undefined
-      if (controls || tap) {
-        next.set(uid, {
-          direction: controls?.direction ?? tap ?? null,
-          place: controls?.place ?? false,
-        })
-      }
-      if (tap) this.taps.delete(uid)
-      if (controls) controls.place = false
+    for (const { uid, nextMoveAt } of players.filter(({ status }) => status === 'ready')) {
+      const controls = this.take(uid, nextMoveAt <= time)
+      if (controls) next.set(uid, controls)
     }
     return next
+  }
+
+  private take(uid: string, canTap: boolean): Controls | null {
+    const tap = canTap ? this.taps.get(uid) : undefined
+    if (tap) this.taps.delete(uid)
+    const held = this.held.get(uid)
+    if (!held) return tap ? { direction: tap, place: false } : null
+    const controls = { direction: held.direction ?? tap ?? null, place: held.place }
+    held.place = false
+    return controls
   }
 
   clear() {

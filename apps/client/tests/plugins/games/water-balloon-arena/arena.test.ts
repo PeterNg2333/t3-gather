@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   readFrame,
   readInput,
@@ -10,6 +10,7 @@ import { advance, createFrame } from '@/plugins/games/water-balloon-arena/model/
 import {
   BALLOON_MS,
   CONNECT_MS,
+  FRAME_MS,
   MATCH_MS,
   MAX_POWER,
   MOVE_MS,
@@ -28,12 +29,13 @@ import {
 } from '@/plugins/games/water-balloon-arena/model/room.reducer.ts'
 import { COMPUTER_UID, planBot } from '@/plugins/games/water-balloon-arena/model/bot.helper.ts'
 import { InputBuffer } from '@/plugins/games/water-balloon-arena/session/input.helper.ts'
+import { PracticeSession } from '@/plugins/games/water-balloon-arena/session/practice-session.service.ts'
+import type { ArenaFrame } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
 
 const seats = ['a', 'b', 'c', 'd'].map((uid) => ({ uid, name: uid }))
 const frame = () => createFrame(seats.slice(0, 2))
-const actor = (uid: string, now = 1000) => ({ uid, displayName: uid, now })
 const act = (room: RoomState | null, uid: string, action: RoomAction, now = 1000) =>
-  changeRoom(room, action, actor(uid, now))
+  changeRoom(room, action, { uid, displayName: uid, now })
 
 describe('real-time Water Balloon Arena', () => {
   it('lets both players move on the same frame and throttles held movement', () => {
@@ -217,14 +219,45 @@ describe('Water Balloon Arena computer opponent', () => {
     let state = practice()
     const input = new InputBuffer()
     for (let time = 0; time <= MATCH_MS && !state.result; time += 50) {
-      if (time % 150 === 0) {
-        const plan = planBot(state)
-        input.record(COMPUTER_UID, { kind: 'move', direction: plan.direction })
-        if (plan.place) input.record(COMPUTER_UID, { kind: 'place' })
-      }
+      const plan = time % 150 === 0 ? planBot(state) : null
+      if (plan) input.record(COMPUTER_UID, { kind: 'move', direction: plan.direction })
+      if (plan?.place) input.record(COMPUTER_UID, { kind: 'place' })
       state = advance(state, time, input.consume(state.players, time))
     }
     expect(state.result).toEqual({ winner: 1 })
     expect(state.players[1].status).toBe('ready')
+  })
+})
+
+describe('Water Balloon Arena practice loop', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('ticks every frame, records input, and stops once the match has a result', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] })
+    const frames: ArenaFrame[] = []
+    const session = new PracticeSession({ uid: 'me', name: 'Me' }, (next) => frames.push(next))
+    session.start()
+    expect(frames).toHaveLength(1)
+    session.send({ kind: 'move', direction: 'right' })
+    vi.advanceTimersByTime(FRAME_MS)
+    expect(frames.at(-1)?.players[0].cell).toBe(1)
+    vi.advanceTimersByTime(MATCH_MS)
+    const finished = frames.length
+    expect(frames.at(-1)?.result).not.toBeNull()
+    session.send({ kind: 'place' })
+    vi.advanceTimersByTime(FRAME_MS * 10)
+    expect(frames).toHaveLength(finished)
+  })
+
+  it('stops sending frames after the player quits', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] })
+    const frames: ArenaFrame[] = []
+    const session = new PracticeSession({ uid: 'me', name: 'Me' }, (next) => frames.push(next))
+    session.start()
+    session.stop()
+    vi.advanceTimersByTime(FRAME_MS * 10)
+    expect(frames).toHaveLength(1)
   })
 })
