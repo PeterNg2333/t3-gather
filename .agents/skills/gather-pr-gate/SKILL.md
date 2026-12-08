@@ -59,7 +59,27 @@ Stop any manually running emulators before running the full suite.
    pnpm verify:pr
    ```
 
-## 3. Mandatory Self-Audit Before Hand-Off
+### Test Evidence Reuse
+
+`scripts/checks/test-inputs.ts` lists every suite and its input files. A suite fingerprint covers these input files, the global inputs (lockfile, root manifests, workflow, evidence scripts), the commands, and the toolchain.
+
+- **Local:** `verify:pr` records passed fast suites in `.state/test-evidence.local.json`. If the fingerprint of a suite has not changed, the next run (including the pre-push hook) prints `[reuse]` and does not run that suite again. Run `node scripts/checks/verify-pr.mjs --fast --no-reuse` to run every suite.
+- **CI:** The `plan` job reuses a suite only when a successful run of the same workflow has evidence with the same fingerprint. The source run must belong to this repository. Its workflow and evidence scripts must match the current files. The `plan` job summary shows each suite as `run` or `reused`, with the fingerprint, source run, and reason.
+- **Each new HEAD gets a new `verify` run.** Reuse removes only duplicate runs of identical inputs. It never copies a result from an older commit to a newer commit.
+- If evidence is missing, expired, untrusted, or the API fails, the suite runs again.
+- If you add an import that reads a file outside the suite root, add that path to the suite inputs. The `scripts-fast` suite fails when a cross-package import is not declared.
+- Do not add `.skip`. Do not weaken assertions. Do not use `--no-verify`. Do not mark a suite as passed without a real run.
+
+## 3. Merge Procedure
+
+1. Get the PR HEAD SHA: `gh pr view <number> --json headRefOid,statusCheckRollup`.
+2. Confirm that `verify` is `SUCCESS` for that exact SHA. If it is pending, failed, or missing, do not merge.
+3. Merge with the verified SHA: `gh pr merge <number> --merge --match-head-commit <sha>`.
+4. If GitHub rejects the merge because HEAD changed, stop. Run the required checks again on the new HEAD.
+5. Never use `gh pr merge --admin`. Never change rulesets or branch protection to merge.
+6. Bypass only when the user approves this specific PR and HEAD SHA. Record the approver, the reason, the PR number, and the HEAD SHA in a PR comment before the merge.
+
+## 4. Mandatory Self-Audit Before Hand-Off
 
 Complete all four audits and record the results in `.github/PULL_REQUEST_TEMPLATE.md`:
 

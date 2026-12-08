@@ -37,7 +37,16 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      decisions: ${{ steps.evidence.outputs.decisions }}
+      checks_run_suites: ${{ steps.evidence.outputs.checks_run_suites }}
+      reuse_checks: ${{ steps.evidence.outputs.reuse_checks }}
+      reuse_emulator: ${{ steps.evidence.outputs.reuse_emulator }}
+      reuse_e2e: ${{ steps.evidence.outputs.reuse_e2e }}
+      reuse_feature_e2e: ${{ steps.evidence.outputs.reuse_feature_e2e }}
       scope: ${{ steps.flags.outputs.scope }}
       run_checks: ${{ steps.flags.outputs.run_checks }}
       run_emulator: ${{ steps.flags.outputs.run_emulator }}
@@ -238,10 +247,28 @@ jobs:
             echo "| Dev Firebase deploy | $run_deploy_dev | App merge to \`dev\` after all checks pass (uses \`staging\` env) |"
             echo "| Production deploy | $run_deploy | App merge to \`main\` after all checks pass |"
           } >> "$GITHUB_STEP_SUMMARY"
+      - id: evidence
+        name: Decide which triggered suites run and which reuse trusted evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_CHECKS: ${{ steps.flags.outputs.run_checks }}
+          RUN_EMULATOR: ${{ steps.flags.outputs.run_emulator }}
+          RUN_E2E: ${{ steps.flags.outputs.run_e2e }}
+          RUN_FEATURE_E2E: ${{ steps.flags.outputs.run_feature_e2e }}
+          AFFECTED_FEATURES: ${{ steps.flags.outputs.affected_features }}
+        run: |
+          suites=""
+          if [ "$RUN_CHECKS" = "true" ]; then suites="scripts-fast client-fast t3-link-fast firestore-fast"; fi
+          if [ "$RUN_EMULATOR" = "true" ]; then suites="$suites emulator"; fi
+          if [ "$RUN_E2E" = "true" ]; then suites="$suites e2e"; fi
+          if [ "$RUN_FEATURE_E2E" = "true" ]; then suites="$suites feature-e2e"; fi
+          node scripts/checks/test-evidence.ts plan --suites "$suites" --feature-slugs "$AFFECTED_FEATURES"
 
   checks:
     needs: plan
-    if: needs.plan.outputs.run_checks == 'true'
+    if: >-
+      needs.plan.outputs.run_checks == 'true' &&
+      (needs.plan.outputs.reuse_checks != 'true' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -265,16 +292,40 @@ jobs:
       - name: Code smells & maintainability check
         if: github.event_name == 'pull_request'
         run: node scripts/checks/code-smells.mjs --base "origin/${{ github.base_ref }}" --github-summary
-      - run: pnpm test:scripts
-      - run: pnpm check
-      - run: pnpm lint
-      - run: pnpm format:check
-      - run: pnpm test
-      - run: pnpm build
+      - id: fast
+        name: Run fast suites without trusted evidence
+        if: needs.plan.outputs.checks_run_suites != ''
+        env:
+          RUN_SUITES: ${{ needs.plan.outputs.checks_run_suites }}
+        run: node scripts/checks/test-evidence.ts run --suites "$RUN_SUITES"
+      - if: steps.fast.outputs.artifact_scripts_fast != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.fast.outputs.artifact_scripts_fast }}
+          path: .state/evidence/${{ steps.fast.outputs.artifact_scripts_fast }}
+          retention-days: 30
+      - if: steps.fast.outputs.artifact_client_fast != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.fast.outputs.artifact_client_fast }}
+          path: .state/evidence/${{ steps.fast.outputs.artifact_client_fast }}
+          retention-days: 30
+      - if: steps.fast.outputs.artifact_t3_link_fast != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.fast.outputs.artifact_t3_link_fast }}
+          path: .state/evidence/${{ steps.fast.outputs.artifact_t3_link_fast }}
+          retention-days: 30
+      - if: steps.fast.outputs.artifact_firestore_fast != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.fast.outputs.artifact_firestore_fast }}
+          path: .state/evidence/${{ steps.fast.outputs.artifact_firestore_fast }}
+          retention-days: 30
 
   feature_e2e:
     needs: plan
-    if: needs.plan.outputs.run_feature_e2e == 'true'
+    if: needs.plan.outputs.run_feature_e2e == 'true' && needs.plan.outputs.reuse_feature_e2e != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -333,6 +384,15 @@ jobs:
             echo "==> Running seeded real-surface verification for $slug"
             pnpm verify:feature "$slug"
           done
+      - id: feature-evidence
+        env:
+          AFFECTED_FEATURES: ${{ needs.plan.outputs.affected_features }}
+        run: node scripts/checks/test-evidence.ts record --suite feature-e2e --feature-slugs "$AFFECTED_FEATURES"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.feature-evidence.outputs.artifact }}
+          path: .state/evidence/${{ steps.feature-evidence.outputs.artifact }}
+          retention-days: 30
       - name: Upload verification screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -362,7 +422,7 @@ jobs:
 
   emulator:
     needs: plan
-    if: needs.plan.outputs.run_emulator == 'true'
+    if: needs.plan.outputs.run_emulator == 'true' && needs.plan.outputs.reuse_emulator != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -392,10 +452,17 @@ jobs:
             firebase-emulators-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:emulator
+      - id: emulator-evidence
+        run: node scripts/checks/test-evidence.ts record --suite emulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.emulator-evidence.outputs.artifact }}
+          path: .state/evidence/${{ steps.emulator-evidence.outputs.artifact }}
+          retention-days: 30
 
   e2e:
     needs: plan
-    if: needs.plan.outputs.run_e2e == 'true'
+    if: needs.plan.outputs.run_e2e == 'true' && needs.plan.outputs.reuse_e2e != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -453,6 +520,13 @@ jobs:
           --project demo-t3-gather
           --only auth,firestore,database
           "pnpm --filter @t3-gather/client exec playwright test --shard=${{ matrix.shard }}/4"
+      - id: e2e-evidence
+        run: node scripts/checks/test-evidence.ts record --suite e2e --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.e2e-evidence.outputs.artifact }}
+          path: .state/evidence/${{ steps.e2e-evidence.outputs.artifact }}
+          retention-days: 30
 
   preview_build:
     needs: [plan, checks]
@@ -596,41 +670,45 @@ jobs:
           FEATURE_E2E_RESULT: ${{ needs.feature_e2e.result }}
           EMULATOR_RESULT: ${{ needs.emulator.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
+          REUSE_CHECKS: ${{ needs.plan.outputs.reuse_checks }}
+          REUSE_FEATURE_E2E: ${{ needs.plan.outputs.reuse_feature_e2e }}
+          REUSE_EMULATOR: ${{ needs.plan.outputs.reuse_emulator }}
+          REUSE_E2E: ${{ needs.plan.outputs.reuse_e2e }}
         run: |
           failed=0
           if [ "$PLAN_RESULT" != "success" ]; then
             echo "::error::plan job did not succeed (result: $PLAN_RESULT)"
             failed=1
           fi
-          if [ "$RUN_CHECKS" = "true" ] && [ "$CHECKS_RESULT" != "success" ]; then
-            echo "::error::checks job did not succeed (result: $CHECKS_RESULT)"
+          require_suite() {
+            if [ "$2" != "true" ] || [ "$3" = "success" ]; then
+              return 0
+            fi
+            if [ "$4" = "true" ] && [ "$3" = "skipped" ]; then
+              echo "$1: reused trusted evidence for identical inputs (see the plan job summary for source runs)"
+              return 0
+            fi
+            echo "::error::$1 job did not succeed (result: $3)"
             failed=1
-          fi
-          if [ "$RUN_FEATURE_E2E" = "true" ] && [ "$FEATURE_E2E_RESULT" != "success" ]; then
-            echo "::error::feature_e2e job did not succeed (result: $FEATURE_E2E_RESULT)"
-            failed=1
-          fi
-          if [ "$RUN_EMULATOR" = "true" ] && [ "$EMULATOR_RESULT" != "success" ]; then
-            echo "::error::emulator job did not succeed (result: $EMULATOR_RESULT)"
-            failed=1
-          fi
-          if [ "$RUN_E2E" = "true" ] && [ "$E2E_RESULT" != "success" ]; then
-            echo "::error::e2e matrix job did not succeed (result: $E2E_RESULT)"
-            failed=1
-          fi
-          echo "Gate summary: plan=$PLAN_RESULT checks=$CHECKS_RESULT(run=$RUN_CHECKS) feature_e2e=$FEATURE_E2E_RESULT(run=$RUN_FEATURE_E2E) emulator=$EMULATOR_RESULT(run=$RUN_EMULATOR) e2e=$E2E_RESULT(run=$RUN_E2E)"
+          }
+          require_suite checks "$RUN_CHECKS" "$CHECKS_RESULT" "$REUSE_CHECKS"
+          require_suite feature_e2e "$RUN_FEATURE_E2E" "$FEATURE_E2E_RESULT" "$REUSE_FEATURE_E2E"
+          require_suite emulator "$RUN_EMULATOR" "$EMULATOR_RESULT" "$REUSE_EMULATOR"
+          require_suite e2e "$RUN_E2E" "$E2E_RESULT" "$REUSE_E2E"
+          echo "Gate summary for $GITHUB_SHA: plan=$PLAN_RESULT checks=$CHECKS_RESULT(run=$RUN_CHECKS,reused=$REUSE_CHECKS) feature_e2e=$FEATURE_E2E_RESULT(run=$RUN_FEATURE_E2E,reused=$REUSE_FEATURE_E2E) emulator=$EMULATOR_RESULT(run=$RUN_EMULATOR,reused=$REUSE_EMULATOR) e2e=$E2E_RESULT(run=$RUN_E2E,reused=$REUSE_E2E)"
           exit "$failed"
 
   deploy_dev:
     needs: [plan, checks, emulator, e2e, verify]
     if: >-
       github.ref == 'refs/heads/dev' &&
+      !cancelled() &&
       github.event_name != 'pull_request' &&
       needs.plan.outputs.run_deploy_dev == 'true' &&
       needs.verify.result == 'success' &&
-      needs.checks.result == 'success' &&
-      needs.emulator.result == 'success' &&
-      needs.e2e.result == 'success'
+      (needs.checks.result == 'success' || (needs.plan.outputs.reuse_checks == 'true' && needs.checks.result == 'skipped')) &&
+      (needs.emulator.result == 'success' || (needs.plan.outputs.reuse_emulator == 'true' && needs.emulator.result == 'skipped')) &&
+      (needs.e2e.result == 'success' || (needs.plan.outputs.reuse_e2e == 'true' && needs.e2e.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
@@ -701,12 +779,13 @@ jobs:
     needs: [plan, checks, emulator, e2e, verify]
     if: >-
       github.ref == 'refs/heads/main' &&
+      !cancelled() &&
       github.event_name != 'pull_request' &&
       needs.plan.outputs.run_deploy == 'true' &&
       needs.verify.result == 'success' &&
-      needs.checks.result == 'success' &&
-      needs.emulator.result == 'success' &&
-      needs.e2e.result == 'success'
+      (needs.checks.result == 'success' || (needs.plan.outputs.reuse_checks == 'true' && needs.checks.result == 'skipped')) &&
+      (needs.emulator.result == 'success' || (needs.plan.outputs.reuse_emulator == 'true' && needs.emulator.result == 'skipped')) &&
+      (needs.e2e.result == 'success' || (needs.plan.outputs.reuse_e2e == 'true' && needs.e2e.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production

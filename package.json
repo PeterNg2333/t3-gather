@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.33.0",
   "engines": {
-    "node": ">=22.16.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "dev": "pnpm --filter @t3-gather/client dev",
@@ -13,7 +13,7 @@
     "check:safety": "node scripts/checks/safety-check.mjs",
     "start": "pnpm --filter @t3-gather/client start",
     "test": "pnpm -r --if-present run test",
-    "test:scripts": "node --test \"scripts/checks/*.test.mjs\"",
+    "test:scripts": "node --test \"scripts/checks/*.test.mjs\" \"scripts/checks/*.test.ts\"",
     "test:e2e": "pnpm --filter @t3-gather/firestore test:e2e",
     "test:e2e:cloud": "pnpm --filter @t3-gather/client test:e2e:cloud",
     "e2e:cloud:login": "pnpm --filter @t3-gather/client e2e:cloud:login",
