@@ -51,6 +51,7 @@
           "chat": { "$accepts": ["*.ts", "*.tsx"], "/": { "composer.css": {} } },
           "lobby": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "auto-update": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "bug-report": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "t3-link": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "games": {
             "/": {

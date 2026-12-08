@@ -2,8 +2,20 @@ name: Verify and deploy
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
+    branches:
+      - main
   workflow_dispatch:
+    inputs:
+      run_emulator:
+        description: 'Run Firebase emulator security and integration tests'
+        type: boolean
+        default: true
+      run_e2e:
+        description: 'Run Playwright E2E browser tests'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -13,9 +25,55 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    outputs:
+      run_emulator: ${{ steps.flags.outputs.run_emulator }}
+      run_e2e: ${{ steps.flags.outputs.run_e2e }}
+    steps:
+      - id: flags
+        env:
+          IS_MAIN_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+          DISPATCH_EMULATOR: ${{ inputs.run_emulator }}
+          DISPATCH_E2E: ${{ inputs.run_e2e }}
+          LABEL_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'run-full') || contains(github.event.pull_request.labels.*.name, 'run-tests') }}
+          LABEL_EMULATOR: ${{ contains(github.event.pull_request.labels.*.name, 'run-emulator') }}
+          LABEL_E2E: ${{ contains(github.event.pull_request.labels.*.name, 'run-e2e') }}
+        run: |
+          run_emulator="false"
+          run_e2e="false"
+          if [ "$IS_MAIN_PUSH" = "true" ]; then
+            run_emulator="true"
+            run_e2e="true"
+          elif [ "$IS_DISPATCH" = "true" ]; then
+            if [ "$DISPATCH_EMULATOR" = "true" ]; then run_emulator="true"; fi
+            if [ "$DISPATCH_E2E" = "true" ]; then run_e2e="true"; fi
+          else
+            if [ "$LABEL_FULL" = "true" ] || [ "$LABEL_EMULATOR" = "true" ]; then
+              run_emulator="true"
+            fi
+            if [ "$LABEL_FULL" = "true" ] || [ "$LABEL_E2E" = "true" ]; then
+              run_e2e="true"
+            fi
+          fi
+          echo "run_emulator=$run_emulator" >> "$GITHUB_OUTPUT"
+          echo "run_e2e=$run_e2e" >> "$GITHUB_OUTPUT"
+          {
+            echo "## CI Test Plan"
+            echo ""
+            echo "| Suite | Triggered | PR Label Flag |"
+            echo "| --- | --- | --- |"
+            echo "| Fast verify (safety, types, lint, unit, build) | true | _(always runs)_ |"
+            echo "| Emulator tests (\`test:emulator\`) | $run_emulator | \`run-emulator\` or \`run-full\` |"
+            echo "| Playwright E2E (\`test:e2e\`) | $run_e2e | \`run-e2e\` or \`run-full\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -23,10 +81,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
       - name: Static safety, layout and PR scope audit
@@ -41,14 +95,53 @@ jobs:
       - run: corepack pnpm lint
       - run: corepack pnpm format:check
       - run: corepack pnpm test
-      - run: corepack pnpm test:emulator
-      - run: corepack pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
-      - run: corepack pnpm test:e2e
       - run: corepack pnpm build
 
+  emulator:
+    needs: plan
+    if: needs.plan.outputs.run_emulator == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm test:emulator
+
+  e2e:
+    needs: plan
+    if: needs.plan.outputs.run_e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
+      - run: corepack pnpm test:e2e
+
   deploy:
-    needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [verify, emulator, e2e]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      needs.verify.result == 'success' &&
+      needs.emulator.result == 'success' &&
+      needs.e2e.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -62,11 +155,11 @@ jobs:
       ALLOWLIST_DOMAINS: ${{ secrets.ALLOWLIST_DOMAINS }}
       VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
       VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
       VITE_FIREBASE_DATABASE_URL: ${{ vars.VITE_FIREBASE_DATABASE_URL }}
-      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
-      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
       VITE_FIREBASE_EMULATORS: 'false'
       GITHUB_RELEASE_SHA: ${{ github.sha }}
     steps:

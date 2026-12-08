@@ -1,6 +1,9 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Crosshair, MessageSquare, Sprout } from 'lucide-react'
 import type { KernelContext, Teammate } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
+import { computeVisibleActionCount, formatMemberStatus } from './people-row.helper.ts'
+import { PeopleRowActions, type TeammateAction } from './PeopleRowActions.tsx'
 import { ProfileForm } from './ProfileForm.tsx'
 
 interface PeopleProps {
@@ -8,73 +11,99 @@ interface PeopleProps {
   lobby: LobbyService
 }
 
-const TeammateActions = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }) => {
-  const farm = ctx.host.getState().games['qq-farm']
-  return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      <button
-        type="button"
-        onClick={() => ctx.events.emit('chat:open-dm', { uid: member.uid })}
-        className="rounded-lg bg-white/10 px-2 py-1 text-xs"
-      >
-        Message
-      </button>
-      {farm && (
-        <button
-          type="button"
-          onClick={() => ctx.host.launchGame(farm.id, farm.defaultRoomId, member.uid)}
-          className="rounded-lg bg-white/10 px-2 py-1 text-xs"
-        >
-          Visit farm
-        </button>
-      )}
-      <button
-        type="button"
-        disabled={!member.online || member.location?.area === 'game'}
-        onClick={() => lobby.locate(member.uid)}
-        className="rounded-lg bg-white/10 px-2 py-1 text-xs disabled:opacity-30"
-      >
-        Locate
-      </button>
-    </div>
-  )
-}
+const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }) => {
+  const rowRef = useRef<HTMLElement>(null)
+  const [rowWidth, setRowWidth] = useState(0)
 
-const TeammateStatus = ({ ctx, member }: Pick<PeopleProps, 'ctx'> & { member: Teammate }) => {
-  const location = member.location
-  let status = 'Offline'
-  if (member.online)
-    status =
-      location?.area === 'game'
-        ? `Playing ${ctx.host.getState().games[location.gameId]?.name ?? location.gameId}`
-        : 'In the office'
-  return <p className="mt-1 text-xs opacity-60">{status}</p>
-}
+  useEffect(() => {
+    const element = rowRef.current
+    if (!element) return
+    const updateWidth = () => {
+      const next = Math.round(element.getBoundingClientRect().width)
+      setRowWidth((current) => (current === next ? current : next))
+    }
+    updateWidth()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(updateWidth)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
-const TeammateCard = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }) => {
+  const games = ctx.host.getState().games
+  const farm = games['qq-farm']
+  const playingName =
+    member.location?.area === 'game' ? games[member.location.gameId]?.name : undefined
+  const statusLabel = formatMemberStatus(member, playingName)
+  const displayLabel = `${member.displayName}${member.isSelf ? ' (you)' : ''}`
+
+  const actions: TeammateAction[] = member.isSelf
+    ? []
+    : [
+        {
+          id: 'message',
+          label: 'Message',
+          icon: MessageSquare,
+          onSelect: () => ctx.events.emit('chat:open-dm', { uid: member.uid }),
+        },
+        ...(farm
+          ? [
+              {
+                id: 'visit-farm',
+                label: 'Visit farm',
+                icon: Sprout,
+                onSelect: () => ctx.host.launchGame(farm.id, farm.defaultRoomId, member.uid),
+              },
+            ]
+          : []),
+        {
+          id: 'locate',
+          label: 'Locate',
+          icon: Crosshair,
+          disabled: !member.online || member.location?.area === 'game',
+          onSelect: () => lobby.locate(member.uid),
+        },
+      ]
+
+  const visibleCount = computeVisibleActionCount({
+    rowWidth,
+    totalActions: actions.length,
+    hasAvatar: Boolean(member.avatar.customImageUrl),
+    hasT3Badge: Boolean(member.t3Active),
+  })
+
   return (
     <article
+      ref={rowRef}
       aria-label={member.displayName}
-      className="rounded-xl border border-white/10 bg-white/5 p-3"
+      className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2"
     >
-      <div className="flex items-center gap-2 text-sm font-medium">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         {member.avatar.customImageUrl && (
           <img
             src={member.avatar.customImageUrl}
             alt={`${member.displayName}'s avatar`}
-            className="h-9 w-9 object-contain"
+            className="h-6 w-6 shrink-0 rounded object-contain"
           />
         )}
         <span
-          aria-hidden="true"
-          className={`h-2 w-2 rounded-full ${member.online ? 'bg-emerald-400' : 'bg-slate-500'}`}
+          title={statusLabel}
+          aria-label={statusLabel}
+          role="img"
+          className={`h-2 w-2 shrink-0 rounded-full ${member.online ? 'bg-emerald-400' : 'bg-slate-500'}`}
         />
-        {member.displayName}
-        {member.isSelf ? ' (you)' : ''}
+        <span title={displayLabel} className="truncate text-sm font-medium">
+          {displayLabel}
+        </span>
+        {member.t3Active && (
+          <span
+            title="Active in T3"
+            className="shrink-0 rounded bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300"
+          >
+            T3
+          </span>
+        )}
       </div>
-      <TeammateStatus ctx={ctx} member={member} />
-      {member.t3Active && <p className="mt-1 text-xs text-emerald-300">Active in T3</p>}
-      {!member.isSelf && <TeammateActions ctx={ctx} lobby={lobby} member={member} />}
+      {actions.length > 0 && <PeopleRowActions actions={actions} visibleCount={visibleCount} />}
     </article>
   )
 }
@@ -87,7 +116,7 @@ const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
   return (
     <section
       aria-label="People"
-      className="flex h-full flex-col gap-4 overflow-y-auto bg-(--surface) p-4 text-(--text)"
+      className="flex h-full flex-col gap-3 overflow-y-auto bg-(--surface) p-4 text-(--text)"
     >
       <h2 className="text-sm font-semibold">
         People · {team.filter((member) => member.online).length} online
@@ -105,15 +134,15 @@ const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="rounded-lg bg-white/10 px-3 py-2 text-sm"
+            className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/15"
           >
             Edit profile
           </button>
         ))}
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-2">
         {team.map((member) => (
           <li key={member.uid}>
-            <TeammateCard ctx={ctx} lobby={lobby} member={member} />
+            <TeammateRow ctx={ctx} lobby={lobby} member={member} />
           </li>
         ))}
       </ul>
