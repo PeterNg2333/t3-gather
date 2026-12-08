@@ -32,7 +32,7 @@ jobs:
       - name: Static safety, layout and PR scope audit
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            node scripts/safety-check.mjs --base "origin/${{ github.base_ref }}" --github-summary
+            node scripts/checks/safety-check.mjs --base "origin/${{ github.base_ref }}" --github-summary
           else
             corepack pnpm check:safety
           fi

@@ -8,6 +8,8 @@ import {
   classifyChangedPath,
   parsePorcelainStatus,
   scanTextForHazards,
+  validateAgentSkills,
+  validateFileNaming,
   validateFileStructure,
 } from './safety-check.mjs'
 
@@ -45,8 +47,13 @@ test('classifyChangedPath separates Tier 1, Tier 2, and Tier 3 paths', () => {
   assert.equal(classifyChangedPath('.github/workflows/deploy.yml'), 'protected')
   assert.equal(classifyChangedPath('apps/client/src/kernel/firebase/auth.adapter.ts'), 'protected')
   assert.equal(classifyChangedPath('apps/t3-link/server.mjs'), 'protected')
+  assert.equal(classifyChangedPath('scripts/checks/safety-check.mjs'), 'protected')
+  assert.equal(classifyChangedPath('scripts/my-helper.mjs'), 'shared-feature')
+  assert.equal(classifyChangedPath('.agents/skills/gather-pr-gate/SKILL.md'), 'protected')
+  assert.equal(classifyChangedPath('.githooks/pre-push'), 'protected')
   assert.equal(classifyChangedPath('package.json'), 'protected')
   assert.equal(classifyChangedPath('AGENTS.md'), 'protected')
+  assert.equal(classifyChangedPath('CLAUDE.md'), 'protected')
 })
 
 test('checkForbiddenTrackedFiles blocks local credentials and generated rules while allowing examples', () => {
@@ -58,10 +65,12 @@ test('checkForbiddenTrackedFiles blocks local credentials and generated rules wh
     'apps/firestore/allowlist.local.json',
     'apps/firestore/.generated/firestore.rules',
     '.state/cloud/personal.json',
+    '.docs/scratch-plan.md',
+    '.scripts/one-off.mjs',
     'secrets/dev.pem',
   ])
 
-  assert.equal(violations.length, 5)
+  assert.equal(violations.length, 7)
   assert.deepEqual(
     violations.map((v) => v.file),
     [
@@ -69,6 +78,8 @@ test('checkForbiddenTrackedFiles blocks local credentials and generated rules wh
       'apps/firestore/allowlist.local.json',
       'apps/firestore/.generated/firestore.rules',
       '.state/cloud/personal.json',
+      '.docs/scratch-plan.md',
+      '.scripts/one-off.mjs',
       'secrets/dev.pem',
     ],
   )
@@ -98,9 +109,10 @@ test('scanTextForHazards catches XSS, eval, secrets, suppressions, and disabled 
     ['disabled-or-focused-test', 'disabled-or-focused-test'],
   )
 
+  const syntheticGoogleKey = ['AIza', 'SyA', '0'.repeat(32)].join('')
   const secretLeak = scanTextForHazards(
     'apps/client/src/plugins/games/demo/config.ts',
-    'export const key = "AIzaSyA12345678901234567890123456789012"',
+    `export const key = "${syntheticGoogleKey}"`,
   )
   assert.deepEqual(
     secretLeak.map((v) => v.rule),
@@ -162,4 +174,53 @@ test('validateFileStructure enforces checkignore.json directory and extension ru
   } finally {
     rmSync(tempRoot, { recursive: true, force: true })
   }
+})
+
+test('validateAgentSkills catches missing SKILL.md, bad frontmatter, and broken relative links', () => {
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 't3-gather-skills-'))
+  try {
+    mkdirSync(path.join(tempRoot, '.agents/skills/good/references'), { recursive: true })
+    mkdirSync(path.join(tempRoot, '.agents/skills/empty'), { recursive: true })
+    mkdirSync(path.join(tempRoot, '.agents/skills/broken'), { recursive: true })
+
+    writeFileSync(path.join(tempRoot, '.agents/skills/good/references/guide.md'), '# Guide')
+    writeFileSync(
+      path.join(tempRoot, '.agents/skills/good/SKILL.md'),
+      '---\nname: good\ndescription: Valid skill\n---\nRead [guide](references/guide.md).\n',
+    )
+    writeFileSync(
+      path.join(tempRoot, '.agents/skills/broken/SKILL.md'),
+      '---\nname: broken\ndescription: Broken link\n---\nSee [missing](references/missing.md).\n',
+    )
+
+    const violations = validateAgentSkills(tempRoot)
+    assert.deepEqual(violations.map((v) => `${v.rule}:${v.file}`).sort(), [
+      'agent-skill-broken-link:.agents/skills/broken/SKILL.md',
+      'agent-skill-missing-manifest:.agents/skills/empty/SKILL.md',
+    ])
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true })
+  }
+})
+
+test('validateFileNaming enforces PascalCase components/scenes, kebab-case modules, and TS-first', () => {
+  const violations = validateFileNaming([
+    'apps/client/src/main.tsx',
+    'apps/client/src/ui/index.tsx',
+    'apps/client/src/ui/ToastStack.tsx',
+    'apps/client/src/engine/scenes/LobbyScene.ts',
+    'apps/client/src/plugins/chat/chat.helper.ts',
+    'apps/client/src/plugins/chat/badPanel.tsx',
+    'apps/client/src/plugins/chat/BadHelper.ts',
+    'apps/client/src/plugins/chat/legacy.mjs',
+  ])
+
+  assert.deepEqual(
+    violations.map((v) => `${v.rule}:${v.file}`),
+    [
+      'file-naming-pascal-tsx:apps/client/src/plugins/chat/badPanel.tsx',
+      'file-naming-kebab-case:apps/client/src/plugins/chat/BadHelper.ts',
+      'ts-first-client-src:apps/client/src/plugins/chat/legacy.mjs',
+    ],
+  )
 })

@@ -13,13 +13,34 @@ T3 Gather is a team virtual office and social mini-game platform built on a **Mi
    - Production uses Firebase Auth (company Google allowlist), Cloud Firestore (durable state & atomic transactions), and Firebase RTDB (ephemeral presence, positions, and projectile FX).
    - `apps/t3-link/` is an optional localhost-only helper for sharing aggregate T3 activity and answering `@T3` / `@agent` questions without storing conversations in Firebase.
 
+## 1.1 Platform Assumptions
+
+Keep every design and change aligned with these core assumptions:
+
+1. **Team model:** ~30 trusted company teammates sign in with verified Google accounts on the compiled allowlist. Public internet users are untrusted.
+2. **Serverless Spark free tier:** Production runs on Firebase Auth, Firestore, RTDB, and Hosting with zero Cloud Functions and zero Firebase Storage.
+3. **Hard quota budgets:**
+   - Firestore single document limit: 1 MiB (`qq-farm__team-farm` caps at 50 players, 999 stock per product, 20 activity logs).
+   - RTDB monthly download budget: 10 GB (`/pos/{uid}` publishes at most 5 Hz while moving, 0 bytes idle, and pauses when hidden or in-game).
+   - Shared account asset library (`assetLibraries/{uid}`): 8 slots per account, maximum 32,768 characters per rasterized PNG data URL.
+   - Shared office artwork overrides (`sceneObjects`): up to 64 active overrides per skin.
+   - Personal Base: 12x8 placement grid, 24 furniture items, 500 decorating coins, owner-only edits.
+   - Farm T3 vouchers: 100 vouchers/hour from real observed local T3 activity, capped at 1,200 vouchers per UTC day.
+4. **Live save compatibility:** Real teammates have live production documents (`members/*`, `assetLibraries/*`, `gameRooms/*`, `sceneObjects/*`). Never wipe, overwrite, or break older saves. Always default missing fields safely.
+5. **Local emulator sandbox:** All local development and CI tests run against `demo-t3-gather` emulators. Contributors never need production secrets.
+6. **Peer-client social combat:** Arena duels validate HP bounds (10–500) in RTDB rules without an authoritative anti-cheat server.
+7. **Local T3 integration:** `apps/t3-link/` runs only on `127.0.0.1:17879` and shares aggregate active status or transient Q&A replies without writing conversations to Firebase.
+
 ## 2. Workspace Layout
 
 ```text
 t3-gather/
+├── .agents/skills/                        # On-demand agent skills (asd-ste100, gather-pr-gate, gather-dev-cheatsheet)
+├── .githooks/pre-push                     # Local fast pre-push verification hook
 ├── .github/
-│   ├── CODEOWNERS                         # Required maintainer review for protected paths
+│   ├── CODEOWNERS                         # Required maintainer review for Tier 3 protected paths
 │   ├── PULL_REQUEST_TEMPLATE.md           # Mandatory PR checklist
+│   ├── copilot-instructions.md            # Native GitHub Copilot Code Review rubric
 │   └── workflows/deploy.yml               # CI verification (all PRs/pushes) + main-only deploy
 ├── apps/
 │   ├── client/                            # @t3-gather/client (React 19 + Phaser 4 + Vite)
@@ -49,11 +70,11 @@ t3-gather/
 │   ├── firestore/                         # @t3-gather/firestore (Rules templates, builder & tests)
 │   └── t3-link/                           # @t3-gather/t3-link (Optional local T3/ACP helper)
 ├── scripts/
-│   ├── safety-check.mjs                   # Static security, disabled-test, layout & path scanner
-│   └── verify-pr.mjs                      # Standardized pre-push / pre-PR verification runner
+│   └── checks/                            # Tier 3 protected checks (safety-check, verify-pr, setup-hooks)
 ├── checkignore.json                       # Enforced apps/client/src/ directory & file-type policy
 ├── firebase.json                          # Emulators, rules targets & Hosting security headers
-├── AGENTS.md                              # Mandatory coding, safety, testing & PR rules for agents
+├── AGENTS.md                              # Always-on assumptions, file portal, and agent rules
+├── CLAUDE.md                              # Thin Claude Code entry pointing to AGENTS.md
 └── CONTRIBUTING.md                        # Contributor tiers, local setup & PR review workflow
 ```
 

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const args = new Set(process.argv.slice(2))
 const fastMode = args.has('--fast')
 const strictContributor = args.has('--strict-contributor')
@@ -12,10 +12,10 @@ const steps = [
     name: 'Safety & layout check',
     command: 'node',
     args: strictContributor
-      ? ['scripts/safety-check.mjs', '--base', 'origin/main', '--strict-contributor']
-      : ['scripts/safety-check.mjs'],
+      ? ['scripts/checks/safety-check.mjs', '--base', 'origin/main', '--strict-contributor']
+      : ['scripts/checks/safety-check.mjs'],
   },
-  { name: 'Script unit tests', command: 'node', args: ['--test', 'scripts/*.test.mjs'] },
+  { name: 'Script unit tests', command: 'node', args: ['--test', 'scripts/checks/*.test.mjs'] },
   { name: 'TypeScript check', command: 'corepack', args: ['pnpm', 'check'] },
   { name: 'Lint & dependency boundaries', command: 'corepack', args: ['pnpm', 'lint'] },
   { name: 'Format check', command: 'corepack', args: ['pnpm', 'format:check'] },

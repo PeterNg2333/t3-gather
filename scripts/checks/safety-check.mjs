@@ -4,17 +4,20 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const PROTECTED_PREFIXES = [
+  '.agents/',
+  '.githooks/',
   '.github/',
   'apps/firestore/',
   'apps/t3-link/',
   'apps/client/src/kernel/',
   'apps/client/src/engine/',
   'apps/client/src/ui/',
-  'scripts/',
+  'scripts/checks/',
 ]
 
 const PROTECTED_FILES = new Set([
   'AGENTS.md',
+  'CLAUDE.md',
   'checkignore.json',
   'firebase.json',
   '.firebaserc',
@@ -41,7 +44,12 @@ const SAFE_CONTRIBUTOR_PREFIXES = [
   'docs/',
 ]
 
-const SAFE_CONTRIBUTOR_FILES = new Set(['README.md', 'CONTRIBUTING.md'])
+const SAFE_CONTRIBUTOR_FILES = new Set([
+  'README.md',
+  'README.zh-TW.md',
+  'TECH_README.md',
+  'CONTRIBUTING.md',
+])
 
 const SCANNABLE_EXTENSIONS = new Set([
   '.ts',
@@ -99,7 +107,9 @@ function checkForbiddenTrackedFiles(files) {
       base.endsWith('.pem') ||
       base.endsWith('.key') ||
       file.startsWith('apps/firestore/.generated/') ||
-      file.startsWith('.state/')
+      file.startsWith('.state/') ||
+      file.startsWith('.docs/') ||
+      file.startsWith('.scripts/')
     ) {
       violations.push({
         file,
@@ -113,7 +123,10 @@ function checkForbiddenTrackedFiles(files) {
 
 function scanTextForHazards(rawFilePath, content) {
   const file = normalizePosix(rawFilePath)
-  if (file === 'scripts/safety-check.mjs' || file === 'scripts/safety-check.test.mjs') {
+  if (
+    file === 'scripts/checks/safety-check.mjs' ||
+    file === 'scripts/checks/safety-check.test.mjs'
+  ) {
     return []
   }
 
@@ -291,6 +304,118 @@ function validateFileStructure(repoRoot, policy) {
   return violations
 }
 
+const LOWERCASE_FILE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/
+const PASCAL_TSX_REGEX = /^[A-Z][A-Za-z0-9]*\.tsx$/
+const PASCAL_SCENE_REGEX = /^[A-Z][A-Za-z0-9]*Scene\.ts$/
+const LOWERCASE_TSX_EXCEPTIONS = new Set([
+  'apps/client/src/main.tsx',
+  'apps/client/src/ui/index.tsx',
+])
+
+function validateFileNaming(files) {
+  const violations = []
+  for (const rawFile of files) {
+    const file = normalizePosix(rawFile)
+    if (!file.startsWith('apps/client/src/')) {
+      continue
+    }
+    const base = path.posix.basename(file)
+    if (base.endsWith('.js') || base.endsWith('.mjs') || base.endsWith('.cjs')) {
+      violations.push({
+        file,
+        rule: 'ts-first-client-src',
+        message: `Use TypeScript (.ts/.tsx) instead of JavaScript inside apps/client/src/: ${file}`,
+      })
+      continue
+    }
+    if (base.endsWith('.tsx')) {
+      if (!LOWERCASE_TSX_EXCEPTIONS.has(file) && !PASCAL_TSX_REGEX.test(base)) {
+        violations.push({
+          file,
+          rule: 'file-naming-pascal-tsx',
+          message: `React component files (*.tsx) must use PascalCase: ${file}`,
+        })
+      }
+      continue
+    }
+    if (PASCAL_SCENE_REGEX.test(base)) {
+      continue
+    }
+    if (!LOWERCASE_FILE_REGEX.test(base)) {
+      violations.push({
+        file,
+        rule: 'file-naming-kebab-case',
+        message: `Non-component/non-scene files under apps/client/src/ must use lowercase kebab-case: ${file}`,
+      })
+    }
+  }
+  return violations
+}
+
+function validateAgentSkills(repoRoot) {
+  const skillsRoot = path.join(repoRoot, '.agents', 'skills')
+  if (!existsSync(skillsRoot)) {
+    return []
+  }
+
+  const violations = []
+  const entries = readdirSync(skillsRoot, { withFileTypes: true })
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue
+    }
+    const skillDir = path.join(skillsRoot, entry.name)
+    const skillFileRel = `.agents/skills/${entry.name}/SKILL.md`
+    const skillFileAbs = path.join(skillDir, 'SKILL.md')
+    if (!existsSync(skillFileAbs)) {
+      violations.push({
+        file: skillFileRel,
+        rule: 'agent-skill-missing-manifest',
+        message: `Skill directory .agents/skills/${entry.name} must contain SKILL.md.`,
+      })
+      continue
+    }
+
+    const content = readFileSync(skillFileAbs, 'utf8')
+    const frontmatterMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+    if (!frontmatterMatch) {
+      violations.push({
+        file: skillFileRel,
+        rule: 'agent-skill-missing-frontmatter',
+        message: `${skillFileRel} must start with YAML frontmatter containing name and description.`,
+      })
+      continue
+    }
+
+    const fm = frontmatterMatch[1]
+    if (!/^name:\s*\S+/m.test(fm) || !/^description:\s*\S+/m.test(fm)) {
+      violations.push({
+        file: skillFileRel,
+        rule: 'agent-skill-invalid-frontmatter',
+        message: `${skillFileRel} frontmatter must define non-empty name and description.`,
+      })
+    }
+
+    const linkRegex = /\[[^\]]+\]\(([^)#\s]+)\)/g
+    let match
+    while ((match = linkRegex.exec(content)) !== null) {
+      const target = match[1]
+      if (/^https?:\/\//i.test(target) || target.startsWith('mailto:')) {
+        continue
+      }
+      const resolved = path.resolve(skillDir, target)
+      if (!existsSync(resolved)) {
+        violations.push({
+          file: skillFileRel,
+          rule: 'agent-skill-broken-link',
+          message: `Broken relative link in ${skillFileRel}: ${target}`,
+        })
+      }
+    }
+  }
+  return violations
+}
+
 function runGit(repoRoot, args, { trimLeading = true } = {}) {
   const out = execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
   return trimLeading ? out.trim() : out.trimEnd()
@@ -355,6 +480,9 @@ function runSafetyChecks({
     const policy = JSON.parse(readFileSync(checkignorePath, 'utf8'))
     violations.push(...validateFileStructure(repoRoot, policy))
   }
+
+  violations.push(...validateFileNaming(trackedFiles))
+  violations.push(...validateAgentSkills(repoRoot))
 
   const changedFiles = baseRef || strictContributor ? listChangedFiles(repoRoot, baseRef) : []
   const scope = {
@@ -421,7 +549,7 @@ const isDirectExecution =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 
 if (isDirectExecution) {
-  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
   const options = parseCliArgs(process.argv.slice(2))
   const result = runSafetyChecks({ repoRoot, ...options })
 
@@ -455,5 +583,7 @@ export {
   parsePorcelainStatus,
   runSafetyChecks,
   scanTextForHazards,
+  validateAgentSkills,
+  validateFileNaming,
   validateFileStructure,
 }

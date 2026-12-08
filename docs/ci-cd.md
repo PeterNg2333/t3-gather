@@ -9,10 +9,16 @@ Only a successful run on `refs/heads/main` enters the `deploy` job under the Git
 All changes to `main` should arrive through a Pull Request rather than direct pushes:
 
 - Require the `verify` status check to pass before merging.
-- Require maintainer code-owner review (`.github/CODEOWNERS`), especially for protected paths (`apps/firestore/`, `.github/`, `apps/client/src/{kernel,engine,ui,main.tsx}`, `apps/t3-link/`, package manifests, lint/boundary configs, `firebase.json`, and `AGENTS.md`).
+- Require maintainer code-owner review (`.github/CODEOWNERS`), especially for protected paths (`.agents/`, `.githooks/`, `.github/`, `apps/firestore/`, `apps/t3-link/`, `apps/client/src/{kernel,engine,ui,main.tsx}`, `scripts/checks/`, package manifests, lint/boundary configs, `firebase.json`, `AGENTS.md`, and `CLAUDE.md`).
 - Restrict direct pushes and force pushes to `main` via GitHub Branch Protection / Rulesets.
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) and [AGENTS.md](../AGENTS.md) for contributor tiers and mandatory pre-PR checks.
+See [CONTRIBUTING.md](../CONTRIBUTING.md), [AGENTS.md](../AGENTS.md), and [Non-Technical Contributor Guide](non-tech-guide.md) for contributor tiers and mandatory pre-PR checks.
+
+## GitHub Copilot Code Review
+
+Enable native **GitHub Copilot Code Review** in repository **Settings → Copilot → Code review** (or inside the `main` Ruleset with automatic review enabled for non-draft Pull Requests).
+
+Copilot automatically loads [.github/copilot-instructions.md](../.github/copilot-instructions.md) to review semantic issues that static CI cannot catch: code boundary workarounds, original requirement vs. implementation gaps, TypeScript-first strict typing, legacy live-save compatibility, Spark free-tier quota traps, edge cases, and ASD-STE100 documentation hygiene.
 
 ## Keyless Identity
 
