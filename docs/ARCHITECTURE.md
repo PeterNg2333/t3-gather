@@ -40,9 +40,8 @@ t3-gather/
 ├── .github/
 │   ├── CODEOWNERS                         # Required maintainer review for Tier 3 protected paths
 │   ├── PULL_REQUEST_TEMPLATE.md           # Mandatory PR checklist
-│   └── workflows/
-│       ├── deploy.yml                     # CI verification (all PRs/pushes) + main-only deploy
-│       └── pr-ai-review.yml               # Optional semantic AI PR review (uses free AI credits)
+│   ├── copilot-instructions.md            # Native GitHub Copilot Code Review rubric
+│   └── workflows/deploy.yml               # CI verification (all PRs/pushes) + main-only deploy
 ├── apps/
 │   ├── client/                            # @t3-gather/client (React 19 + Phaser 4 + Vite)
 │   │   ├── .dependency-cruiser.cjs        # Layer & package import boundary rules
@@ -71,7 +70,7 @@ t3-gather/
 │   ├── firestore/                         # @t3-gather/firestore (Rules templates, builder & tests)
 │   └── t3-link/                           # @t3-gather/t3-link (Optional local T3/ACP helper)
 ├── scripts/
-│   └── checks/                            # Tier 3 protected checks (safety-check, verify-pr, ai-pr-review, setup-hooks)
+│   └── checks/                            # Tier 3 protected checks (safety-check, verify-pr, setup-hooks)
 ├── checkignore.json                       # Enforced apps/client/src/ directory & file-type policy
 ├── firebase.json                          # Emulators, rules targets & Hosting security headers
 ├── AGENTS.md                              # Always-on assumptions, file portal, and agent rules

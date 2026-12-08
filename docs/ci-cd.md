@@ -14,18 +14,11 @@ All changes to `main` should arrive through a Pull Request rather than direct pu
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md), [AGENTS.md](../AGENTS.md), and [Non-Technical Contributor Guide](non-tech-guide.md) for contributor tiers and mandatory pre-PR checks.
 
-## Optional AI PR Semantic Review
+## GitHub Copilot Code Review
 
-[pr-ai-review.yml](../.github/workflows/pr-ai-review.yml) runs `scripts/checks/ai-pr-review.mjs` on non-draft same-repository Pull Requests after the free static safety gate passes. It reviews only high-signal semantic checks that static tools cannot cover (requirement-vs-implementation gaps, code boundary workarounds, legacy live-save compatibility, subtle Spark quota or edge-case traps, and ASD-STE100 documentation clarity) while skipping lockfiles and binary assets to preserve AI credits.
+Enable native **GitHub Copilot Code Review** in repository **Settings → Copilot → Code review** (or inside the `main` Ruleset with automatic review enabled for non-draft Pull Requests).
 
-Configure optional repository secrets/variables to enable it (the workflow skips cleanly when `AI_REVIEW_API_KEY` is unset):
-
-| Setting              | Type     | Default / Purpose                                                                        |
-| -------------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `AI_REVIEW_API_KEY`  | Secret   | API key for any OpenAI-compatible chat completions endpoint                              |
-| `AI_REVIEW_BASE_URL` | Variable | Default: `https://generativelanguage.googleapis.com/v1beta/openai`                       |
-| `AI_REVIEW_MODEL`    | Variable | Default: `gemini-2.5-flash`                                                              |
-| `AI_REVIEW_STRICT`   | Variable | Default: `false` (advisory comment); set `true` to fail CI on `HIGH` or `BLOCK` findings |
+Copilot automatically loads [.github/copilot-instructions.md](../.github/copilot-instructions.md) to review semantic issues that static CI cannot catch: code boundary workarounds, original requirement vs. implementation gaps, TypeScript-first strict typing, legacy live-save compatibility, Spark free-tier quota traps, edge cases, and ASD-STE100 documentation hygiene.
 
 ## Keyless Identity
 

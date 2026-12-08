@@ -10,7 +10,7 @@ Microkernel virtual office and social mini-game platform built with **React 19**
 - [Game systems](docs/game-systems.md) — Controls, avatars/assets, Personal Base, Farm mechanics, and update history
 - [Custom artwork and actions](docs/custom-artwork-and-actions.md) — Avatar/scene uploads, SVG sanitization, and interactive objects
 - [Link to T3](docs/t3-link.md) — Local T3 activity helper and `@T3` / `@agent` composer integration
-- [CI and production deployment](docs/ci-cd.md) — GitHub Actions verification, keyless OIDC deployment, optional AI PR review, and branch protection
+- [CI and production deployment](docs/ci-cd.md) — GitHub Actions verification, keyless OIDC deployment, Copilot Code Review, and branch protection
 - [Firebase rules and allowlist](apps/firestore/README.md) — Exact-email/domain admission and rule compilation
 - [Contributing & Safe Workflow](CONTRIBUTING.md) — Contributor tiers, local emulator workflow, and PR process
 - [Non-Technical Contributor Guide](docs/non-tech-guide.md) — Plain-English platform limits and copy-paste AI Prompt Helpers
@@ -21,7 +21,7 @@ Microkernel virtual office and social mini-game platform built with **React 19**
 - Frontend app: [`apps/client/`](apps/client/)
 - Firebase rules, indexes & emulator tooling: [`apps/firestore/`](apps/firestore/)
 - Optional local T3 activity & Q&A helper: [`apps/t3-link/`](apps/t3-link/)
-- Protected safety, PR verification & AI review checks: [`scripts/checks/`](scripts/checks/)
+- Protected safety, layout & PR verification checks: [`scripts/checks/`](scripts/checks/)
 - Personal local notes & scratch scripts (gitignored, never committed): `.docs/` and `.scripts/`
 
 > Historical prototypes and proof-of-concept experiments are archived on the `backup/poc` branch and are not part of `main`.
