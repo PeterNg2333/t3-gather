@@ -82,6 +82,10 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
       ctx.host.subscribe(() => {
         this.followLayout()
         if (this.inputBlocked) this.navigation?.cancel()
+        if (this.paused && this.navigation?.state.mount) {
+          this.navigation.setMount(undefined)
+          this.store.setState({ motion: this.navigation.state })
+        }
       }),
       ctx.events.on('chat:said', ({ uid, text, at }) => {
         if (this.session && this.session.presence.now() - at < LOBBY_CONFIG.bubbleMs) {
@@ -119,6 +123,16 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
     this.store.setState({ projectile, routeTarget: null, interaction: null })
   }
 
+  toggleMount = (): void => {
+    const navigation = this.navigation
+    if (!navigation || this.inputBlocked || this.get().frozen) return
+    const { px, py, mount } = navigation.state
+    if (inArena({ x: px, y: py })) return
+    navigation.setMount(mount ? undefined : 'horse')
+    this.action = undefined
+    this.store.setState({ motion: navigation.state, interaction: null, projectile: null })
+  }
+
   locate = (uid: string): void => {
     this.locateUntil = (this.session?.presence.now() ?? 0) + LOBBY_CONFIG.locateMs
     this.store.setState({ locateUid: uid })
@@ -137,8 +151,12 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
     const frozen = this.combat.isFrozen(now)
     const motion = this.frameMotion(deltaMs * this.combat.speed(now), direction, frozen)
     const previous = this.get().arena
-    const arena = this.combat.step(previous, inArena({ x: motion.px, y: motion.py }), now)
-    const { active } = arena
+    const active = inArena({ x: motion.px, y: motion.py })
+    if (active && motion.mount) {
+      navigation.setMount(undefined)
+      delete motion.mount
+    }
+    const arena = this.combat.step(previous, active, now)
     if (active !== previous.active) {
       if (!active) this.combat.reset()
       this.store.setState({ projectile: active ? 'fire' : null })
@@ -181,6 +199,7 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
       f: motion.facing,
       m: motion.moving,
       t: now,
+      ...(motion.mount ? { mount: motion.mount } : {}),
       ...(!motion.moving && this.action ? { action: this.action } : {}),
       ...(arena.active ? { arena: { hp: arena.hp, maxHp: arena.maxHp } } : {}),
     })
@@ -329,6 +348,7 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
     const action = object.interaction
     const session = this.session
     if (!action || !session) return
+    this.navigation?.setMount(undefined)
     this.store.setState({ interaction: action.label })
     if (action.kind === 'game') {
       this.action = undefined
@@ -375,7 +395,11 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
     if (arena.active) this.store.setState({ arena: this.combat.hurt(arena, ARENA.damage, now) })
     if (kind === 'water' && direction) this.navigation?.knockback(direction)
     if (kind === 'snow') this.combat.freeze(now, PROJECTILE_RULES.frozenMs)
-    this.store.setState((state) => ({ lastHit: kind, hitCount: state.hitCount + 1 }))
+    this.store.setState((state) => ({
+      lastHit: kind,
+      hitCount: state.hitCount + 1,
+      frozen: kind === 'snow' || state.frozen,
+    }))
   }
 
   private projectileLands(uid: string, launch: ProjectileLaunch | undefined): boolean {

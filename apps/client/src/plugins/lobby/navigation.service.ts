@@ -4,6 +4,7 @@ import { findObjectApproach, findPath } from '@/engine/pathfinding.helper.ts'
 import type { MapObject, MotionState } from '@/engine/types.ts'
 import type { World } from '@/engine/world.ts'
 import type { Facing, GridPosition } from '@/kernel/sdk.ts'
+import { inArena } from '@/shared/lobby/arena/arena.helper.ts'
 
 interface NavigationRequest {
   tile: GridPosition
@@ -50,6 +51,10 @@ class LobbyNavigation {
     this.local.setDirection(null)
   }
 
+  setMount(mount: MotionState['mount']): void {
+    this.local.setMount(mount)
+  }
+
   knockback(direction: GridPosition, tiles = 1): void {
     const heading = moveDirection({
       x: Math.abs(direction.x) < 0.4 ? 0 : direction.x,
@@ -90,6 +95,7 @@ class LobbyNavigation {
   }
 
   private reachedTile(): void {
+    if (inArena(this.tile)) this.setMount(undefined)
     if (this.waiting) return this.plan()
     if (!this.request) return
     this.route.shift()

@@ -11,6 +11,25 @@ const layout = {
 }
 
 describe('lobby arena', () => {
+  test('riding into the arena dismounts and leaving does not remount', () => {
+    const entryLayout = { ...layout, rows: [...layout.rows] }
+    entryLayout.rows[18] = '..........S.....................'
+    const { lobby, kernel, publishPosition } = setup(entryLayout)
+    lobby.toggleMount()
+    lobby.update(40, 'right')
+    expect(lobby.get().motion?.mount).toBe('horse')
+    lobby.update(20, 'right')
+    expect(lobby.get().arena.active).toBe(true)
+    expect(publishPosition.mock.lastCall?.[0]).not.toHaveProperty('mount')
+    lobby.toggleMount()
+    expect(lobby.get().motion?.mount).toBeUndefined()
+    lobby.update(300, 'left')
+    expect(lobby.get().arena.active).toBe(false)
+    expect(lobby.get().motion?.mount).toBeUndefined()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
   test('bounds and HP choices are finite and explicit', () => {
     expect(inArena({ x: 11, y: 17 })).toBe(true)
     expect(inArena({ x: 21, y: 18 })).toBe(false)

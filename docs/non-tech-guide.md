@@ -8,7 +8,7 @@ Keep your changes in **Tier 1 (Safe Contributor Scope)**:
 
 - **Office skins and art:** `apps/client/src/plugins/skins/**`
 - **Mini-games, crops, furniture, and game balance:** `apps/client/src/plugins/games/**`
-- **Plugin and UI tests:** `apps/client/tests/plugins/{skins,games}/**` and `apps/client/e2e/ui/**`
+- **Plugin and UI tests:** `apps/client/tests/plugins/{skins,games}/**`, `apps/client/e2e/ui/**`, and `apps/client/e2e/verification/**`
 - **Global team documentation:** `docs/**`, `README.md`, and `CONTRIBUTING.md`
 
 Do **not** ask your agent to edit **Tier 3 Protected Files** (`apps/firestore/**`, `.github/**`, `.agents/**`, `.githooks/**`, `scripts/checks/**`, `apps/client/src/{kernel,engine,ui,main.tsx}`, `apps/t3-link/**`, `package.json`, `AGENTS.md`, or `CLAUDE.md`). If your idea needs a Tier 3 change, ask an engineer first.
@@ -37,19 +37,21 @@ Tell your AI agent to respect these project limits:
 
 ## 4. Standard Local Workflow
 
-1. Create a new branch from `main` (never commit directly to `main`):
+1. Create a new branch from `dev` (never commit directly to `dev` or `main`):
 
    ```powershell
-   git checkout main
-   git pull origin main
+   git checkout dev
+   git pull origin dev
    git checkout -b feat/my-change
    ```
 
-2. Start the local emulators in Terminal 1:
+2. Start the seeded local emulators in Terminal 1 (loads `alice@example.com`, `bob@example.com`, `legacy@team.example.com`, and `maxed@team.example.com`):
 
    ```powershell
-   pnpm emulators
+   pnpm emulators:seeded
    ```
+
+   If your team uses a private snapshot repository, run `pnpm snapshot:pull` first, then run `pnpm emulators:seeded -- --private`. The private snapshot stays inside gitignored `.state/`.
 
 3. Start the app in Terminal 2:
 
@@ -57,8 +59,11 @@ Tell your AI agent to respect these project limits:
    pnpm dev
    ```
 
-4. Test your feature in the browser using an emulator account (such as `alice@example.com`).
-5. Stop the emulators, then ask your AI agent to run `pnpm verify:pr` and verify Tier 1 scope before pushing your branch and opening a Pull Request.
+4. Test your feature in the browser using both `alice@example.com` (active account) and `legacy@team.example.com` (older save).
+5. Stop the emulators, then ask your AI agent to run `pnpm verify:feature <slug>` and inspect the screenshots in `.state/verify-screenshots/<slug>/`.
+6. If your machine does not have Java installed, ask your agent to run `pnpm verify:feature <slug> --allow-draft-ci`, push your branch, and open a **Draft PR**. Wait for CI to run E2E and post screenshots before marking the PR ready.
+7. Open your Pull Request against **`dev`** (any teammate contributor can review and merge Tier 1 PRs into `dev`). When configured, merging to `dev` updates the dedicated team testing environment automatically.
+8. Ask a maintainer to add the `preview` label on a same-repo PR when you want a private 7-day staging preview link (`docs/staging-and-snapshots.md`).
 
 ## 5. Ready-to-Copy Prompt Helpers
 
@@ -71,7 +76,7 @@ Read AGENTS.md and .agents/skills/gather-dev-cheatsheet/SKILL.md first.
 Stay strictly inside Tier 1 (apps/client/src/plugins/skins/).
 Task: [Describe the skin color tokens, floor/wall art, or office furniture change].
 Keep all skins data-only with zero npm packages and fallback to the default skin.
-When finished, run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` and `pnpm verify:pr:fast`.
+When finished, run `node scripts/checks/safety-check.mjs --base origin/dev --strict-contributor` and `pnpm verify:pr:fast`.
 ```
 
 ### B. Add a Farm Crop, Flower, or Balance Update
@@ -114,11 +119,12 @@ Do not write code yet.
 ### E. Pre-PR Check, Gap Report, and Pull Request Write-Up
 
 ```text
-Read .agents/skills/gather-pr-gate/SKILL.md now.
-1. Run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor`.
-2. Run `pnpm verify:pr` (ensure manual emulators are stopped first).
-3. Verify code boundaries (no cross-plugin shortcuts, no window globals, no weakened rules).
-4. Compare my original plain-language requirements against what actually works and passed tests.
-5. Show me a plain-language Gap Report (what works, what is partial or not built, and why) and ask me to confirm before opening the PR.
-6. Draft the completed Pull Request description using .github/PULL_REQUEST_TEMPLATE.md.
+Read .agents/skills/gather-pr-gate/SKILL.md and .agents/skills/mc-verify-gather/SKILL.md now.
+1. Run `node scripts/checks/safety-check.mjs --base origin/dev --strict-contributor`.
+2. Run `pnpm check:smells` and fix any readability, constant extraction, or boundary placement findings.
+3. Run `pnpm verify:feature <slug>` (or `--allow-draft-ci` if Java is unavailable locally) and show me the screenshots.
+4. Run `pnpm verify:pr:fast` (ensure manual emulators are stopped first).
+5. Compare my original plain-language requirements against what actually works and passed tests.
+6. Show me a plain-language Gap Report (what works, what is partial or not built, and why) and ask me to confirm before opening the PR.
+7. Draft the completed Pull Request description using .github/PULL_REQUEST_TEMPLATE.md.
 ```
