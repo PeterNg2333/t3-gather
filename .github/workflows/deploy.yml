@@ -701,10 +701,11 @@ jobs:
   deploy_dev:
     needs: [plan, checks, emulator, e2e, verify]
     if: >-
-      github.ref == 'refs/heads/dev' &&
       !cancelled() &&
+      github.ref == 'refs/heads/dev' &&
       github.event_name != 'pull_request' &&
       needs.plan.outputs.run_deploy_dev == 'true' &&
+      needs.plan.result == 'success' &&
       needs.verify.result == 'success' &&
       (needs.checks.result == 'success' || (needs.plan.outputs.reuse_checks == 'true' && needs.checks.result == 'skipped')) &&
       (needs.emulator.result == 'success' || (needs.plan.outputs.reuse_emulator == 'true' && needs.emulator.result == 'skipped')) &&
@@ -778,10 +779,11 @@ jobs:
   deploy:
     needs: [plan, checks, emulator, e2e, verify]
     if: >-
-      github.ref == 'refs/heads/main' &&
       !cancelled() &&
+      github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request' &&
       needs.plan.outputs.run_deploy == 'true' &&
+      needs.plan.result == 'success' &&
       needs.verify.result == 'success' &&
       (needs.checks.result == 'success' || (needs.plan.outputs.reuse_checks == 'true' && needs.checks.result == 'skipped')) &&
       (needs.emulator.result == 'success' || (needs.plan.outputs.reuse_emulator == 'true' && needs.emulator.result == 'skipped')) &&
