@@ -44,7 +44,12 @@ const SAFE_CONTRIBUTOR_PREFIXES = [
   'docs/',
 ]
 
-const SAFE_CONTRIBUTOR_FILES = new Set(['README.md', 'CONTRIBUTING.md'])
+const SAFE_CONTRIBUTOR_FILES = new Set([
+  'README.md',
+  'README.zh-TW.md',
+  'TECH_README.md',
+  'CONTRIBUTING.md',
+])
 
 const SCANNABLE_EXTENSIONS = new Set([
   '.ts',

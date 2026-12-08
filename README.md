@@ -1,103 +1,109 @@
+<div align="center">
+
 # T3 Gather
 
-A microkernel-based virtual office and social mini-game platform built with React 19, TypeScript, Phaser 4, Vite, and Firebase.
+**Our team's cozy 2D pixel office, social farm, arena, and personal hangout world.**
 
-## Documentation
+**English** | [繁體中文](README.zh-TW.md) | [Technical README](TECH_README.md)
 
-- [Architecture](docs/ARCHITECTURE.md) — Microkernel layers, plugin contracts, Firebase schema, and security model
-- [Game systems](docs/game-systems.md) — Lobby controls, avatars/assets, Personal Base, Farm mechanics, and update history
-- [Custom artwork and actions](docs/custom-artwork-and-actions.md) — Avatar/scene uploads, SVG sanitization, and interactive objects
-- [Link to T3](docs/t3-link.md) — Local T3 activity helper and `@T3` / `@agent` composer integration
-- [CI and production deployment](docs/ci-cd.md) — GitHub Actions verification, keyless OIDC deployment, and PR governance
-- [Firebase rules and allowlist](apps/firestore/README.md) — Exact-email/domain admission and rule compilation
-- [Contributing & Safe Workflow](CONTRIBUTING.md) — Contributor tiers, local emulator workflow, and PR process
-- [Non-Technical Contributor Guide](docs/non-tech-guide.md) — Plain-English platform limits, `.docs/` / `.scripts/` scratch rules, and copy-paste AI Prompt Helpers
-- [Agent Rules & File Portal](AGENTS.md) — Always-on assumptions, repository file portal, ASD-STE100 doc rules, and pre-PR gates
-- [Agent Skills](.agents/skills/) — On-demand skills (`gather-pr-gate`, `gather-dev-cheatsheet`, `asd-ste100`)
+<br />
 
-## Workspace Packages
+<img src="apps/client/src/plugins/games/qq-farm/assets/farm-meadow-wide.webp" alt="T3 Gather Farm Meadow" width="100%" />
 
-- Frontend app: [`apps/client/`](apps/client/)
-- Firebase rules, indexes & emulator tooling: [`apps/firestore/`](apps/firestore/)
-- Optional local T3 activity & Q&A helper: [`apps/t3-link/`](apps/t3-link/)
-- Repository safety, PR verification & AI review checks: [`scripts/checks/`](scripts/checks/)
-- Personal local notes & scratch scripts (gitignored, never committed): `.docs/` and `.scripts/`
+</div>
 
-> Historical prototypes and proof-of-concept experiments have been archived on the `backup/poc` branch and are not part of `main`.
+---
 
-## Local Development with Emulators
+## Welcome to the World
 
-Requires **Node >= 22.16.0** and **Java 21+** (for the Firestore and Realtime Database emulators).
+Step into a shared 2D pixel office where teammates walk around, chat, throw fireballs and snowballs, decorate personal rooms, and farm together between coding sprints.
 
-1. Install dependencies:
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="apps/client/src/plugins/skins/default/assets/coffee-counter.png" alt="Office Coffee Counter" height="72" /><br />
+      <b>2D Pixel Office</b><br />
+      <sub>Walk, sit at desks, swap themes</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="apps/client/src/plugins/games/qq-farm/assets/sunflower-mature.webp" alt="Farm Sunflower" height="72" /><br />
+      <b>Shared Team Farm</b><br />
+      <sub>Plant, harvest, fish &amp; craft</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="apps/client/src/plugins/games/qq-farm/assets/dog-awake.webp" alt="Farm Guard Dog" height="72" /><br />
+      <b>Social Play &amp; Dogs</b><br />
+      <sub>Visit friends, help or raid!</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="apps/client/src/plugins/skins/default/assets/aquarium.png" alt="Office Aquarium" height="72" /><br />
+      <b>My Base &amp; Art</b><br />
+      <sub>Decorate &amp; upload custom art</sub>
+    </td>
+  </tr>
+</table>
+</div>
 
-   ```powershell
-   corepack pnpm install --frozen-lockfile
-   ```
+---
 
-2. Start the local Auth (`9099`), Firestore (`8080`), RTDB (`9000`), and Emulator UI (`4000`) suite:
+## What You Can Do
 
-   ```powershell
-   corepack pnpm emulators
-   ```
+### 🏢 Live 2D Office & Southern Arena
 
-   Emulator mode always compiles rules from `apps/firestore/*.tmpl*` with the tracked `allowlist.example.json` into gitignored `apps/firestore/.generated/`. Local development never requires production Firebase credentials.
+- Walk around the office, sit at desks, interact with props, and see teammates live.
+- Switch office themes anytime (**Default**, **Dev Night**, and **Pokémon**).
+- Step into the **Southern Arena**, set your HP (`10–500`), and duel teammates with **Fire**, **Water**, and **Snow** projectiles!
 
-3. In a second terminal, start the client dev server:
+<div align="center">
+  <img src="apps/client/src/plugins/skins/default/assets/desk-pc.png" alt="Desk" height="56" />&nbsp;&nbsp;
+  <img src="apps/client/src/plugins/skins/default/assets/sofa.png" alt="Sofa" height="56" />&nbsp;&nbsp;
+  <img src="apps/client/src/plugins/skins/default/assets/ping-pong.png" alt="Ping Pong" height="64" />&nbsp;&nbsp;
+  <img src="apps/client/src/plugins/skins/pokemon/assets/pikachu.svg" alt="Pokemon Theme" height="56" />&nbsp;&nbsp;
+  <img src="apps/client/src/plugins/skins/pokemon/assets/pokeball.svg" alt="Pokeball Portal" height="48" />
+</div>
 
-   ```powershell
-   corepack pnpm dev
-   ```
+### 🌻 Shared Team Farm (`qq-farm`)
 
-   In dev mode (`vite`), the client automatically targets local emulators under project `demo-t3-gather`. Set `VITE_FIREBASE_EMULATORS=false` in `apps/client/.env.local` only when intentionally connecting to a real Firebase project.
+- Grow crops and flowers (radishes, strawberries, sunflowers, daisies, tulips, cosmos, lavender, and more) in a shared multiplayer farm.
+- Unlock **cows, cats, processing workshops, and pond fishing** as you level up.
+- Visit teammates' farms to water and help—or sneak a harvest while dodging their **Shiba** or **Spotted Guard Dog**!
+- Link your local T3 app to turn real active coding time into **T3 Vouchers** (`100/hr`, up to `1,200/day`) for fast fertilizers and upgrades.
 
-## Verification & Pre-PR Checks
+<div align="center">
+  <img src="apps/client/src/plugins/games/qq-farm/assets/strawberry-mature.webp" alt="Strawberry" height="64" />&nbsp;
+  <img src="apps/client/src/plugins/games/qq-farm/assets/daisy-harvest.webp" alt="Daisy" height="64" />&nbsp;
+  <img src="apps/client/src/plugins/games/qq-farm/assets/tulip-harvest.webp" alt="Tulip" height="64" />&nbsp;
+  <img src="apps/client/src/plugins/games/qq-farm/assets/lavender-harvest.webp" alt="Lavender" height="64" />&nbsp;
+  <img src="apps/client/src/plugins/games/qq-farm/assets/dog-spotted-awake.webp" alt="Spotted Guard Dog" height="64" />
+</div>
 
-Stop manually running emulators before running the full suite (which starts and stops isolated emulator instances automatically):
+### 🛋️ My Base & Custom Artwork
 
-```powershell
-# Full pre-PR verification (safety scan, typecheck, lint, format, unit tests, emulator rules/integration, E2E, build)
-corepack pnpm verify:pr
+- Open **My Base** to design your own `12×8` room with furniture, rotations, custom backgrounds, and uploaded pieces.
+- Upload custom **avatars**, **256×320 action sheets**, and **shared office art** at the Art Workshop (`8` shared image slots per teammate).
 
-# Fast inner-loop check (skips emulator & Playwright E2E)
-corepack pnpm verify:pr:fast
-```
+### 💬 Unified Chat + Local `@T3` / `@agent`
 
-Individual commands:
+- Focus the bottom bar and type `@` to message **All (`#general`)**, any **teammate (1-on-1 DM)**, or your optional local **`@T3`** / **`@agent`** assistant.
 
-```powershell
-corepack pnpm check:safety
-corepack pnpm check
-corepack pnpm lint
-corepack pnpm format:check
-corepack pnpm test
-corepack pnpm test:scripts
-corepack pnpm test:emulator
-corepack pnpm test:e2e
-corepack pnpm build
-corepack pnpm start
-```
+---
 
-## Cloud Verification
+## Want to Add Skins, Crops, or Mini-Games?
 
-After a `main` production deployment, save each real Google account once in Chrome and run the cloud smoke suite:
+You do **not** need to be an engineer to help build T3 Gather!
 
-```powershell
-corepack pnpm e2e:cloud:login personal
-corepack pnpm e2e:cloud:login work
-corepack pnpm test:e2e:cloud
-```
+- **Designers, Planners & Non-Tech Teammates:** Start with the [Non-Technical Contributor Guide & Prompt Helpers](docs/non-tech-guide.md) to build skins, art, crops, or mini-games safely with your AI agent.
+- **Engineers & Maintainers:** See [TECH_README.md](TECH_README.md) for local Firebase emulators, test suites, CI/CD, and deployment commands.
 
-Browser login state is saved under gitignored `.state/cloud/`. Set `E2E_RELEASE_SHA` to require `/version.json` to match the expected full commit SHA.
+## Explore More Docs
 
-## Deployment
-
-Every branch push and pull request runs CI verification in [deploy.yml](.github/workflows/deploy.yml) using emulator fixtures only. Only successful runs on `main` deploy to Firebase Hosting, Firestore Rules/Indexes, and RTDB Rules via the `production` environment.
-
-For an authorized local deployment with production policy and `apps/client/.env.local` configured:
-
-```powershell
-corepack pnpm rules:build
-corepack pnpm build
-corepack pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project t3-gather-daddc576
-```
+| Guide                                                                    | Purpose                                                           |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| [TECH_README.md](TECH_README.md)                                         | Developer setup, emulators, verification commands, and deployment |
+| [docs/non-tech-guide.md](docs/non-tech-guide.md)                         | Plain-English limits and copy-paste AI Prompt Helpers             |
+| [docs/game-systems.md](docs/game-systems.md)                             | Controls, Farm, Personal Base, Arena, and asset quotas            |
+| [docs/custom-artwork-and-actions.md](docs/custom-artwork-and-actions.md) | Custom avatars, action sheets, and office scene art               |
+| [docs/t3-link.md](docs/t3-link.md)                                       | Optional local T3 activity sync and `@T3` / `@agent` Q&A          |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                             | Microkernel architecture, platform assumptions, and repo map      |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                                       | Contributor tiers, protected paths, and Pull Request workflow     |
