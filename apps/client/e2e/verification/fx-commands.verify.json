@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "featureId": "fx-commands",
+  "ownerPaths": [
+    "apps/client/src/plugins/lobby/fx/",
+    "apps/client/src/plugins/lobby/skill/",
+    "apps/client/src/plugins/lobby/arena/",
+    "apps/client/src/plugins/lobby/command/",
+    "apps/client/src/plugins/lobby/cache/",
+    "apps/client/src/shared/lobby/fx/",
+    "apps/client/src/shared/lobby/skill/",
+    "apps/client/src/shared/lobby/arena/",
+    "apps/client/src/engine/fx/",
+    "apps/client/src/engine/skill/",
+    "apps/t3-link/"
+  ],
+  "userJourney": {
+    "entryPoint": "Sign in as a teammate, link local T3 helper, and use /ai or /skill from the unified chat input.",
+    "action": "Generate and broadcast a lobby effect with /ai, preview/reroll/save a PvP skill with /skill, cast it in the Arena with key 4 alongside projectiles, and persist Effects preferences across reload.",
+    "expectedObservation": "Effects play for teammates without posting prompts to chat, saved skills respect power/cooldown budgets, projectiles (/fx) and skill casts (/skillFx) never overwrite each other, and defence/buff statuses apply only inside the Arena."
+  },
+  "guardrails": {
+    "maxBounds": "1 /ai effect per 60 s and 20 per UTC day, 10-minute /skill save cooldown, max 60 total skill damage, max 120 power, max 8 power/s, cooldown >= 2x status duration, status applies once per cast.",
+    "legacySaveBehavior": "Older accounts without skills/{uid} or /skillFx/{uid} load cleanly with zero migration; existing /fx/{uid} projectile format remains unchanged.",
+    "otherPlayersView": "Teammates see aimed effects/skills and can mute others' visuals without disabling Arena combat hits; localStorage caches specs lazily per revision.",
+    "viewportCheck": "Command status card and Effects settings remain inside the 16:9 frame at 390x320 and desktop viewports."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/fx-commands.spec.ts",
+    "controlledFailureCase": "Casting /ai a second time inside 60 s is blocked, saving /skill inside 10 minutes or over power budget is rejected by Firestore rules, /fx rejects skill payloads, and hostile Origins to t3-link return 403.",
+    "snapshotAccounts": [
+      "alice@example.com",
+      "bob@example.com",
+      "carol@example.com",
+      "dave@example.com"
+    ],
+    "status": "in-sync",
+    "changeNote": "Added real-surface verification skill (.agents/skills/mc-verify-fx), typed t3-link simulation harness, /skillFx RTDB channel separation, and Arena-only self-status gate."
+  }
+}
