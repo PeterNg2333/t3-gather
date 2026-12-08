@@ -1,7 +1,11 @@
-import type { ArenaFrame, Input } from './arena.dto.ts'
-import { advance, createFrame } from './arena.reducer.ts'
-import { BOT_PLAN_MS, COMPUTER_UID, planBot } from './bot.helper.ts'
-import { FRAME_MS } from './constants.ts'
+import type { ArenaFrame, Input } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { advance, createFrame } from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
+import {
+  BOT_PLAN_MS,
+  COMPUTER_UID,
+  planBot,
+} from '@/plugins/games/water-balloon-arena/model/bot.helper.ts'
+import { FRAME_MS } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 import { InputBuffer } from './input.helper.ts'
 
 class PracticeSession {

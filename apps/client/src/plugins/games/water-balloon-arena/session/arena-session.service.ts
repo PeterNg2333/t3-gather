@@ -7,12 +7,15 @@ import {
   type Input,
   type RoomState,
   type Signal,
-} from './arena.dto.ts'
-import { advance, createFrame } from './arena.reducer.ts'
-import { FRAME_MS } from './constants.ts'
+} from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { advance, createFrame } from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
+import { FRAME_MS } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 import { InputBuffer } from './input.helper.ts'
 import { createIdentity, localSdp, newPeer, seal, sharedKey, unseal } from './peer.helper.ts'
-import { changeRoom, type RoomAction } from './room.reducer.ts'
+import {
+  changeRoom,
+  type RoomAction,
+} from '@/plugins/games/water-balloon-arena/model/room.reducer.ts'
 
 interface SessionView {
   room: RoomState | null

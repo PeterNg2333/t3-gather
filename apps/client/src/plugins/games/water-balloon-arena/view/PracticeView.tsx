@@ -3,8 +3,8 @@ import { ArenaBoard, type AvatarLookup } from './ArenaBoard.tsx'
 import { ArenaClock } from './ArenaClock.tsx'
 import { ArenaControls } from './ArenaControls.tsx'
 import { ArenaPowerList } from './ArenaPowerIcon.tsx'
-import type { ArenaFrame, Input } from './arena.dto.ts'
-import { MAP_NAME, MATCH_MS } from './constants.ts'
+import type { ArenaFrame, Input } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { MAP_NAME, MATCH_MS } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 const PracticeView = ({
   frame,

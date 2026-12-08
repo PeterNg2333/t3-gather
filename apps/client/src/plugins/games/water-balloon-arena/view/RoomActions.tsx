@@ -1,5 +1,8 @@
 import { Bot } from 'lucide-react'
-import type { SessionView, UserAction } from './arena-session.service.ts'
+import type {
+  SessionView,
+  UserAction,
+} from '@/plugins/games/water-balloon-arena/session/arena-session.service.ts'
 import { playingStatus, type RoomViewModel } from './room-view.helper.ts'
 
 interface ActionProps {

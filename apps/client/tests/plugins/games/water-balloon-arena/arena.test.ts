@@ -4,12 +4,12 @@ import {
   readInput,
   readRoom,
   type RoomState,
-} from '@/plugins/games/water-balloon-arena/arena.dto.ts'
+} from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
 import {
   advance,
   createFrame,
   type Controls,
-} from '@/plugins/games/water-balloon-arena/arena.reducer.ts'
+} from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
 import {
   BALLOON_MS,
   CONNECT_MS,
@@ -18,16 +18,19 @@ import {
   MOVE_MS,
   SPEED_STEP_MS,
   TRAP_MS,
-} from '@/plugins/games/water-balloon-arena/constants.ts'
+} from '@/plugins/games/water-balloon-arena/model/constants.ts'
 import {
   createIdentity,
   seal,
   sharedKey,
   unseal,
-} from '@/plugins/games/water-balloon-arena/peer.helper.ts'
-import { changeRoom, type RoomAction } from '@/plugins/games/water-balloon-arena/room.reducer.ts'
-import { COMPUTER_UID, planBot } from '@/plugins/games/water-balloon-arena/bot.helper.ts'
-import { InputBuffer } from '@/plugins/games/water-balloon-arena/input.helper.ts'
+} from '@/plugins/games/water-balloon-arena/session/peer.helper.ts'
+import {
+  changeRoom,
+  type RoomAction,
+} from '@/plugins/games/water-balloon-arena/model/room.reducer.ts'
+import { COMPUTER_UID, planBot } from '@/plugins/games/water-balloon-arena/model/bot.helper.ts'
+import { InputBuffer } from '@/plugins/games/water-balloon-arena/session/input.helper.ts'
 
 const seats = ['a', 'b', 'c', 'd'].map((uid) => ({ uid, name: uid }))
 const frame = () => createFrame(seats.slice(0, 2))

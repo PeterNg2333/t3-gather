@@ -1,6 +1,10 @@
 import { Droplets, Footprints, MoveHorizontal } from 'lucide-react'
-import type { ArenaFrame } from './arena.dto.ts'
-import { POWER_LABELS, POWER_UPS, type PowerUp } from './constants.ts'
+import type { ArenaFrame } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import {
+  POWER_LABELS,
+  POWER_UPS,
+  type PowerUp,
+} from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 const ICONS = { capacity: Droplets, range: MoveHorizontal, speed: Footprints }
 

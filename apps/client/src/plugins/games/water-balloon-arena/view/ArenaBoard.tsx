@@ -2,7 +2,7 @@ import type { AvatarArt } from '@/kernel/sdk.ts'
 import { ArenaAvatar } from './ArenaAvatar.tsx'
 import { ArenaPowerIcon } from './ArenaPowerIcon.tsx'
 import { ArenaScenery } from './ArenaScenery.tsx'
-import type { ArenaFrame, Move } from './arena.dto.ts'
+import type { ArenaFrame, Move } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
 import {
   CELL_COUNT,
   CRATES,
@@ -13,7 +13,7 @@ import {
   TEAM_NAMES,
   WALLS,
   WIDTH,
-} from './constants.ts'
+} from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 type AvatarLookup = (uid: string, facing: Move) => AvatarArt | null
 

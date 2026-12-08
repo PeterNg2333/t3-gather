@@ -1,5 +1,5 @@
-import type { ArenaFrame, Seat } from './arena.dto.ts'
-import { TEAM_NAMES } from './constants.ts'
+import type { ArenaFrame, Seat } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { TEAM_NAMES } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 type Player = ArenaFrame['players'][number]
 

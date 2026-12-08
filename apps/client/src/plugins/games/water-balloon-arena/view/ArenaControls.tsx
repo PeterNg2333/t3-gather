@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Droplet } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import type { Input, Move } from './arena.dto.ts'
-import { DIRECTIONS } from './constants.ts'
+import type { Input, Move } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { DIRECTIONS } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 const MOVES = {
   up: { label: 'Move up', Icon: ArrowUp, keys: ['ArrowUp', 'w'] },

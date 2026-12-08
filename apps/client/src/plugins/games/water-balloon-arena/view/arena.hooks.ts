@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { GameRuntimeContext } from '@/kernel/sdk.ts'
 import type { AvatarLookup } from './ArenaBoard.tsx'
-import { ArenaSession, initialView } from './arena-session.service.ts'
-import type { ArenaFrame } from './arena.dto.ts'
-import { COMPUTER_AVATAR, COMPUTER_UID } from './bot.helper.ts'
-import { PracticeSession } from './practice-session.service.ts'
+import {
+  ArenaSession,
+  initialView,
+} from '@/plugins/games/water-balloon-arena/session/arena-session.service.ts'
+import type { ArenaFrame } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import {
+  COMPUTER_AVATAR,
+  COMPUTER_UID,
+} from '@/plugins/games/water-balloon-arena/model/bot.helper.ts'
+import { PracticeSession } from '@/plugins/games/water-balloon-arena/session/practice-session.service.ts'
 
 type Runtime = Pick<
   GameRuntimeContext,

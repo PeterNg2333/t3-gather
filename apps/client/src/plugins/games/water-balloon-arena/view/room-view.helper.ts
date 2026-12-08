@@ -1,7 +1,11 @@
-import type { SessionView } from './arena-session.service.ts'
-import type { ArenaFrame } from './arena.dto.ts'
-import { CONNECT_MS, MATCH_MS, TEAM_NAMES } from './constants.ts'
-import { expiredRoom } from './room.reducer.ts'
+import type { SessionView } from '@/plugins/games/water-balloon-arena/session/arena-session.service.ts'
+import type { ArenaFrame } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import {
+  CONNECT_MS,
+  MATCH_MS,
+  TEAM_NAMES,
+} from '@/plugins/games/water-balloon-arena/model/constants.ts'
+import { expiredRoom } from '@/plugins/games/water-balloon-arena/model/room.reducer.ts'
 
 type Player = ArenaFrame['players'][number]
 type Result = { winner: 0 | 1 | null; aborted?: boolean } | null | undefined

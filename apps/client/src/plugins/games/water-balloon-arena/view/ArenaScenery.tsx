@@ -1,6 +1,13 @@
 import { memo } from 'react'
-import { step } from './arena.reducer.ts'
-import { CELL_COUNT, DIRECTIONS, MAP, SPAWNS, WALLS, WIDTH } from './constants.ts'
+import { step } from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
+import {
+  CELL_COUNT,
+  DIRECTIONS,
+  MAP,
+  SPAWNS,
+  WALLS,
+  WIDTH,
+} from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 const SIZE = 32
 const HEIGHT_PX = (CELL_COUNT / WIDTH) * SIZE
