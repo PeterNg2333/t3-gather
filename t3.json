@@ -3,17 +3,17 @@
   "scripts": [
     {
       "name": "Install Dependencies",
-      "command": "corepack pnpm install --frozen-lockfile",
+      "command": "pnpm install --frozen-lockfile",
       "icon": "configure"
     },
     {
       "name": "Build T3 Gather",
-      "command": "corepack pnpm build",
+      "command": "pnpm build",
       "icon": "build"
     },
     {
       "name": "Open T3 Gather",
-      "command": "corepack pnpm start",
+      "command": "pnpm start",
       "previewUrl": "http://127.0.0.1:8787/",
       "autoOpenPreview": true,
       "stopOnSettle": true

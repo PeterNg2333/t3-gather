@@ -4,17 +4,17 @@ Link to T3 shares an aggregate activity flag from the T3 instance on the same co
 
 ## Start the Local Helper
 
-From the repository root, with Node 22.16 or later:
+From the repository root, with Node 22.16 or later and pnpm 10:
 
 ```powershell
-corepack pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile
 Copy-Item apps/t3-link/.env.example apps/t3-link/.env.local
 ```
 
 Set `GATHER_T3_MCP_URL` in `apps/t3-link/.env.local` to this computer's local T3 `/mcp` endpoint, then start the helper:
 
 ```powershell
-corepack pnpm t3-link
+pnpm t3-link
 ```
 
 The example uses `http://127.0.0.1:3773/mcp`. Verify the port in your local T3 configuration rather than assuming every computer uses the default. Only loopback HTTP(S) URLs ending exactly in `/mcp` are accepted. Missing configuration returns `NOT_CONFIGURED`; the helper never substitutes demo activity.
@@ -66,11 +66,11 @@ Configure optional Q&A targets in `apps/t3-link/.env.local`, then restart the he
 
 ## Verification
 
-Unit tests (included in `corepack pnpm test`):
+Unit tests (included in `pnpm test`):
 
 ```powershell
-corepack pnpm --filter @t3-gather/t3-link test
-corepack pnpm --filter @t3-gather/client exec vitest run --project unit tests/plugins/t3-link
+pnpm --filter @t3-gather/t3-link test
+pnpm --filter @t3-gather/client exec vitest run --project unit tests/plugins/t3-link
 ```
 
 These cover origin/host rejection, aggregate-only responses, revoked approval, stale data, opt-in persistence, Q&A limits/deduplication/concurrency, an actual ACP fixture subprocess, and sign-out cancellation.
@@ -79,10 +79,10 @@ Opt-in live E2E tests (excluded from CI because runners have no local T3 instanc
 
 ```powershell
 # Live @T3 / @agent question test (requires configured helper and running model/T3; set E2E_QA_EXPECTED as needed)
-corepack pnpm --filter @t3-gather/firestore rules:build:emulator
-corepack pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "corepack pnpm --filter @t3-gather/client exec playwright test --config playwright-t3.config.ts questions.spec.ts"
+pnpm --filter @t3-gather/firestore rules:build:emulator
+pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "pnpm --filter @t3-gather/client exec playwright test --config playwright-t3.config.ts questions.spec.ts"
 
 # Live activity & Farm voucher test (requires approved helper and active T3 run)
-corepack pnpm --filter @t3-gather/firestore rules:build:emulator
-corepack pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "corepack pnpm --filter @t3-gather/client exec playwright test --config playwright-t3.config.ts t3-link.spec.ts"
+pnpm --filter @t3-gather/firestore rules:build:emulator
+pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "pnpm --filter @t3-gather/client exec playwright test --config playwright-t3.config.ts t3-link.spec.ts"
 ```

@@ -16,21 +16,21 @@ const steps = [
       : ['scripts/checks/safety-check.mjs'],
   },
   { name: 'Script unit tests', command: 'node', args: ['--test', 'scripts/checks/*.test.mjs'] },
-  { name: 'TypeScript check', command: 'corepack', args: ['pnpm', 'check'] },
-  { name: 'Lint & dependency boundaries', command: 'corepack', args: ['pnpm', 'lint'] },
-  { name: 'Format check', command: 'corepack', args: ['pnpm', 'format:check'] },
-  { name: 'Workspace unit tests', command: 'corepack', args: ['pnpm', 'test'] },
+  { name: 'TypeScript check', command: 'pnpm', args: ['check'] },
+  { name: 'Lint & dependency boundaries', command: 'pnpm', args: ['lint'] },
+  { name: 'Format check', command: 'pnpm', args: ['format:check'] },
+  { name: 'Workspace unit tests', command: 'pnpm', args: ['test'] },
   ...(fastMode
     ? []
     : [
         {
           name: 'Firebase rules & emulator integration',
-          command: 'corepack',
-          args: ['pnpm', 'test:emulator'],
+          command: 'pnpm',
+          args: ['test:emulator'],
         },
-        { name: 'Playwright browser E2E', command: 'corepack', args: ['pnpm', 'test:e2e'] },
+        { name: 'Playwright browser E2E', command: 'pnpm', args: ['test:e2e'] },
       ]),
-  { name: 'Production build', command: 'corepack', args: ['pnpm', 'build'] },
+  { name: 'Production build', command: 'pnpm', args: ['build'] },
 ]
 
 const results = []

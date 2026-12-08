@@ -72,12 +72,12 @@ The `auto-update` plugin owns versioned Feature/Fix release notes. Each release 
 Run from the repository root with no manually running emulators on local test ports (`5173`, `5174`, `8080`, `9000`, `9099`, `4400`):
 
 ```powershell
-corepack pnpm verify:pr
-corepack pnpm --filter @t3-gather/client exec node scripts/verify-avatar-actions.mjs
+pnpm verify:pr
+pnpm --filter @t3-gather/client exec node scripts/verify-avatar-actions.mjs
 ```
 
-- `corepack pnpm test:emulator` exercises Firestore/RTDB security rules, asset quotas, Personal Base ownership/economics, and Farm production transactions (including 50-player room checks).
-- `corepack pnpm test:e2e` runs the fresh-emulator Playwright suite under `apps/client/e2e/` covering auth, 8-player office sync, arena combat, custom artwork, Personal Base persistence, Farm production/responsive scaling, unified chat, display modes, and update notes.
-- Run database and E2E suites sequentially against fresh emulators; never run emulator-owning test scripts while `corepack pnpm emulators` is already running.
-- Post-deploy production verification is a separate step: compare `/version.json` against the deployed commit SHA and run `E2E_RELEASE_SHA=<sha> corepack pnpm test:e2e:cloud`.
+- `pnpm test:emulator` exercises Firestore/RTDB security rules, asset quotas, Personal Base ownership/economics, and Farm production transactions (including 50-player room checks).
+- `pnpm test:e2e` runs the fresh-emulator Playwright suite under `apps/client/e2e/` covering auth, 8-player office sync, arena combat, custom artwork, Personal Base persistence, Farm production/responsive scaling, unified chat, display modes, and update notes.
+- Run database and E2E suites sequentially against fresh emulators; never run emulator-owning test scripts while `pnpm emulators` is already running.
+- Post-deploy production verification is a separate step: compare `/version.json` against the deployed commit SHA and run `E2E_RELEASE_SHA=<sha> pnpm test:e2e:cloud`.
 - The current requirement map and verification bounds are in [Game systems verification](game-systems-verification.md).

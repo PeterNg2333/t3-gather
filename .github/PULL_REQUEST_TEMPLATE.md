@@ -18,13 +18,13 @@ Summarize the user's original request in plain language, what was actually built
 
 ## Code Boundary Check
 
-- [ ] No forbidden cross-layer or sibling-plugin imports (`corepack pnpm lint` / `dependency-cruiser` passed)
+- [ ] No forbidden cross-layer or sibling-plugin imports (`pnpm lint` / `dependency-cruiser` passed)
 - [ ] No runtime boundary workarounds (no `window.*` globals to share plugin state, no duplicated kernel/Firebase logic, no weakened `checkignore.json` or `.dependency-cruiser.cjs` rules)
 
 ## Mandatory Pre-PR Automated Checks
 
-- [ ] `corepack pnpm check:safety` passed (no unsafe DOM/eval patterns, secrets, disabled tests, or layout violations)
-- [ ] `corepack pnpm verify:pr` passed locally (or explain why any emulator/E2E step was deferred to CI)
+- [ ] `pnpm check:safety` passed (no unsafe DOM/eval patterns, secrets, disabled tests, or layout violations)
+- [ ] `pnpm verify:pr` passed locally (or explain why any emulator/E2E step was deferred to CI)
 - [ ] If touching Tier 1 only as a contributor: `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` passed
 - [ ] Verified all non-negotiable invariants in `.agents/skills/gather-pr-gate/SKILL.md`
 - [ ] Any new or updated documentation is in English and follows `.agents/skills/asd-ste100/SKILL.md` (personal scratch notes stay in `.docs/`, never committed)

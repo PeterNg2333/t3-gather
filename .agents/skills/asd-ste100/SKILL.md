@@ -20,8 +20,8 @@ All committed repository documentation MUST be written in clear English. Follow 
    - Procedural instructions: maximum **20 words** per sentence.
    - Descriptive text: maximum **25 words** per sentence.
 3. **Put one instruction per sentence.** Do not combine multiple actions with "and then" unless they happen together.
-   - Good: `Run corepack pnpm emulators. Open a second terminal and run corepack pnpm dev.`
-   - Bad: `Run corepack pnpm emulators and then open a second terminal so that you can start the dev server.`
+   - Good: `Run pnpm emulators. Open a second terminal and run pnpm dev.`
+   - Bad: `Run pnpm emulators and then open a second terminal so that you can start the dev server.`
 4. **Use imperative verbs for steps.** Start each step with a clear action verb (`Run`, `Open`, `Create`, `Verify`, `Stop`).
 5. **Use one word for one meaning.** Keep terms consistent across all docs (`emulator`, `allowlist`, `skin`, `plugin`, `GameRoom`, `Pull Request`).
 6. **Avoid long noun clusters.** Use at most three nouns in a row. Add prepositions when needed.
