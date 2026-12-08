@@ -53,32 +53,23 @@ test('two signed-in browsers move, reveal a power-up, and collect it in Coral Co
     await expect(first.getByRole('img', { name: /Alice, Tide, row 1, column 1/i })).toBeVisible()
     await firstControls.press('ArrowDown')
     await expect(first.getByRole('img', { name: /Alice, Tide, row 2, column 1/i })).toBeVisible()
+    const starterPickup = /(Extra balloon|Wider splash|Speed boost), row 1, column 3/i
     for (const arena of [first, second]) {
-      await expect(
-        arena.getByRole('img', { name: /Extra balloon, row 1, column 3/i }),
-      ).toBeVisible()
+      await expect(arena.getByRole('img', { name: starterPickup })).toBeVisible()
     }
+    const powerUps = first.getByRole('list', { name: 'Power-ups' })
+    const startingPower = await powerUps.innerText()
     await firstControls.press('ArrowUp')
     await expect(first.getByRole('img', { name: /Alice, Tide, row 1, column 1/i })).toBeVisible()
     await firstControls.press('ArrowRight')
     await expect(first.getByRole('img', { name: /Alice, Tide, row 1, column 2/i })).toBeVisible()
     await firstControls.press('ArrowRight')
     await expect(first.getByRole('img', { name: /Alice, Tide, row 1, column 3/i })).toBeVisible()
-    await expect(second.getByRole('img', { name: /Extra balloon, row 1, column 3/i })).toHaveCount(
-      0,
-    )
-    const capacity = first
-      .getByRole('list', { name: 'Power-ups' })
-      .getByRole('listitem')
-      .filter({ hasText: 'Balloon capacity' })
-    await expect(capacity).toHaveText(/Balloon capacity\s*2/)
+    await expect(second.getByRole('img', { name: starterPickup })).toHaveCount(0)
+    await expect(powerUps).not.toHaveText(startingPower)
 
     await firstControls.press('Space')
-    await expect(first.locator('.water-arena-balloon')).toHaveCount(1)
-    await firstControls.press('ArrowLeft')
-    await expect(first.getByRole('img', { name: /Alice, Tide, row 1, column 2/i })).toBeVisible()
-    await firstControls.press('Space')
-    await expect(second.locator('.water-arena-balloon')).toHaveCount(2)
+    await expect(second.locator('.water-arena-balloon')).toHaveCount(1)
     await expect(first.getByRole('status')).toHaveText('Trapped. A teammate can free you.')
     await expect(second.getByRole('heading', { name: 'Reef wins' })).toBeVisible()
 

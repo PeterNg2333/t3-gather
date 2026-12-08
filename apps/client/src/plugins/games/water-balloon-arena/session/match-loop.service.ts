@@ -5,6 +5,7 @@ import type {
 } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
 import { advance, createFrame } from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
 import { FRAME_MS } from '@/plugins/games/water-balloon-arena/model/constants.ts'
+import { newSeed } from '@/plugins/games/water-balloon-arena/model/drops.helper.ts'
 import { InputBuffer } from './input.helper.ts'
 
 interface LoopHooks {
@@ -22,7 +23,7 @@ class MatchLoop {
     seats: readonly Seat[],
     private readonly hooks: LoopHooks,
   ) {
-    this.frame = createFrame(seats)
+    this.frame = createFrame(seats, newSeed())
   }
 
   record(uid: string, input: Input) {

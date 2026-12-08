@@ -67,9 +67,9 @@ const useAvatarLookup = ({ me, teammates, avatarArt }: Runtime): AvatarLookup =>
   )
   const team = useSyncExternalStore(follow, () => teammates.get())
   return (uid, facing) => {
+    if (uid === me.uid) return avatarArt(me.avatar, facing)
     if (uid === COMPUTER_UID) return avatarArt(COMPUTER_AVATAR, facing)
-    const spec =
-      team.find((member) => member.uid === uid)?.avatar ?? (uid === me.uid ? me.avatar : undefined)
+    const spec = team.find((member) => member.uid === uid)?.avatar
     return spec ? avatarArt(spec, facing) : null
   }
 }

@@ -10,11 +10,13 @@ import { advance, createFrame } from '@/plugins/games/water-balloon-arena/model/
 import {
   BALLOON_MS,
   CONNECT_MS,
+  CRATES,
   FRAME_MS,
   MATCH_MS,
   MAX_POWER,
   MOVE_MS,
   SPEED_STEP_MS,
+  STARTER_CRATES,
   TRAP_MS,
 } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 import {
@@ -31,6 +33,7 @@ import { COMPUTER_UID, planBot } from '@/plugins/games/water-balloon-arena/model
 import { InputBuffer } from '@/plugins/games/water-balloon-arena/session/input.helper.ts'
 import { PracticeSession } from '@/plugins/games/water-balloon-arena/session/practice-session.service.ts'
 import type { ArenaFrame } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { mirror, placeDrops } from '@/plugins/games/water-balloon-arena/model/drops.helper.ts'
 
 const seats = ['a', 'b', 'c', 'd'].map((uid) => ({ uid, name: uid }))
 const frame = () => createFrame(seats.slice(0, 2))
@@ -60,12 +63,8 @@ describe('real-time Water Balloon Arena', () => {
     expect(burst.splashes).toEqual(expect.arrayContaining([0, 1, 2, 9, 18]))
     expect(burst.splashes).not.toContain(3)
     expect(burst.crates).not.toContain(2)
-    expect(burst.pickups).toEqual(
-      expect.arrayContaining([
-        { cell: 2, kind: 'capacity' },
-        { cell: 18, kind: 'speed' },
-      ]),
-    )
+    expect(burst.pickups.map(({ cell }) => cell)).toContain(2)
+    expect(burst.pickups).toEqual(burst.drops.filter(({ cell }) => cell === 2 || cell === 18))
     expect(advance(burst, BALLOON_MS + 1, new Map()).pickups).toEqual(burst.pickups)
     expect(burst.players[0].status).toBe('trapped')
     expect(advance(burst, BALLOON_MS + TRAP_MS, new Map()).result).toEqual({ winner: 1 })
@@ -259,5 +258,22 @@ describe('Water Balloon Arena practice loop', () => {
     session.stop()
     vi.advanceTimersByTime(FRAME_MS * 10)
     expect(frames).toHaveLength(1)
+  })
+})
+
+describe('Water Balloon Arena power-up drops', () => {
+  it('hides power-ups in random crates that mirror each side of the map', () => {
+    const layouts = Array.from({ length: 20 }, (_, seed) => placeDrops(seed))
+    for (const drops of layouts) {
+      expect(drops).toHaveLength(10)
+      const kinds = new Map(drops.map(({ cell, kind }) => [cell, kind]))
+      for (const { cell, kind } of drops) {
+        expect(CRATES).toContain(cell)
+        expect(kinds.get(mirror(cell))).toBe(kind)
+      }
+      for (const cell of STARTER_CRATES) expect(kinds.has(cell)).toBe(true)
+    }
+    expect(placeDrops(7)).toEqual(placeDrops(7))
+    expect(new Set(layouts.map((drops) => JSON.stringify(drops))).size).toBeGreaterThan(10)
   })
 })
