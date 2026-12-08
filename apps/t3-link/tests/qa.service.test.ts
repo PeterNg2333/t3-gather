@@ -30,7 +30,7 @@ test('Q&A uses configured targets and deduplicates requests without silently ret
   )
 })
 test('failed turns stay deduplicated and concurrent questions cannot interleave', async () => {
-  let finish
+  let finish: ((reason?: unknown) => void) | undefined
   const service = createQuestionService(
     { threadId: 'dedicated' },
     {
@@ -43,7 +43,7 @@ test('failed turns stay deduplicated and concurrent questions cannot interleave'
   const first = service.ask(question, signal())
   await Promise.resolve()
   await assert.rejects(service.ask({ ...question, id: 'question-5678' }, signal()), /BUSY/)
-  finish(new Error('T3_INCOMPLETE'))
+  finish?.(new Error('T3_INCOMPLETE'))
   await assert.rejects(first, /T3_INCOMPLETE/)
   await assert.rejects(service.ask(question, signal()), /T3_INCOMPLETE/)
 })

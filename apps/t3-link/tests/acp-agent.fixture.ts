@@ -1,7 +1,7 @@
 import { Readable, Writable } from 'node:stream'
 import { agent, methods, ndJsonStream, PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
 
-const fixture = agent({ name: 'test-agent', version: '1.0.0' })
+const fixture = agent({ name: 'test-agent' })
   .onRequest(methods.agent.initialize, () => ({
     protocolVersion: PROTOCOL_VERSION,
     agentInfo: { name: 'test-agent', version: '1' },
@@ -10,7 +10,9 @@ const fixture = agent({ name: 'test-agent', version: '1.0.0' })
   }))
   .onRequest(methods.agent.session.new, () => ({ sessionId: 'test-session' }))
   .onRequest(methods.agent.session.prompt, async ({ params, client }) => {
-    if (params.prompt[0].text === 'wait') await new Promise((resolve) => setTimeout(resolve, 10000))
+    const first = params.prompt[0]
+    if (first?.type === 'text' && first.text === 'wait')
+      await new Promise((resolve) => setTimeout(resolve, 10000))
     const permission = await client.request(methods.client.session.requestPermission, {
       sessionId: params.sessionId,
       toolCall: { toolCallId: 'test-tool', title: 'Test permission', status: 'pending' },

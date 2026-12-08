@@ -1,14 +1,28 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto'
-import { LINK_TIMING } from './constants.mjs'
+import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js'
+import type {
+  OAuthClientInformationMixed,
+  OAuthTokens,
+} from '@modelcontextprotocol/sdk/shared/auth.js'
+import { LINK_TIMING } from './constants.ts'
 
 const READ_SCOPE = 'orchestration:read'
 
-const createMemoryAuth = (redirectUrl, now = Date.now) => {
-  let clientInfo
-  let tokens
-  let verifier
-  let pendingState
-  let authorizationUrl
+type CredentialScope = 'all' | 'client' | 'tokens' | 'verifier' | 'discovery'
+
+interface MemoryAuth {
+  provider: OAuthClientProvider & Required<Pick<OAuthClientProvider, 'state'>>
+  clear(): void
+  readonly authorizationUrl: string | undefined
+  consumeState(state: unknown): boolean
+}
+
+const createMemoryAuth = (redirectUrl: URL, now: () => number = Date.now): MemoryAuth => {
+  let clientInfo: OAuthClientInformationMixed | undefined
+  let tokens: OAuthTokens | undefined
+  let verifier: string | undefined
+  let pendingState: string | undefined
+  let authorizationUrl: string | undefined
   let startedAt = 0
   const clear = () => {
     clientInfo = undefined
@@ -17,7 +31,7 @@ const createMemoryAuth = (redirectUrl, now = Date.now) => {
     pendingState = undefined
     authorizationUrl = undefined
   }
-  const provider = {
+  const provider: MemoryAuth['provider'] = {
     redirectUrl,
     clientMetadata: {
       client_name: 'T3 Gather Activity Link',
@@ -52,7 +66,7 @@ const createMemoryAuth = (redirectUrl, now = Date.now) => {
       readOnlyUrl.searchParams.set('scope', READ_SCOPE)
       authorizationUrl = readOnlyUrl.href
     },
-    invalidateCredentials: (scope) => {
+    invalidateCredentials: (scope: CredentialScope) => {
       if (scope === 'all') clear()
       if (scope === 'client') clientInfo = undefined
       if (scope === 'tokens') tokens = undefined
@@ -83,3 +97,4 @@ const createMemoryAuth = (redirectUrl, now = Date.now) => {
 }
 
 export { createMemoryAuth }
+export type { MemoryAuth }

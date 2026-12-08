@@ -1,36 +1,62 @@
 import assert from 'node:assert/strict'
-import { request } from 'node:http'
+import { request, type IncomingHttpHeaders } from 'node:http'
 import { test } from 'node:test'
 import { APP_ORIGINS } from '#constants'
-import { createLinkServer } from '#http'
+import { createLinkServer, type LinkHostOptions } from '#http'
+import type { QuestionAnswer, Questions } from '#types'
 
-const withServer = async (run, overrides = {}, questions) => {
-  const connection = {
-    sample: async () => ({ active: true, at: 123, tokens: 'private', threads: ['private'] }),
+interface HttpReply {
+  status: number | undefined
+  headers: IncomingHttpHeaders
+  body: string
+}
+
+type Send = (
+  path?: string,
+  headers?: Record<string, string>,
+  method?: string,
+  body?: string,
+) => Promise<HttpReply>
+
+const withServer = async (
+  run: (send: Send) => Promise<void>,
+  overrides: Partial<LinkHostOptions['connection']> = {},
+  questions?: Questions,
+) => {
+  const connection: LinkHostOptions['connection'] = {
+    sample: async () =>
+      ({
+        active: true,
+        at: 123,
+        tokens: 'private',
+        threads: ['private'],
+      }) as { active: boolean; at: number },
     begin: async () => 'http://127.0.0.1:3773/authorize?state=test',
     approve: async (code, state) => code === 'code' && state === 'state',
     ...overrides,
   }
   const server = createLinkServer({ connection, questions })
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const send = (path = '/activity', headers = {}, method = 'GET', body = '') =>
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Server address unavailable')
+  const send: Send = (path = '/activity', headers = {}, method = 'GET', body = '') =>
     new Promise((resolve, reject) => {
       const req = request(
         {
           hostname: '127.0.0.1',
-          port: server.address().port,
+          port: address.port,
           path,
           method,
           headers: { Host: '127.0.0.1:17879', Origin: APP_ORIGINS[0], ...headers },
         },
         (response) => {
-          let body = ''
+          let text = ''
           response.setEncoding('utf8')
-          response.on('data', (chunk) => {
-            body += chunk
+          response.on('data', (chunk: string) => {
+            text += chunk
           })
           response.on('end', () =>
-            resolve({ status: response.statusCode, headers: response.headers, body }),
+            resolve({ status: response.statusCode, headers: response.headers, body: text }),
           )
         },
       )
@@ -40,7 +66,9 @@ const withServer = async (run, overrides = {}, questions) => {
   try {
     await run(send)
   } finally {
-    await new Promise((resolve) => server.close(resolve))
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    )
   }
 }
 
@@ -84,9 +112,10 @@ test('Q&A accepts exact-origin JSON and preserves Unicode without exposing confi
     {},
     {
       available: () => ({ t3: false, agent: true }),
-      ask: async (input) => {
+      ask: async (input: unknown): Promise<QuestionAnswer> => {
         calls++
-        return input
+        const payload = input as { id: string; target: 'agent'; text: string }
+        return { ...payload, provider: 'test' }
       },
     },
   )

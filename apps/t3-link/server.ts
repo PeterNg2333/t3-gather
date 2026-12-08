@@ -1,11 +1,11 @@
-import { LINK_ADDRESS } from './constants.mjs'
-import { readMcpEndpoint } from './endpoint.helper.mjs'
-import { createLinkServer } from './http.host.mjs'
-import { createT3Connection } from './t3.connection.mjs'
-import { createQuestionService, questionConfig } from './qa.service.mjs'
-import { GenerationService, generationConfig } from './generation.service.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { LINK_ADDRESS } from './constants.ts'
+import { readMcpEndpoint } from './endpoint.helper.ts'
+import { GenerationService, generationConfig } from './generation.service.ts'
+import { createLinkServer } from './http.host.ts'
+import { createQuestionService, questionConfig } from './qa.service.ts'
+import { createT3Connection } from './t3.connection.ts'
 
 const endpoint = readMcpEndpoint(process.env.GATHER_T3_MCP_URL)
 const baseUrl = `http://${LINK_ADDRESS.hostname}:${LINK_ADDRESS.port}`
@@ -27,7 +27,7 @@ server.listen(LINK_ADDRESS.port, LINK_ADDRESS.hostname, () => {
     `T3 Gather activity helper listening at ${baseUrl}. Connect from Gather to approve access.`,
   )
 })
-server.on('error', (error) => {
+server.on('error', (error: NodeJS.ErrnoException) => {
   console.error(
     error.code === 'EADDRINUSE'
       ? 'The T3 Gather activity helper port is already in use.'

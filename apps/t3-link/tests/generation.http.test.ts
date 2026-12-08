@@ -1,22 +1,39 @@
 import assert from 'node:assert/strict'
-import { request } from 'node:http'
+import { request, type IncomingHttpHeaders } from 'node:http'
 import { test } from 'node:test'
 import { APP_ORIGINS } from '#constants'
 import { GenerationService } from '#gen'
 import { createLinkServer } from '#http'
+import type { GenerationConfig, Generator, RunT3 } from '#types'
+
+interface HttpReply {
+  status: number | undefined
+  text: string
+  headers: IncomingHttpHeaders
+}
+
+interface RequestOptions {
+  method?: string
+  headers?: Record<string, string>
+  body?: string
+}
+
+type Send = (path: string, options?: RequestOptions) => Promise<HttpReply>
 
 const connection = { sample: async () => ({ active: true, at: 1 }) }
-const completed = async () => ({ status: 'completed', output: { v: 1 } })
+const completed: RunT3 = async () => ({ status: 'completed', output: { v: 1 } })
 
-const withServer = async (run, generation) => {
+const withServer = async (run: (send: Send) => Promise<void>, generation?: Generator) => {
   const server = createLinkServer({ connection, generation })
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const send = (path, { method = 'GET', headers = {}, body = '' } = {}) =>
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Server address unavailable')
+  const send: Send = (path, { method = 'GET', headers = {}, body = '' } = {}) =>
     new Promise((resolve, reject) => {
       const req = request(
         {
           hostname: '127.0.0.1',
-          port: server.address().port,
+          port: address.port,
           path,
           method,
           headers: { Host: '127.0.0.1:17879', Origin: APP_ORIGINS[0], ...headers },
@@ -24,7 +41,7 @@ const withServer = async (run, generation) => {
         (response) => {
           let text = ''
           response.setEncoding('utf8')
-          response.on('data', (chunk) => (text += chunk))
+          response.on('data', (chunk: string) => (text += chunk))
           response.on('end', () =>
             resolve({ status: response.statusCode, text, headers: response.headers }),
           )
@@ -36,17 +53,19 @@ const withServer = async (run, generation) => {
   try {
     await run(send)
   } finally {
-    await new Promise((resolve) => server.close(resolve))
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    )
   }
 }
 
-const service = (config = { project: '/p' }, run = completed) =>
+const service = (config: Partial<GenerationConfig> = { project: '/p' }, run: RunT3 = completed) =>
   new GenerationService(config, {
     template: '{{PROMPT}}',
     schemas: { effect: '/s.json' },
     run,
   })
-const post = (body, headers = {}) => ({
+const post = (body: unknown, headers: Record<string, string> = {}): RequestOptions => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json', ...headers },
   body: typeof body === 'string' ? body : JSON.stringify(body),

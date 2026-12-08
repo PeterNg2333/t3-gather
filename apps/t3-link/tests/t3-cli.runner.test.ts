@@ -7,7 +7,7 @@ import { runT3 } from '#t3-cli'
 
 const posix = process.platform !== 'win32'
 
-const withFakeT3 = async (script, run) => {
+const withFakeT3 = async <T>(script: string, run: (dir: string) => Promise<T>): Promise<T> => {
   const dir = await mkdtemp(join(tmpdir(), 'fake-t3-'))
   const previous = process.env.PATH
   await writeFile(join(dir, 't3'), `#!/bin/sh\n${script}\n`)

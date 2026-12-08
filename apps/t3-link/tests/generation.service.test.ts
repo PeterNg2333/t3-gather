@@ -1,20 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GenerationService, generationConfig, readOutput } from '#gen'
+import type { GenerationConfig, RunT3, T3RunOptions } from '#types'
 
 const template =
   'KIND={{KIND}}\n{{KIND_RULES}}\nID={{ID}}\n<request>\n{{PROMPT}}\n</request>\n{{REPAIR}}'
 const schemas = { effect: '/schemas/effect.json', skill: '/schemas/skill-schema.json' }
 const request = {
   id: 'effect-1234',
-  kind: 'effect',
+  kind: 'effect' as const,
   prompt: 'fireworks over the cafe',
-  attempt: 1,
+  attempt: 1 as const,
 }
 const signal = () => new AbortController().signal
-const completed = (output) => ({ status: 'completed', output })
-const service = (config = { project: '/tmp/gen' }, run = async () => completed({ v: 1 })) =>
-  new GenerationService(config, { template, schemas, run })
+const completed = (output: unknown) => ({ status: 'completed', output })
+const service = (
+  config: Partial<GenerationConfig> = { project: '/tmp/gen' },
+  run: RunT3 = async () => completed({ v: 1 }),
+) => new GenerationService(config, { template, schemas, run })
 
 test('availability reflects configuration for effects and skills', () => {
   assert.deepEqual(service({}).available(), { protocol: 1, effect: false, skill: false })
@@ -31,7 +34,7 @@ test('availability reflects configuration for effects and skills', () => {
 })
 
 test('a project starts a fresh thread with the schema, JSON output and the instruction on stdin', async () => {
-  let call
+  let call: T3RunOptions | undefined
   const result = await service(
     { project: '/tmp/gen', provider: 'codex', model: 'fast' },
     async (options) => {
@@ -40,6 +43,7 @@ test('a project starts a fresh thread with the schema, JSON output and the instr
     },
   ).ask({ ...request, prompt: 'a <b>tree</b> {{ID}}' }, signal())
   assert.deepEqual(result, { id: 'effect-1234', kind: 'effect', payload: { v: 1, name: 'x' } })
+  assert.ok(call)
   assert.deepEqual(call.args, [
     'thread',
     'start',
@@ -64,22 +68,24 @@ test('a project starts a fresh thread with the schema, JSON output and the instr
 })
 
 test('a dedicated thread is the fallback and the Q&A thread setting is never used', async () => {
-  let call
+  let call: T3RunOptions | undefined
   await service({ threadId: 'gen-thread' }, async (options) => {
     call = options
     return completed({ v: 1 })
   }).ask(request, signal())
+  assert.ok(call)
   assert.deepEqual(call.args.slice(0, 2), ['thread', 'send'])
   assert.deepEqual(call.args.slice(-2), ['gen-thread', '-'])
 })
 
 test('repair hints appear only on the second attempt', async () => {
-  let call
+  let call: T3RunOptions | undefined
   const hints = ['layers.0.piece: not an allowed value']
   await service({ project: '/p' }, async (options) => {
     call = options
     return completed({ v: 1 })
   }).ask({ ...request, id: 'effect-5678', attempt: 2, repairHints: hints }, signal())
+  assert.ok(call)
   assert.match(call.input, /- layers\.0\.piece: not an allowed value/)
   await assert.rejects(
     service().ask({ ...request, repairHints: hints }, signal()),
@@ -118,9 +124,9 @@ test('unconfigured helpers report NOT_CONFIGURED for both kinds', async () => {
 })
 
 test('a skill request uses the skill schema and the skill rules in the instruction', async () => {
-  let seen
+  let seen: T3RunOptions | undefined
   const reply = { v: 1, kind: 'skill' }
-  const run = async (input) => {
+  const run: RunT3 = async (input) => {
     seen = input
     return completed(reply)
   }
@@ -135,7 +141,7 @@ test('a skill request uses the skill schema and the skill rules in the instructi
 })
 
 test('requests are deduplicated, conflicts are rejected and only one runs at a time', async () => {
-  let release
+  let release: (() => void) | undefined
   let runs = 0
   const guarded = service({ project: '/p' }, () => {
     runs++
@@ -150,7 +156,7 @@ test('requests are deduplicated, conflicts are rejected and only one runs at a t
     /REQUEST_CONFLICT/,
   )
   await assert.rejects(guarded.ask({ ...request, id: 'effect-9999' }, signal()), /BUSY/)
-  release()
+  release?.()
   await first
   assert.equal(runs, 1)
 })

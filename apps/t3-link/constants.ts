@@ -1,6 +1,6 @@
 const LINK_ADDRESS = { hostname: '127.0.0.1', port: 17879 }
-const ACTIVE_STATUSES = ['starting', 'running']
-const APP_ORIGINS = [
+const ACTIVE_STATUSES: readonly string[] = ['starting', 'running']
+const APP_ORIGINS: readonly string[] = [
   'https://t3-gather-daddc576.web.app',
   'https://t3-gather-daddc576.firebaseapp.com',
   'http://127.0.0.1:5173',

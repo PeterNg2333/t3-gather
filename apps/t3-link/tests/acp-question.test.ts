@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { askAgent } from '#acp-question'
+import type { QuestionConfig } from '#types'
 
-const config = {
+const config: QuestionConfig = {
+  threadId: undefined,
   agentCommand: process.execPath,
-  agentArgs: [fileURLToPath(new URL('./acp-agent.fixture.mjs', import.meta.url))],
+  agentArgs: [fileURLToPath(new URL('./acp-agent.fixture.ts', import.meta.url))],
   agentCwd: process.cwd(),
 }
 test('real ACP child process streams a reply and permission requests are declined', async () => {
