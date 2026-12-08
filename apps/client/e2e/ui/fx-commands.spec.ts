@@ -164,3 +164,37 @@ test('a helper that needs setup shows a clear error and keeps the prompt for a r
   await card.getByRole('button', { name: 'Dismiss' }).click()
   await expect(card).toHaveCount(0)
 })
+
+test('after casting, the card shows the effect cooldown and blocks a second request', async ({
+  page,
+}) => {
+  const asks: Record<string, unknown>[] = []
+  await linkWithMockedHelper(page, (body) => {
+    asks.push(body)
+    return VALID_EFFECT
+  })
+  const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  const card = page.getByRole('complementary', { name: 'Command status' })
+  await message.fill('/ai first')
+  await page.keyboard.press('Enter')
+  await expect(card).toContainText("'Aurora Bloom' is playing for everyone")
+  await expect(card).toContainText(/Next effect in \d:\d\d/)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await message.fill('/ai second')
+  await page.keyboard.press('Enter')
+  await expect(card).toContainText('60 second cooldown')
+  expect(asks).toHaveLength(1)
+})
+
+test('the Effects panel keeps reduce flashing and hide effects per user', async ({ page }) => {
+  await page.route('http://127.0.0.1:17879/**', (route) => route.abort())
+  await signInAs(page, 'alice')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Effects', exact: true }).click()
+  const mute = page.getByRole('checkbox', { name: 'Hide effects from others' })
+  await mute.check()
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Effects', exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Hide effects from others' })).toBeChecked()
+})

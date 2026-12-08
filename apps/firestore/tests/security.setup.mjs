@@ -15,6 +15,9 @@ import {
   setLogLevel,
   deleteApp,
   goOffline,
+  ref,
+  update,
+  databaseTimestamp,
 } from './security.fixture.mjs'
 
 const denied = (operation) =>
@@ -111,4 +114,62 @@ after(async () => {
   )
 })
 
-export { denied, memberRef, writeProfile, conversation, send, room, position, projectile }
+const layer = (changes = {}) => ({
+  piece: 'pillar',
+  anchor: 'caster',
+  depth: 'body',
+  motion: 'rise',
+  motif: 'none',
+  sprite: 'none',
+  color: 'primary',
+  blend: 'add',
+  scale: 1,
+  count: 1,
+  startMs: 0,
+  durationMs: 1000,
+  spin: 0,
+  ...changes,
+})
+const effectSpec = (changes = {}) => ({
+  v: 1,
+  kind: 'effect',
+  name: 'Golden Rain',
+  palette: { primary: '#ffd24a', secondary: '#ff7ab8', glow: '#fff3b0', gradient: 'radial' },
+  durationMs: 4000,
+  shake: 0,
+  flash: 0,
+  layers: [layer()],
+  ...changes,
+})
+const quotaWrite = (client, changes = {}, stamp = databaseTimestamp()) => ({
+  [`aifxQuota/${client.uid}`]: {
+    t: stamp,
+    d: Math.floor(Date.now() / 86_400_000),
+    c: 1,
+    ...changes,
+  },
+})
+const effectWrite = (client, spec = effectSpec(), changes = {}) => ({
+  [`aifx/${client.uid}`]: { t: databaseTimestamp(), x: 10, y: 12, spec, ...changes },
+})
+const castEffect = (client, spec, effectChanges = {}, quotaChanges = {}) =>
+  update(ref(client.database), {
+    ...effectWrite(client, spec, effectChanges),
+    ...quotaWrite(client, quotaChanges),
+  })
+
+export {
+  denied,
+  memberRef,
+  writeProfile,
+  conversation,
+  send,
+  room,
+  position,
+  projectile,
+  layer,
+  effectSpec,
+  quotaWrite,
+  effectWrite,
+  castEffect,
+}

@@ -14,6 +14,7 @@ import {
   ref,
   remove,
   set,
+  update,
 } from './security.fixture.mjs'
 import {
   denied,
@@ -24,6 +25,11 @@ import {
   room,
   position,
   projectile,
+  layer,
+  effectSpec,
+  quotaWrite,
+  effectWrite,
+  castEffect,
 } from './security.setup.mjs'
 
 describe('verified Google allowlist and profile boundaries', () => {
@@ -313,4 +319,121 @@ describe('presence and projectile payload boundaries', () => {
     it(`rejects a projectile with ${label}`, () =>
       denied(set(ref(clients.alice.database, `fx/${clients.alice.uid}`), projectile(changes))))
   }
+})
+
+describe('lobby effect broadcast and quota boundaries', () => {
+  it('lets a teammate cast once, lets others read it, and keeps the quota private', async () => {
+    const { alice, bob } = clients
+    await castEffect(alice, effectSpec())
+    const seen = await get(ref(bob.database, `aifx/${alice.uid}`))
+    assert.equal(seen.val().spec.name, 'Golden Rain')
+    await denied(get(ref(bob.database, `aifxQuota/${alice.uid}`)))
+    assert.equal((await get(ref(alice.database, `aifxQuota/${alice.uid}`))).val().c, 1)
+  })
+
+  it('rejects a second cast inside the 60 second window and quota deletion', async () => {
+    const { alice } = clients
+    await denied(castEffect(alice, effectSpec(), {}, { c: 2 }))
+    await denied(castEffect(alice, effectSpec()))
+    await denied(remove(ref(alice.database, `aifxQuota/${alice.uid}`)))
+  })
+
+  it('rejects writes for another user and effects without a matching quota write', async () => {
+    const { alice, bob } = clients
+    await denied(update(ref(bob.database), effectWrite(alice)))
+    await denied(update(ref(bob.database), quotaWrite(alice)))
+    await denied(update(ref(bob.database), effectWrite(bob)))
+    await denied(
+      update(ref(bob.database), {
+        ...effectWrite(bob, effectSpec(), { t: Date.now() }),
+        ...quotaWrite(bob),
+      }),
+    )
+  })
+
+  it('rejects a quota that skips the count, uses the wrong day, or fakes the time', async () => {
+    const { bob } = clients
+    for (const changes of [{ c: 2 }, { c: 0 }, { c: 21 }, { c: 1.5 }, { d: 1 }, { extra: 1 }])
+      await denied(castEffect(bob, effectSpec(), {}, changes))
+    await denied(
+      update(ref(bob.database), {
+        ...effectWrite(bob),
+        ...quotaWrite(bob, {}, Date.now() - 120_000),
+      }),
+    )
+  })
+
+  const hostile = [
+    ['an extra spec key', effectSpec({ url: 'https://evil.example' })],
+    ['a wrong version', effectSpec({ v: 2 })],
+    ['a wrong kind', effectSpec({ kind: 'skill' })],
+    ['an empty name', effectSpec({ name: '' })],
+    ['a 33 character name', effectSpec({ name: 'x'.repeat(33) })],
+    ['markup in the name', effectSpec({ name: '<img src=x>' })],
+    ['a backslash in the name', effectSpec({ name: 'a\\b' })],
+    ['a duration above 10 seconds', effectSpec({ durationMs: 10_001 })],
+    ['a fractional duration', effectSpec({ durationMs: 4000.5 })],
+    ['a shake above 2', effectSpec({ shake: 3 })],
+    [
+      'a bad colour',
+      effectSpec({
+        palette: { primary: 'red', secondary: '#ffffff', glow: '#ffffff', gradient: 'none' },
+      }),
+    ],
+    [
+      'an unknown gradient',
+      effectSpec({
+        palette: { primary: '#ffffff', secondary: '#ffffff', glow: '#ffffff', gradient: 'conic' },
+      }),
+    ],
+    [
+      'an extra palette key',
+      effectSpec({
+        palette: {
+          primary: '#ffffff',
+          secondary: '#ffffff',
+          glow: '#ffffff',
+          gradient: 'none',
+          src: 'x',
+        },
+      }),
+    ],
+    ['no layers', effectSpec({ layers: [] })],
+    ['a seventh layer', effectSpec({ layers: Array.from({ length: 7 }, () => layer()) })],
+    ['an unknown piece', effectSpec({ layers: [layer({ piece: 'meteor' })] })],
+    ['a count of 25', effectSpec({ layers: [layer({ count: 25 })] })],
+    ['a count of 0', effectSpec({ layers: [layer({ count: 0 })] })],
+    ['a scale of 5', effectSpec({ layers: [layer({ scale: 5 })] })],
+    ['a scale of 0', effectSpec({ layers: [layer({ scale: 0 })] })],
+    ['a spin of 3', effectSpec({ layers: [layer({ spin: 3 })] })],
+    [
+      'a layer ending after the effect',
+      effectSpec({ durationMs: 1000, layers: [layer({ startMs: 500, durationMs: 800 })] }),
+    ],
+    ['a layer shorter than 100 ms', effectSpec({ layers: [layer({ durationMs: 99 })] })],
+    ['an extra layer key', effectSpec({ layers: [layer({ src: 'https://evil.example/a.png' })] })],
+  ]
+  for (const [label, spec] of hostile)
+    it(`rejects ${label}`, () => denied(castEffect(clients.bob, spec)))
+
+  it('rejects out-of-range or extra effect fields', async () => {
+    const { bob } = clients
+    await denied(castEffect(bob, effectSpec(), { x: 1e20 }))
+    await denied(castEffect(bob, effectSpec(), { y: -1 }))
+    await denied(castEffect(bob, effectSpec(), { extra: true }))
+  })
+
+  it('accepts a maximum-size valid effect for a fresh user', async () => {
+    const { bob } = clients
+    const spec = effectSpec({
+      name: 'x'.repeat(32),
+      durationMs: 10_000,
+      shake: 2,
+      flash: 2,
+      layers: Array.from({ length: 6 }, () =>
+        layer({ scale: 4, count: 24, spin: -2, startMs: 9900, durationMs: 100 }),
+      ),
+    })
+    await castEffect(bob, spec)
+  })
 })

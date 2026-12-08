@@ -24,6 +24,8 @@ type FxNotice = {
   problem: 'empty' | 'too-long' | 'needs-link' | 'not-ready'
 }
 
+type FxCooldown = { reason: 'cooldown' | 'daily'; until: number }
+
 const useComposer = (ctx: KernelContext, chat: ChatService) => {
   const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
   const state = useSyncExternalStore(chat.subscribe, chat.get)
@@ -40,6 +42,7 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   const [fx, setFx] = useState<FxNotice | null>(null)
   const [run, setRun] = useState<FxRun | null>(null)
   const runRef = useRef<FxRun | null>(null)
+  const [cooldown, setCooldown] = useState<FxCooldown | null>(null)
   const fxActive = run?.phase === 'generating' || run?.phase === 'retrying'
   const updateRun = (next: FxRun | null) => {
     runRef.current = next
@@ -106,6 +109,13 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       }),
     [ctx],
   )
+  useEffect(() => {
+    const stop = ctx.events.on('fx:cooldowns', ({ effect }) =>
+      setCooldown(effect ? { reason: effect.reason, until: Date.now() + effect.readyInMs } : null),
+    )
+    ctx.events.emit('fx:cooldowns-request', {})
+    return stop
+  }, [ctx])
   useEffect(
     () => () => {
       if (runRef.current && ['generating', 'retrying'].includes(runRef.current.phase))
@@ -245,6 +255,7 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   return {
     fx,
     run,
+    cooldown,
     cancelFx,
     retryFx: () => input.current?.form?.requestSubmit(),
     dismissRun,

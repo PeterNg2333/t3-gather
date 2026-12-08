@@ -20,7 +20,7 @@ interface LobbySnapshot {
 interface LobbyRenderer {
   projectile(launch: ProjectileLaunch): void
   reaction(uid: string, kind: ProjectileKind): void
-  effect(spec: EffectSpec, at: TilePoint): boolean
+  effect(spec: EffectSpec, at: TilePoint, options?: { reduced?: boolean; skipMs?: number }): boolean
 }
 
 interface LobbyState extends Readable<LobbySnapshot> {

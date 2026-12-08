@@ -1,4 +1,4 @@
-import { Users, Image, Swords } from 'lucide-react'
+import { Users, Image, Swords, Sparkles } from 'lucide-react'
 import { createElement } from 'react'
 import { defineFeature } from '@/kernel/sdk.ts'
 import { LOBBY_CONFIG } from './constants.ts'
@@ -8,20 +8,32 @@ import { LobbyStage } from './LobbyStage.tsx'
 import { PeoplePanel } from './PeoplePanel.tsx'
 import { SceneObjectsPanel } from './SceneObjectsPanel.tsx'
 import { ArenaPanel } from './ArenaPanel.tsx'
+import { EffectsSettingsPanel } from './EffectsSettingsPanel.tsx'
+import { FxBroadcastService } from './fx-broadcast.service.ts'
 import { FxCommandService } from './fx-command.service.ts'
+import { FxPrefs } from './fx-prefs.service.ts'
 
 const lobbyPlugin = defineFeature({
   kind: 'feature',
   id: LOBBY_CONFIG.pluginId,
   setup: (ctx) => {
     const lobby = new LobbyService(ctx)
-    const fx = new FxCommandService(ctx, lobby)
+    const prefs = new FxPrefs()
+    const broadcast = new FxBroadcastService(ctx, lobby, prefs)
+    const fx = new FxCommandService(ctx, lobby, prefs)
     ctx.slots.register('sidebar', {
       id: 'arena-settings',
       order: 26,
       label: 'Arena',
       icon: Swords,
       Component: () => createElement(ArenaPanel, { lobby }),
+    })
+    ctx.slots.register('sidebar', {
+      id: 'effects-settings',
+      order: 27,
+      label: 'Effects',
+      icon: Sparkles,
+      Component: () => createElement(EffectsSettingsPanel, { prefs }),
     })
     ctx.slots.register('stage', {
       id: 'office',
@@ -50,6 +62,7 @@ const lobbyPlugin = defineFeature({
     })
     return () => {
       fx.dispose()
+      broadcast.dispose()
       lobby.dispose()
     }
   },

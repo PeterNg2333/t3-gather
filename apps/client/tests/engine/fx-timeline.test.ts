@@ -76,3 +76,16 @@ describe('concurrency slots', () => {
 test('effectEndMs adds the cleanup grace period', () => {
   expect(effectEndMs({ durationMs: 10_000 } as EffectSpec)).toBe(10_000 + FX_RUNTIME.endGraceMs)
 })
+
+describe('global particle cap', () => {
+  test('effects sharing a load cannot exceed the global particle cap and release is exact', () => {
+    const shared = { particles: 0 }
+    const budgets = Array.from({ length: 5 }, () => createFxBudget(shared))
+    const granted = budgets.map((budget) =>
+      budget.take('particles', FX_RUNTIME.maxParticlesPerEffect),
+    )
+    expect(granted.reduce((sum, value) => sum + value, 0)).toBe(FX_RUNTIME.maxParticlesGlobal)
+    expect(shared.particles).toBe(FX_RUNTIME.maxParticlesGlobal)
+    expect(budgets[4]!.take('particles', 10)).toBe(0)
+  })
+})

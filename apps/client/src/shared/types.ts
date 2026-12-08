@@ -105,6 +105,8 @@ interface KernelEvents {
   'fx:command': { id: string; kind: FxKind; prompt: string }
   'fx:command-cancel': { id: string }
   'fx:command-status': { id: string; phase: FxPhase; message?: string }
+  'fx:cooldowns': { effect: { reason: 'cooldown' | 'daily'; readyInMs: number } | null }
+  'fx:cooldowns-request': Record<string, never>
   'assistant:request': { id: string; target: 't3' | 'agent'; text: string }
   'assistant:cancel': { id: string }
   'assistant:result': { id: string; target: 't3' | 'agent'; text?: string; error?: string }

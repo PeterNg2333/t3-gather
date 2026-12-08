@@ -181,10 +181,23 @@ class LobbyService implements LobbyState {
     }
   }
 
-  playEffect(spec: EffectSpec): boolean {
+  selfPosition(): TilePoint | null {
     const motion = this.navigation?.state
-    if (!motion || !this.renderer || this.paused) return false
-    return this.renderer.effect(spec, { x: motion.px, y: motion.py })
+    return motion ? { x: motion.px, y: motion.py } : null
+  }
+
+  playEffect(spec: EffectSpec, options?: { reduced?: boolean; skipMs?: number }): boolean {
+    const at = this.selfPosition()
+    return at ? this.playEffectAt(spec, at, options) : false
+  }
+
+  playEffectAt(
+    spec: EffectSpec,
+    at: TilePoint,
+    options?: { reduced?: boolean; skipMs?: number },
+  ): boolean {
+    if (!this.renderer || this.paused) return false
+    return this.renderer.effect(spec, at, options)
   }
 
   click(point: TilePoint): void {

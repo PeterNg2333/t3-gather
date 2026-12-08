@@ -43,16 +43,32 @@ const ProjectileShotSchema = z.object({
   n: z.int().check(z.gte(0)),
 })
 
+const EffectBroadcastSchema = z.object({
+  t: EpochMsSchema,
+  x: z.number(),
+  y: z.number(),
+  spec: z.unknown(),
+})
+
+const EffectQuotaSchema = z.object({
+  t: EpochMsSchema,
+  d: z.int().check(z.gte(0)),
+  c: z.int().check(z.gte(0)),
+})
+
 type PresenceLocation = z.infer<typeof PresenceLocationSchema>
 type StatusSession = z.infer<typeof StatusSessionSchema>
 type UserStatus = z.infer<typeof UserStatusSchema>
 type ProjectileShot = z.infer<typeof ProjectileShotSchema>
+type EffectBroadcast = z.infer<typeof EffectBroadcastSchema>
 
 export {
+  EffectBroadcastSchema,
+  EffectQuotaSchema,
   PositionSampleSchema,
   PresenceLocationSchema,
   ProjectileShotSchema,
   StatusSessionSchema,
   UserStatusSchema,
 }
-export type { PresenceLocation, ProjectileShot, StatusSession, UserStatus }
+export type { EffectBroadcast, PresenceLocation, ProjectileShot, StatusSession, UserStatus }

@@ -1,12 +1,18 @@
 import type { Dispose, KernelContext, KernelEvents } from '@/kernel/sdk.ts'
 import { parseEffectSpec, payloadFits, type EffectParse } from '@/shared/lobby/fx-spec.dto.ts'
+import { checkCast, type EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
 import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
 import type { GenerateError } from '@/shared/types.ts'
 
 type Reply = KernelEvents['generate:reply']
 
 interface FxPlayer {
-  playEffect(spec: EffectSpec): boolean
+  playEffect(spec: EffectSpec, options?: { reduced?: boolean }): boolean
+  selfPosition(): { x: number; y: number } | null
+}
+
+interface FxPrefsReader {
+  get(): { reduceFlashing: boolean }
 }
 
 const ERROR_COPY: Readonly<Record<GenerateError, string>> = {
@@ -26,7 +32,14 @@ const ERROR_COPY: Readonly<Record<GenerateError, string>> = {
     'Lost the link to T3 while generating. Nothing was played. Check Link to T3 and retry.',
 }
 
+const COOLDOWN_COPY = {
+  cooldown: 'Effects have a 60 second cooldown. Wait for the timer, then try again.',
+  daily: 'Daily effect limit reached. It resets at 00:00 UTC.',
+} as const
+
 const SEND_FAILED = 'T3 could not produce a usable effect. Try rewording and retry.'
+const SHARE_FAILED =
+  'Your effect played for you, but it could not be shared. You may have reached the effect limit.'
 const HIDDEN_LOBBY = 'Effects can only play while the lobby is visible.'
 
 class FxCommandService {
@@ -34,13 +47,19 @@ class FxCommandService {
   private readonly waiters = new Map<string, (reply: Reply | null) => void>()
   private current: { id: string; requestId: string } | null = null
   private uid: string | null
+  private quota: EffectQuota | null = null
+  private stopQuota: Dispose = () => {}
+  private tick: ReturnType<typeof setTimeout> | null = null
 
   constructor(
     private readonly ctx: Pick<KernelContext, 'events' | 'session'>,
     private readonly player: FxPlayer,
+    private readonly prefs: FxPrefsReader = { get: () => ({ reduceFlashing: false }) },
   ) {
     this.uid = ctx.session.get()?.me.uid ?? null
+    this.watchQuota()
     this.stops = [
+      ctx.events.on('fx:cooldowns-request', () => this.announce()),
       ctx.events.on('fx:command', (command) => {
         void this.execute(command)
       }),
@@ -54,8 +73,36 @@ class FxCommandService {
           this.cancel()
           this.uid = uid
         }
+        this.watchQuota()
       }),
     ]
+  }
+
+  private watchQuota(): void {
+    this.stopQuota()
+    this.stopQuota = () => {}
+    this.quota = null
+    const session = this.ctx.session.get()
+    this.announce()
+    if (!session) return
+    this.stopQuota = session.presence.watchEffectQuota((quota) => {
+      this.quota = quota
+      this.announce()
+    })
+  }
+
+  private now(): number {
+    return this.ctx.session.get()?.presence.now() ?? Date.now()
+  }
+
+  private announce(): void {
+    if (this.tick) clearTimeout(this.tick)
+    this.tick = null
+    const check = checkCast(this.quota, this.now())
+    if (check.ok) return void this.ctx.events.emit('fx:cooldowns', { effect: null })
+    const readyInMs = Math.max(0, check.retryAtMs - this.now())
+    this.ctx.events.emit('fx:cooldowns', { effect: { reason: check.reason, readyInMs } })
+    this.tick = setTimeout(() => this.announce(), readyInMs + 50)
   }
 
   private status(id: string, phase: KernelEvents['fx:command-status']['phase'], message?: string) {
@@ -79,6 +126,11 @@ class FxCommandService {
   private async execute(command: KernelEvents['fx:command']): Promise<void> {
     if (this.current || !this.uid) {
       return this.status(command.id, 'error', ERROR_COPY.BUSY)
+    }
+    const gate = checkCast(this.quota, this.now())
+    if (!gate.ok) {
+      this.announce()
+      return this.status(command.id, 'error', COOLDOWN_COPY[gate.reason])
     }
     const run = { id: command.id, requestId: command.id }
     this.current = run
@@ -113,13 +165,23 @@ class FxCommandService {
   }
 
   private play(run: { id: string }, spec: EffectSpec): void {
-    if (!this.player.playEffect(spec)) return this.finish(run, 'error', HIDDEN_LOBBY)
+    const at = this.player.selfPosition()
+    const reduced = this.prefs.get().reduceFlashing
+    if (!at || !this.player.playEffect(spec, { reduced })) {
+      return this.finish(run, 'error', HIDDEN_LOBBY)
+    }
     const seconds = Math.round(spec.durationMs / 100) / 10
-    this.finish(
-      run,
-      'done',
-      `'${spec.name}' is playing (${seconds} s). Only you can see it for now.`,
-    )
+    const presence = this.ctx.session.get()?.presence
+    if (!presence) return this.finish(run, 'done', `'${spec.name}' is playing (${seconds} s).`)
+    presence
+      .publishEffect({ spec, x: at.x, y: at.y }, this.quota)
+      .then((shared) => {
+        const note = shared
+          ? `'${spec.name}' is playing for everyone (${seconds} s).`
+          : `'${spec.name}' is playing (${seconds} s). Only you can see it now.`
+        this.finish(run, 'done', note)
+      })
+      .catch(() => this.finish(run, 'error', SHARE_FAILED))
   }
 
   private finish(run: { id: string }, phase: 'done' | 'error', message: string): void {
@@ -129,6 +191,8 @@ class FxCommandService {
 
   dispose(): void {
     this.stops.forEach((stop) => stop())
+    this.stopQuota()
+    if (this.tick) clearTimeout(this.tick)
     this.cancel()
   }
 }

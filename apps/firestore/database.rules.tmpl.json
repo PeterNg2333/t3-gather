@@ -86,6 +86,134 @@
         "n": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
         "$other": { ".validate": false }
       }
+    },
+    "aifx": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['t', 'x', 'y', 'spec']) && newData.parent().parent().child('aifxQuota').child($uid).child('t').val() === now",
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "x": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 255"
+        },
+        "y": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 255"
+        },
+        "spec": {
+          ".validate": "newData.hasChildren(['v', 'kind', 'name', 'palette', 'durationMs', 'shake', 'flash', 'layers'])",
+          "v": {
+            ".validate": "newData.val() === 1"
+          },
+          "kind": {
+            ".validate": "newData.val() === 'effect'"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32 && !newData.val().matches(/[<>{}\\\\]/)"
+          },
+          "palette": {
+            ".validate": "newData.hasChildren(['primary', 'secondary', 'glow', 'gradient'])",
+            "primary": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+            },
+            "secondary": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+            },
+            "glow": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+            },
+            "gradient": {
+              ".validate": "newData.isString() && newData.val().matches(/^(none|radial|vertical)$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "durationMs": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 500 && newData.val() <= 10000"
+          },
+          "shake": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2"
+          },
+          "flash": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2"
+          },
+          "layers": {
+            ".validate": "newData.hasChildren()",
+            "$i": {
+              ".validate": "$i.matches(/^[0-5]$/) && newData.hasChildren(['piece', 'anchor', 'depth', 'motion', 'motif', 'sprite', 'color', 'blend', 'scale', 'count', 'startMs', 'durationMs', 'spin']) && newData.child('startMs').val() + newData.child('durationMs').val() <= newData.parent().parent().child('durationMs').val()",
+              "piece": {
+                ".validate": "newData.isString() && newData.val().matches(/^(pillar|ringHalo|magicCircle|burst|projectile|orbit|rain|drop|flyAcross|aura|summon|wings|crest|sparkle)$/)"
+              },
+              "anchor": {
+                ".validate": "newData.isString() && newData.val().matches(/^(caster|target|screen)$/)"
+              },
+              "depth": {
+                ".validate": "newData.isString() && newData.val().matches(/^(ground|body|overhead|sky)$/)"
+              },
+              "motion": {
+                ".validate": "newData.isString() && newData.val().matches(/^(static|rise|fall|arc|line|orbit|spiral|pulse|sweep)$/)"
+              },
+              "motif": {
+                ".validate": "newData.isString() && newData.val().matches(/^(none|runes|rings|cardSuits|stars|snowflakes|petals|hearts|leaves|flames|bubbles|feathers|notes|gifts)$/)"
+              },
+              "sprite": {
+                ".validate": "newData.isString() && newData.val().matches(/^(none|card|gift|tree|sleigh|star|snowflake|petal|lantern|firework|feather|crystal|heart|balloon|bird|snowman)$/)"
+              },
+              "color": {
+                ".validate": "newData.isString() && newData.val().matches(/^(primary|secondary|glow)$/)"
+              },
+              "blend": {
+                ".validate": "newData.isString() && newData.val().matches(/^(add|normal)$/)"
+              },
+              "scale": {
+                ".validate": "newData.isNumber() && newData.val() >= 0.25 && newData.val() <= 4"
+              },
+              "count": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 24"
+              },
+              "startMs": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9900"
+              },
+              "durationMs": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 100 && newData.val() <= 10000"
+              },
+              "spin": {
+                ".validate": "newData.isNumber() && newData.val() >= -2 && newData.val() <= 2"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "aifxQuota": {
+      "$uid": {
+        ".read": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".write": "$uid === auth.uid && newData.exists() && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['t', 'd', 'c']) && (!data.exists() || now >= data.child('t').val() + 60000)",
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "d": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() === (now - now % 86400000) / 86400000"
+        },
+        "c": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 20 && ((data.exists() && data.parent().child('d').val() === newData.parent().child('d').val()) ? newData.val() === data.val() + 1 : newData.val() === 1)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

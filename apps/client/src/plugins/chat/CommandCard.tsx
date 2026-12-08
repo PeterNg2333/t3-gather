@@ -24,6 +24,29 @@ const COPY = {
   'not-ready': 'Skill generation arrives in a later update. Your text is kept.',
 } as const
 
+const clock = (ms: number): string => {
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
+const CooldownLine = ({ composer }: { composer: ComposerModel }) => {
+  const { cooldown } = composer
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!cooldown) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [cooldown])
+  if (!cooldown || cooldown.until <= now) return null
+  return (
+    <p className="gather-conversation-hint mt-1 text-xs opacity-80">
+      {cooldown.reason === 'daily'
+        ? 'Daily effect limit reached. Resets 00:00 UTC.'
+        : `Next effect in ${clock(cooldown.until - now)}`}
+    </p>
+  )
+}
+
 const RunCard = ({ composer }: { composer: ComposerModel }) => {
   const { run, fxActive, cancelFx, retryFx, dismissRun } = composer
   const [now, setNow] = useState(() => Date.now())
@@ -54,6 +77,7 @@ const RunCard = ({ composer }: { composer: ComposerModel }) => {
         </button>
       </header>
       <p className="gather-conversation-hint">{copy}</p>
+      {!fxActive && <CooldownLine composer={composer} />}
       {fxActive && (
         <p className="gather-conversation-hint mt-1 text-xs opacity-70">
           Cancelling does not stop a T3 run that already started.
@@ -111,6 +135,7 @@ const CommandCard = ({ composer }: { composer: ComposerModel }) => {
             <code>{hint.usage}</code>
           </p>
         ))}
+        <CooldownLine composer={composer} />
       </aside>
     )
   const needsLink = fx.problem === 'needs-link' && !link.ready

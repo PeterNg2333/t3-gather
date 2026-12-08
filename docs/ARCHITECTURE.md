@@ -131,6 +131,7 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`co
    - `/status/{uid}/sessions/{tabId}` tracks active tabs with `onDisconnect().remove()`, preserving `/status/{uid}/lastSeen`.
    - `/pos/{uid}` publishes quantized coordinates and stationary action IDs from the active tab at most **5 Hz** while moving (0 bytes idle) and unsubscribes while hidden or inside a game.
    - `/fx/{uid}` carries ephemeral lobby projectile shots, paused alongside `/pos`.
+   - `/aifx/{uid}` carries one `/ai` effect spec (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes both. Rules allow one effect per 60 seconds and 20 per UTC day, using the server time. Viewers skip effects that already ended and skip the elapsed part of a running effect.
 
 ### Cloud Firestore Collections
 

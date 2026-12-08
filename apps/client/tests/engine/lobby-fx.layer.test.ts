@@ -44,16 +44,29 @@ const createScene = () => {
   const scene = {
     add: { image: vi.fn(make), container: vi.fn(make), particles: vi.fn(make) },
     textures: { exists: () => true },
-    tweens: { add: vi.fn(), killTweensOf: vi.fn() },
+    tweens: { add: vi.fn(), addCounter: vi.fn(() => ({ stop: vi.fn() })), killTweensOf: vi.fn() },
+    game: { loop: { actualFps: 60 } },
     cameras: {
       main: {
         width: 1280,
         height: 720,
-        worldView: { centerX: 321, centerY: 123 },
+        worldView: {
+          centerX: 321,
+          centerY: 123,
+          x: 0,
+          y: 0,
+          width: 1280,
+          height: 720,
+          right: 1280,
+        },
         shake: vi.fn(),
+        flash: vi.fn(),
       },
     },
     time: {
+      get now() {
+        return now
+      },
       delayedCall: (delay: number, run: () => void) => {
         const timer = { at: now + delay, run, removed: false }
         timers.push(timer)
@@ -147,18 +160,76 @@ describe('LobbyFxLayer', () => {
     expect(alive()).toBe(0)
   })
 
-  test('pieces that are not drawn yet fall back to sparkles instead of failing', () => {
+  test('draws the motion pieces with every sprite and cleans up completely', () => {
     const { layer, advance, alive, scene } = createScene()
+    const pieces = [
+      'projectile',
+      'orbit',
+      'rain',
+      'drop',
+      'flyAcross',
+      'summon',
+      'wings',
+      'crest',
+    ] as const
+    const sprites = ['none', 'card', 'sleigh', 'star', 'heart', 'bird', 'snowman'] as const
     layer.play(
       effectOf({
-        layers: [layerOf({ piece: 'flyAcross', sprite: 'sleigh' }), layerOf({ piece: 'drop' })],
+        layers: pieces.map((piece, index) =>
+          layerOf({ piece, sprite: sprites[index % sprites.length]!, count: 5, spin: -1 }),
+        ),
       }),
       AT,
     )
     advance(1)
     expect(scene.add.image).toHaveBeenCalled()
+    expect(alive()).toBeGreaterThan(0)
     advance(5000)
     expect(alive()).toBe(0)
+  })
+
+  test('a late joiner skips the elapsed part: finished layers are dropped and the end is earlier', () => {
+    const { layer, advance, objects } = createScene()
+    layer.play(
+      effectOf({
+        durationMs: 4000,
+        layers: [
+          layerOf({ startMs: 0, durationMs: 1000 }),
+          layerOf({ startMs: 2000, durationMs: 1500 }),
+        ],
+      }),
+      AT,
+      { skipMs: 1500 },
+    )
+    advance(1)
+    expect(objects).toHaveLength(0)
+    advance(500)
+    expect(objects.length).toBeGreaterThan(0)
+    advance(2500 + FX_RUNTIME.endGraceMs - 500)
+    expect(layer.activeCount).toBe(0)
+  })
+
+  test('an explicit reduced option overrides the system setting for shake and flash', () => {
+    const { layer, scene } = createScene()
+    layer.play(effectOf({ shake: 2, flash: 2 }), AT, { reduced: true })
+    expect(scene.cameras.main.shake).not.toHaveBeenCalled()
+    expect(scene.cameras.main.flash).not.toHaveBeenCalled()
+    layer.play(effectOf({ shake: 2, flash: 2 }), AT, { reduced: false })
+    expect(scene.cameras.main.shake).toHaveBeenCalledTimes(1)
+    expect(scene.cameras.main.flash).toHaveBeenCalledTimes(1)
+  })
+
+  test('flashes are limited to one per 400 ms and a late joiner does not flash or shake', () => {
+    const { layer, advance, scene } = createScene()
+    layer.play(effectOf({ flash: 1 }), AT, { reduced: false })
+    layer.play(effectOf({ flash: 1 }), AT, { reduced: false })
+    expect(scene.cameras.main.flash).toHaveBeenCalledTimes(1)
+    advance(FX_RUNTIME.flashMinGapMs)
+    layer.play(effectOf({ flash: 1 }), AT, { reduced: false })
+    expect(scene.cameras.main.flash).toHaveBeenCalledTimes(2)
+    layer.play(effectOf({ flash: 2, shake: 2 }), AT, { reduced: false, skipMs: 1000 })
+    expect(scene.cameras.main.flash).toHaveBeenCalledTimes(2)
+    expect(scene.cameras.main.shake).not.toHaveBeenCalled()
   })
 
   test('runs three effects at once, queues up to three more, and starts queued ones as slots free', () => {

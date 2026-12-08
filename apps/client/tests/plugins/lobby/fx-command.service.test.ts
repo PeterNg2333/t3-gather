@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { createEventBus, type KernelEvents as BusEvents, type SessionPort } from '@/kernel/sdk.ts'
 import { FxCommandService } from '@/plugins/lobby/fx-command.service.ts'
+import type { EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
 import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
 import type { KernelEvents } from '@/shared/types.ts'
 
@@ -33,10 +34,27 @@ const valid = {
   layers: [layer],
 }
 
-const setup = (play = vi.fn<(spec: EffectSpec) => boolean>(() => true)) => {
+const NOW = 1_700_000_000_000
+
+const setup = (
+  play = vi.fn<(spec: EffectSpec) => boolean>(() => true),
+  quota: EffectQuota | null = null,
+) => {
+  const publish = vi.fn(async () => true)
+  const presence = {
+    now: () => NOW,
+    publishEffect: publish,
+    watchEffectQuota: (receive: (value: EffectQuota | null) => void) => {
+      receive(quota)
+      return () => {}
+    },
+  }
   const kernel = {
     events: createEventBus<BusEvents>(),
-    session: { get: () => ({ me: { uid: 'alice' } }) as SessionPort, subscribe: () => () => {} },
+    session: {
+      get: () => ({ me: { uid: 'alice' }, presence }) as unknown as SessionPort,
+      subscribe: () => () => {},
+    },
   }
   const requests: Request[] = []
   const statuses: Status[] = []
@@ -44,14 +62,17 @@ const setup = (play = vi.fn<(spec: EffectSpec) => boolean>(() => true)) => {
   kernel.events.on('generate:request', (request) => requests.push(request))
   kernel.events.on('generate:cancel', ({ id }) => cancels.push(id))
   kernel.events.on('fx:command-status', (status) => statuses.push(status))
-  const service = new FxCommandService(kernel, { playEffect: play })
+  const service = new FxCommandService(kernel, {
+    playEffect: play,
+    selfPosition: () => ({ x: 4, y: 5 }),
+  })
   const reply = (
     id: string,
     rest: { payload?: unknown; error?: KernelEvents['generate:reply']['error'] },
   ) => kernel.events.emit('generate:reply', { id, kind: 'effect', ...rest })
   const start = (id = 'cmd-0001-aaaa') =>
     kernel.events.emit('fx:command', { id, kind: 'effect', prompt: 'snow' })
-  return { kernel, service, requests, statuses, cancels, reply, start, play }
+  return { kernel, service, requests, statuses, cancels, reply, start, play, publish }
 }
 
 const phases = (statuses: Status[]) => statuses.map((status) => status.phase)
@@ -67,6 +88,57 @@ describe('FxCommandService', () => {
     expect(play.mock.calls[0]![0].name).toBe('Snow Waltz')
     expect(statuses[1]!.message).toContain('Snow Waltz')
     expect(statuses[1]!.message).toContain('8 s')
+  })
+
+  test('a valid reply is shared with everyone using the cast position and quota', async () => {
+    const quota = { t: NOW - 120_000, d: Math.floor(NOW / 86_400_000), c: 3 }
+    const { statuses, reply, start, publish } = setup(undefined, quota)
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'done']))
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        x: 4,
+        y: 5,
+        spec: expect.objectContaining({ name: 'Snow Waltz' }),
+      }),
+      quota,
+    )
+    expect(statuses[1]!.message).toContain('for everyone')
+  })
+
+  test('a failed share still reports an error after the local play', async () => {
+    const { statuses, reply, start, publish } = setup()
+    publish.mockRejectedValueOnce(new Error('PERMISSION_DENIED'))
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses).at(-1)).toBe('error'))
+    expect(statuses.at(-1)!.message).toContain('could not be shared')
+  })
+
+  test('the cooldown blocks a new request and announces the remaining time', () => {
+    const quota = { t: NOW - 20_000, d: Math.floor(NOW / 86_400_000), c: 1 }
+    const { kernel, requests, statuses, start } = setup(undefined, quota)
+    const seen: KernelEvents['fx:cooldowns'][] = []
+    kernel.events.on('fx:cooldowns', (event) => seen.push(event))
+    kernel.events.emit('fx:cooldowns-request', {})
+    expect(seen.at(-1)).toEqual({ effect: { reason: 'cooldown', readyInMs: 40_000 } })
+    start()
+    expect(requests).toHaveLength(0)
+    expect(statuses.at(-1)).toMatchObject({ phase: 'error' })
+    expect(statuses.at(-1)!.message).toContain('60 second')
+  })
+
+  test('the daily limit blocks a new request until the next UTC day', () => {
+    const quota = { t: NOW - 120_000, d: Math.floor(NOW / 86_400_000), c: 20 }
+    const { kernel, requests, statuses, start } = setup(undefined, quota)
+    const seen: KernelEvents['fx:cooldowns'][] = []
+    kernel.events.on('fx:cooldowns', (event) => seen.push(event))
+    kernel.events.emit('fx:cooldowns-request', {})
+    expect(seen.at(-1)!.effect?.reason).toBe('daily')
+    start()
+    expect(requests).toHaveLength(0)
+    expect(statuses.at(-1)!.message).toContain('00:00 UTC')
   })
 
   test('an invalid first reply retries once with repair hints, then plays', async () => {

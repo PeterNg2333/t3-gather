@@ -15,12 +15,24 @@ const BUDGET_LIMITS: Record<BudgetKind, number> = {
   emitters: FX_RUNTIME.maxEmittersPerEffect,
 }
 
-const createFxBudget = (): FxBudget => {
+interface FxSharedLoad {
+  particles: number
+}
+
+const createFxBudget = (shared?: FxSharedLoad): FxBudget => {
   const spent: Record<BudgetKind, number> = { particles: 0, sprites: 0, emitters: 0 }
   return {
     take: (kind, wanted) => {
-      const granted = clamp(Math.floor(wanted), 0, BUDGET_LIMITS[kind] - spent[kind])
+      const room =
+        kind === 'particles' && shared
+          ? Math.min(
+              BUDGET_LIMITS.particles - spent.particles,
+              FX_RUNTIME.maxParticlesGlobal - shared.particles,
+            )
+          : BUDGET_LIMITS[kind] - spent[kind]
+      const granted = clamp(Math.floor(wanted), 0, Math.max(0, room))
       spent[kind] += granted
+      if (kind === 'particles' && shared) shared.particles += granted
       return granted
     },
     used: (kind) => spent[kind],
@@ -62,4 +74,4 @@ const release = <TItem>(slots: FxSlots<TItem>): TItem | null => {
 }
 
 export { admit, createFxBudget, effectEndMs, release, scaledCount, viewportFactor }
-export type { BudgetKind, FxBudget, FxSlots }
+export type { BudgetKind, FxBudget, FxSharedLoad, FxSlots }

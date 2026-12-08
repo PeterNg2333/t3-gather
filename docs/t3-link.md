@@ -68,7 +68,15 @@ Configure optional Q&A targets in `apps/t3-link/.env.local`, then restart the he
 
 Type `/ai` and a short description in the input to play a visual effect. Example: `/ai fireworks over the cafe`. Your own T3 Code designs the effect. You must link T3 to create an effect.
 
-In this version, only you see the effect. Teammates see effects in a later update. The `/skill` command is not available yet.
+Everyone in the lobby sees your effect at your position. Teammates do not need Link to T3 to watch effects. The `/skill` command is not available yet.
+
+### Limits and Settings
+
+- You can cast one effect every 60 seconds and 20 effects each UTC day. Firebase rules enforce both limits with the server time. The chat card shows the time to the next effect.
+- An effect lasts at most 10 seconds. A teammate who joins in the middle sees the rest of it.
+- Open **Effects** in the dock to select **Reduce flashing and shaking** or **Hide effects from others**. Gather keeps these choices on this device for your account. The first value of **Reduce flashing and shaking** follows your system setting.
+- Effects share one particle limit. Gather uses fewer particles when the frame rate is low, and it shows at most one screen flash every 400 ms.
+- Firebase stores only the finished effect data. It does not store your description.
 
 ### Set Up Effect Generation
 
@@ -79,12 +87,12 @@ In this version, only you see the effect. Teammates see effects in a later updat
 
 The helper starts a new T3 thread in that project for each request. This keeps generation requests out of your normal threads. Do not use the `@T3` question thread for this.
 
-| Setting                    | Purpose                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `GATHER_T3_GEN_PROJECT`    | Folder of the empty generation project. Recommended.                                        |
-| `GATHER_T3_GEN_THREAD_ID`  | One idle T3 thread for generation. Use it only if you cannot set a project. Context grows.  |
-| `GATHER_T3_GEN_PROVIDER`   | Optional provider ID. Set it together with `GATHER_T3_GEN_MODEL`.                           |
-| `GATHER_T3_GEN_MODEL`      | Optional model name. A fast model gives quicker results.                                    |
+| Setting                   | Purpose                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `GATHER_T3_GEN_PROJECT`   | Folder of the empty generation project. Recommended.                                       |
+| `GATHER_T3_GEN_THREAD_ID` | One idle T3 thread for generation. Use it only if you cannot set a project. Context grows. |
+| `GATHER_T3_GEN_PROVIDER`  | Optional provider ID. Set it together with `GATHER_T3_GEN_MODEL`.                          |
+| `GATHER_T3_GEN_MODEL`     | Optional model name. A fast model gives quicker results.                                   |
 
 ### How a Request Works
 
@@ -96,7 +104,7 @@ The helper starts a new T3 thread in that project for each request. This keeps g
 
 `GET /gen/config` returns `{ "protocol": 1, "effect": boolean, "skill": boolean }`. `POST /gen/ask` accepts `{ "id", "kind", "prompt", "attempt", "repairHints" }` with a 280-character prompt cap and a 4 KB body limit. The helper runs one generation at a time and returns `BUSY` for a second request.
 
-If you reduce motion in your system settings, Gather skips screen shake and lowers the glow of effects.
+If you reduce motion in your system settings, Gather skips screen shake and screen flash, and lowers the glow of effects.
 
 ## Verification
 

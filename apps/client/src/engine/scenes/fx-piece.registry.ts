@@ -1,7 +1,7 @@
-import type Phaser from 'phaser'
-import type { FxBudget } from '@/engine/fx-timeline.helper.ts'
 import { scaledCount } from '@/engine/fx-timeline.helper.ts'
 import type { FxLayer } from '@/shared/lobby/fx.types.ts'
+import { MOTION_DRAWERS } from './fx-motion-piece.registry.ts'
+import { alphaCap, blendOf, type PieceContext, type PieceDrawer } from './fx-piece.types.ts'
 import {
   ensureBurstTexture,
   ensureCircleTexture,
@@ -25,30 +25,7 @@ const PIECE_CONFIG = {
   },
   sparkle: { radiusTiles: 1.1, riseTiles: 0.8, twinkleMs: 260 },
   aura: { bodyLiftPx: 24, sizeTiles: 1.5, pulseMs: 500, minAlpha: 0.25, maxAlpha: 0.6 },
-  reducedAlphaCap: 0.6,
 } as const
-
-interface PieceContext {
-  scene: Phaser.Scene
-  layer: FxLayer
-  budget: FxBudget
-  artScale: number
-  tileSize: number
-  factor: number
-  reduced: boolean
-  tint: number
-  anchor: { x: number; y: number }
-  depth: number
-  track<TObject extends Phaser.GameObjects.GameObject>(object: TObject): TObject
-  later(delayMs: number, run: () => void): void
-}
-
-type PieceDrawer = (context: PieceContext) => void
-
-const blendOf = (layer: FxLayer): string => (layer.blend === 'add' ? 'ADD' : 'NORMAL')
-
-const alphaCap = (context: PieceContext, alpha: number): number =>
-  context.reduced ? Math.min(alpha, PIECE_CONFIG.reducedAlphaCap) : alpha
 
 const drawPillar: PieceDrawer = (context) => {
   const { scene, layer, artScale } = context
@@ -284,6 +261,7 @@ const PIECE_DRAWERS: Readonly<Partial<Record<FxLayer['piece'], PieceDrawer>>> = 
   burst: drawBurst,
   sparkle: drawSparkle,
   aura: drawAura,
+  ...MOTION_DRAWERS,
 }
 
 const drawerFor = (piece: FxLayer['piece']): PieceDrawer => PIECE_DRAWERS[piece] ?? drawSparkle

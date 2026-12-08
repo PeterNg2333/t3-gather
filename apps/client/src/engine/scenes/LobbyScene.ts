@@ -9,7 +9,7 @@ import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { ThemeResolver } from '@/shared/lobby/theme.resolver.ts'
 import type { ProjectileKind } from '@/shared/types.ts'
 import { LobbyDecorLayer } from './lobby-decor.layer.ts'
-import { LobbyFxLayer } from './lobby-fx.layer.ts'
+import { LobbyFxLayer, type FxPlayOptions } from './lobby-fx.layer.ts'
 import { LobbyEntityLayer } from './lobby-entity.layer.ts'
 import { LOBBY_LAYOUT, worldToTile } from './lobby-layout.helper.ts'
 import { LobbyProjectileLayer } from './lobby-projectile.layer.ts'
@@ -134,9 +134,9 @@ class LobbyScene extends Phaser.Scene {
     this.layers?.projectiles.spawn(launch, this.activeTheme, this.activeNamespace)
   }
 
-  playEffect(spec: EffectSpec, at: TilePoint): boolean {
+  playEffect(spec: EffectSpec, at: TilePoint, options?: FxPlayOptions): boolean {
     if (!this.layers) return false
-    this.layers.fx.play(spec, at)
+    this.layers.fx.play(spec, at, options)
     return true
   }
 
