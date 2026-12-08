@@ -6,6 +6,7 @@ import { fieldLayout, plotPosition } from '@/plugins/games/qq-farm/scene/field-l
 import { useFarmLocale } from './locale.context.ts'
 import { FarmPlotStatus } from './FarmPlotStatus.tsx'
 interface FarmFieldControlsProps {
+  own: boolean
   snapshot: FarmUiSnapshot
   now: number
   width: number
@@ -13,6 +14,7 @@ interface FarmFieldControlsProps {
   onInteract(index: number): void
 }
 const FarmFieldControls = ({
+  own,
   snapshot,
   now,
   width,
@@ -28,13 +30,14 @@ const FarmFieldControls = ({
   return (
     <div className="farm-field-controls" role="group" aria-label={t('selectPlot')}>
       {plots.map((plot) => {
+        if (!own && !plot.unlocked) return null
         const pos = plotPosition(plot.index, layout)
         const conditions = evaluatePlot(plot, now)
         const stage = plot.unlocked ? conditions.stage : 'locked'
         const actionable =
           plot.unlocked &&
           (stage === 'mature' ||
-            stage === 'withered' ||
+            (own && stage === 'withered') ||
             conditions.dry ||
             conditions.weeds > 0 ||
             conditions.pests > 0)

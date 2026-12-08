@@ -7,12 +7,13 @@ const SelfChip = () => {
   const { kernel, auth } = useShell()
   const self = useReadable(kernel.team).find((teammate) => teammate.isSelf)
   const { user } = useReadable(auth)
-  const profile: Pick<Teammate, 'uid' | 'displayName' | 'avatar' | 'online'> = self ?? {
-    uid: user?.uid ?? '',
-    displayName: user?.displayName ?? 'You',
-    avatar: { presetId: 'default' },
-    online: false,
-  }
+  const profile: Pick<Teammate, 'uid' | 'displayName' | 'statusText' | 'avatar' | 'online'> =
+    self ?? {
+      uid: user?.uid ?? '',
+      displayName: user?.displayName ?? 'You',
+      avatar: { presetId: 'default' },
+      online: false,
+    }
 
   return (
     <section
@@ -32,11 +33,20 @@ const SelfChip = () => {
           )}
         />
       </span>
-      <span>
+      <span className="min-w-0">
         <span className="sr-only sm:not-sr-only sm:block sm:max-w-36 sm:truncate sm:text-base sm:font-semibold sm:text-white">
           {profile.displayName}
         </span>
         <span className="sr-only">{profile.online ? 'Online' : 'Connecting…'}</span>
+        {profile.statusText && (
+          <span
+            aria-label="Your personal status"
+            title={profile.statusText}
+            className="block max-w-44 truncate text-xs opacity-70"
+          >
+            {profile.statusText}
+          </span>
+        )}
       </span>
     </section>
   )

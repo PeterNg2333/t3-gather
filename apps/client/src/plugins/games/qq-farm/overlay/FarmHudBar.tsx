@@ -1,6 +1,7 @@
 import { Menu } from 'lucide-react'
 import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { farmBalance } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
 import { useFarmLocale } from './locale.context.ts'
 import './farm-hud.css'
@@ -27,7 +28,10 @@ const FarmProfile = ({
         {level}
       </span>
       <div>
-        <span className="farm-owner">
+        <span
+          className="farm-owner"
+          title={isOwnFarm ? t('farm') : t('visiting', { name: ownerName })}
+        >
           {isOwnFarm ? t('farm') : t('visiting', { name: ownerName })}
         </span>
         <progress
@@ -49,23 +53,28 @@ const FarmWallet = ({
   onOpenRewards,
   onOpenMenu,
 }: Pick<FarmHudBarProps, 'myFarm' | 'onOpenRewards' | 'onOpenMenu'>) => {
-  const { t } = useFarmLocale()
+  const { locale, t } = useFarmLocale()
   const coins = myFarm?.coins ?? 0
   const vouchers = myFarm?.vouchers ?? 0
   return (
     <div className="farm-wallet">
-      <span className="farm-currency" aria-label={t('coins') + ': ' + coins}>
+      <span
+        className="farm-currency"
+        aria-label={t('coins') + ': ' + coins}
+        title={coins.toLocaleString()}
+      >
         <img src={FARM_ASSET_URLS.coin} alt="" />
-        {coins.toLocaleString()}
+        {farmBalance(locale, coins)}
       </span>
       <button
         className="farm-currency"
         type="button"
         onClick={onOpenRewards}
         aria-label={t('vouchers') + ': ' + vouchers}
+        title={vouchers.toLocaleString()}
       >
         <img src={FARM_ASSET_URLS['icon-voucher']} alt="" />
-        {vouchers.toLocaleString()}
+        {farmBalance(locale, vouchers)}
       </button>
       <button
         className="farm-icon-button"

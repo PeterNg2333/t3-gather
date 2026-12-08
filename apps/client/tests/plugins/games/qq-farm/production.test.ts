@@ -5,6 +5,7 @@ import {
   DECORATIONS,
   PRODUCTION_LIMITS,
   RECIPES,
+  WORKSHOPS,
   createProduction,
   fishForCast,
 } from '@/plugins/games/qq-farm/model/production.catalog.ts'
@@ -105,6 +106,56 @@ describe('Farm production economy and persistence', () => {
     expect(state.players.alice.coins).toBe(100_000 - DECORATIONS.gazebo.cost)
     expect(() => turn(state, { type: 'buy-decoration', decorationId: 'gazebo' })).toThrow(/already/)
     expect(normalizeRoomState(state)).toEqual(state)
+  })
+  test('processing tiers require both the farm level and workshop investment', () => {
+    for (const recipe of Object.values(RECIPES)) {
+      const state = establishedFarm()
+      const self = state.players.alice
+      self.level = recipe.level - 1
+      self.production = createProduction()
+      self.production.workshop = recipe.workshop
+      self.production.milk = recipe.milk
+      for (const [id, count] of Object.entries(recipe.crops)) self.barn[id as CropId] = count
+      const before = structuredClone(state)
+      expect(() => turn(state, { type: 'start-processing', recipeId: recipe.id })).toThrow(
+        /Unlocks/,
+      )
+      expect(state).toEqual(before)
+      self.level = recipe.level
+      self.production.workshop = recipe.workshop - 1
+      expect(() => turn(state, { type: 'start-processing', recipeId: recipe.id })).toThrow(
+        /Upgrade your workshop/,
+      )
+    }
+    let state = establishedFarm()
+    const initial = state.players.alice.coins
+    for (const offer of WORKSHOPS) {
+      state.players.alice.level = offer.level - 1
+      expect(() => turn(state, { type: 'upgrade-workshop' })).toThrow(/Unlocks/)
+      state.players.alice.level = offer.level
+      state = turn(state, { type: 'upgrade-workshop' })
+    }
+    expect(state.players.alice.coins).toBe(
+      initial - WORKSHOPS.reduce((total, offer) => total + offer.cost, 0),
+    )
+  })
+  test('late decorations cannot bypass level or coin requirements and fishing remains a sink', () => {
+    for (const [id, offer] of Object.entries(DECORATIONS)) {
+      const action = { type: 'buy-decoration', decorationId: id } as FarmAction
+      const state = establishedFarm()
+      state.players.alice.level = offer.level - 1
+      expect(() => turn(state, action)).toThrow(/Unlocks/)
+      state.players.alice.level = offer.level
+      state.players.alice.coins = offer.cost - 1
+      expect(() => turn(state, action)).toThrow(/Not enough coins/)
+      expect(state.players.alice.production).toBeUndefined()
+    }
+    const state = establishedFarm()
+    state.players.alice.level = 1
+    const initial = state.players.alice.coins
+    const caught = turn(state, { type: 'fish' })
+    const sold = turn(caught, { type: 'sell-fish', fishId: 'carp' })
+    expect(sold.players.alice.coins).toBeLessThan(initial)
   })
   test('starter crops harvest within 5–15 minutes with positive gross crop margins', () => {
     for (const id of ['radish', 'carrot', 'corn', 'daisy', 'tulip', 'cosmos'] as const) {

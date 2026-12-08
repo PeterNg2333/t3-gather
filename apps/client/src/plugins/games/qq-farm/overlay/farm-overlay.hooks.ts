@@ -16,7 +16,8 @@ const useFarmOverlay = (runtime: GameRuntimeContext<FarmChannel>) => {
   const selectedPlot =
     panel.plotIndex === undefined ? undefined : viewedFarm?.plots[panel.plotIndex]
   const close = (): void => setPanel({ name: null })
-  const open = (name: FarmPanel): void => setPanel({ name })
+  const open = (name: FarmPanel): void =>
+    setPanel({ name: name === 'log' && !own ? 'friends' : name })
   const dispatch = (action: FarmAction): void => runtime.channel.emit('farm:dispatch', { action })
   const selectTool = (tool: FarmTool): void => runtime.channel.emit('farm:set-tool', { tool })
   const plant = (cropId: CropId): void => {

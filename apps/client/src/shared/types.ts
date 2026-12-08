@@ -54,6 +54,7 @@ interface AvatarSpec {
 interface User {
   uid: Uid
   displayName: string
+  statusText?: string
   avatar: AvatarSpec
 }
 

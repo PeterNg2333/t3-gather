@@ -82,6 +82,8 @@ describe('verified Google allowlist and profile boundaries', () => {
   for (const [label, changes] of [
     ['empty name', { displayName: '' }],
     ['oversized name', { displayName: 'a'.repeat(81) }],
+    ['oversized personal status', { statusText: 'a'.repeat(81) }],
+    ['non-text personal status', { statusText: 123 }],
     ['invalid tint', { avatar: { presetId: 'avatar-1', tint: 'red' } }],
     ['unknown avatar field', { avatar: { presetId: 'avatar-1', admin: true } }],
     ['oversized avatar preset', { avatar: { presetId: 'a'.repeat(65) } }],
@@ -104,6 +106,32 @@ describe('verified Google allowlist and profile boundaries', () => {
       readCursors: { 'team-general': 1 },
     })
     await denied(getDoc(doc(clients.bob.firestore, 'userState', clients.alice.uid)))
+  })
+
+  it('shares a bounded personal status while keeping account update receipts private', async () => {
+    await updateDoc(memberRef(clients.alice), {
+      statusText: 'Planting today',
+      updatedAt: serverTimestamp(),
+    })
+    assert.equal(
+      (await getDoc(memberRef(clients.bob, clients.alice.uid))).data().statusText,
+      'Planting today',
+    )
+    const state = doc(clients.alice.firestore, 'userState', clients.alice.uid)
+    await updateDoc(state, { updateLogRead: { releaseId: 'release-1', revision: 2 } })
+    await updateDoc(state, { readCursors: { 'team-general': 2 } })
+    assert.equal((await getDoc(state)).data().updateLogRead.releaseId, 'release-1')
+    await denied(updateDoc(state, { updateLogRead: { releaseId: '', revision: 3 } }))
+    await denied(updateDoc(state, { updateLogRead: { releaseId: 'x'.repeat(101), revision: 3 } }))
+    await denied(updateDoc(state, { updateLogRead: { releaseId: 'old-release', revision: 1 } }))
+    await denied(updateDoc(state, { updateLogRead: { releaseId: 'other-release', revision: 2 } }))
+    await denied(setDoc(state, { readCursors: {} }))
+    await denied(
+      updateDoc(doc(clients.bob.firestore, 'userState', clients.alice.uid), {
+        updateLogRead: { releaseId: 'release-2', revision: 3 },
+      }),
+    )
+    await updateDoc(memberRef(clients.alice), { statusText: '', updatedAt: serverTimestamp() })
   })
 
   it('shares quota-backed avatar references and rejects inline upload bypasses', async () => {
@@ -306,6 +334,56 @@ describe('presence and projectile payload boundaries', () => {
     await remove(target)
   })
 
+  it('bounds Farm operation presence and rejects unrelated games, forged users and oversized expiry', async () => {
+    const target = ref(clients.alice.database, `status/${clients.alice.uid}/sessions/farm-activity`)
+    const session = {
+      location: {
+        area: 'game',
+        gameId: 'qq-farm',
+        roomId: 'main',
+        activity: { action: 'plant', until: Date.now() + 10000 },
+      },
+      lastSeen: Date.now(),
+    }
+    await set(target, session)
+    assert.equal((await get(target)).val().location.activity.action, 'plant')
+    await denied(
+      set(target, {
+        ...session,
+        location: { ...session.location, activity: { action: 'admin', until: Date.now() + 10000 } },
+      }),
+    )
+    await denied(
+      set(target, {
+        ...session,
+        location: { ...session.location, activity: { action: 'water', until: Date.now() + 60000 } },
+      }),
+    )
+    await denied(
+      set(target, {
+        ...session,
+        location: {
+          ...session.location,
+          activity: { action: 'water', until: Date.now() + 10000, extra: true },
+        },
+      }),
+    )
+    await denied(
+      set(target, { ...session, location: { ...session.location, gameId: 'other-game' } }),
+    )
+    await denied(
+      set(target, { ...session, location: { area: 'lobby', activity: session.location.activity } }),
+    )
+    await denied(
+      set(ref(clients.bob.database, `status/${clients.alice.uid}/sessions/farm-activity`), session),
+    )
+    await set(target, {
+      ...session,
+      location: { ...session.location, activity: { action: 'fish', until: 0 } },
+    })
+    await remove(target)
+  })
+
   for (const [label, changes] of [
     ['out-of-bounds coordinates', { x: 1e20 }],
     ['negative time', { t: -1 }],
@@ -351,7 +429,7 @@ describe('lobby effect broadcast and quota boundaries', () => {
     await denied(update(ref(bob.database), effectWrite(bob)))
     await denied(
       update(ref(bob.database), {
-        ...effectWrite(bob, effectSpec(), { t: Date.now() }),
+        ...effectWrite(bob, effectSpec(), { t: Date.now() - 5000 }),
         ...quotaWrite(bob),
       }),
     )

@@ -1,7 +1,7 @@
 import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { isDogActive } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import type { PlayerFarm, FarmAction } from '@/plugins/games/qq-farm/model/types.ts'
-import { DECORATIONS, productionOf } from '@/plugins/games/qq-farm/model/production.catalog.ts'
+import { productionOf } from '@/plugins/games/qq-farm/model/production.catalog.ts'
 import { useFarmLocale } from './locale.context.ts'
 interface FarmBuildingsProps {
   farm: PlayerFarm | undefined
@@ -57,12 +57,11 @@ const FarmBuildings = ({
     production.milkReadyAt > 0 &&
     production.milkReadyAt <= now &&
     production.milkReadyAt <= production.fedUntil
-  const hungry = production.cow && production.fedUntil <= now
   const count = Object.values(farm?.barn ?? {}).reduce((total, n) => total + n, 0)
   return (
     <div className="farm-buildings">
       <button type="button" className="farm-building farm-market-building" onClick={onMarket}>
-        <img src={FARM_ASSET_URLS['icon-shop']} alt="" />
+        <img src={FARM_ASSET_URLS['tool-shop']} alt="" />
         <span>{t('market')}</span>
       </button>
       <button type="button" className="farm-building farm-barn-building" onClick={onBarn}>
@@ -73,22 +72,14 @@ const FarmBuildings = ({
       <button
         type="button"
         className="farm-building farm-pasture-building"
-        aria-label={milkReady && own ? 'Collect milk' : hungry && own ? 'Feed cow' : 'Pasture'}
-        onClick={
-          milkReady && own
-            ? () => onDispatch({ type: 'collect-milk' })
-            : hungry && own
-              ? () => onDispatch({ type: 'feed-cow' })
-              : onPasture
-        }
+        aria-label={t('pasture')}
+        onClick={onPasture}
       >
-        <b className="farm-scene-symbol" aria-hidden>
-          {production.cow ? '🐄' : '🌿'}
-        </b>
-        <span>Pasture</span>
+        <img src={FARM_ASSET_URLS['actor-cow']} alt="" />
+        <span>{t('pasture')}</span>
         {production.cow && (
           <b className="farm-building-badge">
-            {milkReady ? '🥛' : production.fedUntil <= now ? '🌾' : '♥'}
+            {milkReady ? '✓' : production.fedUntil <= now ? '!' : '♥'}
           </b>
         )}
       </button>
@@ -96,25 +87,21 @@ const FarmBuildings = ({
         <button
           type="button"
           className="farm-building farm-cat-building"
-          aria-label="Pet cat"
+          aria-label={t('petCat')}
           onClick={own ? () => onDispatch({ type: 'pet-cat' }) : onPasture}
         >
-          <b className="farm-scene-symbol" aria-hidden>
-            🐈
-          </b>
+          <img src={FARM_ASSET_URLS['actor-cat']} alt="" />
           <span>♥</span>
         </button>
       )}
       <button
         type="button"
         className="farm-building farm-workshop-building"
-        aria-label="Workshop"
+        aria-label={t('workshop')}
         onClick={onWorkshop}
       >
-        <b className="farm-scene-symbol" aria-hidden>
-          ⚙️
-        </b>
-        <span>Workshop</span>
+        <img src={FARM_ASSET_URLS['tool-workshop']} alt="" />
+        <span>{t('workshop')}</span>
         {production.job && production.job.readyAt <= now && (
           <b className="farm-building-badge">✓</b>
         )}
@@ -122,24 +109,19 @@ const FarmBuildings = ({
       <button
         type="button"
         className="farm-building farm-pond-building"
-        aria-label="Fishing pond"
+        aria-label={t('fishingPond')}
         onClick={onPond}
       >
-        <b className="farm-scene-symbol" aria-hidden>
-          🎣
-        </b>
-        <span>Pond</span>
+        <span>{t('pond')}</span>
       </button>
       <button
         type="button"
         className="farm-building farm-decoration-building"
-        aria-label="Farm decorations"
+        aria-label={t('decorations')}
         onClick={onDecorations}
       >
-        <b className="farm-scene-symbol" aria-hidden>
-          {production.decorations.map((id) => DECORATIONS[id].icon).join('') || '🌷'}
-        </b>
-        <span>Garden</span>
+        <img src={FARM_ASSET_URLS['tool-decor']} alt="" />
+        <span>{t('garden')}</span>
       </button>
     </div>
   )

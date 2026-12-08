@@ -19,6 +19,7 @@ interface FarmUiSnapshot {
   statusMessage: string
   statusTone: 'info' | 'success' | 'warning' | 'error'
   ready: boolean
+  entryReady: boolean
   entrySummary: FarmEntrySummary | null
 }
 

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#client/*": "./src/*",
     "#e2e/*": "./e2e/*",
     "#scripts/*": "./scripts/*"
   },

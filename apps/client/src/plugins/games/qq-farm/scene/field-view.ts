@@ -28,7 +28,7 @@ class FarmFieldView {
     private readonly texture: (asset: FarmAssetKey) => string,
     private readonly select: (index: number) => void,
   ) {
-    this.terrain = scene.add.image(0, 0, texture('meadow-square')).setOrigin(0)
+    this.terrain = scene.add.image(0, 0, texture('meadow-wide')).setOrigin(0)
     this.field = scene.add.container(0, 0)
     this.effects = scene.add.container(0, 0).setDepth(60)
   }
@@ -53,9 +53,7 @@ class FarmFieldView {
     ].join('|')
     if (signature === this.signature) return
     this.signature = signature
-    this.terrain
-      .setTexture(this.texture(width / height >= 1.4 ? 'meadow-wide' : 'meadow-square'))
-      .setDisplaySize(width, height)
+    this.terrain.setDisplaySize(width, height)
     this.field.removeAll(true)
     if (!farm) return
     this.renderPlots(snapshot, farm, now)

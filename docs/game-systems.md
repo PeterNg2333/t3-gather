@@ -5,6 +5,7 @@
 - Web pages and previews render inside a centered 16:9 landscape frame. Extra space remains a dark border; the map and chat row stay inside the frame. Enable **Preview mode** in Settings or open `/?display=preview` to reserve an additional bottom border for floating previews. Dialogs stay bounded within the frame and scroll internally when needed.
 - The lobby has a single chat row and a Settings gear. Focusing the input opens recent messages; typing `@` selects All, a teammate, `T3`, or `agent`. Clicking the map, moving focus away, or pressing Escape collapses chat while preserving drafts.
 - Settings contains profile, people, themes, games, arena settings, update history, and sign-out. Entering Farm hides the Gather bar.
+- Profile includes an optional personal status (up to 80 characters), visible to teammates and retained after reload. It is separate from connection state.
 - Walk south to the Art workshop and press `E` to open **Scene artwork**. The **My Base** portal opens your personal decorating room. The garden portal opens **Farm**.
 - The marked southern arena enables peer-client duels. Choose 10–500 maximum HP in Settings before entering. Keys `1`–`3` select a projectile; click to aim or press Space to shoot. Hits remove 10 HP, and a knockout prevents shooting for three seconds before respawn. Arena projectiles do not damage players outside the arena. Press `4` to cast the skill that you saved with `/skill`. In the Arena, a skill cast can hit other Arena players. The player who is hit calculates the damage and the status effects. See `docs/t3-link.md`.
 - Interacting with the garden cat triggers an action and heart reaction. Players inside Farm appear near the lobby garden with a farming action.
@@ -22,6 +23,7 @@ Artwork is stored in `assetLibraries/{uid}`; profiles and scene objects store re
 **My Base** (`apps/client/src/plugins/games/personal-base/`) is a standalone game plugin using the generic `GameRoom` API:
 
 - Each owner has a 12×8 placement grid, up to 24 placed furniture items, and an initial 500-coin decorating budget (separate from Farm coins).
+- The shop grants up to 100 decorating coins per rolling 24 hours, capped at a 1,000-coin allowance balance. Missed days do not accumulate. A 2,200-coin total balance limit preserves furniture resale headroom. Claims use the transaction/request clock and concurrent claims cannot collect twice.
 - Furniture can be bought, moved, rotated, and resold for half its price. Backgrounds and uploaded furniture draw from the account's shared asset library.
 - Visitors can view a base; only the owner can edit it. Firestore rules validate ownership, purchases, movement, and resale without a backend server.
 
@@ -29,18 +31,24 @@ Artwork is stored in `assetLibraries/{uid}`; profiles and scene objects store re
 
 **Farm** (`apps/client/src/plugins/games/qq-farm/`) is a zero-core-edit `layout: 'scene'` plugin with a Phaser scene (`scene/FarmScene.ts`) and lazy React overlay (`overlay/FarmOverlay.tsx`) sharing a contained 1280×720 canvas (portrait viewports letterbox intentionally).
 
+Farm, Pasture and Workshop use separate full-canvas illustrated scenes grounded in the three supplied game references. Click an animal for care, or a physical Workshop station for its recipe and batch. One small context panel opens at a time; inverse scaling keeps its body text at 16 screen pixels in compact Preview. It is clamped inside the displayed Farm canvas and scrolls internally. Escape or empty scenery closes it. Visitors can inspect these scenes without owner actions. Traditional Chinese covers production controls, item names, countdowns, activity and feedback; English remains the default.
+
+Original Gemini backgrounds, two animal sprites and nine tool illustrations have per-image generation manifests with actual route/mode, prompts, reference hashes and output hashes. Website-generated images do not claim an unexposed model version. Rejected API output and incompatible OpenCode SVGs are excluded from production assets. See [Farm UI reference](farm-ui-reference.md) and `assets/farm-scene-art.md` for provenance and placement.
+
 ### Concurrency & State Validation
 
 - **Single Shared Room (`gameRooms/qq-farm__team-farm`)**: All teammates share one document updated via optimistic-concurrency transactions (`revision + 1`) so cross-player actions (stealing, guard dog catches, help rewards) commit atomically (~5.5 KB/player, capped at 50 players).
 - **Deterministic Pure Reducers (`actions/farm.service.ts`)**: All transitions take `(current, action, turn) => nextState` using `turn.now` exclusively. Field hazards (dryness, weeds, pests) and guard dog rolls (FNV-1a hash) are deterministic—never `Math.random()`—and require no background cron jobs.
-- **Scoped Firestore Rules**: Every write includes `lastAction` (`type`, `ownerId`, `plotIndex`, crop/product ID) so Firestore Rules validate affected player scopes, non-negative bounded wallets/inventories, crop maturity, fertilizer consumption, dog expiry, and daily voucher caps without Cloud Functions. Older saves missing new keys initialize them to zero only for the acting player.
+- **Basic Firestore Structural Rules**: Among trusted allowlisted teammates, Firestore Rules enforce allowlist access, `revision + 1` atomic updates, `schemaVersion == 1`, the 50-player cap, actor UID identity, and no deleting other players. Client reducers and `zod/mini` schemas own gameplay rules without duplicating game math in Security Rules. Older saves missing new keys initialize them to zero only for the acting player.
 
 ### Gameplay, Economy & Production
 
 - **Crops & Flowers**: Tuned in `model/crops.catalog.ts` via `FARM_TUNING`. Starter crops grow in 5–15 minutes; flower/standard rounds use 30-minute base seasons (`roundSeconds = 1800`, `seedCostRatio = 0.5`, `difficultyRatio = 0.5`). Multi-season crops regrow after harvest; single-season crops leave stubble to plow.
 - **New Player Starter Pack**: 500 coins, 50 T3 vouchers, starter radish and flower seeds, 1 normal fertilizer, and 6 ordinary plots (expandable up to 18 plots with soil upgrades).
 - **Animals, Workshops & Fishing**: Cows and cats unlock at level 2 (1-hour cow feed, 15-minute milk cycle). Workshops process milk, strawberries, or flowers into higher-value products using a single timed job (consumed atomically on collect). Fishing consumes bait, has a 5-minute cooldown, and tracks a 3-species collection.
-- **Caps & Retention**: Stock is capped at 999 per product, total players at 50, and activity logs at 20 entries (entries older than 7 days are pruned on the next entry/mutation). Visits are deduplicated for 5 minutes, and entering Farm summarizes visitor counts, interactions, and thefts since the last visit.
+- **Caps & Retention**: Stock is capped at 999 per product, total players at 50, and activity logs at 20 entries (older than 7 days pruned on entry/mutation). Visits are deduplicated for 5 minutes.
+- **First-entry Summary**: Only the first entry into your own Farm in the current page shows visitors, interactions and theft. Core owns a counter keyed by account, game, room and target owner; plugins receive only `readonly entryCount: Readable<number>`. Leaving or signing out retains it; refreshing creates a new core. Visited farms never show entry/activity logs or acknowledge your activity cursor. Visitor UI hides plowing, expansion and other owner controls while preserving allowed help and stealing.
+- **Lobby Presence**: Confirmed planting, watering, harvesting, care, fishing, processing, decorating and visits briefly show the matching avatar pose/bubble in the lobby garden. Default duration is8 seconds, publisher maximum10 seconds. Rejected actions and background sync do not publish an operation; expiry is local and writes no tick.
 
 ### T3 Time-Earned Vouchers
 
@@ -50,15 +58,14 @@ Artwork is stored in `assetLibraries/{uid}`; profiles and scene objects store re
 
 ## Update History
 
-The `auto-update` plugin owns versioned Feature/Fix release notes. Unread releases open on startup and stay unread until acknowledged via **Mark as read** (stored per account in browser local storage). Settings can reopen the history at any time. Independent `/version.json` polling offers a manual Reload button without interrupting active games.
+The `auto-update` plugin owns versioned Feature/Fix release notes. Each release opens automatically once per account; showing it records a seen receipt immediately. Closing, refreshing or signing in again does not reopen it. A bounded `{releaseId, revision}` receipt synchronizes to private `userState`, preserving chat cursors. Old tabs cannot replace a newer receipt. Browser cache provides startup fallback; Settings can reopen history at any time. Independent `/version.json` polling offers a manual Reload button without interrupting active games.
 
 ## Known Scope & Limitations
 
-- Settings displays account connection state; an editable personal status message is not implemented.
 - Outfits are complete presets or fixed 256×320 action sheets (no layered clothing or arbitrary animation formats).
-- Personal Base starts with 500 decorating coins and supports resale; there is no recurring decorating-coin income yet.
 - Arena combat is peer-client simulated with presence-bounded HP rather than an authoritative anti-cheat server.
-- Activity log retention is enforced lazily on entry/mutation, and update-note acknowledgements are local per browser.
+- Activity log retention is enforced lazily on entry/mutation.
+- Single-session login was studied only; the existing multi-session authentication policy is unchanged. A cooperative new-login-takes-over gate is materially simpler than enforcing session-bound credentials in both Firestore and RTDB. The latter requires trusted token/session issuance and rules, not just hiding an old browser.
 
 ## Verification Commands
 
@@ -73,3 +80,4 @@ corepack pnpm --filter @t3-gather/client exec node scripts/verify-avatar-actions
 - `corepack pnpm test:e2e` runs the fresh-emulator Playwright suite under `apps/client/e2e/` covering auth, 8-player office sync, arena combat, custom artwork, Personal Base persistence, Farm production/responsive scaling, unified chat, display modes, and update notes.
 - Run database and E2E suites sequentially against fresh emulators; never run emulator-owning test scripts while `corepack pnpm emulators` is already running.
 - Post-deploy production verification is a separate step: compare `/version.json` against the deployed commit SHA and run `E2E_RELEASE_SHA=<sha> corepack pnpm test:e2e:cloud`.
+- The current requirement map and verification bounds are in [Game systems verification](game-systems-verification.md).

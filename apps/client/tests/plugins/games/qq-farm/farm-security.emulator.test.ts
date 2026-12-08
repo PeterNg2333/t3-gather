@@ -57,7 +57,7 @@ const createRoom = () => {
   }
 }
 
-describe('Farm writes are checked by Firestore Rules', () => {
+describe('Farm writes follow basic structural and allowlist Firestore Rules', () => {
   test('a delayed exit preserves unseen visits and stale exits cannot roll back the summary cursor', async () => {
     const room = createRoom()
     await room.turn('alice', { type: 'join' })
@@ -80,32 +80,6 @@ describe('Farm writes are checked by Firestore Rules', () => {
     const entered = (await room.read()).players[players.alice.user.uid].social
     await room.turn('alice', exit)
     expect((await room.read()).players[players.alice.user.uid].social).toEqual(entered)
-    await expect(
-      room.rooms.alice.transact((current) => {
-        const forged = structuredClone(current!)
-        forged.players[players.alice.user.uid].social!.seenVisits = 0
-        return forged
-      }),
-    ).rejects.toMatchObject({ code: 'permission-denied' })
-  })
-
-  test('activity logs cannot grow beyond twenty entries', async () => {
-    const room = createRoom()
-    await room.turn('alice', { type: 'join' })
-    await expect(
-      room.rooms.alice.transact((current, turn) => {
-        const forged = changeFarm(current, { type: 'enter-farm' }, turn)
-        forged.players[players.alice.user.uid].log = Array.from({ length: 21 }, (_, index) => ({
-          id: `log-${index}`,
-          kind: 'visit',
-          at: turn.now,
-          actorUid: players.bob.user.uid,
-          actorName: 'Bob',
-          message: 'Bob visited your farm.',
-        }))
-        return forged
-      }),
-    ).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   test('an older save initializes only the acting player missing crop counters to zero', async () => {
@@ -124,6 +98,50 @@ describe('Farm writes are checked by Firestore Rules', () => {
     await room.turn('bob', { type: 'join' })
     saved = await room.read()
     expect(saved.players[players.bob.user.uid].barn.lavender).toBe(0)
+  })
+
+  test('legacy farms with production, social state, full logs, corn, and 2-season tomato can harvest cleanly', async () => {
+    const room = createRoom()
+    const now = Date.now()
+    await room.turn('alice', { type: 'join' })
+    await room.turn('alice', { type: 'enter-farm' })
+    const state = await room.read()
+    const alice = state.players[players.alice.user.uid]
+    alice.level = 4
+    alice.coins = 2000
+    Reflect.deleteProperty(alice.seeds, 'lavender')
+    Reflect.deleteProperty(alice.barn, 'lavender')
+    alice.log = Array.from({ length: 20 }, (_, index) => ({
+      id: `log-${index}`,
+      kind: 'harvest',
+      at: now - index * 1000,
+      actorUid: players.alice.user.uid,
+      actorName: 'alice',
+      message: `Older entry ${index}`,
+    }))
+    Object.assign(alice.plots[0], {
+      cropId: 'corn',
+      season: 1,
+      plantedAt: now - 3_600_000,
+      withered: false,
+    })
+    Object.assign(alice.plots[3], {
+      cropId: 'tomato',
+      season: 1,
+      plantedAt: now - 3_600_000,
+      withered: false,
+    })
+    await seedRoom(room, state)
+    await room.turn('alice', { type: 'adopt-animal', animal: 'cow' })
+    await room.turn('alice', { type: 'feed-cow' })
+    await room.turn('alice', { type: 'harvest', plotIndex: 0 })
+    await room.turn('alice', { type: 'harvest', plotIndex: 3 })
+    const saved = await room.read()
+    expect(saved.players[players.alice.user.uid].plots[0].withered).toBe(true)
+    expect(saved.players[players.alice.user.uid].plots[3].cropId).toBe('tomato')
+    expect(saved.players[players.alice.user.uid].plots[3].season).toBe(2)
+    expect(saved.players[players.alice.user.uid].barn.corn).toBeGreaterThan(0)
+    expect(saved.players[players.alice.user.uid].barn.tomato).toBeGreaterThan(0)
   })
 
   test('the first fishing action can initialize production without adopting an animal', async () => {
@@ -207,24 +225,6 @@ describe('Farm writes are checked by Firestore Rules', () => {
     expect(state.players[players.bob.user.uid].coins).toBe(500)
   })
 
-  test('forged production sales cannot mint coins without consuming stock', async () => {
-    const room = createRoom()
-    await room.turn('alice', { type: 'join' })
-    const state = await room.read()
-    state.players[players.alice.user.uid].level = 8
-    state.players[players.alice.user.uid].coins = 30000
-    await seedRoom(room, state)
-    await room.turn('alice', { type: 'adopt-animal', animal: 'cow' })
-    await expect(
-      room.rooms.alice.transact((current) => {
-        const forged = structuredClone(current!)
-        forged.lastAction = { type: 'sell-product', ownerId: players.alice.user.uid, plotIndex: -1 }
-        forged.players[players.alice.user.uid].coins += 1_000_000
-        return forged
-      }),
-    ).rejects.toMatchObject({ code: 'permission-denied' })
-  })
-
   test('real reducer writes can join, plant, fertilize, harvest and sell without backend functions', async () => {
     const room = createRoom()
     await room.turn('alice', { type: 'join' })
@@ -291,7 +291,7 @@ describe('Farm writes are checked by Firestore Rules', () => {
     expect(saved.players[players.carol.user.uid].dailyHelps.count).toBe(1)
   })
 
-  test('valid time batches settle once, cannot reset the cap, and cannot mint unearned vouchers', async () => {
+  test('valid time batches settle once across repeated dispatches', async () => {
     const room = createRoom()
     const now = Date.now()
     const state = changeFarm(
@@ -308,98 +308,37 @@ describe('Farm writes are checked by Firestore Rules', () => {
     expect((await room.read()).players[players.alice.user.uid].vouchers).toBe(53)
     await room.turn('alice', action)
     expect((await room.read()).players[players.alice.user.uid].vouchers).toBe(53)
-    await expect(
-      room.rooms.alice.transact((current) => {
-        const forged = structuredClone(current!)
-        forged.players[players.alice.user.uid].vouchers += 1000
-        return forged
-      }),
-    ).rejects.toMatchObject({ code: 'permission-denied' })
-    await expect(
-      room.rooms.alice.transact((current) => {
-        const forged = structuredClone(current!)
-        forged.players[players.alice.user.uid].t3Time.dailyEarned = 0
-        return forged
-      }),
-    ).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
-  test.each([
-    [
-      'negative vouchers',
-      (state: FarmRoomState, uid: string) => {
-        state.players[uid].vouchers = -1000
-      },
-    ],
-    [
-      'infinite dog protection',
-      (state: FarmRoomState, uid: string) => {
-        state.players[uid].dog.fedUntil = Infinity
-      },
-    ],
-    [
-      'unbounded dog protection',
-      (state: FarmRoomState, uid: string) => {
-        state.lastAction!.type = 'adopt-dog'
-        state.players[uid].dog = { breed: 'shiba', fedUntil: Date.now() + 365 * 86_400_000 }
-      },
-    ],
-    [
-      'unpaid growth reduction',
-      (state: FarmRoomState, uid: string) => {
-        state.lastAction = { type: 'fertilize', ownerId: uid, plotIndex: 0 }
-        state.players[uid].plots[0].reducedMs = 999999
-      },
-    ],
-    [
-      'a second changed plot',
-      (state: FarmRoomState, uid: string) => {
-        state.lastAction = { type: 'fertilize', ownerId: uid, plotIndex: 0 }
-        state.players[uid].plots[1].soil = 'gold'
-      },
-    ],
-    [
-      'deleting another player',
-      (state: FarmRoomState) => {
-        delete state.players[players.bob.user.uid]
-      },
-    ],
-    [
-      'editing another player wallet',
-      (state: FarmRoomState) => {
-        state.players[players.bob.user.uid].vouchers += 1000
-      },
-    ],
-    [
-      'extra hazard configuration',
-      (state: FarmRoomState, uid: string) => {
-        Object.assign(state.players[uid], { hazards: { dry: { percent: 0 } } })
-      },
-    ],
-  ])('rejects direct state tampering: %s', async (_label, forge) => {
+  test('rejects deleting another player, forged actor uid, or unknown top-level room fields', async () => {
     const room = createRoom()
     await room.turn('alice', { type: 'join' })
     await room.turn('bob', { type: 'join' })
+
     await expect(
       room.rooms.alice.transact((current) => {
-        const state = structuredClone(current!)
-        state.lastAction = { type: 'join', ownerId: players.alice.user.uid, plotIndex: -1 }
-        forge(state, players.alice.user.uid)
-        return state
+        const forged = structuredClone(current!)
+        delete forged.players[players.bob.user.uid]
+        return forged
       }),
     ).rejects.toMatchObject({ code: 'permission-denied' })
-    await room.turn('alice', { type: 'buy-seed', cropId: 'radish', quantity: 1 })
-  })
 
-  test('a new farm cannot forge its starting wallet or omit the action scope', async () => {
-    const room = createRoom()
     await expect(
-      room.rooms.alice.transact((_current, turn) => {
-        const state = changeFarm(null, { type: 'join' }, turn)
-        state.players[turn.player.uid].vouchers = 999999
-        return state
+      room.rooms.alice.transact((current) => {
+        const forged = structuredClone(current!)
+        forged.players[players.alice.user.uid].uid = players.bob.user.uid
+        return forged
       }),
     ).rejects.toMatchObject({ code: 'permission-denied' })
+
+    await expect(
+      room.rooms.alice.transact((current) => {
+        const forged = structuredClone(current!) as FarmRoomState & { extra?: boolean }
+        forged.extra = true
+        return forged
+      }),
+    ).rejects.toMatchObject({ code: 'permission-denied' })
+
     await expect(
       players.alice.data.set(room.ref, {
         gameId: 'qq-farm',

@@ -45,8 +45,8 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
       }
       if (farmingPlayers.current) {
         farmingPlayers.current.textContent = state.entities
-          .filter((entity) => entity.action === 'farm')
-          .map((entity) => `${entity.label} is farming in the garden`)
+          .filter((entity) => entity.gameActivity?.gameId === 'qq-farm')
+          .map((entity) => `${entity.label} is ${entity.gameActivity!.description} in the garden`)
           .join(' · ')
       }
       if (status.current) {

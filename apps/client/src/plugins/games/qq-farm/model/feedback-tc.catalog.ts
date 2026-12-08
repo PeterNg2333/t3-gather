@@ -33,6 +33,37 @@ const ERROR_TC: Record<string, string> = {
   'Opening Farm...': '正在打開農場…',
   'Back on your home farm.': '已回到自己的農場。',
   'Visiting a teammate’s farm.': '正在探訪隊友的農場。',
+  'Welcome back!': '歡迎回來！',
+  'Could not send invite.': '未能發送邀請。',
+  'Storage is full. Sell some stock first.': '儲存空間已滿，請先出售一些庫存。',
+  'You already have a cow.': '你已經有乳牛了。',
+  'You already have a cat.': '你已經有貓咪了。',
+  'Not enough coins to adopt this animal.': '金幣不足，暫時無法領養這隻動物。',
+  'Adopt a cow first.': '請先領養乳牛。',
+  'Your cow already has feed.': '乳牛已有足夠飼料。',
+  'Not enough coins for feed.': '金幣不足，暫時無法購買飼料。',
+  'Cow fed. Milk will be ready in 15 minutes.': '乳牛吃飽了，15 分鐘後可收集牛奶。',
+  'No milk is ready yet.': '牛奶還未準備好。',
+  '+1 fresh milk': '+1 份新鮮牛奶',
+  'Adopt a cat first.': '請先領養貓咪。',
+  'Your cat is still purring. Come back in a moment.': '貓咪正在呼嚕嚕，稍後再來吧。',
+  '♥ Purr! Your cat loves the attention.': '♥ 呼嚕嚕！貓咪很喜歡你的陪伴。',
+  'Your workshop is fully upgraded.': '加工坊已升至最高等級。',
+  'Not enough coins for this workshop.': '金幣不足，暫時無法升級加工坊。',
+  'Upgrade your workshop first.': '請先升級加工坊。',
+  'Collect your current product first.': '請先領取目前的加工成品。',
+  'Product storage is full.': '成品儲存空間已滿。',
+  'Not enough milk.': '牛奶不足。',
+  'Not enough crops in your barn.': '倉庫裡的作物不足。',
+  'Your product is not ready yet.': '成品還未準備好。',
+  'Nothing to sell.': '目前沒有可出售的物品。',
+  'The pond needs a rest. Try again in a few minutes.': '池塘需要休息，請過幾分鐘再來。',
+  'Your fishing collection is complete.': '釣魚收集已完成。',
+  'Not enough coins for bait.': '金幣不足，暫時無法購買魚餌。',
+  'No fish of this kind to sell.': '沒有這種魚可供出售。',
+  'This decoration is already on your farm.': '農場已擺放這件裝飾。',
+  'Not enough coins for this decoration.': '金幣不足，暫時無法購買這件裝飾。',
+  'Invalid farm activity cursor.': '農場動態紀錄暫時未能更新。',
 }
 
 interface CropMessageRule {
@@ -69,6 +100,23 @@ const CROP_MESSAGE_RULES: readonly CropMessageRule[] = [
 ]
 
 const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
+  {
+    pattern: /^A (cow|cat) joined your pasture!$/,
+    format: (match) => `${match[1] === 'cow' ? '乳牛' : '貓咪'}加入了你的牧場！`,
+  },
+  {
+    pattern: /^Workshop level (\d+) unlocked\.$/,
+    format: (match) => `加工坊已解鎖第 ${match[1]} 級。`,
+  },
+  {
+    pattern: /^Unlocks at Farm Lv\.(\d+)\.$/,
+    format: (match) => `需要農場等級 ${match[1]}。`,
+  },
+  {
+    pattern: /^Sold (produce|fish) for (\d+) coins\.$/,
+    format: (match) => `${match[1] === 'fish' ? '魚獲' : '產品'}已出售，獲得 ${match[2]} 金幣。`,
+  },
+  { pattern: /^Invited (.*)!$/, format: (match) => `已邀請 ${match[1]}！` },
   {
     pattern: /^Need (\d+) (coins|T3 Vouchers)/,
     format: (match) => '需要 ' + match[1] + (match[2] === 'coins' ? ' 金幣。' : ' 張 T3 禮券。'),

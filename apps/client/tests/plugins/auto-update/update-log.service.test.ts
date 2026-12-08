@@ -2,6 +2,22 @@ import { describe, expect, test } from 'vitest'
 import { createUpdateLogService, updateLogKey } from '@/plugins/auto-update/update-log.service.ts'
 
 describe('update log read marker', () => {
+  test('an older tab cannot make an acknowledged newer release unread again', () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value)
+      },
+    }
+    const notes = createUpdateLogService(storage)
+    notes.markRead('alice', 'new-release', 2)
+    notes.markRead('alice', 'old-release', 1)
+    expect(notes.isUnread('alice', 'new-release', 2)).toBe(false)
+    expect(notes.isUnread('alice', 'old-release', 1)).toBe(false)
+    expect(createUpdateLogService(storage).isUnread('alice', 'new-release', 2)).toBe(false)
+    expect(notes.isUnread('alice', 'future-release', 3)).toBe(true)
+  })
   test('keeps unread releases separate by account and shows later releases', () => {
     const values = new Map<string, string>()
     const storage = {
@@ -11,13 +27,16 @@ describe('update log read marker', () => {
       },
     }
     const notes = createUpdateLogService(storage)
-    expect(notes.isUnread('alice', 'release-1')).toBe(true)
-    notes.markRead('alice', 'release-1')
-    expect(notes.isUnread('alice', 'release-1')).toBe(false)
-    expect(notes.isUnread('bob', 'release-1')).toBe(true)
-    expect(notes.isUnread('alice', 'release-2')).toBe(true)
-    expect(createUpdateLogService(storage).isUnread('alice', 'release-1')).toBe(false)
-    expect(values.get(updateLogKey('alice'))).toBe('release-1')
+    expect(notes.isUnread('alice', 'release-1', 1)).toBe(true)
+    notes.markRead('alice', 'release-1', 1)
+    expect(notes.isUnread('alice', 'release-1', 1)).toBe(false)
+    expect(notes.isUnread('bob', 'release-1', 1)).toBe(true)
+    expect(notes.isUnread('alice', 'release-2', 2)).toBe(true)
+    expect(createUpdateLogService(storage).isUnread('alice', 'release-1', 1)).toBe(false)
+    expect(JSON.parse(values.get(updateLogKey('alice'))!)).toEqual({
+      releaseId: 'release-1',
+      revision: 1,
+    })
   })
 
   test('does not break startup when browser storage is blocked', () => {
@@ -29,8 +48,8 @@ describe('update log read marker', () => {
         throw new Error('blocked')
       },
     })
-    expect(notes.isUnread('alice', 'release-1')).toBe(true)
-    expect(() => notes.markRead('alice', 'release-1')).not.toThrow()
-    expect(notes.isUnread('alice', 'release-1')).toBe(false)
+    expect(notes.isUnread('alice', 'release-1', 1)).toBe(true)
+    expect(() => notes.markRead('alice', 'release-1', 1)).not.toThrow()
+    expect(notes.isUnread('alice', 'release-1', 1)).toBe(false)
   })
 })

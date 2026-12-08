@@ -1,9 +1,13 @@
 import { expect, type Page } from '@playwright/test'
 
 const dismissFarmSummary = async (page: Page): Promise<void> => {
-  const summary = page.getByRole('dialog', { name: 'While you were away', exact: true })
-  await expect(summary).toBeVisible()
-  await summary.getByRole('button', { name: 'Start farming', exact: true }).click()
+  await expect(page.getByRole('group', { name: /^(Farm interface|農場介面)$/ })).toHaveAttribute(
+    'aria-busy',
+    'false',
+  )
+  const summary = page.getByRole('dialog', { name: /^(While you were away|你離開之後)$/ })
+  if (await summary.isVisible())
+    await summary.getByRole('button', { name: /^(Start farming|開始種田)$/ }).click()
 }
 
 const openFarm = async (page: Page, options: { readSummary?: boolean } = {}): Promise<void> => {

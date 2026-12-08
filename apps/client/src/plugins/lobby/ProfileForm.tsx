@@ -18,6 +18,7 @@ const ProfileForm = ({
   onCancel(): void
 }) => {
   const [name, setName] = useState(user.displayName)
+  const [statusText, setStatusText] = useState(user.statusText ?? '')
   const [presetId, setPresetId] = useState(
     user.avatar.presetId === 'default' ? 'avatar-1' : user.avatar.presetId,
   )
@@ -43,6 +44,7 @@ const ProfileForm = ({
         { collection: 'members', id: user.uid },
         {
           displayName: name.trim(),
+          statusText: statusText.trim(),
           avatar: {
             presetId,
             ...(assetId && resolveAsset(assetState.library, assetId) ? { assetId } : {}),
@@ -76,6 +78,21 @@ const ProfileForm = ({
           required
           className="rounded-lg bg-black/30 px-3 py-2 text-white"
         />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Personal status
+        <textarea
+          aria-label="Personal status"
+          value={statusText}
+          onChange={(event) => setStatusText(event.target.value)}
+          maxLength={DATA_VALUES.statusTextMaxLength}
+          rows={2}
+          placeholder="What are you up to?"
+          className="resize-none rounded-lg bg-black/30 px-3 py-2 text-white"
+        />
+        <span className="text-xs opacity-60">
+          {statusText.length}/{DATA_VALUES.statusTextMaxLength} · Leave empty to clear
+        </span>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Customize

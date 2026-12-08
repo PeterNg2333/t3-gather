@@ -4,6 +4,7 @@ import { feedbackText, localizeFarmMessage } from '@/plugins/games/qq-farm/model
 import {
   cropName,
   farmDuration,
+  farmBalance,
   farmText,
   readFarmLocale,
   saveFarmLocale,
@@ -14,6 +15,14 @@ import {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('farm language resources', () => {
+  test('shows ordinary spending exactly and keeps very large balances compact', () => {
+    for (const locale of ['en', 'tc'] as const) {
+      expect(farmBalance(locale, 30_000)).toBe('30,000')
+      expect(farmBalance(locale, 29_500)).toBe('29,500')
+      expect(farmBalance(locale, 0)).toBe('0')
+      expect(farmBalance(locale, 1_000_000_000).length).toBeLessThanOrEqual(7)
+    }
+  })
   test('defaults to English and preserves template placeholders', () => {
     vi.stubGlobal('localStorage', undefined)
     expect(readFarmLocale()).toBe('en')

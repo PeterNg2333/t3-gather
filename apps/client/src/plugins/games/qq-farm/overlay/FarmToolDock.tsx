@@ -1,5 +1,5 @@
-import { House, Users, Wrench, Droplets, Shovel, Store, Factory, Hand } from 'lucide-react'
-import { matureCropUrl } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import { Wrench } from 'lucide-react'
+import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { toolName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { CropId, FarmTool, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
 import { useFarmLocale } from './locale.context.ts'
@@ -41,16 +41,18 @@ const FarmToolDock = (props: FarmToolDockProps) => {
         isOwnFarm={props.isOwnFarm}
       />
       <nav className="farm-dock" aria-label={t('tools')}>
-        <button
-          type="button"
-          className="farm-dock-button"
-          title={t('plow')}
-          aria-label={t('plow')}
-          aria-pressed={props.selectedTool === 'shovel'}
-          onClick={() => props.onSelectTool('shovel')}
-        >
-          <Shovel size={28} />
-        </button>
+        {props.isOwnFarm && (
+          <button
+            type="button"
+            className="farm-dock-button"
+            title={t('plow')}
+            aria-label={t('plow')}
+            aria-pressed={props.selectedTool === 'shovel'}
+            onClick={() => props.onSelectTool('shovel')}
+          >
+            <img src={FARM_ASSET_URLS['tool-shovel']} alt="" />
+          </button>
+        )}
         <button
           type="button"
           className="farm-dock-button"
@@ -59,7 +61,7 @@ const FarmToolDock = (props: FarmToolDockProps) => {
           aria-pressed={props.selectedTool === 'water'}
           onClick={() => props.onSelectTool('water')}
         >
-          <Droplets size={28} />
+          <img src={FARM_ASSET_URLS['tool-water']} alt="" />
         </button>
         <button
           type="button"
@@ -69,7 +71,7 @@ const FarmToolDock = (props: FarmToolDockProps) => {
           title={t(props.isOwnFarm ? 'smart' : 'steal')}
           onClick={() => props.onSelectTool(props.isOwnFarm ? 'smart' : 'steal')}
         >
-          <Hand size={28} />
+          <img src={FARM_ASSET_URLS['tool-harvest']} alt="" />
           <span>{t(props.isOwnFarm ? 'smart' : 'steal')}</span>
         </button>
         {props.isOwnFarm ? (
@@ -80,13 +82,13 @@ const FarmToolDock = (props: FarmToolDockProps) => {
             onClick={props.onOpenSeeds}
             title={t('seeds')}
           >
-            <img src={matureCropUrl(props.selectedSeed)} alt="" />
+            <img src={FARM_ASSET_URLS['tool-seeds']} alt="" />
             <span>{t('seeds')}</span>
             <small>{props.myFarm?.seeds[props.selectedSeed] ?? 0}</small>
           </button>
         ) : (
           <button type="button" className="farm-dock-button" onClick={props.onReturnHome}>
-            <House size={27} />
+            <img src={FARM_ASSET_URLS['tool-home']} alt="" />
             <span>{t('home')}</span>
           </button>
         )}
@@ -107,16 +109,16 @@ const FarmToolDock = (props: FarmToolDockProps) => {
           title={t('market')}
           onClick={props.onOpenShop}
         >
-          <Store size={28} />
+          <img src={FARM_ASSET_URLS['tool-shop']} alt="" />
         </button>
         <button
           type="button"
           className="farm-dock-button"
-          aria-label="Workshop"
-          title="Workshop"
+          aria-label={t('workshop')}
+          title={t('workshop')}
           onClick={props.onOpenWorkshop}
         >
-          <Factory size={28} />
+          <img src={FARM_ASSET_URLS['tool-workshop']} alt="" />
         </button>
         <button
           type="button"
@@ -124,7 +126,7 @@ const FarmToolDock = (props: FarmToolDockProps) => {
           onClick={props.onOpenFriends}
           title={t('friends')}
         >
-          <Users size={27} />
+          <img src={FARM_ASSET_URLS['tool-friends']} alt="" />
           <span>{t('friends')}</span>
         </button>
       </nav>

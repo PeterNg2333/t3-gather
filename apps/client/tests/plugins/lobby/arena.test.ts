@@ -82,4 +82,48 @@ describe('lobby arena', () => {
     lobby.dispose()
     kernel.dispose()
   })
+
+  test('confirmed Farm activity changes the garden pose and bubble, then expires without writes', () => {
+    const { lobby, kernel, fake, setNow } = setup()
+    fake.setMembers([{ id: 'bob', data: member('Bob') }])
+    const entry = {
+      uid: 'bob',
+      online: true,
+      sessionCount: 1,
+      lastSeen: 1000,
+    }
+    for (const [operation, action, description] of [
+      ['plant', 'farm', 'planting crops'],
+      ['water', 'farm', 'watering crops'],
+      ['harvest', 'celebrate', 'collecting produce'],
+      ['fish', 'interact', 'fishing'],
+    ] as const) {
+      fake.setRoster({
+        bob: {
+          ...entry,
+          location: {
+            area: 'game',
+            gameId: 'qq-farm',
+            roomId: 'team-farm',
+            activity: { action: operation, until: 9000 },
+          },
+        },
+      })
+      lobby.update(16, null)
+      expect(lobby.get().entities.find((entity) => entity.id === 'bob')).toMatchObject({
+        action,
+        gameActivity: { gameId: 'qq-farm', description },
+      })
+    }
+    fake.presence.setLocation.mockClear()
+    setNow(9000)
+    lobby.update(16, null)
+    expect(lobby.get().entities.find((entity) => entity.id === 'bob')).toMatchObject({
+      action: 'farm',
+      bubble: '🌱 Farming',
+      gameActivity: { gameId: 'qq-farm', description: 'farming' },
+    })
+    expect(fake.presence.setLocation).not.toHaveBeenCalled()
+    kernel.dispose()
+  })
 })
