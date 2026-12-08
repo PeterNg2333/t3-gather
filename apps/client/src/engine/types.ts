@@ -16,6 +16,7 @@ import type {
   GridPosition,
   HexColor,
   PortalSpec,
+  PositionSample,
   ProjectileKind,
 } from '@/shared/types.ts'
 
@@ -64,6 +65,7 @@ interface MotionState {
   facing: Facing
   moving: boolean
   frame: WalkFrame
+  mount?: PositionSample['mount']
 }
 
 interface LocalMotionOptions {

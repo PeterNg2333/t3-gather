@@ -62,6 +62,10 @@ class LobbyService implements LobbyState {
       ctx.host.subscribe(() => {
         this.followLayout()
         if (this.inputBlocked) this.navigation?.cancel()
+        if (this.paused && this.navigation?.state.mount) {
+          this.navigation.setMount(undefined)
+          this.store.setState({ motion: this.navigation.state })
+        }
       }),
       ctx.events.on('chat:said', ({ uid, text, at }) => {
         if (this.session && this.session.presence.now() - at < LOBBY_CONFIG.bubbleMs) {
@@ -98,6 +102,16 @@ class LobbyService implements LobbyState {
     this.store.setState({ projectile, routeTarget: null, interaction: null })
   }
 
+  toggleMount = (): void => {
+    const navigation = this.navigation
+    if (!navigation || this.inputBlocked || this.get().frozen) return
+    const { px, py, mount } = navigation.state
+    if (inArena({ x: px, y: py })) return
+    navigation.setMount(mount ? undefined : 'horse')
+    this.action = undefined
+    this.store.setState({ motion: navigation.state, interaction: null, projectile: null })
+  }
+
   locate = (uid: string): void => {
     this.locateUntil = (this.session?.presence.now() ?? 0) + LOBBY_CONFIG.locateMs
     this.store.setState({ locateUid: uid })
@@ -117,6 +131,10 @@ class LobbyService implements LobbyState {
     const motion = this.frameMotion(deltaMs, direction, frozen)
     const previous = this.get().arena
     const active = inArena({ x: motion.px, y: motion.py })
+    if (active && motion.mount) {
+      navigation.setMount(undefined)
+      delete motion.mount
+    }
     const recovered = previous.hp === 0 && now >= previous.respawnAt
     const arena = {
       ...previous,
@@ -130,6 +148,7 @@ class LobbyService implements LobbyState {
       f: motion.facing,
       m: motion.moving,
       t: now,
+      ...(motion.mount ? { mount: motion.mount } : {}),
       ...(!motion.moving && this.action ? { action: this.action } : {}),
       ...(active ? { arena: { hp: arena.hp, maxHp: arena.maxHp } } : {}),
     })
@@ -194,6 +213,7 @@ class LobbyService implements LobbyState {
     const action = object.interaction
     const session = this.session
     if (!action || !session) return
+    this.navigation?.setMount(undefined)
     this.store.setState({ interaction: action.label })
     if (action.kind === 'game') {
       this.action = undefined
@@ -255,7 +275,11 @@ class LobbyService implements LobbyState {
     if (uid !== this.session?.me.uid) return
     if (kind === 'water' && direction) this.navigation?.knockback(direction)
     if (kind === 'snow') this.frozenUntil = this.session.presence.now() + PROJECTILE_RULES.frozenMs
-    this.store.setState((state) => ({ lastHit: kind, hitCount: state.hitCount + 1 }))
+    this.store.setState((state) => ({
+      lastHit: kind,
+      hitCount: state.hitCount + 1,
+      frozen: kind === 'snow' || state.frozen,
+    }))
   }
 
   enterPortal(): void {
