@@ -10,15 +10,18 @@ A microkernel-based virtual office and social mini-game platform built with Reac
 - [Link to T3](docs/t3-link.md) — Local T3 activity helper and `@T3` / `@agent` composer integration
 - [CI and production deployment](docs/ci-cd.md) — GitHub Actions verification, keyless OIDC deployment, and PR governance
 - [Firebase rules and allowlist](apps/firestore/README.md) — Exact-email/domain admission and rule compilation
-- [Contributing & Safe Workflow](CONTRIBUTING.md) — Contributor tiers (including AI-assisted non-technical workflows), PR process, and review criteria
-- [Agent & Contributor Rules](AGENTS.md) — Mandatory coding, safety, edge-case, and pre-PR verification rules
+- [Contributing & Safe Workflow](CONTRIBUTING.md) — Contributor tiers, local emulator workflow, and PR process
+- [Non-Technical Contributor Guide](docs/non-tech-guide.md) — Plain-English platform limits, `.docs/` / `.scripts/` scratch rules, and copy-paste AI Prompt Helpers
+- [Agent Rules & File Portal](AGENTS.md) — Always-on assumptions, repository file portal, ASD-STE100 doc rules, and pre-PR gates
+- [Agent Skills](.agents/skills/) — On-demand skills (`gather-pr-gate`, `gather-dev-cheatsheet`, `asd-ste100`)
 
 ## Workspace Packages
 
 - Frontend app: [`apps/client/`](apps/client/)
 - Firebase rules, indexes & emulator tooling: [`apps/firestore/`](apps/firestore/)
 - Optional local T3 activity & Q&A helper: [`apps/t3-link/`](apps/t3-link/)
-- Repository safety & PR verification scripts: [`scripts/`](scripts/)
+- Repository safety, PR verification & AI review checks: [`scripts/checks/`](scripts/checks/)
+- Personal local notes & scratch scripts (gitignored, never committed): `.docs/` and `.scripts/`
 
 > Historical prototypes and proof-of-concept experiments have been archived on the `backup/poc` branch and are not part of `main`.
 

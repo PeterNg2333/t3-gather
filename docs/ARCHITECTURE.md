@@ -17,10 +17,14 @@ T3 Gather is a team virtual office and social mini-game platform built on a **Mi
 
 ```text
 t3-gather/
+├── .agents/skills/                        # On-demand agent skills (asd-ste100, gather-pr-gate, gather-dev-cheatsheet)
+├── .githooks/pre-push                     # Local fast pre-push verification hook
 ├── .github/
-│   ├── CODEOWNERS                         # Required maintainer review for protected paths
+│   ├── CODEOWNERS                         # Required maintainer review for Tier 3 protected paths
 │   ├── PULL_REQUEST_TEMPLATE.md           # Mandatory PR checklist
-│   └── workflows/deploy.yml               # CI verification (all PRs/pushes) + main-only deploy
+│   └── workflows/
+│       ├── deploy.yml                     # CI verification (all PRs/pushes) + main-only deploy
+│       └── pr-ai-review.yml               # Optional semantic AI PR review (uses free AI credits)
 ├── apps/
 │   ├── client/                            # @t3-gather/client (React 19 + Phaser 4 + Vite)
 │   │   ├── .dependency-cruiser.cjs        # Layer & package import boundary rules
@@ -49,11 +53,11 @@ t3-gather/
 │   ├── firestore/                         # @t3-gather/firestore (Rules templates, builder & tests)
 │   └── t3-link/                           # @t3-gather/t3-link (Optional local T3/ACP helper)
 ├── scripts/
-│   ├── safety-check.mjs                   # Static security, disabled-test, layout & path scanner
-│   └── verify-pr.mjs                      # Standardized pre-push / pre-PR verification runner
+│   └── checks/                            # Tier 3 protected checks (safety-check, verify-pr, ai-pr-review, setup-hooks)
 ├── checkignore.json                       # Enforced apps/client/src/ directory & file-type policy
 ├── firebase.json                          # Emulators, rules targets & Hosting security headers
-├── AGENTS.md                              # Mandatory coding, safety, testing & PR rules for agents
+├── AGENTS.md                              # Always-on assumptions, file portal, and agent rules
+├── CLAUDE.md                              # Thin Claude Code entry pointing to AGENTS.md
 └── CONTRIBUTING.md                        # Contributor tiers, local setup & PR review workflow
 ```
 

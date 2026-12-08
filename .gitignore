@@ -13,6 +13,8 @@ desktop/obj/
 apps/firestore/.generated/
 output/
 .state/
+.docs/
+.scripts/
 *.sqlite*
 .secrets/
 .env*

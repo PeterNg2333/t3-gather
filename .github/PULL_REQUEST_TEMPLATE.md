@@ -6,19 +6,28 @@
   - [ ] Tier 2 — Shared helpers or core feature plugins (`lobby`, `chat`, `auto-update`, `t3-link`, `shared`)
   - [ ] Tier 3 — Protected core, security rules, CI/CD, dependencies, or tooling (**requires maintainer approval**)
 
-## Requirements & Verification Evidence
+## Original Requirements vs. Implementation Gaps (Plain Language)
 
-List every requested requirement and the concrete evidence proving it works end-to-end (do not mark complete from code inspection alone):
+Summarize the user's original request in plain language, what was actually built and verified, and any gap or simplification the user accepted:
 
-| Requirement | Code / Asset Path | Verification Evidence (test name, command, or emulator check) |
-| ----------- | ----------------- | ------------------------------------------------------------- |
-| 1.          |                   |                                                               |
+| Original Requirement (Plain Language) | Status (`Built` / `Partial` / `Not Built`) | Gap or Simplification (Plain Language) | Code Path & Verification Evidence |
+| ------------------------------------- | ------------------------------------------ | -------------------------------------- | --------------------------------- |
+| 1.                                    |                                            |                                        |                                   |
+
+- [ ] The contributor reviewed the plain-language gap summary above and confirmed it matches their expectation.
+
+## Code Boundary Check
+
+- [ ] No forbidden cross-layer or sibling-plugin imports (`corepack pnpm lint` / `dependency-cruiser` passed)
+- [ ] No runtime boundary workarounds (no `window.*` globals to share plugin state, no duplicated kernel/Firebase logic, no weakened `checkignore.json` or `.dependency-cruiser.cjs` rules)
 
 ## Mandatory Pre-PR Automated Checks
 
 - [ ] `corepack pnpm check:safety` passed (no unsafe DOM/eval patterns, secrets, disabled tests, or layout violations)
 - [ ] `corepack pnpm verify:pr` passed locally (or explain why any emulator/E2E step was deferred to CI)
-- [ ] If touching Tier 1 only as a contributor: `node scripts/safety-check.mjs --base origin/main --strict-contributor` passed
+- [ ] If touching Tier 1 only as a contributor: `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` passed
+- [ ] Verified all non-negotiable invariants in `.agents/skills/gather-pr-gate/SKILL.md`
+- [ ] Any new or updated documentation is in English and follows `.agents/skills/asd-ste100/SKILL.md` (personal scratch notes stay in `.docs/`, never committed)
 
 ## Edge Cases & Boundary Checks
 
