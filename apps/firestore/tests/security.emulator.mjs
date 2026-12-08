@@ -587,7 +587,13 @@ describe('skill document boundaries', () => {
         spec: skillSpec(),
       }),
     )
-    await denied(writeSkill(clients['signed-out']))
+    await denied(
+      setDoc(skillRef(clients['signed-out'], clients.alice.uid), {
+        revision: 1,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec(),
+      }),
+    )
   })
 
   it('lets a user save a valid skill, lets teammates read it, then blocks a second save and delete inside 10 minutes', async () => {

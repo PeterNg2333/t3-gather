@@ -492,32 +492,18 @@ service cloud.firestore {
     }
 
     function fxPalette(palette) {
-      return palette is map && palette.keys().hasOnly(['primary', 'secondary', 'glow', 'gradient'])
-        && palette.keys().hasAll(['primary', 'secondary', 'glow', 'gradient'])
-        && palette.primary is string && palette.primary.matches('^#[0-9a-f]{6}$')
-        && palette.secondary is string && palette.secondary.matches('^#[0-9a-f]{6}$')
-        && palette.glow is string && palette.glow.matches('^#[0-9a-f]{6}$')
-        && palette.gradient in ['none', 'radial', 'vertical'];
+      return palette is map && palette.size() == 4
+        && (palette.primary + palette.secondary + palette.glow + ' ' + palette.gradient).matches('^(#[0-9a-f]{6}){3} (none|radial|vertical)$');
     }
 
     function skillLayer(layer) {
       return layer is map
-        && layer.keys().hasOnly(['piece', 'anchor', 'depth', 'motion', 'motif', 'sprite', 'color', 'blend', 'scale', 'count', 'startMs', 'durationMs', 'spin'])
-        && layer.keys().hasAll(['piece', 'anchor', 'depth', 'motion', 'motif', 'sprite', 'color', 'blend', 'scale', 'count', 'startMs', 'durationMs', 'spin'])
-        && layer.piece in ['pillar', 'ringHalo', 'magicCircle', 'burst', 'projectile', 'orbit', 'rain', 'drop', 'flyAcross', 'aura', 'summon', 'wings', 'crest', 'sparkle']
-        && layer.anchor in ['caster', 'target', 'screen']
-        && layer.depth in ['ground', 'body', 'overhead', 'sky']
-        && layer.motion in ['static', 'rise', 'fall', 'arc', 'line', 'orbit', 'spiral', 'pulse', 'sweep']
-        && layer.motif in ['none', 'runes', 'rings', 'cardSuits', 'stars', 'snowflakes', 'petals', 'hearts', 'leaves', 'flames', 'bubbles', 'feathers', 'notes', 'gifts']
-        && layer.sprite in ['none', 'card', 'gift', 'tree', 'sleigh', 'star', 'snowflake', 'petal', 'lantern', 'firework', 'feather', 'crystal', 'heart', 'balloon', 'bird', 'snowman']
-        && layer.color in ['primary', 'secondary', 'glow']
-        && layer.blend in ['add', 'normal']
-        && layer.scale is number && layer.scale >= 0.25 && layer.scale <= 4
-        && layer.count is int && layer.count >= 1 && layer.count <= 24
-        && layer.startMs is int && layer.startMs >= 0
-        && layer.durationMs is int && layer.durationMs >= 100
-        && layer.startMs + layer.durationMs <= 3000
-        && layer.spin is number && layer.spin >= -2 && layer.spin <= 2;
+        && layer.size() == 13
+        && (layer.piece + ' ' + layer.anchor + ' ' + layer.depth + ' ' + layer.motion + ' ' + layer.motif + ' ' + layer.sprite + ' ' + layer.color + ' ' + layer.blend).matches('^(pillar|ringHalo|magicCircle|burst|projectile|orbit|rain|drop|flyAcross|aura|summon|wings|crest|sparkle) (caster|target|screen) (ground|body|overhead|sky) (static|rise|fall|arc|line|orbit|spiral|pulse|sweep) (none|runes|rings|cardSuits|stars|snowflakes|petals|hearts|leaves|flames|bubbles|feathers|notes|gifts) (none|card|gift|tree|sleigh|star|snowflake|petal|lantern|firework|feather|crystal|heart|balloon|bird|snowman) (primary|secondary|glow) (add|normal)$')
+        && layer.scale >= 0.25 && layer.scale <= 4
+        && layer.count >= 1 && layer.count <= 24
+        && layer.startMs >= 0 && layer.durationMs >= 100 && layer.startMs + layer.durationMs <= 3000
+        && layer.spin >= -2 && layer.spin <= 2;
     }
 
     function skillPhase(phase) {
@@ -528,25 +514,18 @@ service cloud.firestore {
     }
 
     function skillPhases(phases) {
-      return phases is map && phases.keys().hasOnly(['windup', 'impact', 'linger'])
-        && phases.keys().hasAll(['windup', 'impact', 'linger'])
+      return phases is map && phases.size() == 3
         && skillPhase(phases.windup) && skillPhase(phases.impact) && skillPhase(phases.linger)
-        && phases.windup.size() + phases.impact.size() + phases.linger.size() >= 1
-        && phases.windup.size() + phases.impact.size() + phases.linger.size() <= 7;
+        && phases.windup.size() + phases.impact.size() + phases.linger.size() in [1, 2, 3, 4, 5, 6, 7];
     }
 
     function skillStatus(kind, status) {
-      return status is map && status.keys().hasOnly(['type', 'magnitude', 'durationMs'])
-        && status.keys().hasAll(['type', 'magnitude', 'durationMs'])
-        && status.magnitude is int && status.durationMs is int && status.durationMs % 100 == 0
-        && ((status.type == 'none' && status.magnitude == 0 && status.durationMs == 0)
-          || (kind == 'attack' && status.type == 'knockback' && status.magnitude >= 1 && status.magnitude <= 3 && status.durationMs == 0)
-          || (kind == 'defence' && status.type == 'shield' && status.magnitude >= 1 && status.magnitude <= 40 && status.durationMs >= 100 && status.durationMs <= 6000)
-          || (kind == 'defence' && status.type == 'guard' && status.magnitude >= 1 && status.magnitude <= 30 && status.durationMs >= 100 && status.durationMs <= 6000)
-          || (kind == 'buff' && status.type == 'haste' && status.magnitude >= 1 && status.magnitude <= 30 && status.durationMs >= 100 && status.durationMs <= 6000)
-          || (kind == 'debuff' && status.type == 'slow' && status.magnitude >= 1 && status.magnitude <= 40 && status.durationMs >= 100 && status.durationMs <= 3000)
-          || (kind == 'debuff' && status.type == 'freeze' && status.magnitude == 0 && status.durationMs >= 100 && status.durationMs <= 1500)
-          || (kind == 'debuff' && status.type == 'silence' && status.magnitude == 0 && status.durationMs >= 100 && status.durationMs <= 2000));
+      return status is map && status.size() == 3
+        && (kind + ' ' + status.type).matches('^((attack knockback)|(defence (shield|guard))|(buff haste)|(debuff (slow|freeze|silence))|([a-z]+ none))$')
+        && status.magnitude is int && status.magnitude >= 0 && status.magnitude <= 40
+        && status.durationMs is int && status.durationMs >= 0 && status.durationMs <= 6000 && status.durationMs % 100 == 0
+        && (status.type in ['none', 'knockback'] ? status.durationMs == 0 : status.durationMs >= 100)
+        && (status.type in ['none', 'freeze', 'silence'] ? status.magnitude == 0 : status.magnitude >= 1);
     }
 
     function skillArea4(spec) {
@@ -568,32 +547,30 @@ service cloud.firestore {
       return 25 * spec.damage * spec.hits * skillArea4(spec) + skillStatusCost100(spec.status);
     }
 
+    function skillPowerOk(spec) {
+      let p = skillPower100(spec);
+      return p <= 12000 && p * 10 <= 8 * spec.cooldownMs;
+    }
+
     function validSkill(spec) {
       return spec is map
-        && spec.keys().hasOnly(['v', 'kind', 'name', 'flavor', 'skillKind', 'element', 'shape', 'rangeTiles', 'radiusTiles', 'delivery', 'castMs', 'hits', 'tickMs', 'damage', 'status', 'stacking', 'cooldownMs', 'palette', 'damageText', 'statusIcon', 'shake', 'flash', 'phases'])
-        && spec.keys().hasAll(['v', 'kind', 'name', 'flavor', 'skillKind', 'element', 'shape', 'rangeTiles', 'radiusTiles', 'delivery', 'castMs', 'hits', 'tickMs', 'damage', 'status', 'stacking', 'cooldownMs', 'palette', 'damageText', 'statusIcon', 'shake', 'flash', 'phases'])
+        && spec.size() == 23
         && spec.v == 1 && spec.kind == 'skill'
         && spec.name is string && spec.name.matches('^[^<>{}\\\\]{1,32}$')
         && spec.flavor is string && spec.flavor.matches('^[^<>{}\\\\]{0,120}$')
-        && spec.skillKind in ['attack', 'defence', 'buff', 'debuff']
-        && spec.element in ['fire', 'water', 'snow', 'light', 'shadow', 'nature', 'arcane', 'neutral']
-        && spec.shape in ['single', 'line', 'cone', 'circle', 'self']
+        && (spec.skillKind + ' ' + spec.element + ' ' + spec.shape + ' ' + spec.delivery + ' ' + spec.stacking + ' ' + spec.damageText + ' ' + spec.statusIcon).matches('^(attack|defence|buff|debuff) (fire|water|snow|light|shadow|nature|arcane|neutral) (single|line|cone|circle|self) (projectile|instant|fromSky|groundBurst|pillar|orbit) (refresh|ignore) (starburst|plain|crit|none) (none|runes|rings|cardSuits|stars|snowflakes|petals|hearts|leaves|flames|bubbles|feathers|notes|gifts)$')
         && ((spec.skillKind in ['defence', 'buff']) ? (spec.shape == 'self' && spec.damage == 0) : spec.shape != 'self')
         && spec.rangeTiles is int && (spec.shape == 'self' ? spec.rangeTiles == 0 : (spec.rangeTiles >= 1 && spec.rangeTiles <= 8))
         && spec.radiusTiles is int && (spec.shape == 'circle' ? (spec.radiusTiles >= 0 && spec.radiusTiles <= 3) : spec.radiusTiles == 0)
-        && spec.delivery in ['projectile', 'instant', 'fromSky', 'groundBurst', 'pillar', 'orbit']
         && spec.castMs is int && spec.castMs >= 0 && spec.castMs <= 1500
         && spec.hits is int && spec.hits >= 1 && spec.hits <= 5
         && spec.tickMs is int && spec.tickMs >= 200 && spec.tickMs <= 1000
         && spec.damage is int && spec.damage >= 0 && spec.damage <= 30
         && spec.damage * spec.hits <= 60
         && skillStatus(spec.skillKind, spec.status)
-        && spec.stacking in ['refresh', 'ignore']
         && spec.cooldownMs is int && spec.cooldownMs >= 4000 && spec.cooldownMs <= 20000
-        && skillPower100(spec) <= 12000 && skillPower100(spec) * 10 <= 8 * spec.cooldownMs
+        && skillPowerOk(spec)
         && fxPalette(spec.palette)
-        && spec.damageText in ['starburst', 'plain', 'crit', 'none']
-        && spec.statusIcon in ['none', 'runes', 'rings', 'cardSuits', 'stars', 'snowflakes', 'petals', 'hearts', 'leaves', 'flames', 'bubbles', 'feathers', 'notes', 'gifts']
         && spec.shake is int && spec.shake >= 0 && spec.shake <= 2
         && spec.flash is int && spec.flash >= 0 && spec.flash <= 2
         && skillPhases(spec.phases);

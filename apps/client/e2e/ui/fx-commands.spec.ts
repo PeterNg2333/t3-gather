@@ -7,7 +7,7 @@ test('an unlinked user typing /ai sees the Link to T3 card, keeps the text, and 
   await page.route('http://127.0.0.1:17879/**', (route) => route.abort())
   await signInAs(page, 'alice')
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
-  const card = page.getByRole('complementary', { name: 'Command status' })
+  const card = page.getByRole('status', { name: 'Command status' })
   const marker = `fireworks ${Date.now()}`
   await message.fill('/')
   await expect(page.getByRole('complementary', { name: 'Command hints' })).toContainText('/skill')
@@ -21,7 +21,7 @@ test('an unlinked user typing /ai sees the Link to T3 card, keeps the text, and 
   await card.getByRole('button', { name: 'Dismiss' }).click()
   await expect(card).toHaveCount(0)
   await expect(message).toHaveValue(`/ai ${marker}`)
-  await expect(page.getByLabel('Recent messages')).not.toContainText(marker)
+  await expect(page.getByText(marker).and(page.locator(':not(textarea)'))).toHaveCount(0)
 })
 
 test('the link card stays usable in a compact viewport and Link now opens the Link to T3 panel', async ({
@@ -33,7 +33,7 @@ test('the link card stays usable in a compact viewport and Link now opens the Li
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
   await message.fill('/skill golden card storm')
   await page.keyboard.press('Enter')
-  const card = page.getByRole('complementary', { name: 'Command status' })
+  const card = page.getByRole('status', { name: 'Command status' })
   const linkNow = card.getByRole('button', { name: 'Link now' })
   await expect(linkNow).toBeVisible()
   const box = (await card.boundingBox())!
@@ -46,7 +46,7 @@ test('the link card stays usable in a compact viewport and Link now opens the Li
 test('empty and over-long commands show guidance instead of posting', async ({ page }) => {
   await signInAs(page, 'alice')
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
-  const card = page.getByRole('complementary', { name: 'Command status' })
+  const card = page.getByRole('status', { name: 'Command status' })
   await message.fill('/ai')
   await page.keyboard.press('Enter')
   await expect(card).toContainText('Add a short description')
@@ -100,6 +100,7 @@ const VALID_EFFECT = {
 const linkWithMockedHelper = async (
   page: import('@playwright/test').Page,
   onAsk: (body: Record<string, unknown>) => unknown,
+  user: Parameters<typeof signInAs>[1] = 'alice',
 ) => {
   await page.route('http://127.0.0.1:17879/activity', (route) =>
     route.fulfill({ json: { active: false, at: Date.now() } }),
@@ -109,7 +110,7 @@ const linkWithMockedHelper = async (
     const body = route.request().postDataJSON() as Record<string, unknown>
     const result = onAsk(body)
     await route.fulfill(
-      typeof result === 'object' && result && 'status' in result
+      typeof result === 'object' && result && 'status' in result && !('kind' in result)
         ? {
             status: Number((result as { status: number }).status),
             json: { error: 'T3_NEEDS_INPUT' },
@@ -117,7 +118,7 @@ const linkWithMockedHelper = async (
         : { json: { id: body.id, kind: body.kind, payload: result } },
     )
   })
-  await signInAs(page, 'alice')
+  await signInAs(page, user)
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Link to T3', exact: true }).click()
   const popupOpened = page.waitForEvent('popup')
@@ -131,12 +132,16 @@ test('a linked user turns /ai into an effect, retries once after an invalid repl
   page,
 }) => {
   const asks: Record<string, unknown>[] = []
-  await linkWithMockedHelper(page, (body) => {
-    asks.push(body)
-    return asks.length === 1 ? { v: 1, kind: 'effect', layers: 'bad' } : VALID_EFFECT
-  })
+  await linkWithMockedHelper(
+    page,
+    (body) => {
+      asks.push(body)
+      return asks.length === 1 ? { v: 1, kind: 'effect', layers: 'bad' } : VALID_EFFECT
+    },
+    'bob',
+  )
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
-  const card = page.getByRole('complementary', { name: 'Command status' })
+  const card = page.getByRole('status', { name: 'Command status' })
   const marker = `aurora ${Date.now()}`
   await message.fill(`/ai ${marker}`)
   await page.keyboard.press('Enter')
@@ -147,7 +152,7 @@ test('a linked user turns /ai into an effect, retries once after an invalid repl
   expect(String(asks[1]!.id)).toBe(`${String(asks[0]!.id)}-2`)
   expect(asks[1]!.repairHints).toEqual(expect.arrayContaining([expect.stringMatching(/^[\w.]+: /)]))
   await expect(message).toHaveValue('')
-  await expect(page.getByLabel('Recent messages')).not.toContainText(marker)
+  await expect(page.getByText(marker).and(page.locator(':not(textarea)'))).toHaveCount(0)
 })
 
 test('a helper that needs setup shows a clear error and keeps the prompt for a retry', async ({
@@ -157,7 +162,7 @@ test('a helper that needs setup shows a clear error and keeps the prompt for a r
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
   await message.fill('/ai snowfall')
   await page.keyboard.press('Enter')
-  const card = page.getByRole('complementary', { name: 'Command status' })
+  const card = page.getByRole('status', { name: 'Command status' })
   await expect(card).toContainText('T3 is waiting for your answer')
   await expect(message).toHaveValue('/ai snowfall')
   await expect(card.getByRole('button', { name: 'Retry' })).toBeVisible()
@@ -169,12 +174,16 @@ test('after casting, the card shows the effect cooldown and blocks a second requ
   page,
 }) => {
   const asks: Record<string, unknown>[] = []
-  await linkWithMockedHelper(page, (body) => {
-    asks.push(body)
-    return VALID_EFFECT
-  })
+  await linkWithMockedHelper(
+    page,
+    (body) => {
+      asks.push(body)
+      return VALID_EFFECT
+    },
+    'carol',
+  )
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
-  const card = page.getByRole('complementary', { name: 'Command status' })
+  const card = page.getByRole('status', { name: 'Command status' })
   await message.fill('/ai first')
   await page.keyboard.press('Enter')
   await expect(card).toContainText("'Aurora Bloom' is playing for everyone")
@@ -224,7 +233,7 @@ const VALID_SKILL = {
   flash: 0,
   phases: {
     windup: [],
-    impact: [{ ...VALID_EFFECT.layers[0] }],
+    impact: [{ ...VALID_EFFECT.layers[0], durationMs: 1000 }],
     linger: [],
   },
 }
@@ -233,12 +242,16 @@ test('a linked user previews a /skill, rerolls once, saves it, and then sees the
   page,
 }) => {
   const asks: Record<string, unknown>[] = []
-  await linkWithMockedHelper(page, (body) => {
-    asks.push(body)
-    return asks.length === 1 ? VALID_SKILL : { ...VALID_SKILL, name: 'Glacier Wheel' }
-  })
+  await linkWithMockedHelper(
+    page,
+    (body) => {
+      asks.push(body)
+      return asks.length === 1 ? VALID_SKILL : { ...VALID_SKILL, name: 'Glacier Wheel' }
+    },
+    'dave',
+  )
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
-  const card = page.getByRole('complementary', { name: 'Command status' })
+  const card = page.getByRole('status', { name: 'Command status' })
   await message.fill('/skill frost ring')
   await page.keyboard.press('Enter')
   await expect(card).toContainText('Frost Ring')

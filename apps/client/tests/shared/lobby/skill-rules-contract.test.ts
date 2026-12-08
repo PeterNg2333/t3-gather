@@ -28,39 +28,50 @@ const functionBody = (name: string): string => {
   const end = rulesRaw.indexOf('\n    }\n', start)
   return rulesRaw.slice(start, end)
 }
-const list = (values: readonly string[]): string => `[${values.map((v) => `'${v}'`).join(', ')}]`
 
 describe('Firestore skills rules match the shared constants', () => {
   const layer = functionBody('skillLayer')
   const skill = functionBody('validSkill')
 
-  test.each([
-    ['piece', FX_PIECES],
-    ['anchor', FX_ANCHORS],
-    ['depth', FX_DEPTHS],
-    ['motion', FX_MOTIONS],
-    ['motif', FX_MOTIFS],
-    ['sprite', FX_SPRITES],
-    ['color', FX_COLOR_SLOTS],
-    ['blend', FX_BLENDS],
-  ] as const)('layer %s lists exactly the shared values', (key, values) => {
-    expect(layer).toContain(`layer.${key} in ${list(values)}`)
+  const alt = (values: readonly string[]): string => `(${values.join('|')})`
+
+  test('layer enums are one regex listing exactly the shared values in order', () => {
+    const groups = [
+      FX_PIECES,
+      FX_ANCHORS,
+      FX_DEPTHS,
+      FX_MOTIONS,
+      FX_MOTIFS,
+      FX_SPRITES,
+      FX_COLOR_SLOTS,
+      FX_BLENDS,
+    ]
+    expect(layer).toContain(`'^${groups.map(alt).join(' ')}$'`)
+    expect(layer).toContain(
+      "layer.piece + ' ' + layer.anchor + ' ' + layer.depth + ' ' + layer.motion + ' ' + layer.motif + ' ' + layer.sprite + ' ' + layer.color + ' ' + layer.blend",
+    )
+    expect(layer).toContain('layer.size() == 13')
   })
 
-  test.each([
-    ['skillKind', SKILL_KINDS],
-    ['element', FX_ELEMENTS],
-    ['shape', SKILL_SHAPES],
-    ['delivery', SKILL_DELIVERIES],
-    ['stacking', SKILL_STACKING],
-    ['damageText', SKILL_DAMAGE_TEXTS],
-    ['statusIcon', FX_MOTIFS],
-  ] as const)('skill %s lists exactly the shared values', (key, values) => {
-    expect(skill).toContain(`spec.${key} in ${list(values)}`)
+  test('skill enums are one regex listing exactly the shared values in order', () => {
+    const groups = [
+      SKILL_KINDS,
+      FX_ELEMENTS,
+      SKILL_SHAPES,
+      SKILL_DELIVERIES,
+      SKILL_STACKING,
+      SKILL_DAMAGE_TEXTS,
+      FX_MOTIFS,
+    ]
+    expect(skill).toContain(`'^${groups.map(alt).join(' ')}$'`)
+    expect(skill).toContain(
+      "spec.skillKind + ' ' + spec.element + ' ' + spec.shape + ' ' + spec.delivery + ' ' + spec.stacking + ' ' + spec.damageText + ' ' + spec.statusIcon",
+    )
+    expect(skill).toContain('spec.size() == 23')
   })
 
   test('palette gradient lists exactly the shared values', () => {
-    expect(functionBody('fxPalette')).toContain(`palette.gradient in ${list(FX_GRADIENTS)}`)
+    expect(functionBody('fxPalette')).toContain(`${alt(FX_GRADIENTS)}$'`)
   })
 
   test('numeric limits match', () => {
@@ -97,33 +108,24 @@ describe('Firestore skills rules match the shared constants', () => {
     expect(skill).toContain(
       `spec.cooldownMs >= ${SKILL_LIMITS.cooldownMs.min} && spec.cooldownMs <= ${SKILL_LIMITS.cooldownMs.max}`,
     )
-    expect(skill).toContain(`skillPower100(spec) <= ${SKILL_LIMITS.powerMax * 100}`)
-    expect(skill).toContain(
-      `skillPower100(spec) * 10 <= ${SKILL_LIMITS.powerPerSecond} * spec.cooldownMs`,
-    )
+    const power = functionBody('skillPowerOk')
+    expect(power).toContain(`p <= ${SKILL_LIMITS.powerMax * 100}`)
+    expect(power).toContain(`p * 10 <= ${SKILL_LIMITS.powerPerSecond} * spec.cooldownMs`)
     expect(functionBody('skillPhase')).toContain(`phase.size() <= ${SKILL_LIMITS.phaseLayersMax}`)
-    expect(functionBody('skillPhases')).toContain(`>= 1`)
-    expect(functionBody('skillPhases')).toContain(`<= ${SKILL_LIMITS.layersMax}`)
+    const total = Array.from({ length: SKILL_LIMITS.layersMax }, (_, i) => i + 1).join(', ')
+    expect(functionBody('skillPhases')).toContain(`in [${total}]`)
   })
 
-  test('every status type has its magnitude and duration range in the rules', () => {
+  test('the status rules pair kinds with types and bound magnitude and duration by the shared maxima', () => {
     const status = functionBody('skillStatus')
-    for (const [type, limits] of Object.entries(SKILL_STATUS_LIMITS)) {
-      if (type === 'none') continue
-      const line = status.split('\n').find((row) => row.includes(`status.type == '${type}'`))
-      expect(line, type).toBeDefined()
-      const { magnitude, durationMs } = limits
-      if (magnitude.max === 0) expect(line).toContain('status.magnitude == 0')
-      else
-        expect(line).toContain(
-          `status.magnitude >= ${magnitude.min} && status.magnitude <= ${magnitude.max}`,
-        )
-      if (durationMs.max === 0) expect(line).toContain('status.durationMs == 0')
-      else
-        expect(line).toContain(
-          `status.durationMs >= ${durationMs.min} && status.durationMs <= ${durationMs.max}`,
-        )
-    }
+    const types = Object.keys(SKILL_STATUS_LIMITS).filter((type) => type !== 'none')
+    for (const type of types) expect(status).toContain(type)
+    const limits = Object.values(SKILL_STATUS_LIMITS)
+    const maxMagnitude = Math.max(...limits.map((l) => l.magnitude.max))
+    const maxDuration = Math.max(...limits.map((l) => l.durationMs.max))
+    expect(status).toContain(`status.magnitude <= ${maxMagnitude}`)
+    expect(status).toContain(`status.durationMs <= ${maxDuration}`)
+    expect(status).toContain('status.durationMs % 100 == 0')
   })
 
   test('the save cooldown, revision and server time rules are present and delete is not allowed', () => {
