@@ -1,67 +1,83 @@
 # T3 Gather
 
-The lobby, avatar assets, personal base, arena, Farm progression, and update history are documented in [Game systems](docs/game-systems.md).
+A microkernel-based virtual office and social mini-game platform built with React 19, TypeScript, Phaser 4, Vite, and Firebase.
 
-Custom SVG/PNG avatars and shared office artwork are described in [Custom artwork and actions](docs/custom-artwork-and-actions.md). Type `@` in the chat input to select All, a teammate, T3 or an agent; configure the local integrations with [Link to T3](docs/t3-link.md).
+## Documentation
 
-Minimal React 19 + TypeScript + Vite + Firebase workspace for the production build.
+- [Architecture](docs/ARCHITECTURE.md) — Microkernel layers, plugin contracts, Firebase schema, and security model
+- [Game systems](docs/game-systems.md) — Lobby controls, avatars/assets, Personal Base, Farm mechanics, and update history
+- [Custom artwork and actions](docs/custom-artwork-and-actions.md) — Avatar/scene uploads, SVG sanitization, and interactive objects
+- [Link to T3](docs/t3-link.md) — Local T3 activity helper and `@T3` / `@agent` composer integration
+- [CI and production deployment](docs/ci-cd.md) — GitHub Actions verification, keyless OIDC deployment, and PR governance
+- [Firebase rules and allowlist](apps/firestore/README.md) — Exact-email/domain admission and rule compilation
+- [Contributing & Safe Workflow](CONTRIBUTING.md) — Contributor tiers (including AI-assisted non-technical workflows), PR process, and review criteria
+- [Agent & Contributor Rules](AGENTS.md) — Mandatory coding, safety, edge-case, and pre-PR verification rules
+
+## Workspace Packages
 
 - Frontend app: [`apps/client/`](apps/client/)
-- Firebase / Firestore rules & indexes: [`apps/firestore/`](apps/firestore/)
-- Optional local T3 activity helper: [`apps/t3-link/`](apps/t3-link/) ([setup](docs/t3-link.md))
-- Production roadmap: [docs/PLAN.md](docs/PLAN.md)
-- Archived prototypes and PoCs: [`poc/`](poc/)
+- Firebase rules, indexes & emulator tooling: [`apps/firestore/`](apps/firestore/)
+- Optional local T3 activity & Q&A helper: [`apps/t3-link/`](apps/t3-link/)
+- Repository safety & PR verification scripts: [`scripts/`](scripts/)
 
-## Development
+> Historical prototypes and proof-of-concept experiments have been archived on the `backup/poc` branch and are not part of `main`.
 
-```powershell
-corepack pnpm install
-corepack pnpm dev
-```
-
-## Local development with emulators
+## Local Development with Emulators
 
 Requires **Node >= 22.16.0** and **Java 21+** (for the Firestore and Realtime Database emulators).
 
-1. Start the local Auth (`9099`), Firestore (`8080`), RTDB (`9000`), and Emulator UI (`4000`) suite:
+1. Install dependencies:
+
+   ```powershell
+   corepack pnpm install --frozen-lockfile
+   ```
+
+2. Start the local Auth (`9099`), Firestore (`8080`), RTDB (`9000`), and Emulator UI (`4000`) suite:
 
    ```powershell
    corepack pnpm emulators
    ```
 
-   This compiles rules from `apps/firestore/*.tmpl*` into gitignored `apps/firestore/.generated/`. Emulator mode always uses the tracked example policy, independently of production credentials. Production uses `ALLOWLIST_EMAILS` / `ALLOWLIST_DOMAINS` or gitignored `apps/firestore/allowlist.local.json`; production builds reject example domains.
+   Emulator mode always compiles rules from `apps/firestore/*.tmpl*` with the tracked `allowlist.example.json` into gitignored `apps/firestore/.generated/`. Local development never requires production Firebase credentials.
 
-2. In a second terminal, start the client dev server:
+3. In a second terminal, start the client dev server:
 
    ```powershell
    corepack pnpm dev
    ```
 
-   In dev mode (`vite`), the client automatically targets the local emulators using demo project `demo-t3-gather` (even if `.env.local` holds real project values). Set `VITE_FIREBASE_EMULATORS=false` in `apps/client/.env.local` to connect to a real Firebase project instead.
+   In dev mode (`vite`), the client automatically targets local emulators under project `demo-t3-gather`. Set `VITE_FIREBASE_EMULATORS=false` in `apps/client/.env.local` only when intentionally connecting to a real Firebase project.
 
-3. Run the automated multi-client emulator integration suite (starts and stops emulators automatically):
+## Verification & Pre-PR Checks
 
-   ```powershell
-   corepack pnpm test:emulator
-   ```
-
-## Build & Check
+Stop manually running emulators before running the full suite (which starts and stops isolated emulator instances automatically):
 
 ```powershell
+# Full pre-PR verification (safety scan, typecheck, lint, format, unit tests, emulator rules/integration, E2E, build)
+corepack pnpm verify:pr
+
+# Fast inner-loop check (skips emulator & Playwright E2E)
+corepack pnpm verify:pr:fast
+```
+
+Individual commands:
+
+```powershell
+corepack pnpm check:safety
 corepack pnpm check
 corepack pnpm lint
-corepack pnpm test
 corepack pnpm format:check
+corepack pnpm test
+corepack pnpm test:scripts
+corepack pnpm test:emulator
 corepack pnpm test:e2e
 corepack pnpm build
 corepack pnpm start
 ```
 
-The browser suite signs in eight independent Google-emulator accounts and checks office movement, projectile hits, group chat, private messages, and shared farm persistence. It starts and stops its own emulators; stop manually running emulators before invoking it.
+## Cloud Verification
 
-## Cloud verification
-
-After deployment, save each real Google account once in the opened Chrome window:
+After a `main` production deployment, save each real Google account once in Chrome and run the cloud smoke suite:
 
 ```powershell
 corepack pnpm e2e:cloud:login personal
@@ -69,22 +85,16 @@ corepack pnpm e2e:cloud:login work
 corepack pnpm test:e2e:cloud
 ```
 
-Firebase login state, including IndexedDB, is saved under gitignored `.state/cloud/`. Each account uses a separate browser context. A missing session fails the cloud check with setup instructions; emulator success does not count as a cloud sign-in result.
-
-The cloud suite checks lobby/reload behavior and Farm synchronization in two isolated browser contexts using the same real Google account. Farm acceptance needs one unlocked empty plot: it plants White Radish, verifies synchronization and reload persistence, then clears that test crop and verifies cleanup after another reload. Normal seed/coin consumption and planting XP remain; existing crops are left intact. Set `E2E_RELEASE_SHA` to require the public `/version.json` to match the expected full commit SHA.
-
-To check a feature locally against real Firebase, start Vite with `VITE_FIREBASE_EMULATORS=false` and run the saved-session smoke with `E2E_CLOUD_URL=http://127.0.0.1:5173`. The test copies the saved browser state in memory to the local origin; saved credentials and the public deployment are unchanged.
+Browser login state is saved under gitignored `.state/cloud/`. Set `E2E_RELEASE_SHA` to require `/version.json` to match the expected full commit SHA.
 
 ## Deployment
 
-The [Firebase guide](apps/firestore/README.md) documents exact-email and exact-domain admission, deployment variables, and GitHub Actions Workload Identity Federation. The workflow verifies every branch push and pull request. Only `main` deploys through the `production` environment after checks pass; feature branches run CI only.
+Every branch push and pull request runs CI verification in [deploy.yml](.github/workflows/deploy.yml) using emulator fixtures only. Only successful runs on `main` deploy to Firebase Hosting, Firestore Rules/Indexes, and RTDB Rules via the `production` environment.
 
-For an authorized local deployment with the production policy and `apps/client/.env.local` configured:
+For an authorized local deployment with production policy and `apps/client/.env.local` configured:
 
 ```powershell
 corepack pnpm rules:build
 corepack pnpm build
 corepack pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project t3-gather-daddc576
 ```
-
-New builds publish `/version.json`. Open Gather tabs offer a Reload button when the version changes; ongoing games are not reloaded automatically.

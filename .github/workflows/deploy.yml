@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -27,6 +29,14 @@ jobs:
           java-version: '21'
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
+      - name: Static safety, layout and PR scope audit
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/safety-check.mjs --base "origin/${{ github.base_ref }}" --github-summary
+          else
+            corepack pnpm check:safety
+          fi
+      - run: corepack pnpm test:scripts
       - run: corepack pnpm check
       - run: corepack pnpm lint
       - run: corepack pnpm format:check

@@ -1,73 +1,75 @@
-# Gather game systems
+# Gather Game Systems
 
-## Player controls
+## Player Controls & Viewport
 
-- Web pages and previews contain the same centered 16:9 landscape frame. Extra space remains a dark border on any side; the map and chat row stay inside the frame. Enable Preview mode in Settings or open `/?display=preview` to reserve an additional bottom border for floating previews. Switching it off returns to Webpage mode. The URL preserves the choice on reload. Dialogs use the available content area and scroll internally when needed.
-- The lobby has one chat row and a Settings gear. Focusing the input opens recent messages. Type `@` to select All, a teammate, T3, or an agent. Clicking the map, moving focus away, or pressing Escape collapses chat.
-- Settings contains profile, people, themes, games, arena settings, update history, and sign-out. The Farm hides the entire Gather bar.
-- Walk south to the Art workshop and press E to open scene artwork. The My Base portal opens your personal room. The garden portal opens Farm.
-- The marked southern arena enables duels. Choose 10–500 maximum HP in Settings before entering. Keys 1–3 choose a projectile; click to aim or press Space to shoot. Hits remove 10 HP, and a knockout prevents shooting for three seconds before respawn. Arena projectiles do not damage players outside the area.
-- Interacting with the garden cat produces a character action and a heart. Players in Farm remain visible near the lobby garden with a farming action.
+- Web pages and previews render inside a centered 16:9 landscape frame. Extra space remains a dark border; the map and chat row stay inside the frame. Enable **Preview mode** in Settings or open `/?display=preview` to reserve an additional bottom border for floating previews. Dialogs stay bounded within the frame and scroll internally when needed.
+- The lobby has a single chat row and a Settings gear. Focusing the input opens recent messages; typing `@` selects All, a teammate, `T3`, or `agent`. Clicking the map, moving focus away, or pressing Escape collapses chat while preserving drafts.
+- Settings contains profile, people, themes, games, arena settings, update history, and sign-out. Entering Farm hides the Gather bar.
+- Walk south to the Art workshop and press `E` to open **Scene artwork**. The **My Base** portal opens your personal decorating room. The garden portal opens **Farm**.
+- The marked southern arena enables peer-client duels. Choose 10–500 maximum HP in Settings before entering. Keys `1`–`3` select a projectile; click to aim or press Space to shoot. Hits remove 10 HP, and a knockout prevents shooting for three seconds before respawn. Arena projectiles do not damage players outside the arena.
+- Interacting with the garden cat triggers an action and heart reaction. Players inside Farm appear near the lobby garden with a farming action.
 
-## Avatars and uploaded assets
+## Avatars & Uploaded Assets
 
-Each account has eight shared asset slots. Each PNG data URL is limited to 32,768 characters, for at most 256 KiB of encoded image data per account. Avatar, animation, furniture, and background uploads consume the same quota. The image preparation step bounds dimensions and rejects a file that cannot fit. Firestore validates every slot independently; concurrent uploads use a transaction. Delete an asset to reclaim its slot. References have unique IDs, so a new upload in a recycled slot cannot reactivate an old reference.
+Each account has **8 shared asset slots**, with each rasterized PNG data URL capped at **32,768 characters** (at most 256 KiB of encoded image data per account). Avatar, action-sheet, furniture, and background uploads share this quota. Firestore validates every slot independently and concurrent uploads use transactions. Deleting an asset reclaims its slot; unique asset IDs prevent recycled slots from reactivating stale references.
 
-Static SVG/PNG source uploads are rasterized before storage. Optional action sheets have four columns and five rows of 64×64 cells (256×320 total): idle, walk, interact, farm, celebrate. Align feet at y=58 within each cell. The upload UI includes a copyable English Nano Banana prompt. Skipping a sheet retains built-in actions or gentle pose effects. Default avatars generate a complete cached action sheet from their existing outfit, preserving the character artwork.
+Static SVG/PNG uploads are rasterized before storage (see [Custom artwork and actions](custom-artwork-and-actions.md) for SVG sanitization and interaction declarations). Optional action sheets use 4 columns × 5 rows of 64×64 cells (256×320 total: idle, walk, interact, farm, celebrate) with feet aligned at `y = 58`. Default avatars generate cached action sheets from their built-in outfits.
 
-Artwork lives in `assetLibraries/{uid}`. Profiles and scene objects store references. The team directory resolves avatar references for all callers; the lobby resolves scene references. Legacy inline artwork is readable, but new uploads must use the shared quota. Library subscriptions are closed when they are no longer needed.
+Artwork is stored in `assetLibraries/{uid}`; profiles and scene objects store references. Legacy inline images remain readable, while new uploads must use the shared quota.
 
-## Personal base
+## Personal Base
 
-My Base is a separate game plugin using the existing Gather room API. Each owner has a 12×8 placement grid, up to 24 furniture items, and an initial budget of 500 decorating coins. This budget is separate from Farm coins. Furniture can be moved, rotated, and resold for half its price. Backgrounds and uploaded furniture use the same account asset library. Visitors can view a room; only its owner can edit it. Room rules validate purchases, movement, and resale without a server process or periodic writes.
+**My Base** (`apps/client/src/plugins/games/personal-base/`) is a standalone game plugin using the generic `GameRoom` API:
 
-## Farm
+- Each owner has a 12×8 placement grid, up to 24 placed furniture items, and an initial 500-coin decorating budget (separate from Farm coins).
+- Furniture can be bought, moved, rotated, and resold for half its price. Backgrounds and uploaded furniture draw from the account's shared asset library.
+- Visitors can view a base; only the owner can edit it. Firestore rules validate ownership, purchases, movement, and resale without a backend server.
 
-Scene and HUD share a contained 1280×720 canvas. Compact controls use larger logical sizes, while dialogs stay in viewport coordinates. Portrait layouts intentionally letterbox the canvas to retain the same proportions. Farm tools have accessible names and contextual hints even when their visible controls are icons.
+## Farm (`qq-farm`)
 
-Starter crops grow in 5–15 minutes. Cows and cats unlock at level 2. Cow feed lasts an hour and supports a 15-minute milk cycle. Workshops turn milk, strawberries, or flowers into products worth twice their ingredient sale value. Production uses one timed job; collecting it consumes the job, so retries cannot collect it twice. Fishing consumes bait, has a five-minute cooldown, and records discoveries in a three-species collection. Higher levels unlock rare fish, the upgraded workshop, and expensive decorations.
+**Farm** (`apps/client/src/plugins/games/qq-farm/`) is a zero-core-edit `layout: 'scene'` plugin with a Phaser scene (`scene/FarmScene.ts`) and lazy React overlay (`overlay/FarmOverlay.tsx`) sharing a contained 1280×720 canvas (portrait viewports letterbox intentionally).
 
-All production uses the existing Firestore game-room transaction boundary. Time is evaluated when reading or performing an action; no crop/production tick is written to the database. The room remains compatible with farms without production/social fields; new fields are initialized only for the affected player. Stock is capped at 999 per product, total players at 50, and the activity log at 20 entries. Entries older than seven days are removed on the next entry/log mutation, without a background job. Visits are deduplicated for five minutes. Entering Farm shows visitor counts, interactions, and theft since the last visit.
+### Concurrency & State Validation
 
-## Update history
+- **Single Shared Room (`gameRooms/qq-farm__team-farm`)**: All teammates share one document updated via optimistic-concurrency transactions (`revision + 1`) so cross-player actions (stealing, guard dog catches, help rewards) commit atomically (~5.5 KB/player, capped at 50 players).
+- **Deterministic Pure Reducers (`actions/farm.service.ts`)**: All transitions take `(current, action, turn) => nextState` using `turn.now` exclusively. Field hazards (dryness, weeds, pests) and guard dog rolls (FNV-1a hash) are deterministic—never `Math.random()`—and require no background cron jobs.
+- **Scoped Firestore Rules**: Every write includes `lastAction` (`type`, `ownerId`, `plotIndex`, crop/product ID) so Firestore Rules validate affected player scopes, non-negative bounded wallets/inventories, crop maturity, fertilizer consumption, dog expiry, and daily voucher caps without Cloud Functions. Older saves missing new keys initialize them to zero only for the acting player.
 
-The auto-update plugin owns versioned Feature/Fix release notes. An unread release opens on startup. Closing it without acknowledgement keeps it unread for the next startup. Mark as read records the release ID per account in browser storage. Settings can reopen the history. This flag is specific to a browser; clearing site storage makes the release unread again. Existing build-version polling still offers a manual reload and does not interrupt an active game.
+### Gameplay, Economy & Production
 
-## Verification
+- **Crops & Flowers**: Tuned in `model/crops.catalog.ts` via `FARM_TUNING`. Starter crops grow in 5–15 minutes; flower/standard rounds use 30-minute base seasons (`roundSeconds = 1800`, `seedCostRatio = 0.5`, `difficultyRatio = 0.5`). Multi-season crops regrow after harvest; single-season crops leave stubble to plow.
+- **New Player Starter Pack**: 500 coins, 50 T3 vouchers, starter radish and flower seeds, 1 normal fertilizer, and 6 ordinary plots (expandable up to 18 plots with soil upgrades).
+- **Animals, Workshops & Fishing**: Cows and cats unlock at level 2 (1-hour cow feed, 15-minute milk cycle). Workshops process milk, strawberries, or flowers into higher-value products using a single timed job (consumed atomically on collect). Fishing consumes bait, has a 5-minute cooldown, and tracks a 3-species collection.
+- **Caps & Retention**: Stock is capped at 999 per product, total players at 50, and activity logs at 20 entries (entries older than 7 days are pruned on the next entry/mutation). Visits are deduplicated for 5 minutes, and entering Farm summarizes visitor counts, interactions, and thefts since the last visit.
 
-### Release scope and remaining gaps — 2026-12-08 JST
+### T3 Time-Earned Vouchers
 
-The seven requested systems have implementations, but this release does not complete every requested detail:
+- Earned at **100 T3 Vouchers per hour** (36 s per voucher) from real observed active intervals emitted by the local `t3-link` plugin while Farm is mounted (including in a hidden tab), capped at **1,200 vouchers per UTC day**.
+- Local activity is sampled every 30 s and persisted in batches every 120 s (or settled immediately on **Claim**). Idle gaps over 60 s break continuity; wall-clock time alone never grants vouchers. Exiting Farm discards unsaved intervals—click **Claim** before leaving.
+- Vouchers buy Fast Fertilizer (20 vouchers, trims 15 min, unlimited per season), Instant Fertilizer (50 vouchers, matures current season), Spotted Guard Dog (220 vouchers), Dog Food, and voucher-based soil/land upgrades.
 
-- Settings shows the account's connection state; an editable personal status is not implemented.
-- Clothing is selected as complete outfits. Default action sheets animate existing artwork, and custom sheets must follow the fixed pattern above. Layered clothing, arbitrary animation formats and external Nano Banana output quality are not covered.
-- Decorating starts with a separate 500-coin budget and supports resale; there is no recurring source of decorating coins.
-- Combat is peer-client simulated. Presence validation bounds HP but does not provide an authoritative anti-cheat server.
-- Farm currently contains two animals, three recipes, three fish species and two premium decorations. Long-term economy balance is unproven. Lobby presence shows a generic farming action rather than mirroring each operation.
-- Activity retention is enforced on entry/write, and update acknowledgements are local to each browser.
-- Gather's Preview mode reserves a bottom border so the complete landscape page fits in the existing T3 floating window. It was checked in the unchanged installed T3 at two source sizes; the host compositor itself is unchanged.
+## Update History
 
-The release gate uses the existing main-branch CI/CD pipeline to deploy client and database rules together. Post-deploy acceptance must compare the public version's full commit SHA and run the saved-session cloud suite. That suite uses one empty plot and removes its test crop; normal seed cost and planting XP remain. Do not overwrite existing crops, reset player progress or edit saved Google credentials.
+The `auto-update` plugin owns versioned Feature/Fix release notes. Unread releases open on startup and stay unread until acknowledged via **Mark as read** (stored per account in browser local storage). Settings can reopen the history at any time. Independent `/version.json` polling offers a manual Reload button without interrupting active games.
 
-Run from the repository root:
+## Known Scope & Limitations
+
+- Settings displays account connection state; an editable personal status message is not implemented.
+- Outfits are complete presets or fixed 256×320 action sheets (no layered clothing or arbitrary animation formats).
+- Personal Base starts with 500 decorating coins and supports resale; there is no recurring decorating-coin income yet.
+- Arena combat is peer-client simulated with presence-bounded HP rather than an authoritative anti-cheat server.
+- Activity log retention is enforced lazily on entry/mutation, and update-note acknowledgements are local per browser.
+
+## Verification Commands
+
+Run from the repository root with no manually running emulators on local test ports (`5173`, `5174`, `8080`, `9000`, `9099`, `4400`):
 
 ```powershell
-corepack pnpm check
-corepack pnpm lint
-corepack pnpm test
-corepack pnpm format:check
-corepack pnpm test:emulator
-corepack pnpm test:e2e
-corepack pnpm build
+corepack pnpm verify:pr
 corepack pnpm --filter @t3-gather/client exec node scripts/verify-avatar-actions.mjs
 ```
 
-The emulator suite exercises quota enforcement, base ownership/economics, Farm production, and existing security boundaries through the real data adapters. Browser scenarios under `apps/client/e2e/ui/` cover chat focus, unread updates, two-player arena combat, artwork, base persistence, Farm production, and canvas scaling. Browser tests use isolated local Google emulator accounts. Production deployment and real-device verification are separate release steps.
-
-Earlier integration validation passed TypeScript, lint/dependency boundaries, formatting, the production build, and workspace unit tests (including 287 client tests). All 40 security tests and 54 client emulator tests passed, including the 50-player Farm transaction case, delayed summary cursors, asset quota, and base ownership.
-
-The final fresh-emulator browser run passed all 31 scenarios, including seven new responsive regression checks and a controlled clipped-input counterexample.
-
-The current behavior map, baseline, manual observations, controlled counterexamples, commands and verification limits are maintained in [Game systems behavior verification](verification/game-systems.md). It separates webpage viewport checks from the surrounding T3 preview window and records the compact controls/status regression. Farm checks measure the actual 1280×720 canvas against its HUD. Harvest tests age only emulator fixtures; manual verification also exercised a naturally growing crop through harvest, reload and sale. The avatar verifier rendered 160 frames across eight built-in outfits.
-
-Arena hit simulation follows the existing lightweight peer-client model. HP is bounded by presence rules, but this is a social minigame without a trusted authoritative combat server. Farming and decorating use transactional persisted state and action-scoped database validation.
+- `corepack pnpm test:emulator` exercises Firestore/RTDB security rules, asset quotas, Personal Base ownership/economics, and Farm production transactions (including 50-player room checks).
+- `corepack pnpm test:e2e` runs the fresh-emulator Playwright suite under `apps/client/e2e/` covering auth, 8-player office sync, arena combat, custom artwork, Personal Base persistence, Farm production/responsive scaling, unified chat, display modes, and update notes.
+- Run database and E2E suites sequentially against fresh emulators; never run emulator-owning test scripts while `corepack pnpm emulators` is already running.
+- Post-deploy production verification is a separate step: compare `/version.json` against the deployed commit SHA and run `E2E_RELEASE_SHA=<sha> corepack pnpm test:e2e:cloud`.

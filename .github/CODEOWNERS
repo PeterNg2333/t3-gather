@@ -1,0 +1,20 @@
+# Default repository maintainer review
+* @PeterNg2333
+
+# Tier 3 — Protected Security, Core, CI/CD, Dependencies & Governance
+/.github/ @PeterNg2333
+/apps/firestore/ @PeterNg2333
+/apps/t3-link/ @PeterNg2333
+/apps/client/src/kernel/ @PeterNg2333
+/apps/client/src/engine/ @PeterNg2333
+/apps/client/src/ui/ @PeterNg2333
+/apps/client/src/main.tsx @PeterNg2333
+/apps/client/eslint.config.js @PeterNg2333
+/apps/client/.dependency-cruiser.cjs @PeterNg2333
+/scripts/ @PeterNg2333
+/checkignore.json @PeterNg2333
+/firebase.json @PeterNg2333
+/package.json @PeterNg2333
+/pnpm-lock.yaml @PeterNg2333
+/apps/*/package.json @PeterNg2333
+/AGENTS.md @PeterNg2333

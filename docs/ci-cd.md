@@ -1,12 +1,22 @@
-# CI and production deployment
+# CI and Production Deployment
 
-Every branch push and pull request runs the verification job in [deploy.yml](../.github/workflows/deploy.yml): TypeScript, ESLint and import boundaries, formatting, unit tests, Firebase security/integration tests, browser E2E, and a production build. Verification uses emulator fixtures and does not receive production secrets.
+Every branch push and pull request runs the `verify` job in [deploy.yml](../.github/workflows/deploy.yml): static safety & layout checks (`check:safety`), TypeScript (`check`), ESLint and dependency boundaries (`lint`), formatting (`format:check`), workspace & script unit tests (`test`, `test:scripts`), Firebase security/integration tests (`test:emulator`), Playwright browser E2E (`test:e2e`), and a production build (`build`). Pull requests also produce a restricted-path audit summary for reviewers. Verification uses emulator fixtures only and never receives production secrets.
 
-Only a successful run on `refs/heads/main` can enter the `production` deployment job. Manual runs must also target `main`. The GitHub `production` environment accepts only the `main` branch. Feature pushes, including `feat/milestone-2b-mvp`, run CI without changing the public deployment.
+Only a successful run on `refs/heads/main` enters the `deploy` job under the GitHub `production` environment. Feature branches and pull requests run CI without changing the public deployment.
 
-## Keyless identity
+## Pull Request & Branch Protection Policy
 
-The deployment identity is scoped to the existing Firebase project `t3-gather-daddc576` (project number `542435175340`):
+All changes to `main` should arrive through a Pull Request rather than direct pushes:
+
+- Require the `verify` status check to pass before merging.
+- Require maintainer code-owner review (`.github/CODEOWNERS`), especially for protected paths (`apps/firestore/`, `.github/`, `apps/client/src/{kernel,engine,ui,main.tsx}`, `apps/t3-link/`, package manifests, lint/boundary configs, `firebase.json`, and `AGENTS.md`).
+- Restrict direct pushes and force pushes to `main` via GitHub Branch Protection / Rulesets.
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md) and [AGENTS.md](../AGENTS.md) for contributor tiers and mandatory pre-PR checks.
+
+## Keyless Identity
+
+The deployment identity is scoped to Firebase project `t3-gather-daddc576` (project number `542435175340`):
 
 | Resource               | Identifier                                                           |
 | ---------------------- | -------------------------------------------------------------------- |
@@ -16,43 +26,31 @@ The deployment identity is scoped to the existing Firebase project `t3-gather-da
 | Repository ID          | `1475707024`                                                         |
 | Repository owner ID    | `95013548`                                                           |
 
-The provider accepts GitHub's issuer only when the immutable repository and owner IDs match, the ref is `refs/heads/main`, the environment and subject identify `production`, the workflow is this repository's `.github/workflows/deploy.yml` on `main`, and the event is a push or manual dispatch. A repository-scoped principal receives `roles/iam.workloadIdentityUser` on this service account only. No service account key or project-wide token-creator role is used.
+The provider accepts GitHub's issuer only when the immutable repository and owner IDs match, the ref is `refs/heads/main`, the environment and subject identify `production`, the workflow is `.github/workflows/deploy.yml` on `main`, and the event is a push or manual dispatch. This repository uses GitHub's immutable subject (`repo:PeterNg2333@95013548/t3-gather@1475707024:environment:production`); no service account key is stored in GitHub.
 
-This repository uses GitHub's default immutable subject: `repo:PeterNg2333@95013548/t3-gather@1475707024:environment:production`. The setup script reads and validates the repository's OIDC subject configuration before applying the provider condition. The older name-only subject is rejected.
+The service account holds product-scoped roles only:
 
-The identity setup follows [Google's deployment-pipeline federation guide](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) and [GitHub's OIDC token claims](https://docs.github.com/en/actions/reference/security/oidc).
-
-The service account receives these product-scoped roles:
-
-- `roles/firebasehosting.admin` for Hosting releases. Firebase Hosting requires a predefined role.
+- `roles/firebasehosting.admin` for Hosting releases.
 - `roles/firebaserules.admin` for Firestore rules compilation and releases.
-- `roles/datastore.indexAdmin` for Firestore index deployment, without document access.
+- `roles/datastore.indexAdmin` for Firestore index deployment (no document access).
 - `roles/serviceusage.apiKeysViewer`, required by Firebase CLI deployment.
-- Custom `firebaseCliDeployment`, defined in [ci-deployment.role.json](../apps/firestore/scripts/ci-deployment.role.json), for existing RTDB instance metadata/rules updates and API checks. It cannot create or delete RTDB instances or enable APIs.
-
-RTDB uses `firebasedatabase.instances.update` for rules deployment; Google also grants data-write capability through that permission. The workflow identity is therefore restricted to the trusted production workflow rather than shared with feature CI. The service account has no Owner, Editor, Firebase Admin, or Firestore document-writer role. See [Firebase IAM permissions](https://firebase.google.com/docs/projects/iam/permissions) and [Firebase product roles](https://firebase.google.com/docs/projects/iam/roles-predefined-product).
+- Custom `firebaseCliDeployment` ([ci-deployment.role.json](../apps/firestore/scripts/ci-deployment.role.json)) for existing RTDB rules updates and API checks. Because `firebasedatabase.instances.update` also carries RTDB data-write capability, this identity is strictly locked to the trusted `main` production workflow.
 
 ## Configuration
 
-Production environment variables and secrets are listed in the [Firebase configuration guide](../apps/firestore/README.md). They are sourced from the gitignored local web configuration and allowlist. Exact account emails and the web API key are encrypted GitHub environment secrets; their values are not logged by the setup script.
-
-[configure-ci.ps1](../apps/firestore/scripts/configure-ci.ps1) configures the APIs, dedicated service account and roles, restricted identity provider, production environment branch policy, variables, and secrets. It is safe to rerun against this repository and project. Run it from the repository root while signed into GitHub and the Google project owner's account:
+Production variables and secrets are documented in [apps/firestore/README.md](../apps/firestore/README.md). To configure or re-apply APIs, service account roles, WIF provider, environment policy, variables, and secrets from the repository root while signed into GitHub and the Google project owner account:
 
 ```powershell
 .\apps\firestore\scripts\configure-ci.ps1 -CloudAccount 'project-owner@example.net'
 ```
 
-If `gcloud` selects a Windows App Execution Alias instead of Python, set `CLOUDSDK_PYTHON` to an installed Python interpreter before running the script. The script passes the selected Google account explicitly and does not change the active gcloud configuration.
+If `gcloud` selects a Windows App Execution Alias instead of Python, set `CLOUDSDK_PYTHON` to an installed Python interpreter before running the script.
 
-The setup changes deployment identity and configuration only. It does not invoke Firebase deployment, alter application data, merge branches, or change branch protection. A complete production token exchange and deployment are verified on the next authorized `main` release; feature CI cannot authenticate as production.
-
-## Verify a pushed commit
-
-Use the exact pushed commit to find its Actions run:
+## Verify a Pushed Commit
 
 ```powershell
-gh run list --repo PeterNg2333/t3-gather --branch feat/milestone-2b-mvp --commit '<full-commit-sha>' --json databaseId,headSha,status,conclusion,url
+gh run list --repo PeterNg2333/t3-gather --branch <branch-name> --commit '<full-commit-sha>' --json databaseId,headSha,status,conclusion,url
 gh run view '<run-id>' --repo PeterNg2333/t3-gather --json headSha,status,conclusion,jobs,url
 ```
 
-Production deploys include the full GitHub commit in their Firebase release message. The post-deploy smoke test fetches `/version.json` over HTTPS and requires its full `commit` value to equal `github.sha`; it also checks Hosting, security headers, and unauthenticated database rejection. This prevents a successful deploy command from being mistaken for verification of the expected public build. Real Google-session browser checks remain a separate acceptance check.
+Production deploys embed `github.sha` in the Firebase release message. Post-deploy `smoke:cloud` fetches `/version.json` over HTTPS and requires `commit === github.sha`, along with Hosting HTTP 200, security headers, and unauthenticated DB rejection. Real Google-session browser checks (`corepack pnpm test:e2e:cloud`) remain a separate release acceptance check.
