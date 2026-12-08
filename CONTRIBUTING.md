@@ -27,17 +27,17 @@ Contributors never need production Firebase credentials, allowlists, or cloud ac
    git checkout -b feat/<short-description>
    ```
 
-2. Run locally against the isolated Firebase emulators (`demo-t3-gather`):
+2. Install Node 22.16 or later and pnpm 10 (`npm install -g pnpm`). Then run locally against the isolated Firebase emulators (`demo-t3-gather`):
 
    ```powershell
-   corepack pnpm install --frozen-lockfile
-   corepack pnpm emulators
+   pnpm install --frozen-lockfile
+   pnpm emulators
    ```
 
    In a second terminal:
 
    ```powershell
-   corepack pnpm dev
+   pnpm dev
    ```
 
 3. Use emulator accounts (for example `alice@example.com` from `apps/firestore/allowlist.example.json`) to test your feature visually in the browser.
@@ -48,10 +48,10 @@ Before pushing a branch or marking a PR ready for review, run the fixed verifica
 
 ```powershell
 # Fast check during iteration
-corepack pnpm verify:pr:fast
+pnpm verify:pr:fast
 
 # Full verification required before opening/merging a PR (stop manual emulators first)
-corepack pnpm verify:pr
+pnpm verify:pr
 ```
 
 To enforce Tier 1 contributor path restrictions programmatically during local checks:
@@ -60,7 +60,7 @@ To enforce Tier 1 contributor path restrictions programmatically during local ch
 node scripts/checks/safety-check.mjs --base origin/main --strict-contributor
 ```
 
-Installing dependencies configures `.githooks/pre-push` so local pushes run `corepack pnpm verify:pr:fast` automatically. GitHub Actions enforces the full `verify` gate on every Pull Request.
+Installing dependencies configures `.githooks/pre-push` so local pushes run `pnpm verify:pr:fast` automatically. GitHub Actions enforces the full `verify` gate on every Pull Request.
 
 Never skip, disable, or weaken ESLint rules, `dependency-cruiser` rules, TypeScript checks, Firestore security rules, or tests to make a check pass.
 

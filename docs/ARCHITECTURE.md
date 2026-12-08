@@ -103,7 +103,7 @@ t3-gather/
                        +-------------------+
 ```
 
-Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`corepack pnpm lint`), `apps/client/eslint.config.js`, and `checkignore.json` (`corepack pnpm check:safety`):
+Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pnpm lint`), `apps/client/eslint.config.js`, and `checkignore.json` (`pnpm check:safety`):
 
 | Layer      | Owns                                                                                                                                                                      | Enforced Restrictions                                                                                                                                                                                |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -146,8 +146,8 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`co
 
 - **Allowlist Compilation (`apps/firestore/`)**: `build-rules.mjs` compiles verified emails/domains from GitHub Secrets (`ALLOWLIST_EMAILS`, `ALLOWLIST_DOMAINS`) or gitignored `allowlist.local.json` into gitignored `.generated/` rules. Firestore compares SHA-256 email hashes; emulator builds always use tracked `allowlist.example.json`.
 - **Automated Verification Layers**:
-  1. **Safety & Layout Guard (`corepack pnpm check:safety`)**: Scans for unsafe DOM/eval patterns, leaked secrets, disabled tests, and `checkignore.json` layout compliance.
-  2. **Static Type, Lint & Boundary Guard (`corepack pnpm check`, `lint`, `format:check`)**: TypeScript, ESLint (`no-comments`, hooks), Prettier, and `dependency-cruiser`.
-  3. **Unit Tests (`corepack pnpm test`, `test:scripts`)**: Fast Vitest / Node tests for pure logic, plugins, rules builder, local T3 helper, and safety checks.
-  4. **Emulator Security & Browser E2E (`corepack pnpm test:emulator`, `test:e2e`)**: Negative Firestore/RTDB security tests, multi-client adapter integration, and multi-account Playwright browser scenarios.
+  1. **Safety & Layout Guard (`pnpm check:safety`)**: Scans for unsafe DOM/eval patterns, leaked secrets, disabled tests, and `checkignore.json` layout compliance.
+  2. **Static Type, Lint & Boundary Guard (`pnpm check`, `lint`, `format:check`)**: TypeScript, ESLint (`no-comments`, hooks), Prettier, and `dependency-cruiser`.
+  3. **Unit Tests (`pnpm test`, `test:scripts`)**: Fast Vitest / Node tests for pure logic, plugins, rules builder, local T3 helper, and safety checks.
+  4. **Emulator Security & Browser E2E (`pnpm test:emulator`, `test:e2e`)**: Negative Firestore/RTDB security tests, multi-client adapter integration, and multi-account Playwright browser scenarios.
 - **Deployment**: Every PR and push runs the full CI verification suite with emulator fixtures only. Production deployment to Firebase Hosting + Firestore/RTDB rules runs exclusively from `main` via keyless Google Workload Identity Federation (see [CI and production deployment](ci-cd.md)).

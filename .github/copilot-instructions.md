@@ -1,6 +1,6 @@
 # GitHub Copilot Code Review Instructions
 
-Static checks (`corepack pnpm verify:pr` in `.github/workflows/deploy.yml`) already verify TypeScript, ESLint, `dependency-cruiser`, Prettier, `checkignore.json` layout, file naming, unit tests, Firebase security rules, and Playwright E2E.
+Static checks (`pnpm verify:pr` in `.github/workflows/deploy.yml`) already verify TypeScript, ESLint, `dependency-cruiser`, Prettier, `checkignore.json` layout, file naming, unit tests, Firebase security rules, and Playwright E2E.
 
 Focus Pull Request reviews on high-signal semantic issues that static tools miss:
 

@@ -3,7 +3,7 @@ import { readSavedSession, savedSessions } from './sessions.ts'
 
 if (savedSessions().length === 0) {
   test('a real Google session is required for cloud verification', () => {
-    throw new Error('Run corepack pnpm e2e:cloud:login <account-name> before the cloud check.')
+    throw new Error('Run pnpm e2e:cloud:login <account-name> before the cloud check.')
   })
 }
 
