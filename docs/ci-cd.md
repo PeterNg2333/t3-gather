@@ -1,8 +1,17 @@
 # CI and Production Deployment
 
-Every branch push and pull request runs the `verify` job in [deploy.yml](../.github/workflows/deploy.yml): static safety & layout checks (`check:safety`), TypeScript (`check`), ESLint and dependency boundaries (`lint`), formatting (`format:check`), workspace & script unit tests (`test`, `test:scripts`), Firebase security/integration tests (`test:emulator`), Playwright browser E2E (`test:e2e`), and a production build (`build`). Pull requests also produce a restricted-path audit summary for reviewers. Verification uses emulator fixtures only and never receives production secrets.
+The workflow in [deploy.yml](../.github/workflows/deploy.yml) runs on pull requests, pushes to `main`, and manual runs. Every run starts with the `plan` job. This job runs static safety checks (`scripts/checks/safety-check.mjs`), audits PR scope, and classifies changed files as `docs-only`, `t3-link-only`, or `app`.
 
-Only a successful run on `refs/heads/main` enters the `deploy` job under the GitHub `production` environment. Feature branches and pull requests run CI without changing the public deployment.
+Based on the change scope, labels, and branch, the workflow runs these jobs in parallel:
+
+- `checks`: runs script tests (`test:scripts`), TypeScript (`check`), ESLint and dependency boundaries (`lint`), formatting (`format:check`), unit tests (`test`), and production build (`build`). It runs automatically on code changes and on `run-verify` or `run-full` PR labels.
+- `emulator`: runs Firebase security and integration tests (`test:emulator`). It runs on `run-emulator` or `run-full` PR labels, or on app merges to `main`.
+- `e2e`: runs Playwright browser tests (`test:e2e`) across 4 parallel shards (`--shard=1/4` through `4/4`). Each shard uses its own Firebase emulator instance. It runs on `run-e2e` or `run-full` PR labels, or on app merges to `main`.
+- `verify`: aggregates `plan`, `checks`, `emulator`, and all `e2e` shards into one required status check. Docs-only PRs skip heavy jobs and still report a green `verify` check.
+
+Jobs cache three layers to reduce startup time: the `pnpm` store, Firebase emulator binaries (`~/.cache/firebase/emulators`), and Playwright Chromium (`~/.cache/ms-playwright`). Verification uses emulator fixtures only and never receives production secrets.
+
+Only a successful app run on `refs/heads/main` enters the `deploy` job under the GitHub `production` environment. Docs-only and `t3-link`-only merges skip production deployment. Feature branches and pull requests never change the public deployment.
 
 ## Pull Request & Branch Protection Policy
 
