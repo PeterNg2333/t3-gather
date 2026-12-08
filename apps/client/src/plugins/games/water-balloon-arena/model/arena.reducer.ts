@@ -1,12 +1,9 @@
-import type { ArenaFrame, Move, Seat } from './arena.dto.ts'
+import type { ArenaFrame, Balloon, Controls, Player, Seat } from './arena.dto.ts'
 import {
   BALLOON_MS,
   CRATES,
   CRATE_DROPS,
-  DIRECTIONS,
-  HEIGHT,
   MATCH_MS,
-  MAX_POWER,
   MOVE_MS,
   SPAWNS,
   SPLASH_MS,
@@ -14,26 +11,11 @@ import {
   STARTING_POWER,
   TRAP_MS,
   WALLS,
-  WIDTH,
 } from './constants.ts'
+import { distance, step } from './grid.helper.ts'
+import { canPlaceBalloon, canUpgrade, resolveBursts } from './rules.helper.ts'
 
-type Player = ArenaFrame['players'][number]
-type Controls = { direction: Move | null; place: boolean }
-
-const step = (cell: number, direction: Move): number | null => {
-  const column = cell % WIDTH
-  const row = Math.floor(cell / WIDTH)
-  switch (direction) {
-    case 'up':
-      return row > 0 ? cell - WIDTH : null
-    case 'down':
-      return row < HEIGHT - 1 ? cell + WIDTH : null
-    case 'left':
-      return column > 0 ? cell - 1 : null
-    case 'right':
-      return column < WIDTH - 1 ? cell + 1 : null
-  }
-}
+type Input = ReadonlyMap<string, Controls>
 
 const createFrame = (seats: readonly Seat[]): ArenaFrame => ({
   elapsed: 0,
@@ -55,7 +37,8 @@ const createFrame = (seats: readonly Seat[]): ArenaFrame => ({
   result: null,
 })
 
-const movePlayers = (state: ArenaFrame, time: number, input: ReadonlyMap<string, Controls>) => {
+/* @bypass maintainable/single-use-helper -- Names the movement phase of a frame. */
+const movePlayers = (state: ArenaFrame, time: number, input: Input) => {
   const targets = state.players.map((player) => {
     const direction = input.get(player.uid)?.direction
     if (player.status !== 'ready' || !direction || player.nextMoveAt > time) return null
@@ -70,77 +53,61 @@ const movePlayers = (state: ArenaFrame, time: number, input: ReadonlyMap<string,
     const target = targets[index]
     const direction = input.get(player.uid)?.direction
     const facing = player.status === 'ready' && direction ? direction : player.facing
-    return target !== null && targets.indexOf(target) === targets.lastIndexOf(target)
-      ? {
-          ...player,
-          facing,
-          cell: target,
-          nextMoveAt: time + MOVE_MS - (player.power.speed - STARTING_POWER.speed) * SPEED_STEP_MS,
-        }
-      : facing === player.facing
-        ? player
-        : { ...player, facing }
+    if (target !== null && targets.indexOf(target) === targets.lastIndexOf(target)) {
+      const delay = MOVE_MS - (player.power.speed - STARTING_POWER.speed) * SPEED_STEP_MS
+      return { ...player, facing, cell: target, nextMoveAt: time + delay }
+    }
+    return facing === player.facing ? player : { ...player, facing }
   })
 }
 
+/* @bypass maintainable/single-use-helper -- Names the rescue phase of a frame. */
 const rescuePlayers = (players: Player[], time: number) =>
   players.map((player): Player => {
     if (player.status !== 'trapped') return player
     const nearby = players.filter(
-      (other) =>
-        other.status === 'ready' &&
-        DIRECTIONS.some((direction) => step(other.cell, direction) === player.cell),
+      (other) => other.status === 'ready' && distance(other.cell, player.cell) === 1,
     )
     if (nearby.some((other) => other.team !== player.team)) return { ...player, status: 'out' }
     if (nearby.length) return { ...player, status: 'ready', trappedUntil: 0 }
     return time >= player.trappedUntil ? { ...player, status: 'out' } : player
   })
 
-const burstsAt = (balloons: ArenaFrame['balloons'], crates: readonly number[], time: number) => {
-  const bursts = new Set(
-    balloons.filter((balloon) => balloon.burstsAt <= time).map(({ cell }) => cell),
-  )
-  const ranges = new Map(balloons.map(({ cell, range }) => [cell, range]))
-  const splash = new Set<number>()
-  for (const origin of bursts) {
-    splash.add(origin)
-    const range = ranges.get(origin) ?? STARTING_POWER.range
-    for (const direction of DIRECTIONS) {
-      let cell = origin
-      for (let distance = 0; distance < range; distance++) {
-        const next = step(cell, direction)
-        if (next === null || WALLS.has(next)) break
-        cell = next
-        splash.add(cell)
-        if (crates.includes(cell)) break
-        if (ranges.has(cell)) {
-          bursts.add(cell)
-          break
-        }
-      }
-    }
-  }
-  return { bursts, splash }
-}
-
+/* @bypass maintainable/single-use-helper -- Names the pickup phase of a frame. */
 const collectPower = (players: Player[], pickups: ArenaFrame['pickups']) => {
   if (!pickups.length) return { players, pickups }
   const onBoard = new Map(pickups.map((pickup) => [pickup.cell, pickup]))
   const upgraded = players.map((player) => {
-    if (player.status !== 'ready') return player
-    const pickup = onBoard.get(player.cell)
-    if (!pickup || player.power[pickup.kind] >= MAX_POWER[pickup.kind]) return player
-    const { kind } = pickup
+    const pickup = player.status === 'ready' ? onBoard.get(player.cell) : undefined
+    if (!pickup || !canUpgrade(player, pickup.kind)) return player
     onBoard.delete(player.cell)
+    const { kind } = pickup
     return { ...player, power: { ...player.power, [kind]: player.power[kind] + 1 } }
   })
   return { players: upgraded, pickups: [...onBoard.values()] }
 }
 
+/* @bypass maintainable/single-use-helper -- Names the balloon placement phase of a frame. */
+const placeBalloons = (
+  current: readonly Balloon[],
+  players: Player[],
+  input: Input,
+  time: number,
+) => {
+  const balloons = [...current]
+  for (const player of players) {
+    const placing = player.status === 'ready' && input.get(player.uid)?.place
+    if (!placing || !canPlaceBalloon(balloons, player)) continue
+    const { uid, cell, power } = player
+    balloons.push({ uid, cell, burstsAt: time + BALLOON_MS, range: power.range })
+  }
+  return balloons
+}
+
 const advance = (
   state: ArenaFrame,
   elapsed: number,
-  input: ReadonlyMap<string, Controls>,
+  input: Input,
   forfeited: ReadonlySet<string> = new Set(),
 ): ArenaFrame => {
   if (state.result) return state
@@ -150,20 +117,8 @@ const advance = (
   )
   const moved = rescuePlayers(movePlayers({ ...state, players: present }, time, input), time)
   const collected = collectPower(moved, state.pickups)
-  const balloons = [...state.balloons]
-  for (const player of collected.players) {
-    if (player.status !== 'ready' || !input.get(player.uid)?.place) continue
-    if (balloons.some((balloon) => balloon.cell === player.cell)) continue
-    if (balloons.filter((balloon) => balloon.uid === player.uid).length >= player.power.capacity)
-      continue
-    balloons.push({
-      uid: player.uid,
-      cell: player.cell,
-      burstsAt: time + BALLOON_MS,
-      range: player.power.range,
-    })
-  }
-  const { bursts, splash } = burstsAt(balloons, state.crates, time)
+  const balloons = placeBalloons(state.balloons, collected.players, input, time)
+  const { bursts, splash } = resolveBursts(balloons, state.crates, time)
   const revealed = state.crates.flatMap((cell) => {
     const kind = CRATE_DROPS.get(cell)
     return kind && splash.has(cell) ? [{ cell, kind }] : []
@@ -175,22 +130,18 @@ const advance = (
   )
   const teams = new Set(players.filter((player) => player.status !== 'out').map(({ team }) => team))
   const [remaining] = teams
+  const over = teams.size <= 1 || time >= MATCH_MS
+  const lingering = time < state.splashUntil ? state.splashes : []
   return {
     elapsed: time,
     players,
     balloons: balloons.filter(({ cell }) => !bursts.has(cell)),
     crates: state.crates.filter((cell) => !splash.has(cell)),
     pickups: [...collected.pickups, ...revealed],
-    splashes: splash.size
-      ? [...new Set([...(time < state.splashUntil ? state.splashes : []), ...splash])]
-      : time < state.splashUntil
-        ? state.splashes
-        : [],
+    splashes: splash.size ? [...new Set([...lingering, ...splash])] : lingering,
     splashUntil: splash.size ? time + SPLASH_MS : state.splashUntil,
-    result:
-      teams.size <= 1 || time >= MATCH_MS ? { winner: teams.size === 1 ? remaining : null } : null,
+    result: over ? { winner: teams.size === 1 ? remaining : null } : null,
   }
 }
 
-export { advance, burstsAt, createFrame, step }
-export type { Controls }
+export { advance, createFrame }

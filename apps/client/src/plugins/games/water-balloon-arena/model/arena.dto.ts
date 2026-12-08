@@ -72,12 +72,15 @@ const input = z.discriminatedUnion('kind', [
 ])
 
 type ArenaFrame = z.infer<typeof frame>
+type Player = ArenaFrame['players'][number]
+type Balloon = ArenaFrame['balloons'][number]
 type RoomState = z.infer<typeof room>
 type Seat = z.infer<typeof seat>
 type Signal = z.infer<typeof signal>
 type Move = z.infer<typeof move>
 type Input = z.infer<typeof input>
 type Team = z.infer<typeof team>
+type Controls = { direction: Move | null; place: boolean }
 
 const legacyRoom = z.object({ version: z.literal(1) })
 const readRoom = (value: unknown): RoomState | null => {
@@ -107,4 +110,4 @@ const readInput = (data: unknown): Input | null => {
 }
 
 export { readFrame, readInput, readRoom }
-export type { ArenaFrame, Input, Move, RoomState, Seat, Signal, Team }
+export type { ArenaFrame, Balloon, Controls, Input, Move, Player, RoomState, Seat, Signal, Team }

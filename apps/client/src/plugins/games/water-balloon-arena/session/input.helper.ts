@@ -1,9 +1,9 @@
 import type {
+  Controls,
   ArenaFrame,
   Input,
   Move,
 } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
-import type { Controls } from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
 
 class InputBuffer {
   private readonly held = new Map<string, Controls>()

@@ -3,13 +3,10 @@ import {
   readFrame,
   readInput,
   readRoom,
+  type Controls,
   type RoomState,
 } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
-import {
-  advance,
-  createFrame,
-  type Controls,
-} from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
+import { advance, createFrame } from '@/plugins/games/water-balloon-arena/model/arena.reducer.ts'
 import {
   BALLOON_MS,
   CONNECT_MS,
