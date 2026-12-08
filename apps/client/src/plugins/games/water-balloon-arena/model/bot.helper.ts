@@ -40,7 +40,6 @@ const move = (route: Route | undefined): Controls => ({
   place: false,
 })
 
-/* @bypass maintainable/single-use-helper -- Keeps the placement decision apart from movement. */
 const worthPlacing = (state: ArenaFrame, { bot, opponent, routes, danger }: Plan) => {
   if (!canPlaceBalloon(state.balloons, bot)) return false
   const burst = state.elapsed + BALLOON_MS
@@ -53,7 +52,6 @@ const worthPlacing = (state: ArenaFrame, { bot, opponent, routes, danger }: Plan
   return escape && target
 }
 
-/* @bypass maintainable/single-use-helper -- Separates reading the board from choosing a move. */
 const preparePlan = (state: ArenaFrame): Plan | null => {
   const bot = state.players.find((player) => player.uid === COMPUTER_UID)
   const opponent = state.players.find(

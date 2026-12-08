@@ -8,7 +8,6 @@ const canPlaceBalloon = (balloons: readonly Balloon[], player: Player) =>
 
 const canUpgrade = (player: Player, kind: PowerUp) => player.power[kind] < MAX_POWER[kind]
 
-/* @bypass maintainable/single-use-helper -- One splash arm; keeps resolveBursts at depth 2. */
 const splashLine = (
   origin: number,
   direction: Move,

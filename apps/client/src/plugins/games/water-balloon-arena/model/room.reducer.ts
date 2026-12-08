@@ -37,7 +37,6 @@ type Handlers = { [TKind in SeatedAction['kind']]: Handler<TKind> }
 
 const isHost = (room: RoomState, uid: string) => room.hostUid === uid
 
-/* @bypass maintainable/single-use-helper -- Join is the only action that does not need a seat. */
 const joinRoom = (base: RoomState, { uid, displayName, now }: Actor): RoomState => {
   const room = expiredRoom(base, now) ? waiting(now, base.round + 1) : base
   if (room.phase !== 'waiting' || room.players.length >= 4)

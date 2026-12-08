@@ -10,7 +10,6 @@ const MOVES = {
   down: { label: 'Move down', Icon: ArrowDown, keys: ['ArrowDown', 's'] },
 }
 
-/* @bypass maintainable/single-use-helper -- Maps a key event to an arena command. */
 const keyCommand = (event: KeyboardEvent<HTMLElement>, down: boolean): Move | 'place' | null => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return null
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key

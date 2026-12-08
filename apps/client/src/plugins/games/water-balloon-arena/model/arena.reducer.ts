@@ -37,7 +37,6 @@ const createFrame = (seats: readonly Seat[]): ArenaFrame => ({
   result: null,
 })
 
-/* @bypass maintainable/single-use-helper -- Names the movement phase of a frame. */
 const movePlayers = (state: ArenaFrame, time: number, input: Input) => {
   const targets = state.players.map((player) => {
     const direction = input.get(player.uid)?.direction
@@ -61,7 +60,6 @@ const movePlayers = (state: ArenaFrame, time: number, input: Input) => {
   })
 }
 
-/* @bypass maintainable/single-use-helper -- Names the rescue phase of a frame. */
 const rescuePlayers = (players: Player[], time: number) =>
   players.map((player): Player => {
     if (player.status !== 'trapped') return player
@@ -73,7 +71,6 @@ const rescuePlayers = (players: Player[], time: number) =>
     return time >= player.trappedUntil ? { ...player, status: 'out' } : player
   })
 
-/* @bypass maintainable/single-use-helper -- Names the pickup phase of a frame. */
 const collectPower = (players: Player[], pickups: ArenaFrame['pickups']) => {
   if (!pickups.length) return { players, pickups }
   const onBoard = new Map(pickups.map((pickup) => [pickup.cell, pickup]))
@@ -87,7 +84,6 @@ const collectPower = (players: Player[], pickups: ArenaFrame['pickups']) => {
   return { players: upgraded, pickups: [...onBoard.values()] }
 }
 
-/* @bypass maintainable/single-use-helper -- Names the balloon placement phase of a frame. */
 const placeBalloons = (
   current: readonly Balloon[],
   players: Player[],

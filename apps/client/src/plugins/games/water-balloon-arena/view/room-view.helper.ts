@@ -45,7 +45,6 @@ const NO_ROOM = {
   result: null,
 }
 
-/* @bypass maintainable/single-use-helper -- Reads every room flag once, so a missing room is handled in one place. */
 const roomStatus = (room: RoomState | null, uid: string, clock: number) => {
   if (!room) return NO_ROOM
   const joined = room.players.some((seat) => seat.uid === uid)
@@ -64,7 +63,6 @@ const roomStatus = (room: RoomState | null, uid: string, clock: number) => {
   }
 }
 
-/* @bypass maintainable/single-use-helper -- Maps the room phase and result to the visible heading. */
 const headingFor = (result: Result, phase: RoomState['phase'] | undefined) => {
   if (result?.aborted) return 'Match ended'
   if (result) return result.winner === null ? 'Draw' : `${TEAM_NAMES[result.winner]} wins`
