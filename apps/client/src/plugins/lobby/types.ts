@@ -14,6 +14,7 @@ interface LobbySnapshot {
   hitCount: number
   entities: readonly LobbyEntity[]
   locateUid: string | null
+  effects: readonly string[]
   arena: { active: boolean; hp: number; maxHp: number; respawnAt: number }
 }
 

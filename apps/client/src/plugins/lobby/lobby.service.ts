@@ -28,6 +28,17 @@ import type { StoredDoc } from '@/kernel/sdk.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import { applySceneObjects } from './scene-objects.helper.ts'
 import { ARENA, inArena, validArenaHp } from '@/shared/lobby/arena.helper.ts'
+import { inSkillArea } from '@/engine/skill-area.helper.ts'
+import type { SkillSpec } from '@/shared/lobby/fx.types.ts'
+import {
+  applyStatus,
+  describeStatuses,
+  emptyStatuses,
+  isSilenced,
+  mitigate,
+  speedFactor,
+  type SkillStatuses,
+} from '@/shared/lobby/skill-status.helper.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
 
@@ -51,6 +62,8 @@ class LobbyService implements LobbyState {
   private stopPresence: Dispose = () => {}
   private renderer: LobbyRenderer | null = null
   private frozenUntil = 0
+  private statuses: SkillStatuses = emptyStatuses()
+  private effectsKey = ''
   private locateUntil = 0
   private action: LobbyEntity['action']
 
@@ -118,7 +131,7 @@ class LobbyService implements LobbyState {
     const now = session.presence.now()
     if (now >= this.actionUntil) this.action = undefined
     const frozen = now < this.frozenUntil
-    const motion = this.frameMotion(deltaMs, direction, frozen)
+    const motion = this.frameMotion(deltaMs * speedFactor(this.statuses, now), direction, frozen)
     const previous = this.get().arena
     const active = inArena({ x: motion.px, y: motion.py })
     const recovered = previous.hp === 0 && now >= previous.respawnAt
@@ -128,6 +141,13 @@ class LobbyService implements LobbyState {
       ...(recovered ? { hp: previous.maxHp, respawnAt: 0 } : {}),
     }
     if (active !== previous.active) this.store.setState({ projectile: active ? 'fire' : null })
+    if (recovered) this.statuses = emptyStatuses()
+    const effects = describeStatuses(this.statuses, now)
+    const effectsKey = effects.join('|')
+    if (effectsKey !== this.effectsKey) {
+      this.effectsKey = effectsKey
+      this.store.setState({ effects })
+    }
     session.presence.publishPosition({
       x: motion.px,
       y: motion.py,
@@ -175,10 +195,58 @@ class LobbyService implements LobbyState {
     this.skills = skills
   }
 
+  isSilenced(): boolean {
+    return isSilenced(this.statuses, this.session?.presence.now() ?? 0)
+  }
+
+  applySelfStatus(spec: SkillSpec): void {
+    if (!this.session || (spec.skillKind !== 'defence' && spec.skillKind !== 'buff')) return
+    this.statuses = applyStatus(
+      this.statuses,
+      spec.status,
+      spec.stacking,
+      this.session.presence.now(),
+    )
+  }
+
+  skillTick(attackerUid: string, spec: SkillSpec, origin: TilePoint, angleDeg: number): void {
+    const { session, navigation } = this
+    if (!session || !navigation || this.paused || attackerUid === session.me.uid) return
+    if (spec.skillKind !== 'attack' && spec.skillKind !== 'debuff') return
+    const arena = this.get().arena
+    if (!arena.active || arena.hp === 0 || !inArena(origin)) return
+    const attacker = this.get().entities.find((entity) => entity.id === attackerUid)
+    if (!attacker?.arena || attacker.arena.hp === 0) return
+    const motion = navigation.state
+    const here = { x: motion.px, y: motion.py }
+    if (!inSkillArea(spec, origin, angleDeg, here, (x, y) => this.world.isWalkable(x, y))) return
+    const now = session.presence.now()
+    const mitigated = mitigate(this.statuses, spec.damage, now)
+    const hp = Math.max(0, arena.hp - mitigated.damage)
+    this.statuses = hp === 0 ? emptyStatuses() : mitigated.state
+    this.store.setState((state) => ({
+      arena: { ...arena, hp, respawnAt: hp === 0 ? now + ARENA.respawnMs : 0 },
+      hitCount: state.hitCount + 1,
+    }))
+    if (hp > 0) this.applyHitStatus(spec, origin, here, now)
+    if (spec.element === 'fire' || spec.element === 'water' || spec.element === 'snow')
+      this.renderer?.reaction(session.me.uid, spec.element)
+  }
+
+  private applyHitStatus(spec: SkillSpec, origin: TilePoint, here: TilePoint, now: number): void {
+    const { type, durationMs } = spec.status
+    if (type === 'knockback')
+      this.navigation?.knockback({ x: here.x - origin.x, y: here.y - origin.y })
+    else if (type === 'freeze') this.frozenUntil = Math.max(this.frozenUntil, now + durationMs)
+    else this.statuses = applyStatus(this.statuses, spec.status, spec.stacking, now)
+  }
+
   castSkill(): void {
     const motion = this.navigation?.state
     if (!motion || !this.skills || this.inputBlocked || this.paused) return
     if (this.get().arena.active && this.get().arena.hp === 0) return
+    if (this.isSilenced()) return void this.ctx.host.toast('You are silenced for a moment.')
+    if (this.session && this.session.presence.now() < this.frozenUntil) return
     const result = this.skills.castMine(facingAngle(motion.facing))
     if (result === 'none')
       this.ctx.host.toast(
@@ -464,6 +532,7 @@ class LobbyService implements LobbyState {
     this.followLayout()
     this.entities.clear()
     this.frozenUntil = 0
+    this.statuses = emptyStatuses()
     this.action = undefined
     this.navigation = session
       ? new LobbyNavigation(this.world, spawnFor(session.me.uid, this.world), (object) =>

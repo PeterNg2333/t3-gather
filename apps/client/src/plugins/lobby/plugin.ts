@@ -21,7 +21,7 @@ const lobbyPlugin = defineFeature({
     const lobby = new LobbyService(ctx)
     const prefs = new FxPrefs()
     const broadcast = new FxBroadcastService(ctx, lobby, prefs)
-    const skills = new SkillService(ctx, lobby, prefs)
+    const skills = new SkillService(ctx, lobby, prefs, lobby)
     lobby.useSkills(skills)
     const fx = new FxCommandService(ctx, lobby, prefs, skills)
     ctx.slots.register('sidebar', {
@@ -29,7 +29,7 @@ const lobbyPlugin = defineFeature({
       order: 26,
       label: 'Arena',
       icon: Swords,
-      Component: () => createElement(ArenaPanel, { lobby }),
+      Component: () => createElement(ArenaPanel, { lobby, skills }),
     })
     ctx.slots.register('sidebar', {
       id: 'effects-settings',

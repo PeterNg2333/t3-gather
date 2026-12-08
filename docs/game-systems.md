@@ -6,7 +6,7 @@
 - The lobby has a single chat row and a Settings gear. Focusing the input opens recent messages; typing `@` selects All, a teammate, `T3`, or `agent`. Clicking the map, moving focus away, or pressing Escape collapses chat while preserving drafts.
 - Settings contains profile, people, themes, games, arena settings, update history, and sign-out. Entering Farm hides the Gather bar.
 - Walk south to the Art workshop and press `E` to open **Scene artwork**. The **My Base** portal opens your personal decorating room. The garden portal opens **Farm**.
-- The marked southern arena enables peer-client duels. Choose 10–500 maximum HP in Settings before entering. Keys `1`–`3` select a projectile; click to aim or press Space to shoot. Hits remove 10 HP, and a knockout prevents shooting for three seconds before respawn. Arena projectiles do not damage players outside the arena. Press `4` to cast the skill that you saved with `/skill`. In this version, a skill cast is a visual show and does not change HP.
+- The marked southern arena enables peer-client duels. Choose 10–500 maximum HP in Settings before entering. Keys `1`–`3` select a projectile; click to aim or press Space to shoot. Hits remove 10 HP, and a knockout prevents shooting for three seconds before respawn. Arena projectiles do not damage players outside the arena. Press `4` to cast the skill that you saved with `/skill`. In the Arena, a skill cast can hit other Arena players. The player who is hit calculates the damage and the status effects. See `docs/t3-link.md`.
 - Interacting with the garden cat triggers an action and heart reaction. Players inside Farm appear near the lobby garden with a farming action.
 
 ## Avatars & Uploaded Assets

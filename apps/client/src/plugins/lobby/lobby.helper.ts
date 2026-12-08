@@ -48,6 +48,7 @@ const initialSnapshot = (): LobbySnapshot => ({
   hitCount: 0,
   entities: [],
   locateUid: null,
+  effects: [],
   arena: { active: false, hp: ARENA.defaultHp, maxHp: ARENA.defaultHp, respawnAt: 0 },
 })
 

@@ -13,12 +13,23 @@ interface SkillViewer {
   ): boolean
 }
 
+interface SkillArena {
+  skillTick(
+    attackerUid: string,
+    spec: SkillSpec,
+    origin: { x: number; y: number },
+    angleDeg: number,
+  ): void
+  applySelfStatus(spec: SkillSpec): void
+}
+
 type CastResult = 'cast' | 'none' | 'cooldown' | 'closed'
 
 const SKILL_SERVICE = {
   cacheMax: 64,
   castGraceMs: 250,
   fetchTimeoutMs: 4000,
+  futureGraceMs: 1000,
 } as const
 
 class SkillService {
@@ -29,12 +40,15 @@ class SkillService {
   private doc: SkillDoc | null = null
   private cache = new Map<string, Promise<SkillSpec | null>>()
   private lastCast = new Map<string, { n: number; t: number }>()
+  private accepted = new Map<string, number>()
+  private ticks = new Set<ReturnType<typeof setTimeout>>()
   private lastOwnCastAt = Number.NEGATIVE_INFINITY
 
   constructor(
     private readonly ctx: Pick<KernelContext, 'session'>,
     private readonly viewer: SkillViewer,
     private readonly prefs: FxPrefs,
+    private readonly arena: SkillArena | null = null,
   ) {
     this.stops = [ctx.session.subscribe((session) => this.follow(session))]
     this.follow(ctx.session.get())
@@ -85,12 +99,14 @@ class SkillService {
       reduced: this.prefs.get().reduceFlashing,
       skipMs: 0,
     })
+    this.arena?.applySelfStatus(parsed.spec)
     return 'cast'
   }
 
   dispose(): void {
     this.stops.forEach((stop) => stop())
     this.stopSession()
+    this.clearTicks()
     this.cache.clear()
   }
 
@@ -109,6 +125,8 @@ class SkillService {
     this.doc = null
     this.cache.clear()
     this.lastCast.clear()
+    this.accepted.clear()
+    this.clearTicks()
     this.lastOwnCastAt = Number.NEGATIVE_INFINITY
     this.emit()
     if (!session) return
@@ -122,24 +140,56 @@ class SkillService {
         (error) => console.warn('Skill watch failed', error),
       ),
       session.presence.watchSkillCasts((uid, cast) => {
-        if (this.prefs.get().muted) return
+        const received = session.presence.now()
+        const age = received - cast.t
+        if (age < -SKILL_SERVICE.futureGraceMs) return
         const previous = this.lastCast.get(uid)
         if (previous && previous.n === cast.n && previous.t === cast.t) return
         this.lastCast.set(uid, { n: cast.n, t: cast.t })
         void this.fetch(uid, cast.s).then((spec) => {
           if (!spec) return
-          if (previous && cast.t - previous.t < spec.cooldownMs - SKILL_SERVICE.castGraceMs) return
-          const age = Math.max(0, session.presence.now() - cast.t)
-          if (age >= FX_RUNTIME.endGraceMs + SKILL_LIMITS.phaseMs + SKILL_LIMITS.castMs.max) return
-          this.viewer.playEffectAt(
-            skillToEffect(spec),
-            { x: cast.x, y: cast.y },
-            { reduced: this.prefs.get().reduceFlashing, skipMs: age },
-          )
+          const last = this.accepted.get(uid)
+          if (last !== undefined && received - last < spec.cooldownMs - SKILL_SERVICE.castGraceMs)
+            return
+          this.accepted.set(uid, received)
+          const elapsed = Math.max(0, age)
+          if (
+            !this.prefs.get().muted &&
+            elapsed < FX_RUNTIME.endGraceMs + SKILL_LIMITS.phaseMs + SKILL_LIMITS.castMs.max
+          ) {
+            this.viewer.playEffectAt(
+              skillToEffect(spec),
+              { x: cast.x, y: cast.y },
+              { reduced: this.prefs.get().reduceFlashing, skipMs: elapsed },
+            )
+          }
+          this.scheduleHits(uid, spec, cast, elapsed)
         })
       }),
     ]
     this.stopSession = () => stops.forEach((stop) => stop())
+  }
+
+  private scheduleHits(
+    uid: string,
+    spec: SkillSpec,
+    cast: { x: number; y: number; a: number },
+    elapsed: number,
+  ): void {
+    if (!this.arena) return
+    for (let tick = 0; tick < spec.hits; tick += 1) {
+      const delay = Math.max(0, spec.castMs + tick * spec.tickMs - elapsed)
+      const timer = setTimeout(() => {
+        this.ticks.delete(timer)
+        this.arena?.skillTick(uid, spec, { x: cast.x, y: cast.y }, cast.a)
+      }, delay)
+      this.ticks.add(timer)
+    }
+  }
+
+  private clearTicks(): void {
+    this.ticks.forEach((timer) => clearTimeout(timer))
+    this.ticks.clear()
   }
 
   private fetch(uid: string, revision: number): Promise<SkillSpec | null> {
@@ -183,4 +233,4 @@ class SkillService {
 }
 
 export { SkillService }
-export type { CastResult, SkillViewer }
+export type { CastResult, SkillArena, SkillViewer }

@@ -10,7 +10,12 @@ const NOW = 1_700_000_000_000
 type Receive = (doc: SkillDoc | null) => void
 type Cast = { x: number; y: number; a: number; t: number; n: number; s: number; k: 'skill' }
 
-const setup = (own: SkillDoc | null = null, others: Record<string, SkillDoc | null> = {}) => {
+const setup = (
+  own: SkillDoc | null = null,
+  others: Record<string, SkillDoc | null> = {},
+  clock = { now: NOW },
+) => {
+  const arena = { skillTick: vi.fn(), applySelfStatus: vi.fn() }
   const ownWatchers: Receive[] = []
   const fetches: string[] = []
   const written: unknown[] = []
@@ -30,7 +35,7 @@ const setup = (own: SkillDoc | null = null, others: Record<string, SkillDoc | nu
     },
   }
   const presence = {
-    now: () => NOW,
+    now: () => clock.now,
     castSkill,
     watchSkillCasts: (handler: typeof castHandler) => {
       castHandler = handler
@@ -47,8 +52,11 @@ const setup = (own: SkillDoc | null = null, others: Record<string, SkillDoc | nu
     { session: { get: () => session, subscribe: () => () => {} } },
     viewer,
     prefs,
+    arena,
   )
   return {
+    arena,
+    clock,
     service,
     viewer,
     prefs,
@@ -176,5 +184,90 @@ describe('SkillService', () => {
     const { cast, viewer } = setup(null, { bob: hostile })
     cast('bob', shot(1))
     await vi.waitFor(() => expect(viewer.playEffectAt).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('SkillService arena hits', () => {
+  const tickDoc = (changes = {}) =>
+    doc(1, { hits: 2, castMs: 400, tickMs: 300, cooldownMs: 6000, ...changes })
+
+  test('ticks are scheduled after the cast time and every tick interval, minus the elapsed time', async () => {
+    const { cast, arena } = setup(null, { bob: tickDoc() })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    cast('bob', shot(1, 1, NOW - 100))
+    await vi.advanceTimersByTimeAsync(0)
+    await Promise.resolve()
+    await vi.advanceTimersByTimeAsync(299)
+    expect(arena.skillTick).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(arena.skillTick).toHaveBeenCalledTimes(1)
+    expect(arena.skillTick).toHaveBeenCalledWith(
+      'bob',
+      expect.objectContaining({ hits: 2 }),
+      { x: 7, y: 8 },
+      90,
+    )
+    await vi.advanceTimersByTimeAsync(300)
+    expect(arena.skillTick).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(arena.skillTick).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
+
+  test('a spoofed fast second cast is ignored, even when it claims an old timestamp', async () => {
+    const { cast, arena, clock } = setup(null, { bob: tickDoc({ hits: 1, castMs: 0 }) })
+    cast('bob', shot(1, 1, NOW))
+    await vi.waitFor(() => expect(arena.skillTick).toHaveBeenCalledTimes(1))
+    clock.now = NOW + 1000
+    cast('bob', shot(2, 1, NOW - 500_000))
+    cast('bob', shot(3, 1, NOW + 1000))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(arena.skillTick).toHaveBeenCalledTimes(1)
+    clock.now = NOW + 6000
+    cast('bob', shot(4, 1, NOW + 6000))
+    await vi.waitFor(() => expect(arena.skillTick).toHaveBeenCalledTimes(2))
+  })
+
+  test('a cast that claims to come from the future is ignored', async () => {
+    const { cast, arena } = setup(null, { bob: tickDoc({ hits: 1, castMs: 0 }) })
+    cast('bob', shot(1, 1, NOW + 30_000))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(arena.skillTick).not.toHaveBeenCalled()
+  })
+
+  test('a muted viewer still takes the hits but sees no effect', async () => {
+    const { cast, arena, viewer, prefs } = setup(null, { bob: tickDoc({ hits: 1, castMs: 0 }) })
+    prefs.set({ muted: true })
+    cast('bob', shot(1))
+    await vi.waitFor(() => expect(arena.skillTick).toHaveBeenCalledTimes(1))
+    expect(viewer.playEffectAt).not.toHaveBeenCalled()
+  })
+
+  test('dispose cancels ticks that have not fired yet', async () => {
+    const { cast, arena, service } = setup(null, { bob: tickDoc({ castMs: 1500 }) })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    cast('bob', shot(1, 1, NOW))
+    await vi.advanceTimersByTimeAsync(0)
+    await Promise.resolve()
+    service.dispose()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(arena.skillTick).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  test('casting a defence or buff skill applies it to the caster', () => {
+    const { service, arena } = setup(
+      doc(1, {
+        skillKind: 'buff',
+        shape: 'self',
+        rangeTiles: 0,
+        damage: 0,
+        status: { type: 'haste', magnitude: 20, durationMs: 3000 },
+      }),
+    )
+    expect(service.castMine(0)).toBe('cast')
+    expect(arena.applySelfStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ skillKind: 'buff' }),
+    )
   })
 })

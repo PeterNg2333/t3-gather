@@ -112,7 +112,7 @@ Type `/skill` and a short description. Example: `/skill a ring of frost that slo
 
 1. Gather shows a preview and plays it on your avatar. The card shows the name, the rarity, the numbers, and the flavour text.
 2. Select **Save** to keep the skill. Select **Reroll** to ask T3 again with the same description. Select **Discard** to stop.
-3. Press **4** in the lobby to cast your saved skill. Teammates see the cast. In this version a cast is only a visual show. It does not damage anyone.
+3. Press **4** in the lobby to cast your saved skill. Teammates see the cast. In the Arena, a cast from an Arena player can hit other Arena players (see below). Outside the Arena a cast is only a visual show.
 
 | Rule                | Value                                                             |
 | ------------------- | ----------------------------------------------------------------- |
@@ -122,6 +122,15 @@ Type `/skill` and a short description. Example: `/skill a ring of frost that slo
 | Skills you can keep | One. A new save replaces the old one.                             |
 
 Gather limits every skill with a power budget. Power is `damage x hits x area / 4`, plus the cost of the status effect. A skill must have power of 120 or less. It must also have power of at most 8 for each second of its cooldown. Total damage (`damage x hits`) is at most 60. If T3 makes a stronger skill, Gather tones it down to fit and shows "Toned down to fit the Arena power limit". A request such as "instant kill" becomes the strongest skill that fits, with a longer cooldown.
+
+### Skills in the Arena
+
+- The player who is hit does the maths on their own computer. Only Arena players with HP can hit, and only Arena players can be hit. The skill must start inside the Arena.
+- Shapes: `single` is a thin line of sight. `line` is one tile wide. `cone` is 30 degrees to each side. `circle` is centred at the end of the range. Walls stop the reach.
+- A skill hits `hits` times, `tickMs` apart, after `castMs`. Each hit removes `damage` HP. HP never goes below 0.
+- A defence or buff skill acts on you when you cast it. **Shield** absorbs damage. **Guard** cuts damage by a percentage. **Haste** and **Slow** change your speed. **Freeze** stops you like a snowball. **Silence** blocks your skill casts. **Knockback** pushes you away from the caster. Active effects show in the **Arena** panel.
+- A player who sends casts faster than the skill cooldown is ignored. A cast with a time from the future is ignored.
+- Hide effects from others (in the Effects panel) hides the show, but it does not stop the damage.
 
 Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Teammates read your skill document only when they see your cast. They keep the result for the session.
 
