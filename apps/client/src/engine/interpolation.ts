@@ -16,6 +16,7 @@ const MOTION_CONFIG = {
   remoteSnapTiles: 3,
   walkFrameMs: 120,
   msPerSecond: 1000,
+  mountedSpeedMultiplier: 1.35,
 } as const
 
 interface ActiveStep {
@@ -66,6 +67,11 @@ class LocalMotion {
 
   get isKnockedBack(): boolean {
     return this.activeStep?.knockback === true
+  }
+
+  setMount(mount: PositionSample['mount']): void {
+    if (mount) this.currentState.mount = mount
+    else delete this.currentState.mount
   }
 
   knockback(direction: MoveDirection): void {
@@ -136,8 +142,9 @@ class LocalMotion {
       to: nextTile,
       elapsedMs: 0,
       durationMs:
-        this.stepDurationMs *
-        Math.hypot(nextTile.x - this.currentTile.x, nextTile.y - this.currentTile.y),
+        (this.stepDurationMs *
+          Math.hypot(nextTile.x - this.currentTile.x, nextTile.y - this.currentTile.y)) /
+        (this.currentState.mount ? MOTION_CONFIG.mountedSpeedMultiplier : 1),
       knockback: false,
       footFrame: this.nextFootFrame,
     }
@@ -167,6 +174,7 @@ class LocalMotion {
     const frame: WalkFrame = progress < 0.5 ? step.footFrame : 0
 
     this.currentState = {
+      ...this.currentState,
       px: step.from.x + (step.to.x - step.from.x) * progress,
       py: step.from.y + (step.to.y - step.from.y) * progress,
       facing: this.currentState.facing,
@@ -179,6 +187,7 @@ class LocalMotion {
     this.currentTile = { x: step.to.x, y: step.to.y }
     this.activeStep = null
     this.currentState = {
+      ...this.currentState,
       px: this.currentTile.x,
       py: this.currentTile.y,
       facing: this.currentState.facing,
@@ -190,6 +199,7 @@ class LocalMotion {
 
   private setIdleState(): void {
     this.currentState = {
+      ...this.currentState,
       px: this.currentTile.x,
       py: this.currentTile.y,
       facing: this.currentState.facing,
@@ -247,6 +257,7 @@ class RemoteMotion {
       facing: initialSample.f,
       moving: initialSample.m,
       frame: 0,
+      ...(initialSample.mount ? { mount: initialSample.mount } : {}),
     }
   }
 
@@ -264,6 +275,8 @@ class RemoteMotion {
     this.targetY = sample.y
     this.remoteMoving = sample.m
     this.currentState.facing = sample.f
+    if (sample.mount) this.currentState.mount = sample.mount
+    else delete this.currentState.mount
   }
 
   update(deltaMs: number): MotionState {
@@ -291,7 +304,10 @@ class RemoteMotion {
       return
     }
 
-    const maxTravelDistance = (this.speedTilesPerSec * deltaMs) / MOTION_CONFIG.msPerSecond
+    const speed = this.currentState.mount
+      ? this.speedTilesPerSec * MOTION_CONFIG.mountedSpeedMultiplier
+      : this.speedTilesPerSec
+    const maxTravelDistance = (speed * deltaMs) / MOTION_CONFIG.msPerSecond
     if (distance > this.snapTiles || distance <= maxTravelDistance) {
       this.currentState.px = this.targetX
       this.currentState.py = this.targetY

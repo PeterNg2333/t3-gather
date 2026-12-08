@@ -25,6 +25,8 @@ Read this skill before committing, pushing, or opening a Pull Request. Every Pul
 | **Personal Base ownership**         | Owners edit within 12x8 grid, 24 items, and 500-coin budget. Visitors can only view.                                                                                                                                                                                                          | `apps/client/tests/kernel/firebase/asset-base.emulator.test.ts`, `apps/client/e2e/ui/personal-base.spec.ts`              |
 | **16:9 viewport & Preview mode**    | Map, chat row, and dialogs stay inside the centered 16:9 frame at desktop and compact viewports (`390x320`, `640x480`, `900x500`) and above the Preview bottom border (`?display=preview`).                                                                                                   | `apps/client/e2e/ui/lobby-responsive.spec.ts`, `display-mode.spec.ts`, `panel-dialog.spec.ts`, `farm-responsive.spec.ts` |
 | **No secrets or personal files**    | Never commit `.env.local`, `allowlist.local.json`, `.generated/`, `.state/`, `.docs/`, `.scripts/`, or hardcoded API keys/tokens.                                                                                                                                                             | `scripts/checks/safety-check.mjs` (`pnpm check:safety`)                                                         |
+| **Code smells & readability**       | Extract repeated inline constants to `constants.ts` or `*.catalog.ts`, keep layer boundaries clean (no `window.__*`, no deep cross-boundary `../../`), and keep functions readable (`max-depth`, `complexity`, `max-function-lines`, `long-condition`, `long-jsx-class-name`). | `scripts/checks/code-smells.mjs` (`pnpm check:smells`)                                                                   |
+| **Real-surface verification**       | Every Tier 1 plugin directory has a valid `apps/client/e2e/verification/<slug>.verify.json` contract, a real Playwright spec with controlled failure coverage, and fresh proof (`pnpm verify:feature <slug>`). | `scripts/checks/verification-gate.mjs` (`pnpm check:verification`)                                                       |
 | **No bypassed checks**              | Never commit `.skip`, `.only`, `.fixme`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, or unapproved `eslint-disable`.                                                                                                                                                                     | `scripts/checks/safety-check.mjs`                                                                                        |
 
 ## 2. Fixed Pre-Push / Pre-PR Procedure
@@ -37,13 +39,21 @@ Stop any manually running emulators before running the full suite.
    pnpm verify:pr:fast
    ```
 
-2. If acting as a Tier 1 contributor, verify no Tier 3 protected file changed:
+2. Run targeted real-surface verification against the seeded emulator (see `.agents/skills/mc-verify-gather/SKILL.md`):
+
+   ```powershell
+   pnpm verify:feature <feature-slug>
+   ```
+
+   If Java is not installed locally, run `pnpm verify:feature <feature-slug> --allow-draft-ci`, open a **Draft PR**, and confirm the CI E2E run and screenshots before marking the PR ready.
+
+3. If acting as a Tier 1 contributor, verify no Tier 3 protected file changed:
 
    ```powershell
    node scripts/checks/safety-check.mjs --base origin/main --strict-contributor
    ```
 
-3. Run the full verification suite before marking a PR ready for review:
+4. Run the full verification suite before marking a PR ready for review:
 
    ```powershell
    pnpm verify:pr

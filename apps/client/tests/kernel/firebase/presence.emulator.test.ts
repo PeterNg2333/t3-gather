@@ -1,4 +1,4 @@
-import { goOffline, goOnline } from 'firebase/database'
+import { goOffline, goOnline, ref, set } from 'firebase/database'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
@@ -110,6 +110,30 @@ describe('PresenceAdapter between two teammates', () => {
     bob.presence.setInGame(false)
     await waitFor(() => received.at(-1)?.x === 6)
     stop()
+  })
+
+  test('teammates receive mount changes and the rules reject unsupported and arena mounts', async () => {
+    const { database } = await alice.client.connectData()
+    const target = ref(database, `pos/${alice.uid}`)
+    const sample = { x: 4, y: 5, f: 'down', m: true, t: alice.presence.now() } as const
+    const received: PositionSample[] = []
+    const stop = bob.presence.watchPositions((uid, position) => {
+      if (uid === alice.uid && position) received.push(position)
+    })
+    try {
+      await set(target, { ...sample, mount: 'horse' })
+      await waitFor(() => received.at(-1)?.mount === 'horse')
+      await expect(set(target, { ...sample, mount: 'dragon' })).rejects.toThrow(
+        /permission_denied/i,
+      )
+      await expect(set(target, { ...sample, x: 11, y: 17, mount: 'horse' })).rejects.toThrow(
+        /permission_denied/i,
+      )
+      await set(target, { ...sample, m: false })
+      await waitFor(() => received.at(-1)?.m === false && received.at(-1)?.mount === undefined)
+    } finally {
+      stop()
+    }
   })
 
   test('projectiles reach Bob with a sequence, honour the cooldown, and pause in a game', async () => {

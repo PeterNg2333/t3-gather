@@ -37,6 +37,7 @@ const quantizeSample = (sample: PositionSample, serverNowMs: number): PositionSa
   m: sample.m,
   t: Math.round(serverNowMs),
   ...(!sample.m && sample.action ? { action: sample.action } : {}),
+  ...(sample.mount ? { mount: sample.mount } : {}),
   ...(sample.arena ? { arena: sample.arena } : {}),
 })
 
@@ -46,6 +47,7 @@ const isSameMotion = (first: PositionSample, second: PositionSample): boolean =>
   first.f === second.f &&
   first.m === second.m &&
   first.action === second.action &&
+  first.mount === second.mount &&
   first.arena?.hp === second.arena?.hp &&
   first.arena?.maxHp === second.arena?.maxHp
 
