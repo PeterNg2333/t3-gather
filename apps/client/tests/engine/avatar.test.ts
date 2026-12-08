@@ -4,10 +4,29 @@ import { AvatarService, normalizeAvatarSpec } from '@/engine/avatar.ts'
 import { PHASER_CONSTANTS } from '@/engine/constants.ts'
 import type { AvatarVisual } from '@/engine/types.ts'
 
-const createFakeScene = (shouldFailLoad = false) => {
+const createFakeScene = (shouldFailLoad = false, autoComplete = true) => {
   const textures = new Map<string, { setFilter: ReturnType<typeof vi.fn> }>()
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>()
   let queuedKey = ''
+  const sceneListeners = new Map<string, Set<() => void>>()
+  const events = {
+    once: (eventName: string, handler: () => void) => {
+      const handlers = sceneListeners.get(eventName) ?? new Set<() => void>()
+      handlers.add(handler)
+      sceneListeners.set(eventName, handlers)
+    },
+    off: (eventName: string, handler: () => void) => {
+      const handlers = sceneListeners.get(eventName)
+      handlers?.delete(handler)
+      if (handlers?.size === 0) sceneListeners.delete(eventName)
+    },
+    emit: (eventName: string) => {
+      const handlers = [...(sceneListeners.get(eventName) ?? [])]
+      sceneListeners.delete(eventName)
+      for (const handler of handlers) handler()
+    },
+    eventNames: () => [...sceneListeners.keys()],
+  }
 
   const addListener = (eventName: string, handler: (...args: unknown[]) => void) => {
     let set = listeners.get(eventName)
@@ -28,9 +47,16 @@ const createFakeScene = (shouldFailLoad = false) => {
     }
   }
 
+  const complete = (): void => {
+    if (shouldFailLoad) emit('loaderror', { key: queuedKey })
+    else textures.set(queuedKey, { setFilter: vi.fn() })
+    emit('complete')
+  }
   const scene = {
+    events,
     textures: {
       exists: vi.fn((key: string) => textures.has(key)),
+      remove: vi.fn((key: string) => textures.delete(key)),
       addCanvas: vi.fn((key: string) => {
         const texture = { setFilter: vi.fn() }
         textures.set(key, texture)
@@ -55,17 +81,12 @@ const createFakeScene = (shouldFailLoad = false) => {
         removeListener(eventName, handler)
       }),
       start: vi.fn(() => {
-        if (shouldFailLoad) {
-          emit('loaderror', { key: queuedKey })
-        } else {
-          textures.set(queuedKey, { setFilter: vi.fn() })
-        }
-        emit('complete')
+        if (autoComplete) complete()
       }),
     },
   } as unknown as Phaser.Scene
 
-  return { scene, textures }
+  return { scene, textures, complete, events, listeners }
 }
 
 describe('normalizeAvatarSpec', () => {
@@ -350,7 +371,7 @@ describe('AvatarService', () => {
     expect(generated.setFilter).toHaveBeenCalledWith(PHASER_CONSTANTS.filterNearest)
   })
 
-  test('custom action sheets validate exact dimensions, register twenty frames and share pending loads', async () => {
+  test('custom action sheets validate dimensions and register frames for each consumer', async () => {
     const frames = new Map<string, number[]>()
     const sheet = {
       getSourceImage: () => ({ width: 256, height: 320 }),
@@ -364,12 +385,67 @@ describe('AvatarService', () => {
       service.loadActionSheet(scene, '/actions.png'),
       service.loadActionSheet(scene, '/actions.png'),
     ])
-    expect(load).toHaveBeenCalledOnce()
+    expect(load).toHaveBeenCalledTimes(2)
     expect(frames.size).toBe(20)
     expect(frames.get('12')).toEqual([0, 0, 192, 64, 64])
     const invalid = {
       textures: { get: () => ({ getSourceImage: () => ({ width: 64, height: 64 }) }) },
     } as unknown as Phaser.Scene
     await expect(service.loadActionSheet(invalid, '/invalid.png')).rejects.toThrow('256 × 320')
+  })
+
+  test('concurrent consumers share one image load and release only their last texture reference', async () => {
+    const first = new AvatarService()
+    const second = new AvatarService()
+    const fake = createFakeScene(false, false)
+    const a = first.loadCustomImage(fake.scene, '/shared.png')
+    const b = second.loadCustomImage(fake.scene, '/shared.png')
+    expect(fake.scene.load.image).toHaveBeenCalledOnce()
+    fake.complete()
+    const [key, shared] = await Promise.all([a, b])
+    expect(shared).toBe(key)
+    first.releaseTexture(fake.scene, key)
+    expect(fake.textures.has(key)).toBe(true)
+    second.releaseTexture(fake.scene, key)
+    expect(fake.textures.size).toBe(0)
+    second.releaseTexture(fake.scene, key)
+    expect(fake.scene.textures.remove).toHaveBeenCalledOnce()
+    const next = first.loadCustomImage(fake.scene, '/shared.png')
+    fake.complete()
+    expect(await next).toBe(key)
+    expect(fake.scene.load.image).toHaveBeenCalledTimes(2)
+    first.releaseTexture(fake.scene, key)
+    expect(fake.events.eventNames()).toEqual([])
+    expect([...fake.listeners.values()].every((set) => set.size === 0)).toBe(true)
+  })
+
+  test('scene shutdown cancels a pending image and removes its loader listeners', async () => {
+    const service = new AvatarService()
+    const fake = createFakeScene(false, false)
+    const pending = service.loadCustomImage(fake.scene, '/closing.png')
+    const rejected = expect(pending).rejects.toThrow('scene closed')
+    fake.events.emit('shutdown')
+    await rejected
+    expect(fake.events.eventNames()).toEqual([])
+    expect([...fake.listeners.values()].every((set) => set.size === 0)).toBe(true)
+    const retry = service.loadCustomImage(fake.scene, '/closing.png')
+    fake.complete()
+    const key = await retry
+    service.releaseTexture(fake.scene, key)
+    expect(fake.textures.size).toBe(0)
+  })
+
+  test('repeated avatar changes leave no retired textures in the manager', async () => {
+    const service = new AvatarService()
+    const fake = createFakeScene()
+    let previous: string | undefined
+    for (let index = 0; index < 100; index++) {
+      const key = await service.loadCustomImage(fake.scene, `/avatar-${index}.png`)
+      if (previous) service.releaseTexture(fake.scene, previous)
+      expect(fake.textures.size).toBe(1)
+      previous = key
+    }
+    service.releaseTexture(fake.scene, previous!)
+    expect(fake.textures.size).toBe(0)
   })
 })

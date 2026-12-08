@@ -25,11 +25,14 @@ interface EntityNode {
   entity: LobbyEntity
   sprite: Phaser.GameObjects.Sprite
   overlay: Phaser.GameObjects.Image | null
+  patternTextureKey: string | null
   baseTint: number | null
   customUrl: string | null
   customTextureKey: string | null
+  customRequest: number
   actionUrl: string | null
   actionTextureKey: string | null
+  actionRequest: number
   baseScaleX: number
   baseScaleY: number
   effectAction?: string
@@ -116,6 +119,12 @@ class LobbyEntityLayer {
 
     node?.sprite.destroy()
     node?.overlay?.destroy()
+    if (node) {
+      this.releaseCustomImage(node)
+      this.releaseActionSheet(node)
+      if (node.patternTextureKey)
+        this.avatarService.releaseTexture(this.scene, node.patternTextureKey)
+    }
     this.chrome.remove(entityId)
     this.reactions.stop(entityId)
     this.nodes.delete(entityId)
@@ -129,11 +138,14 @@ class LobbyEntityLayer {
         entity,
         sprite,
         overlay: null,
+        patternTextureKey: null,
         baseTint: null,
         customUrl: null,
         customTextureKey: null,
+        customRequest: 0,
         actionUrl: null,
         actionTextureKey: null,
+        actionRequest: 0,
         baseScaleX: 1,
         baseScaleY: 1,
         renderedActionSheet: false,
@@ -219,9 +231,13 @@ class LobbyEntityLayer {
     const { facing, moving, frame } = node.entity.motion
     node.renderedActionSheet = false
     node.sprite.setOrigin(0.5, 1)
-    if (!spec.customActionImageUrl) {
-      node.actionUrl = null
-      node.actionTextureKey = null
+    const resetCustom = node.customUrl !== null && node.customUrl !== spec.customImageUrl
+    const resetAction = node.actionUrl !== null && node.actionUrl !== spec.customActionImageUrl
+    if (resetCustom || resetAction) {
+      if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
+      node.sprite.setTexture(this.ensurePlaceholder())
+      if (resetCustom) this.releaseCustomImage(node)
+      if (resetAction) this.releaseActionSheet(node)
     }
     node.baseTint = spec.tint ? hexToNumber(spec.tint) : null
     if (spec.customActionImageUrl && this.applyCustomActions(node, spec.customActionImageUrl)) {
@@ -236,9 +252,6 @@ class LobbyEntityLayer {
       this.syncOverlay(node, spec, true)
       return
     }
-
-    node.customUrl = null
-    node.customTextureKey = null
 
     if (!this.presets[spec.presetId] && !this.presets.default) {
       node.sprite.setTexture(this.ensurePlaceholder()).setFlipX(facing === 'left')
@@ -330,6 +343,7 @@ class LobbyEntityLayer {
     }
 
     node.customUrl = customImageUrl
+    const request = ++node.customRequest
     node.customTextureKey = null
     node.sprite.setDisplaySize(this.tileSize, this.tileSize)
 
@@ -338,10 +352,12 @@ class LobbyEntityLayer {
       .then((textureKey) => {
         if (
           this.isDestroyed ||
-          !this.nodes.has(node.entity.id) ||
+          this.nodes.get(node.entity.id) !== node ||
+          node.customRequest !== request ||
           node.entity.spec.customImageUrl !== customImageUrl ||
           node.customUrl !== customImageUrl
         ) {
+          this.avatarService.releaseTexture(this.scene, textureKey)
           return
         }
         node.customTextureKey = textureKey
@@ -354,12 +370,18 @@ class LobbyEntityLayer {
   private applyCustomActions(node: EntityNode, url: string): boolean {
     if (node.actionUrl !== url) {
       node.actionUrl = url
+      const request = ++node.actionRequest
       node.actionTextureKey = null
       void this.avatarService
         .loadActionSheet(this.scene, url)
         .then((key) => {
-          if (!this.isDestroyed && this.nodes.has(node.entity.id) && node.actionUrl === url)
+          if (
+            !this.isDestroyed &&
+            this.nodes.get(node.entity.id) === node &&
+            node.actionRequest === request
+          )
             node.actionTextureKey = key
+          else this.avatarService.releaseTexture(this.scene, key)
         })
         .catch(() => {})
     }
@@ -375,6 +397,20 @@ class LobbyEntityLayer {
       .setDisplaySize(this.tileSize * 2, this.tileSize * 2)
       .setOrigin(0.5, 58 / 64)
     return true
+  }
+
+  private releaseCustomImage(node: EntityNode): void {
+    node.customRequest += 1
+    if (node.customTextureKey) this.avatarService.releaseTexture(this.scene, node.customTextureKey)
+    node.customTextureKey = null
+    node.customUrl = null
+  }
+
+  private releaseActionSheet(node: EntityNode): void {
+    node.actionRequest += 1
+    if (node.actionTextureKey) this.avatarService.releaseTexture(this.scene, node.actionTextureKey)
+    node.actionTextureKey = null
+    node.actionUrl = null
   }
 
   private fitCustomImage(sprite: Phaser.GameObjects.Sprite): void {
@@ -398,6 +434,9 @@ class LobbyEntityLayer {
     if (patternKey === null) {
       node.overlay?.destroy()
       node.overlay = null
+      if (node.patternTextureKey)
+        this.avatarService.releaseTexture(this.scene, node.patternTextureKey)
+      node.patternTextureKey = null
       return
     }
 
@@ -405,6 +444,12 @@ class LobbyEntityLayer {
       .image(node.sprite.x, node.sprite.y, patternKey)
       .setOrigin(0.5, 1)
     node.overlay.setTexture(patternKey).setDisplaySize(this.tileSize, this.tileSize)
+    if (node.patternTextureKey !== patternKey) {
+      this.avatarService.retainTexture(this.scene, patternKey)
+      if (node.patternTextureKey)
+        this.avatarService.releaseTexture(this.scene, node.patternTextureKey)
+      node.patternTextureKey = patternKey
+    }
   }
 
   private ensurePlaceholder(): string {

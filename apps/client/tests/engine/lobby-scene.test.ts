@@ -24,6 +24,82 @@ import {
 } from './lobby-scene.fixture.ts'
 
 describe('LobbyScene', () => {
+  test('rapid A-B-A avatar changes and removal release every stale load', async () => {
+    const theme = createTheme('default', '#101820')
+    const loader = createStubLoader()
+    const avatar = new AvatarService(loader)
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      loader,
+      undefined,
+      avatar,
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    const pending: { key: string; resolve: (key: string) => void }[] = []
+    vi.spyOn(avatar, 'loadCustomImage').mockImplementation((_scene, url) => {
+      const key = `avatar-custom:${url}`
+      avatar.retainTexture(scene, key)
+      runtime.registerTexture(key)
+      return new Promise<string>((resolve) => pending.push({ key, resolve }))
+    })
+    scene.create()
+    for (const url of ['/a.png', '/b.png', '/a.png']) {
+      scene.setEntities([
+        createEntity('player', 1, 1, {
+          spec: { presetId: 'default', customImageUrl: url },
+        }),
+      ])
+    }
+    expect(pending).toHaveLength(3)
+    for (const item of pending) item.resolve(item.key)
+    await Promise.resolve()
+    expect(scene.textures.exists(pending[0].key)).toBe(true)
+    expect(scene.textures.exists(pending[1].key)).toBe(false)
+    scene.setEntities([])
+    expect(scene.textures.exists(pending[2].key)).toBe(false)
+    scene.setEntities([
+      createEntity('player', 1, 1, {
+        spec: { presetId: 'default', customImageUrl: '/closing.png' },
+      }),
+    ])
+    runtime.triggerShutdown()
+    pending[3].resolve(pending[3].key)
+    await Promise.resolve()
+    expect(scene.textures.exists(pending[3].key)).toBe(false)
+  })
+
+  test('shared avatars survive one player leaving and are freed after the final player leaves', async () => {
+    const theme = createTheme('default', '#101820')
+    const loader = createStubLoader()
+    const avatar = new AvatarService(loader)
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      loader,
+      undefined,
+      avatar,
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    const key = 'avatar-custom:shared'
+    vi.spyOn(avatar, 'loadCustomImage').mockImplementation(async () => {
+      avatar.retainTexture(scene, key)
+      runtime.registerTexture(key)
+      return key
+    })
+    scene.create()
+    const entities = ['alice', 'bob'].map((id) =>
+      createEntity(id, 1, 1, {
+        spec: { presetId: 'default', customImageUrl: '/shared.png' },
+      }),
+    )
+    scene.setEntities(entities)
+    await Promise.resolve()
+    scene.setEntities([entities[1]])
+    expect(scene.textures.exists(key)).toBe(true)
+    scene.setEntities([])
+    expect(scene.textures.exists(key)).toBe(false)
+    expect(scene.textures.remove).toHaveBeenCalledExactlyOnceWith(key)
+  })
+
   test('burning becomes steam and an ice block expires with its reaction', () => {
     const world = new World({ rows: ['####', '#S.#', '####'], portals: {} })
     const theme = createTheme('default', '#101820')
