@@ -54,6 +54,9 @@ class LobbyService implements LobbyState {
   private locateUntil = 0
   private action: LobbyEntity['action']
 
+  private skills: { castMine(angleDeg: number): 'cast' | 'none' | 'cooldown' | 'closed' } | null =
+    null
+
   constructor(private readonly ctx: KernelContext) {
     this.entities = new LobbyEntities(ctx)
     this.layout = this.readLayout()
@@ -164,6 +167,24 @@ class LobbyService implements LobbyState {
       this.store.setState({ interaction: null })
     }
     return navigation.update(deltaMs, direction)
+  }
+
+  useSkills(
+    skills: { castMine(angleDeg: number): 'cast' | 'none' | 'cooldown' | 'closed' } | null,
+  ) {
+    this.skills = skills
+  }
+
+  castSkill(): void {
+    const motion = this.navigation?.state
+    if (!motion || !this.skills || this.inputBlocked || this.paused) return
+    if (this.get().arena.active && this.get().arena.hp === 0) return
+    const result = this.skills.castMine(facingAngle(motion.facing))
+    if (result === 'none')
+      this.ctx.host.toast(
+        'You have no saved skill yet. Type /skill and a description in the chat box.',
+      )
+    if (result === 'cooldown') this.ctx.host.toast('Your skill is still cooling down.')
   }
 
   throwProjectile(target?: TilePoint): void {

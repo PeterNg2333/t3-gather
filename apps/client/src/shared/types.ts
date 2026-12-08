@@ -64,7 +64,7 @@ interface ToastRequest {
   source: string
 }
 
-type FxKind = 'effect'
+type FxKind = 'effect' | 'skill'
 
 type GenerateError =
   | 'NOT_CONFIGURED'
@@ -78,7 +78,15 @@ type GenerateError =
   | 'CANCELLED'
   | 'LINK_LOST'
 
-type FxPhase = 'generating' | 'retrying' | 'done' | 'error'
+type FxPhase = 'generating' | 'retrying' | 'preview' | 'saving' | 'done' | 'error'
+
+interface FxPreview {
+  name: string
+  flavor: string
+  rarity: 'common' | 'rare' | 'epic' | 'legendary'
+  adjusted: boolean
+  summary: string
+}
 
 type LinkReason = 'off' | 'approval' | 'unavailable' | 'ok'
 
@@ -104,8 +112,12 @@ interface KernelEvents {
   'generate:reply': { id: string; kind: FxKind; payload?: unknown; error?: GenerateError }
   'fx:command': { id: string; kind: FxKind; prompt: string }
   'fx:command-cancel': { id: string }
-  'fx:command-status': { id: string; phase: FxPhase; message?: string }
-  'fx:cooldowns': { effect: { reason: 'cooldown' | 'daily'; readyInMs: number } | null }
+  'fx:command-status': { id: string; phase: FxPhase; message?: string; preview?: FxPreview }
+  'fx:command-decision': { id: string; decision: 'save' | 'reroll' | 'discard' }
+  'fx:cooldowns': {
+    effect: { reason: 'cooldown' | 'daily'; readyInMs: number } | null
+    skill: { readyInMs: number } | null
+  }
   'fx:cooldowns-request': Record<string, never>
   'assistant:request': { id: string; target: 't3' | 'agent'; text: string }
   'assistant:cancel': { id: string }
@@ -125,6 +137,7 @@ export type {
   Facing,
   FxKind,
   FxPhase,
+  FxPreview,
   GenerateError,
   GridPosition,
   HexColor,

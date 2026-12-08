@@ -12,7 +12,10 @@ const baseUrl = `http://${LINK_ADDRESS.hostname}:${LINK_ADDRESS.port}`
 const connection = createT3Connection(endpoint, new URL('/oauth/callback', baseUrl))
 const generation = new GenerationService(generationConfig(), {
   template: readFileSync(new URL('./prompts/fx-generator.v1.md', import.meta.url), 'utf8'),
-  schemas: { effect: fileURLToPath(new URL('./schemas/effect-spec.v1.json', import.meta.url)) },
+  schemas: {
+    effect: fileURLToPath(new URL('./schemas/effect-spec.v1.json', import.meta.url)),
+    skill: fileURLToPath(new URL('./schemas/skill-spec.v1.json', import.meta.url)),
+  },
 })
 const server = createLinkServer({
   connection,

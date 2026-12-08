@@ -491,6 +491,127 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    function fxPalette(palette) {
+      return palette is map && palette.keys().hasOnly(['primary', 'secondary', 'glow', 'gradient'])
+        && palette.keys().hasAll(['primary', 'secondary', 'glow', 'gradient'])
+        && palette.primary is string && palette.primary.matches('^#[0-9a-f]{6}$')
+        && palette.secondary is string && palette.secondary.matches('^#[0-9a-f]{6}$')
+        && palette.glow is string && palette.glow.matches('^#[0-9a-f]{6}$')
+        && palette.gradient in ['none', 'radial', 'vertical'];
+    }
+
+    function skillLayer(layer) {
+      return layer is map
+        && layer.keys().hasOnly(['piece', 'anchor', 'depth', 'motion', 'motif', 'sprite', 'color', 'blend', 'scale', 'count', 'startMs', 'durationMs', 'spin'])
+        && layer.keys().hasAll(['piece', 'anchor', 'depth', 'motion', 'motif', 'sprite', 'color', 'blend', 'scale', 'count', 'startMs', 'durationMs', 'spin'])
+        && layer.piece in ['pillar', 'ringHalo', 'magicCircle', 'burst', 'projectile', 'orbit', 'rain', 'drop', 'flyAcross', 'aura', 'summon', 'wings', 'crest', 'sparkle']
+        && layer.anchor in ['caster', 'target', 'screen']
+        && layer.depth in ['ground', 'body', 'overhead', 'sky']
+        && layer.motion in ['static', 'rise', 'fall', 'arc', 'line', 'orbit', 'spiral', 'pulse', 'sweep']
+        && layer.motif in ['none', 'runes', 'rings', 'cardSuits', 'stars', 'snowflakes', 'petals', 'hearts', 'leaves', 'flames', 'bubbles', 'feathers', 'notes', 'gifts']
+        && layer.sprite in ['none', 'card', 'gift', 'tree', 'sleigh', 'star', 'snowflake', 'petal', 'lantern', 'firework', 'feather', 'crystal', 'heart', 'balloon', 'bird', 'snowman']
+        && layer.color in ['primary', 'secondary', 'glow']
+        && layer.blend in ['add', 'normal']
+        && layer.scale is number && layer.scale >= 0.25 && layer.scale <= 4
+        && layer.count is int && layer.count >= 1 && layer.count <= 24
+        && layer.startMs is int && layer.startMs >= 0
+        && layer.durationMs is int && layer.durationMs >= 100
+        && layer.startMs + layer.durationMs <= 3000
+        && layer.spin is number && layer.spin >= -2 && layer.spin <= 2;
+    }
+
+    function skillPhase(phase) {
+      return phase is list && phase.size() <= 3
+        && (phase.size() < 1 || skillLayer(phase[0]))
+        && (phase.size() < 2 || skillLayer(phase[1]))
+        && (phase.size() < 3 || skillLayer(phase[2]));
+    }
+
+    function skillPhases(phases) {
+      return phases is map && phases.keys().hasOnly(['windup', 'impact', 'linger'])
+        && phases.keys().hasAll(['windup', 'impact', 'linger'])
+        && skillPhase(phases.windup) && skillPhase(phases.impact) && skillPhase(phases.linger)
+        && phases.windup.size() + phases.impact.size() + phases.linger.size() >= 1
+        && phases.windup.size() + phases.impact.size() + phases.linger.size() <= 7;
+    }
+
+    function skillStatus(kind, status) {
+      return status is map && status.keys().hasOnly(['type', 'magnitude', 'durationMs'])
+        && status.keys().hasAll(['type', 'magnitude', 'durationMs'])
+        && status.magnitude is int && status.durationMs is int && status.durationMs % 100 == 0
+        && ((status.type == 'none' && status.magnitude == 0 && status.durationMs == 0)
+          || (kind == 'attack' && status.type == 'knockback' && status.magnitude >= 1 && status.magnitude <= 3 && status.durationMs == 0)
+          || (kind == 'defence' && status.type == 'shield' && status.magnitude >= 1 && status.magnitude <= 40 && status.durationMs >= 100 && status.durationMs <= 6000)
+          || (kind == 'defence' && status.type == 'guard' && status.magnitude >= 1 && status.magnitude <= 30 && status.durationMs >= 100 && status.durationMs <= 6000)
+          || (kind == 'buff' && status.type == 'haste' && status.magnitude >= 1 && status.magnitude <= 30 && status.durationMs >= 100 && status.durationMs <= 6000)
+          || (kind == 'debuff' && status.type == 'slow' && status.magnitude >= 1 && status.magnitude <= 40 && status.durationMs >= 100 && status.durationMs <= 3000)
+          || (kind == 'debuff' && status.type == 'freeze' && status.magnitude == 0 && status.durationMs >= 100 && status.durationMs <= 1500)
+          || (kind == 'debuff' && status.type == 'silence' && status.magnitude == 0 && status.durationMs >= 100 && status.durationMs <= 2000));
+    }
+
+    function skillArea4(spec) {
+      return spec.shape == 'single' ? 4 : spec.shape == 'line' ? 5 : spec.shape == 'cone' ? 6 : spec.shape == 'circle' ? 4 + spec.radiusTiles : 4;
+    }
+
+    function skillStatusCost100(status) {
+      return status.type == 'knockback' ? 500
+        : status.type == 'shield' ? 80 * status.magnitude
+        : status.type == 'guard' ? 5 * status.magnitude * status.durationMs / 100
+        : status.type == 'haste' ? 3 * status.magnitude * status.durationMs / 100
+        : status.type == 'slow' ? 5 * status.magnitude * status.durationMs / 100
+        : status.type == 'freeze' ? 3 * status.durationMs
+        : status.type == 'silence' ? 1.5 * status.durationMs
+        : 0;
+    }
+
+    function skillPower100(spec) {
+      return 25 * spec.damage * spec.hits * skillArea4(spec) + skillStatusCost100(spec.status);
+    }
+
+    function validSkill(spec) {
+      return spec is map
+        && spec.keys().hasOnly(['v', 'kind', 'name', 'flavor', 'skillKind', 'element', 'shape', 'rangeTiles', 'radiusTiles', 'delivery', 'castMs', 'hits', 'tickMs', 'damage', 'status', 'stacking', 'cooldownMs', 'palette', 'damageText', 'statusIcon', 'shake', 'flash', 'phases'])
+        && spec.keys().hasAll(['v', 'kind', 'name', 'flavor', 'skillKind', 'element', 'shape', 'rangeTiles', 'radiusTiles', 'delivery', 'castMs', 'hits', 'tickMs', 'damage', 'status', 'stacking', 'cooldownMs', 'palette', 'damageText', 'statusIcon', 'shake', 'flash', 'phases'])
+        && spec.v == 1 && spec.kind == 'skill'
+        && spec.name is string && spec.name.matches('^[^<>{}\\\\]{1,32}$')
+        && spec.flavor is string && spec.flavor.matches('^[^<>{}\\\\]{0,120}$')
+        && spec.skillKind in ['attack', 'defence', 'buff', 'debuff']
+        && spec.element in ['fire', 'water', 'snow', 'light', 'shadow', 'nature', 'arcane', 'neutral']
+        && spec.shape in ['single', 'line', 'cone', 'circle', 'self']
+        && ((spec.skillKind in ['defence', 'buff']) ? (spec.shape == 'self' && spec.damage == 0) : spec.shape != 'self')
+        && spec.rangeTiles is int && (spec.shape == 'self' ? spec.rangeTiles == 0 : (spec.rangeTiles >= 1 && spec.rangeTiles <= 8))
+        && spec.radiusTiles is int && (spec.shape == 'circle' ? (spec.radiusTiles >= 0 && spec.radiusTiles <= 3) : spec.radiusTiles == 0)
+        && spec.delivery in ['projectile', 'instant', 'fromSky', 'groundBurst', 'pillar', 'orbit']
+        && spec.castMs is int && spec.castMs >= 0 && spec.castMs <= 1500
+        && spec.hits is int && spec.hits >= 1 && spec.hits <= 5
+        && spec.tickMs is int && spec.tickMs >= 200 && spec.tickMs <= 1000
+        && spec.damage is int && spec.damage >= 0 && spec.damage <= 30
+        && spec.damage * spec.hits <= 60
+        && skillStatus(spec.skillKind, spec.status)
+        && spec.stacking in ['refresh', 'ignore']
+        && spec.cooldownMs is int && spec.cooldownMs >= 4000 && spec.cooldownMs <= 20000
+        && skillPower100(spec) <= 12000 && skillPower100(spec) * 10 <= 8 * spec.cooldownMs
+        && fxPalette(spec.palette)
+        && spec.damageText in ['starburst', 'plain', 'crit', 'none']
+        && spec.statusIcon in ['none', 'runes', 'rings', 'cardSuits', 'stars', 'snowflakes', 'petals', 'hearts', 'leaves', 'flames', 'bubbles', 'feathers', 'notes', 'gifts']
+        && spec.shake is int && spec.shake >= 0 && spec.shake <= 2
+        && spec.flash is int && spec.flash >= 0 && spec.flash <= 2
+        && skillPhases(spec.phases);
+    }
+
+    match /skills/{uid} {
+      allow read: if isAllowed();
+      allow create: if isSelf(uid) && hasOnlyKeys(['revision', 'generatedAt', 'spec'])
+        && request.resource.data.revision == 1
+        && request.resource.data.generatedAt == request.time
+        && validSkill(request.resource.data.spec);
+      allow update: if isSelf(uid) && hasOnlyKeys(['revision', 'generatedAt', 'spec'])
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.generatedAt == request.time
+        && request.time >= resource.data.generatedAt + duration.value(10, 'm')
+        && validSkill(request.resource.data.spec);
+    }
+
     match /members/{uid} {
       allow read: if isAllowed();
       allow create: if isSelf(uid)

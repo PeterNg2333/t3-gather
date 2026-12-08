@@ -26,7 +26,9 @@ import type {
   ReceivePosition,
   ReceiveProjectile,
   ReceiveQuota,
+  ReceiveSkillCast,
   Roster,
+  SkillCastInput,
 } from '@/kernel/ports/presence.port.ts'
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import {
@@ -34,8 +36,10 @@ import {
   EffectQuotaSchema,
   PositionSampleSchema,
   ProjectileShotSchema,
+  SkillCastSchema,
   type PresenceLocation,
   type ProjectileShot,
+  type SkillCast,
 } from '@/shared/data/presence.dto.ts'
 import { dayIndex, type EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
@@ -58,6 +62,7 @@ class PresenceAdapter implements PresencePort {
   private readonly publisher: PositionPublisher
   private readonly feed: GatedFeed<Parameters<ReceivePosition>>
   private readonly projectileFeed: GatedFeed<Parameters<ReceiveProjectile>>
+  private readonly skillFeed: GatedFeed<Parameters<ReceiveSkillCast>>
   private readonly effectFeed: GatedFeed<Parameters<ReceiveEffect>>
   private readonly fxRef: DatabaseReference
   private readonly effectRef: DatabaseReference
@@ -72,6 +77,7 @@ class PresenceAdapter implements PresencePort {
   private t3Active = false
   private shotSequence = 0
   private lastShotAt = Number.NEGATIVE_INFINITY
+  private lastSkillAt = Number.NEGATIVE_INFINITY
 
   constructor(database: Database, options: PresenceOptions) {
     this.database = database
@@ -95,6 +101,7 @@ class PresenceAdapter implements PresencePort {
     )
     this.feed = new GatedFeed((receive) => this.attachPositions(receive))
     this.projectileFeed = new GatedFeed((receive) => this.attachProjectiles(receive))
+    this.skillFeed = new GatedFeed((receive) => this.attachSkillCasts(receive))
     this.effectFeed = new GatedFeed((receive) => this.attachEffects(receive))
   }
 
@@ -190,6 +197,31 @@ class PresenceAdapter implements PresencePort {
     return true
   }
 
+  castSkill(cast: SkillCastInput): boolean {
+    const now = this.now()
+    const open = this.started && !this.inGame && this.tab.isActive()
+    if (!open || now - this.lastSkillAt < cast.cooldownMs) {
+      return false
+    }
+    this.lastSkillAt = now
+    const precision = PRESENCE_SYNC.projectilePrecision
+    const next: SkillCast = {
+      k: 'skill',
+      x: Math.round(cast.x * precision) / precision,
+      y: Math.round(cast.y * precision) / precision,
+      a: ((Math.round(cast.a) % 360) + 360) % 360,
+      t: Math.round(now),
+      n: ++this.shotSequence,
+      s: cast.s,
+    }
+    set(this.fxRef, next).catch((error) => console.warn('Skill cast write failed', error))
+    return true
+  }
+
+  watchSkillCasts(receive: ReceiveSkillCast): Dispose {
+    return this.skillFeed.watch(receive)
+  }
+
   watchProjectiles(receive: ReceiveProjectile): Dispose {
     return this.projectileFeed.watch(receive)
   }
@@ -239,6 +271,7 @@ class PresenceAdapter implements PresencePort {
     this.publisher.setEnabled(open)
     this.feed.setOpen(open)
     this.projectileFeed.setOpen(open)
+    this.skillFeed.setOpen(open)
     this.effectFeed.setOpen(open)
   }
 
@@ -283,6 +316,19 @@ class PresenceAdapter implements PresencePort {
     const shots = ref(this.database, RTDB_PATHS.fx)
     const forward = (snapshot: DataSnapshot) => {
       const parsed = ProjectileShotSchema.safeParse(snapshot.val())
+      const fresh = parsed.success && this.now() - parsed.data.t < PRESENCE_SYNC.projectileStaleMs
+      if (snapshot.key !== null && snapshot.key !== this.uid && fresh) {
+        receive(snapshot.key, parsed.data)
+      }
+    }
+    const stops = [onChildAdded(shots, forward), onChildChanged(shots, forward)]
+    return () => stops.forEach((stop) => stop())
+  }
+
+  private attachSkillCasts(receive: ReceiveSkillCast): Dispose {
+    const shots = ref(this.database, RTDB_PATHS.fx)
+    const forward = (snapshot: DataSnapshot) => {
+      const parsed = SkillCastSchema.safeParse(snapshot.val())
       const fresh = parsed.success && this.now() - parsed.data.t < PRESENCE_SYNC.projectileStaleMs
       if (snapshot.key !== null && snapshot.key !== this.uid && fresh) {
         receive(snapshot.key, parsed.data)

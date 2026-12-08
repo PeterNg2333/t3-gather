@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  deleteDoc,
   get,
   ref,
   remove,
@@ -30,6 +31,9 @@ import {
   quotaWrite,
   effectWrite,
   castEffect,
+  skillSpec,
+  skillRef,
+  writeSkill,
 } from './security.setup.mjs'
 
 describe('verified Google allowlist and profile boundaries', () => {
@@ -435,5 +439,200 @@ describe('lobby effect broadcast and quota boundaries', () => {
       ),
     })
     await castEffect(bob, spec)
+  })
+})
+
+describe('skill document boundaries', () => {
+  const base = skillSpec()
+  const hostile = [
+    ['an extra spec key', skillSpec({ cheat: true })],
+    [
+      'a missing spec key',
+      Object.fromEntries(Object.entries(base).filter(([key]) => key !== 'flavor')),
+    ],
+    ['a wrong kind', skillSpec({ kind: 'effect' })],
+    ['markup in the name', skillSpec({ name: '<b>x</b>' })],
+    ['a 33 character name', skillSpec({ name: 'x'.repeat(33) })],
+    ['a 121 character flavour', skillSpec({ flavor: 'x'.repeat(121) })],
+    ['an unknown element', skillSpec({ element: 'void' })],
+    ['an unknown delivery', skillSpec({ delivery: 'teleport' })],
+    ['damage 31', skillSpec({ damage: 31, cooldownMs: 20_000 })],
+    ['damage times hits above 60', skillSpec({ damage: 13, hits: 5, cooldownMs: 20_000 })],
+    [
+      'power above 120',
+      skillSpec({
+        skillKind: 'debuff',
+        damage: 30,
+        hits: 2,
+        shape: 'circle',
+        radiusTiles: 3,
+        cooldownMs: 20_000,
+        status: { type: 'slow', magnitude: 40, durationMs: 3000 },
+      }),
+    ],
+    [
+      'power above the cooldown budget',
+      skillSpec({ damage: 30, hits: 2, shape: 'cone', cooldownMs: 4000 }),
+    ],
+    ['a cooldown of 3999 ms', skillSpec({ cooldownMs: 3999 })],
+    ['a cooldown of 20001 ms', skillSpec({ cooldownMs: 20_001 })],
+    ['zero hits', skillSpec({ hits: 0 })],
+    ['six hits', skillSpec({ hits: 6 })],
+    ['a fractional damage', skillSpec({ damage: 12.5 })],
+    ['a range of 9', skillSpec({ rangeTiles: 9 })],
+    ['a range of 0 for a line', skillSpec({ rangeTiles: 0 })],
+    ['a radius on a line', skillSpec({ radiusTiles: 1 })],
+    ['a cast time of 1501 ms', skillSpec({ castMs: 1501 })],
+    ['a tick of 199 ms', skillSpec({ tickMs: 199 })],
+    ['a self attack', skillSpec({ shape: 'self', rangeTiles: 0 })],
+    [
+      'a defence with damage',
+      skillSpec({
+        skillKind: 'defence',
+        shape: 'self',
+        rangeTiles: 0,
+        damage: 5,
+        status: { type: 'shield', magnitude: 10, durationMs: 2000 },
+      }),
+    ],
+    [
+      'a defence that is not self',
+      skillSpec({
+        skillKind: 'defence',
+        damage: 0,
+        status: { type: 'shield', magnitude: 10, durationMs: 2000 },
+      }),
+    ],
+    [
+      'a haste status on an attack',
+      skillSpec({ status: { type: 'haste', magnitude: 10, durationMs: 2000 } }),
+    ],
+    [
+      'a freeze above 1.5 s',
+      skillSpec({
+        skillKind: 'debuff',
+        status: { type: 'freeze', magnitude: 0, durationMs: 1600 },
+      }),
+    ],
+    [
+      'a slow above 40 percent',
+      skillSpec({ skillKind: 'debuff', status: { type: 'slow', magnitude: 41, durationMs: 2000 } }),
+    ],
+    [
+      'a status duration that is not a multiple of 100',
+      skillSpec({
+        skillKind: 'debuff',
+        status: { type: 'silence', magnitude: 0, durationMs: 1550 },
+      }),
+    ],
+    [
+      'a status with an extra key',
+      skillSpec({ status: { type: 'none', magnitude: 0, durationMs: 0, x: 1 } }),
+    ],
+    ['an unknown stacking mode', skillSpec({ stacking: 'stack' })],
+    [
+      'a bad colour',
+      skillSpec({
+        palette: { primary: 'red', secondary: '#ffffff', glow: '#ffffff', gradient: 'none' },
+      }),
+    ],
+    ['no layers at all', skillSpec({ phases: { windup: [], impact: [], linger: [] } })],
+    [
+      'a fourth layer in one phase',
+      skillSpec({
+        phases: { windup: [layer(), layer(), layer(), layer()], impact: [], linger: [] },
+      }),
+    ],
+    [
+      'eight layers in total',
+      skillSpec({
+        phases: {
+          windup: [layer(), layer(), layer()],
+          impact: [layer(), layer(), layer()],
+          linger: [layer(), layer()],
+        },
+      }),
+    ],
+    [
+      'a layer ending after 3000 ms',
+      skillSpec({
+        phases: { windup: [layer({ startMs: 2500, durationMs: 600 })], impact: [], linger: [] },
+      }),
+    ],
+    [
+      'an unknown piece',
+      skillSpec({ phases: { windup: [layer({ piece: 'meteor' })], impact: [], linger: [] } }),
+    ],
+    [
+      'an extra phase',
+      skillSpec({ phases: { windup: [layer()], impact: [], linger: [], other: [] } }),
+    ],
+  ]
+  for (const [label, spec] of hostile)
+    it(`rejects ${label}`, () => denied(writeSkill(clients.corporate, spec)))
+
+  it('rejects a revision other than 1 on create and a backdated generatedAt', async () => {
+    await denied(writeSkill(clients.corporate, skillSpec(), { revision: 2 }))
+    await denied(
+      writeSkill(clients.corporate, skillSpec(), { generatedAt: Date.now() - 3_600_000 }),
+    )
+    await denied(writeSkill(clients.corporate, skillSpec(), { extra: 1 }))
+  })
+
+  it('rejects a write to another user and a signed-out write', async () => {
+    await denied(
+      setDoc(skillRef(clients.alice, clients.carol.uid), {
+        revision: 1,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec(),
+      }),
+    )
+    await denied(writeSkill(clients['signed-out']))
+  })
+
+  it('lets a user save a valid skill, lets teammates read it, then blocks a second save and delete inside 10 minutes', async () => {
+    await writeSkill(clients.carol)
+    const seen = await getDoc(skillRef(clients.bob, clients.carol.uid))
+    assert.equal(seen.data().spec.name, 'Ember Lance')
+    assert.equal(seen.data().revision, 1)
+    await denied(
+      setDoc(skillRef(clients.carol), {
+        revision: 2,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec({ name: 'Second Try' }),
+      }),
+    )
+    await denied(deleteDoc(skillRef(clients.carol)))
+  })
+
+  it('accepts a maximum-power skill that satisfies the budget exactly', async () => {
+    await writeSkill(
+      clients['exact-email'],
+      skillSpec({
+        damage: 30,
+        hits: 2,
+        shape: 'circle',
+        radiusTiles: 2,
+        rangeTiles: 8,
+        cooldownMs: 11_250,
+        status: { type: 'none', magnitude: 0, durationMs: 0 },
+      }),
+    )
+  })
+
+  it('rejects a skill one millisecond under the cooldown budget', async () => {
+    await denied(
+      writeSkill(
+        clients.alice,
+        skillSpec({
+          damage: 30,
+          hits: 2,
+          shape: 'circle',
+          radiusTiles: 2,
+          cooldownMs: 11_249,
+          status: { type: 'none', magnitude: 0, durationMs: 0 },
+        }),
+      ),
+    )
   })
 })

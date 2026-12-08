@@ -2,6 +2,7 @@ import type {
   EffectBroadcast,
   PresenceLocation,
   ProjectileShot,
+  SkillCast,
 } from '@/shared/data/presence.dto.ts'
 import type { EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
@@ -31,6 +32,16 @@ interface EffectCast {
   y: number
 }
 
+type ReceiveSkillCast = (uid: Uid, cast: SkillCast) => void
+
+interface SkillCastInput {
+  x: number
+  y: number
+  a: number
+  s: number
+  cooldownMs: number
+}
+
 type ProjectileThrow = Pick<ProjectileShot, 'k' | 'x' | 'y' | 'a'>
 
 interface PresencePort {
@@ -45,6 +56,8 @@ interface PresencePort {
   publishEffect(cast: EffectCast, quota: EffectQuota | null): Promise<boolean>
   watchEffects(receive: ReceiveEffect): Dispose
   watchEffectQuota(receive: ReceiveQuota): Dispose
+  castSkill(cast: SkillCastInput): boolean
+  watchSkillCasts(receive: ReceiveSkillCast): Dispose
   setInGame(inGame: boolean): void
 }
 
@@ -52,10 +65,12 @@ export type {
   EffectCast,
   PresencePort,
   ProjectileThrow,
+  SkillCastInput,
   ReceivePosition,
   ReceiveEffect,
   ReceiveProjectile,
   ReceiveQuota,
+  ReceiveSkillCast,
   Roster,
   RosterEntry,
 }

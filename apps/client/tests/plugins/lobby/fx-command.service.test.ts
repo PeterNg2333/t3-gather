@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { createEventBus, type KernelEvents as BusEvents, type SessionPort } from '@/kernel/sdk.ts'
 import { FxCommandService } from '@/plugins/lobby/fx-command.service.ts'
+import { skillOf } from '../../shared/lobby/skill.fixture.ts'
 import type { EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
 import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
 import type { KernelEvents } from '@/shared/types.ts'
@@ -39,6 +40,7 @@ const NOW = 1_700_000_000_000
 const setup = (
   play = vi.fn<(spec: EffectSpec) => boolean>(() => true),
   quota: EffectQuota | null = null,
+  skills: ConstructorParameters<typeof FxCommandService>[3] = null,
 ) => {
   const publish = vi.fn(async () => true)
   const presence = {
@@ -62,10 +64,12 @@ const setup = (
   kernel.events.on('generate:request', (request) => requests.push(request))
   kernel.events.on('generate:cancel', ({ id }) => cancels.push(id))
   kernel.events.on('fx:command-status', (status) => statuses.push(status))
-  const service = new FxCommandService(kernel, {
-    playEffect: play,
-    selfPosition: () => ({ x: 4, y: 5 }),
-  })
+  const service = new FxCommandService(
+    kernel,
+    { playEffect: play, selfPosition: () => ({ x: 4, y: 5 }) },
+    { get: () => ({ reduceFlashing: false }) },
+    skills,
+  )
   const reply = (
     id: string,
     rest: { payload?: unknown; error?: KernelEvents['generate:reply']['error'] },
@@ -122,7 +126,10 @@ describe('FxCommandService', () => {
     const seen: KernelEvents['fx:cooldowns'][] = []
     kernel.events.on('fx:cooldowns', (event) => seen.push(event))
     kernel.events.emit('fx:cooldowns-request', {})
-    expect(seen.at(-1)).toEqual({ effect: { reason: 'cooldown', readyInMs: 40_000 } })
+    expect(seen.at(-1)).toEqual({
+      effect: { reason: 'cooldown', readyInMs: 40_000 },
+      skill: null,
+    })
     start()
     expect(requests).toHaveLength(0)
     expect(statuses.at(-1)).toMatchObject({ phase: 'error' })
@@ -219,5 +226,136 @@ describe('FxCommandService', () => {
     expect(phases(statuses)).toEqual(['generating'])
     service.dispose()
     expect(cancels).toEqual([requests[0]!.id])
+  })
+})
+
+describe('FxCommandService skills', () => {
+  const skillPayload = skillOf()
+  const skillSetup = (readyInMs = 0, save = vi.fn(async () => {})) => {
+    const skills = { readyInMs: () => readyInMs, save, subscribe: () => () => {} }
+    const base = setup(undefined, null, skills)
+    const startSkill = (id = 'cmd-0001-aaaa') =>
+      base.kernel.events.emit('fx:command', { id, kind: 'skill', prompt: 'a lance of fire' })
+    const decide = (decision: 'save' | 'reroll' | 'discard', id = 'cmd-0001-aaaa') =>
+      base.kernel.events.emit('fx:command-decision', { id, decision })
+    const replySkill = (id: string, payload: unknown = skillPayload) =>
+      base.kernel.events.emit('generate:reply', { id, kind: 'skill', payload })
+    return { ...base, skills, save, startSkill, decide, replySkill }
+  }
+  const last = (statuses: Status[]) => statuses.at(-1)!
+
+  test('a valid skill is previewed locally and nothing is saved or shared yet', async () => {
+    const { statuses, requests, play, save, publish, startSkill, replySkill } = skillSetup()
+    startSkill()
+    expect(requests[0]).toMatchObject({ kind: 'skill', prompt: 'a lance of fire', attempt: 1 })
+    replySkill('cmd-0001-aaaa')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+    expect(last(statuses).preview).toMatchObject({
+      name: 'Ember Lance',
+      rarity: 'common',
+      adjusted: false,
+    })
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(save).not.toHaveBeenCalled()
+    expect(publish).not.toHaveBeenCalled()
+  })
+
+  test('an over-powered skill is toned down and marked as adjusted', async () => {
+    const { statuses, startSkill, replySkill } = skillSetup()
+    startSkill()
+    replySkill('cmd-0001-aaaa', skillOf({ damage: 30, hits: 5, cooldownMs: 4000 }))
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+    expect(last(statuses).preview!.adjusted).toBe(true)
+  })
+
+  test('Save stores the previewed skill once and reports success', async () => {
+    const { statuses, save, startSkill, replySkill, decide } = skillSetup()
+    startSkill()
+    replySkill('cmd-0001-aaaa')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+    decide('save')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('done'))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ember Lance' }))
+    expect(phases(statuses)).toEqual(['generating', 'preview', 'saving', 'done'])
+    expect(last(statuses).message).toContain('Saved')
+    decide('save')
+    await Promise.resolve()
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  test('Reroll asks T3 again with the same prompt and a new request id', async () => {
+    const { statuses, requests, startSkill, replySkill, decide } = skillSetup()
+    startSkill()
+    replySkill('cmd-0001-aaaa')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+    decide('reroll')
+    await vi.waitFor(() => expect(requests).toHaveLength(2))
+    expect(requests[1]).toMatchObject({
+      id: 'cmd-0001-aaaa-r1',
+      prompt: 'a lance of fire',
+      attempt: 1,
+    })
+    replySkill('cmd-0001-aaaa-r1', skillOf({ name: 'Second Roll' }))
+    await vi.waitFor(() => expect(last(statuses).preview?.name).toBe('Second Roll'))
+  })
+
+  test('Discard ends the run without saving and keeps the cooldown untouched', async () => {
+    const { statuses, save, startSkill, replySkill, decide } = skillSetup()
+    startSkill()
+    replySkill('cmd-0001-aaaa')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+    decide('discard')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('done'))
+    expect(save).not.toHaveBeenCalled()
+    expect(last(statuses).message).toContain('did not change')
+  })
+
+  test('a rejected save explains that another save happened and allows a new command', async () => {
+    const rejected = vi.fn(async () => {
+      throw Object.assign(new Error('Missing or insufficient permissions.'), {
+        code: 'permission-denied',
+      })
+    })
+    const { statuses, requests, startSkill, replySkill, decide } = skillSetup(0, rejected)
+    startSkill()
+    replySkill('cmd-0001-aaaa')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+    decide('save')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('error'))
+    expect(last(statuses).message).toContain('another tab')
+    startSkill('cmd-0002-bbbb')
+    expect(requests).toHaveLength(2)
+  })
+
+  test('the skill cooldown blocks the request before T3 is asked and is announced', () => {
+    const { kernel, requests, statuses, startSkill } = skillSetup(420_000)
+    const seen: KernelEvents['fx:cooldowns'][] = []
+    kernel.events.on('fx:cooldowns', (event) => seen.push(event))
+    kernel.events.emit('fx:cooldowns-request', {})
+    expect(seen.at(-1)!.skill).toEqual({ readyInMs: 420_000 })
+    startSkill()
+    expect(requests).toHaveLength(0)
+    expect(last(statuses)).toMatchObject({ phase: 'error' })
+  })
+
+  test('an invalid skill is retried once with path-only hints', async () => {
+    const { requests, statuses, startSkill, replySkill } = skillSetup()
+    startSkill()
+    replySkill('cmd-0001-aaaa', { ...skillPayload, element: 'void' })
+    await vi.waitFor(() => expect(requests).toHaveLength(2))
+    expect(requests[1]!.repairHints).toEqual(['element: not an allowed value'])
+    replySkill('cmd-0001-aaaa-2')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+  })
+
+  test('cancelling during the preview releases the service for a new command', async () => {
+    const { kernel, statuses, requests, startSkill, replySkill } = skillSetup()
+    startSkill()
+    replySkill('cmd-0001-aaaa')
+    await vi.waitFor(() => expect(last(statuses).phase).toBe('preview'))
+    kernel.events.emit('fx:command-cancel', { id: 'cmd-0001-aaaa' })
+    startSkill('cmd-0002-bbbb')
+    expect(requests).toHaveLength(2)
   })
 })

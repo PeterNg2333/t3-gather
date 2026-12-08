@@ -4,7 +4,7 @@ import { GenerationService, generationConfig, readOutput } from '#gen'
 
 const template =
   'KIND={{KIND}}\n{{KIND_RULES}}\nID={{ID}}\n<request>\n{{PROMPT}}\n</request>\n{{REPAIR}}'
-const schemas = { effect: '/schemas/effect.json' }
+const schemas = { effect: '/schemas/effect.json', skill: '/schemas/skill-schema.json' }
 const request = {
   id: 'effect-1234',
   kind: 'effect',
@@ -16,17 +16,17 @@ const completed = (output) => ({ status: 'completed', output })
 const service = (config = { project: '/tmp/gen' }, run = async () => completed({ v: 1 })) =>
   new GenerationService(config, { template, schemas, run })
 
-test('availability reflects configuration and never offers skills in this version', () => {
+test('availability reflects configuration for effects and skills', () => {
   assert.deepEqual(service({}).available(), { protocol: 1, effect: false, skill: false })
   assert.deepEqual(service({ project: '/p' }).available(), {
     protocol: 1,
     effect: true,
-    skill: false,
+    skill: true,
   })
   assert.deepEqual(service({ threadId: 'abc' }).available(), {
     protocol: 1,
     effect: true,
-    skill: false,
+    skill: true,
   })
 })
 
@@ -112,9 +112,26 @@ test('invalid requests are rejected before running T3', async () => {
   assert.equal(runs, 0)
 })
 
-test('skills and unconfigured helpers report NOT_CONFIGURED', async () => {
+test('unconfigured helpers report NOT_CONFIGURED for both kinds', async () => {
   await assert.rejects(service({}).ask(request, signal()), /NOT_CONFIGURED/)
-  await assert.rejects(service().ask({ ...request, kind: 'skill' }, signal()), /NOT_CONFIGURED/)
+  await assert.rejects(service({}).ask({ ...request, kind: 'skill' }, signal()), /NOT_CONFIGURED/)
+})
+
+test('a skill request uses the skill schema and the skill rules in the instruction', async () => {
+  let seen
+  const reply = { v: 1, kind: 'skill' }
+  const run = async (input) => {
+    seen = input
+    return completed(reply)
+  }
+  const result = await service({ project: '/p' }, run).ask(
+    { ...request, kind: 'skill', prompt: 'a lance of fire' },
+    signal(),
+  )
+  assert.deepEqual(result.payload, reply)
+  assert.equal(result.kind, 'skill')
+  assert.ok(JSON.stringify(seen).includes('skill-schema.json'))
+  assert.ok(JSON.stringify(seen).includes('damage * hits is at most 60'))
 })
 
 test('requests are deduplicated, conflicts are rejected and only one runs at a time', async () => {

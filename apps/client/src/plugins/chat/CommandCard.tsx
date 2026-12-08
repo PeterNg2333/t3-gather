@@ -21,7 +21,6 @@ const STEPS = [
 const COPY = {
   empty: 'Add a short description after the command, for example: /ai fireworks over the cafe.',
   'too-long': `Keep the description to ${CHAT_CONFIG.commandPromptMax} characters or fewer.`,
-  'not-ready': 'Skill generation arrives in a later update. Your text is kept.',
 } as const
 
 const clock = (ms: number): string => {
@@ -29,8 +28,14 @@ const clock = (ms: number): string => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-const CooldownLine = ({ composer }: { composer: ComposerModel }) => {
-  const { cooldown } = composer
+const CooldownLine = ({
+  composer,
+  kind,
+}: {
+  composer: ComposerModel
+  kind: 'effect' | 'skill'
+}) => {
+  const cooldown = composer.cooldown[kind]
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!cooldown) return
@@ -38,17 +43,25 @@ const CooldownLine = ({ composer }: { composer: ComposerModel }) => {
     return () => clearInterval(timer)
   }, [cooldown])
   if (!cooldown || cooldown.until <= now) return null
+  const label = kind === 'skill' ? 'Next skill' : 'Next effect'
   return (
     <p className="gather-conversation-hint mt-1 text-xs opacity-80">
       {cooldown.reason === 'daily'
         ? 'Daily effect limit reached. Resets 00:00 UTC.'
-        : `Next effect in ${clock(cooldown.until - now)}`}
+        : `${label} in ${clock(cooldown.until - now)}`}
     </p>
   )
 }
 
+const RARITY_LABEL = {
+  common: 'Common',
+  rare: 'Rare',
+  epic: 'Epic',
+  legendary: 'Legendary',
+} as const
+
 const RunCard = ({ composer }: { composer: ComposerModel }) => {
-  const { run, fxActive, cancelFx, retryFx, dismissRun } = composer
+  const { run, fxActive, cancelFx, retryFx, dismissRun, decide } = composer
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!fxActive) return
@@ -58,7 +71,9 @@ const RunCard = ({ composer }: { composer: ComposerModel }) => {
   if (!run) return null
   const seconds = Math.max(0, Math.floor((now - run.startedAt) / 1000))
   const copy = {
-    generating: `Your T3 Code is designing your effect… ${seconds} s`,
+    generating: `Your T3 Code is designing your ${run.kind === 'skill' ? 'skill' : 'effect'}… ${seconds} s`,
+    preview: run.preview ? `${run.preview.name} · ${RARITY_LABEL[run.preview.rarity]}` : 'Preview',
+    saving: 'Saving your skill…',
     retrying: `Fixing the reply (try 2 of 2)… ${seconds} s`,
     done: run.message ?? 'Done.',
     error: run.message ?? 'Something went wrong.',
@@ -71,20 +86,64 @@ const RunCard = ({ composer }: { composer: ComposerModel }) => {
       className="gather-conversation-preview"
     >
       <header className="gather-conversation-heading">
-        <strong>/ai</strong>
-        <button type="button" aria-label="Dismiss" disabled={fxActive} onClick={dismissRun}>
+        <strong>{run.kind === 'skill' ? '/skill' : '/ai'}</strong>
+        <button
+          type="button"
+          aria-label="Dismiss"
+          disabled={fxActive || run.phase === 'preview'}
+          onClick={dismissRun}
+        >
           <X size={20} aria-hidden />
         </button>
       </header>
       <p className="gather-conversation-hint">{copy}</p>
-      {!fxActive && <CooldownLine composer={composer} />}
-      {fxActive && (
+      {run.preview && (
+        <>
+          <p className="gather-conversation-hint">{run.preview.flavor}</p>
+          <p className="gather-conversation-hint text-xs opacity-80">{run.preview.summary}</p>
+          {run.preview.adjusted && (
+            <p className="gather-conversation-hint text-xs opacity-80">
+              Toned down to fit the Arena power limit.
+            </p>
+          )}
+          <p className="gather-conversation-hint text-xs opacity-80">
+            Saving starts a 10 minute cooldown. Reroll and Discard do not.
+          </p>
+        </>
+      )}
+      {!fxActive && run.phase !== 'preview' && <CooldownLine composer={composer} kind={run.kind} />}
+      {fxActive && run.phase !== 'saving' && (
         <p className="gather-conversation-hint mt-1 text-xs opacity-70">
           Cancelling does not stop a T3 run that already started.
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        {fxActive && (
+        {run.phase === 'preview' && (
+          <>
+            <button
+              type="button"
+              onClick={() => decide('save')}
+              className="rounded-xl bg-(--accent) px-3 py-2 text-sm font-medium text-slate-950"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => decide('reroll')}
+              className="rounded-xl bg-white/10 px-3 py-2 text-sm"
+            >
+              Reroll
+            </button>
+            <button
+              type="button"
+              onClick={() => decide('discard')}
+              className="rounded-xl bg-white/10 px-3 py-2 text-sm"
+            >
+              Discard
+            </button>
+          </>
+        )}
+        {fxActive && run.phase !== 'saving' && (
           <button
             type="button"
             onClick={cancelFx}
@@ -135,11 +194,12 @@ const CommandCard = ({ composer }: { composer: ComposerModel }) => {
             <code>{hint.usage}</code>
           </p>
         ))}
-        <CooldownLine composer={composer} />
+        <CooldownLine composer={composer} kind="effect" />
+        <CooldownLine composer={composer} kind="skill" />
       </aside>
     )
   const needsLink = fx.problem === 'needs-link' && !link.ready
-  const body = needsLink ? null : COPY[fx.problem === 'needs-link' ? 'not-ready' : fx.problem]
+  const body = needsLink ? null : COPY[fx.problem === 'needs-link' ? 'empty' : fx.problem]
   return (
     <aside
       aria-label="Command status"

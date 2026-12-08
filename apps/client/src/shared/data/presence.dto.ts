@@ -43,6 +43,16 @@ const ProjectileShotSchema = z.object({
   n: z.int().check(z.gte(0)),
 })
 
+const SkillCastSchema = z.object({
+  k: z.literal('skill'),
+  x: z.number(),
+  y: z.number(),
+  a: z.int().check(z.gte(0), z.lt(360)),
+  t: EpochMsSchema,
+  n: z.int().check(z.gte(0)),
+  s: z.int().check(z.gte(1)),
+})
+
 const EffectBroadcastSchema = z.object({
   t: EpochMsSchema,
   x: z.number(),
@@ -60,6 +70,7 @@ type PresenceLocation = z.infer<typeof PresenceLocationSchema>
 type StatusSession = z.infer<typeof StatusSessionSchema>
 type UserStatus = z.infer<typeof UserStatusSchema>
 type ProjectileShot = z.infer<typeof ProjectileShotSchema>
+type SkillCast = z.infer<typeof SkillCastSchema>
 type EffectBroadcast = z.infer<typeof EffectBroadcastSchema>
 
 export {
@@ -68,7 +79,15 @@ export {
   PositionSampleSchema,
   PresenceLocationSchema,
   ProjectileShotSchema,
+  SkillCastSchema,
   StatusSessionSchema,
   UserStatusSchema,
 }
-export type { EffectBroadcast, PresenceLocation, ProjectileShot, StatusSession, UserStatus }
+export type {
+  EffectBroadcast,
+  PresenceLocation,
+  ProjectileShot,
+  SkillCast,
+  StatusSession,
+  UserStatus,
+}

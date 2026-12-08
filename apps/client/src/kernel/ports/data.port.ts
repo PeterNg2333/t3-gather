@@ -3,6 +3,7 @@ import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
+import type { SkillDoc } from '@/shared/lobby/fx.types.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
@@ -18,6 +19,7 @@ interface CollectionDocs {
   userState: UserStateDoc
   gameRooms: GameRoomDoc
   invitations: InvitationDoc
+  skills: SkillDoc
 }
 
 type CollectionName = keyof CollectionDocs

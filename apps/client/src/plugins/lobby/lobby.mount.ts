@@ -28,6 +28,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
       ] as const) {
         input.onPress(key, () => lobby.selectProjectile(kind))
       }
+      input.onPress('4', () => lobby.castSkill())
       input.onPress(' ', () => lobby.throwProjectile())
       input.onPress('escape', () => lobby.selectProjectile(null))
       input.onPress('e', () => lobby.enterPortal())

@@ -12,6 +12,7 @@ import { EffectsSettingsPanel } from './EffectsSettingsPanel.tsx'
 import { FxBroadcastService } from './fx-broadcast.service.ts'
 import { FxCommandService } from './fx-command.service.ts'
 import { FxPrefs } from './fx-prefs.service.ts'
+import { SkillService } from './skill.service.ts'
 
 const lobbyPlugin = defineFeature({
   kind: 'feature',
@@ -20,7 +21,9 @@ const lobbyPlugin = defineFeature({
     const lobby = new LobbyService(ctx)
     const prefs = new FxPrefs()
     const broadcast = new FxBroadcastService(ctx, lobby, prefs)
-    const fx = new FxCommandService(ctx, lobby, prefs)
+    const skills = new SkillService(ctx, lobby, prefs)
+    lobby.useSkills(skills)
+    const fx = new FxCommandService(ctx, lobby, prefs, skills)
     ctx.slots.register('sidebar', {
       id: 'arena-settings',
       order: 26,
@@ -62,6 +65,8 @@ const lobbyPlugin = defineFeature({
     })
     return () => {
       fx.dispose()
+      lobby.useSkills(null)
+      skills.dispose()
       broadcast.dispose()
       lobby.dispose()
     }

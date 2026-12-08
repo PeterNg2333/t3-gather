@@ -20,6 +20,8 @@ const isPlainObject = (value) =>
 const KIND_RULES = {
   effect:
     '6. Total durationMs is 500-10000. Use 1-6 layers and spread them over time with startMs\n   (wind-up, peak, fade). Layer durationMs is at least 100 and ends before the total.\n   scale is 0.25-4, count is 1-24, spin is -2 to 2, shake and flash are 0-2.',
+  skill:
+    '6. Put 1-3 layers in each of phases.windup, phases.impact and phases.linger, at most 7 in\n   total. A layer startMs is 0-2900 and startMs + durationMs is at most 3000 (the time is\n   counted from the start of its phase). castMs is 0-1500, hits is 1-5, tickMs is 200-1000.\n   Attack and debuff skills use shape single, line, cone or circle and rangeTiles 1-8.\n   Only the circle shape has radiusTiles 1-3 (all others use 0). Defence and buff skills use\n   shape "self", rangeTiles 0, radiusTiles 0 and damage 0.\n   damage is 0-30 and damage * hits is at most 60. cooldownMs is 4000-20000.\n   status.type by skillKind: attack none or knockback (magnitude 1-3, durationMs 0);\n   defence none, shield (magnitude 1-40) or guard (magnitude 1-30), durationMs 100-6000;\n   buff none or haste (magnitude 1-30, durationMs 100-6000); debuff none, slow (magnitude\n   1-40, durationMs 100-3000), freeze (magnitude 0, durationMs 100-1500) or silence\n   (magnitude 0, durationMs 100-2000). With "none" use magnitude 0 and durationMs 0.\n   Every status durationMs is a multiple of 100.\n   Power limit: power = damage * hits * area + statusCost. area is single 1, line 1.25,\n   cone 1.5, circle 1 + 0.25 * radiusTiles, self 1. statusCost is knockback 5, shield\n   0.8 * magnitude, guard 0.5 * magnitude * seconds, haste 0.3 * magnitude * seconds,\n   slow 0.5 * magnitude * seconds, freeze 30 * seconds, silence 15 * seconds. Keep power at\n   most 120 and at most 8 * cooldownMs / 1000. If the request asks for something impossible\n   ("instant kill", "infinite", "unblockable"), make the strongest skill that fits these\n   limits and mention the trade-off in "flavor" (at most 120 characters).',
 }
 
 const fill = (template, values) =>
@@ -74,7 +76,7 @@ class GenerationService {
     return {
       protocol: 1,
       effect: Boolean(this.config.project || this.config.threadId),
-      skill: false,
+      skill: Boolean(this.config.project || this.config.threadId),
     }
   }
 

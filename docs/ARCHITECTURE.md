@@ -140,6 +140,7 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`co
 - `sceneObjects/{skinId}__{objectId}`: Collaborative per-skin lobby artwork overrides and added decorations (up to 64 active overrides per skin).
 - `conversations/{conversationId}` (`team-general` or canonical `dm_{minUid}_{maxUid}`) + `messages/{messageId}`: Group and private teammate chat with atomic batch updates verified by `getAfter`.
 - `userState/{uid}`: `{ readCursors }` per-user unread tracking.
+- `skills/{uid}`: `{ revision, generatedAt, spec }`, one saved `/skill` (at most 5 KB). Rules check every field and the power budget. `generatedAt` must equal `request.time`, `revision` must increase by one, and a new save must come at least 10 minutes after the last one. Delete is not allowed.
 - `gameRooms/{gameId}__{roomId}`: Generic optimistic-concurrency (`revision + 1`) game state container with game-scoped rule validation (such as `qq-farm` and `personal-base`).
 - `invitations/{inviteId}`: Pending game invitations.
 

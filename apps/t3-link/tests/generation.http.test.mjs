@@ -57,7 +57,7 @@ test('GET /gen/config reports availability and works without a configured servic
   await withServer(async (send) => {
     const response = await send('/gen/config')
     assert.equal(response.status, 200)
-    assert.deepEqual(JSON.parse(response.text), { protocol: 1, effect: true, skill: false })
+    assert.deepEqual(JSON.parse(response.text), { protocol: 1, effect: true, skill: true })
   }, service())
   await withServer(async (send) => {
     assert.deepEqual(JSON.parse((await send('/gen/config')).text), {

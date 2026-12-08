@@ -198,3 +198,61 @@ test('the Effects panel keeps reduce flashing and hide effects per user', async 
   await page.getByRole('button', { name: 'Effects', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Hide effects from others' })).toBeChecked()
 })
+
+const VALID_SKILL = {
+  v: 1,
+  kind: 'skill',
+  name: 'Frost Ring',
+  flavor: 'A ring of cold that slows the bold.',
+  skillKind: 'debuff',
+  element: 'snow',
+  shape: 'circle',
+  rangeTiles: 4,
+  radiusTiles: 2,
+  delivery: 'groundBurst',
+  castMs: 300,
+  hits: 1,
+  tickMs: 300,
+  damage: 8,
+  status: { type: 'slow', magnitude: 20, durationMs: 2000 },
+  stacking: 'refresh',
+  cooldownMs: 8000,
+  palette: { primary: '#bfe6ff', secondary: '#ffffff', glow: '#f2fbff', gradient: 'radial' },
+  damageText: 'plain',
+  statusIcon: 'snowflakes',
+  shake: 0,
+  flash: 0,
+  phases: {
+    windup: [],
+    impact: [{ ...VALID_EFFECT.layers[0] }],
+    linger: [],
+  },
+}
+
+test('a linked user previews a /skill, rerolls once, saves it, and then sees the skill cooldown', async ({
+  page,
+}) => {
+  const asks: Record<string, unknown>[] = []
+  await linkWithMockedHelper(page, (body) => {
+    asks.push(body)
+    return asks.length === 1 ? VALID_SKILL : { ...VALID_SKILL, name: 'Glacier Wheel' }
+  })
+  const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  const card = page.getByRole('complementary', { name: 'Command status' })
+  await message.fill('/skill frost ring')
+  await page.keyboard.press('Enter')
+  await expect(card).toContainText('Frost Ring')
+  await expect(card).toContainText('Saving starts a 10 minute cooldown')
+  await card.getByRole('button', { name: 'Reroll' }).click()
+  await expect(card).toContainText('Glacier Wheel')
+  expect(asks).toHaveLength(2)
+  expect(asks[1]).toMatchObject({ kind: 'skill', prompt: 'frost ring' })
+  await card.getByRole('button', { name: 'Save' }).click()
+  await expect(card).toContainText('Saved')
+  await expect(card).toContainText(/Next skill in \d+:\d\d/)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await message.fill('/skill another idea')
+  await page.keyboard.press('Enter')
+  await expect(card).toContainText('not ready yet')
+  expect(asks).toHaveLength(2)
+})

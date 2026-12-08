@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { KernelContext } from '@/kernel/sdk.ts'
-import type { KernelEvents } from '@/shared/types.ts'
+import type { FxKind, FxPreview, KernelEvents } from '@/shared/types.ts'
 import { CHAT_CONFIG } from './constants.ts'
 import { parseCommand, type FxCommandKind } from './command.helper.ts'
 import type { ChatService } from './types.ts'
@@ -14,17 +14,20 @@ import {
 
 type FxRun = {
   id: string
+  kind: FxKind
   phase: KernelEvents['fx:command-status']['phase']
   message?: string
+  preview?: FxPreview
   startedAt: number
 }
 
 type FxNotice = {
   kind: FxCommandKind
-  problem: 'empty' | 'too-long' | 'needs-link' | 'not-ready'
+  problem: 'empty' | 'too-long' | 'needs-link'
 }
 
 type FxCooldown = { reason: 'cooldown' | 'daily'; until: number }
+type FxCooldowns = { effect: FxCooldown | null; skill: FxCooldown | null }
 
 const useComposer = (ctx: KernelContext, chat: ChatService) => {
   const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
@@ -42,15 +45,17 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   const [fx, setFx] = useState<FxNotice | null>(null)
   const [run, setRun] = useState<FxRun | null>(null)
   const runRef = useRef<FxRun | null>(null)
-  const [cooldown, setCooldown] = useState<FxCooldown | null>(null)
-  const fxActive = run?.phase === 'generating' || run?.phase === 'retrying'
+  const [cooldown, setCooldown] = useState<FxCooldowns>({ effect: null, skill: null })
+  const fxActive =
+    run?.phase === 'generating' || run?.phase === 'retrying' || run?.phase === 'saving'
+  const previewing = run?.phase === 'preview'
   const updateRun = (next: FxRun | null) => {
     runRef.current = next
     setRun(next)
   }
   const setText = (value: string) => {
     setFx(null)
-    if (!fxActive) updateRun(null)
+    if (!fxActive && !previewing) updateRun(null)
     setTextState(value)
   }
   const [link, setLink] = useState<KernelEvents['t3:link-status']>({ ready: false, reason: 'off' })
@@ -101,24 +106,35 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   )
   useEffect(
     () =>
-      ctx.events.on('fx:command-status', ({ id, phase, message }) => {
+      ctx.events.on('fx:command-status', ({ id, phase, message, preview }) => {
         const current = runRef.current
         if (!current || current.id !== id) return
-        updateRun({ ...current, phase, ...(message ? { message } : {}) })
+        updateRun({
+          id: current.id,
+          kind: current.kind,
+          startedAt: current.startedAt,
+          phase,
+          ...(message ? { message } : {}),
+          ...(preview ? { preview } : {}),
+        })
         if (phase === 'done') setTextState('')
       }),
     [ctx],
   )
   useEffect(() => {
-    const stop = ctx.events.on('fx:cooldowns', ({ effect }) =>
-      setCooldown(effect ? { reason: effect.reason, until: Date.now() + effect.readyInMs } : null),
-    )
+    const stop = ctx.events.on('fx:cooldowns', ({ effect, skill }) => {
+      const now = Date.now()
+      setCooldown({
+        effect: effect ? { reason: effect.reason, until: now + effect.readyInMs } : null,
+        skill: skill ? { reason: 'cooldown', until: now + skill.readyInMs } : null,
+      })
+    })
     ctx.events.emit('fx:cooldowns-request', {})
     return stop
   }, [ctx])
   useEffect(
     () => () => {
-      if (runRef.current && ['generating', 'retrying'].includes(runRef.current.phase))
+      if (runRef.current && ['generating', 'retrying', 'preview'].includes(runRef.current.phase))
         ctx.events.emit('fx:command-cancel', { id: runRef.current.id })
     },
     [ctx],
@@ -183,7 +199,7 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
   }
   const send = async (event: FormEvent) => {
     event.preventDefault()
-    if (!text.trim() || busy || fxActive || !state.me) return
+    if (!text.trim() || busy || fxActive || previewing || !state.me) return
     if (query !== null) {
       setError('Choose a recipient from the @ list first.')
       return
@@ -201,10 +217,10 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       if (parsed.status === 'tooLong') return setFx({ kind: parsed.kind, problem: 'too-long' })
       ctx.events.emit('t3:link-status-request', {})
       if (!linkRef.current.ready) return setFx({ kind: parsed.command.kind, problem: 'needs-link' })
-      if (parsed.command.kind === 'skill') return setFx({ kind: 'skill', problem: 'not-ready' })
       const id = crypto.randomUUID()
-      updateRun({ id, phase: 'generating', startedAt: Date.now() })
-      ctx.events.emit('fx:command', { id, kind: 'effect', prompt: parsed.command.prompt })
+      const kind = parsed.command.kind === 'skill' ? 'skill' : 'effect'
+      updateRun({ id, kind, phase: 'generating', startedAt: Date.now() })
+      ctx.events.emit('fx:command', { id, kind, prompt: parsed.command.prompt })
       return
     }
     input.current?.focus()
@@ -243,6 +259,11 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
       message: 'Cancelled. A T3 run that already started may finish in T3.',
     })
   }
+  const decide = (decision: 'save' | 'reroll' | 'discard') => {
+    const current = runRef.current
+    if (!current || current.phase !== 'preview') return
+    ctx.events.emit('fx:command-decision', { id: current.id, decision })
+  }
   const dismissRun = () => {
     updateRun(null)
     input.current?.focus()
@@ -259,7 +280,9 @@ const useComposer = (ctx: KernelContext, chat: ChatService) => {
     cancelFx,
     retryFx: () => input.current?.form?.requestSubmit(),
     dismissRun,
+    decide,
     fxActive,
+    previewing,
     link,
     setFx,
     openLinkPanel,

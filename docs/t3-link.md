@@ -68,7 +68,7 @@ Configure optional Q&A targets in `apps/t3-link/.env.local`, then restart the he
 
 Type `/ai` and a short description in the input to play a visual effect. Example: `/ai fireworks over the cafe`. Your own T3 Code designs the effect. You must link T3 to create an effect.
 
-Everyone in the lobby sees your effect at your position. Teammates do not need Link to T3 to watch effects. The `/skill` command is not available yet.
+Everyone in the lobby sees your effect at your position. Teammates do not need Link to T3 to watch effects.
 
 ### Limits and Settings
 
@@ -105,6 +105,25 @@ The helper starts a new T3 thread in that project for each request. This keeps g
 `GET /gen/config` returns `{ "protocol": 1, "effect": boolean, "skill": boolean }`. `POST /gen/ask` accepts `{ "id", "kind", "prompt", "attempt", "repairHints" }` with a 280-character prompt cap and a 4 KB body limit. The helper runs one generation at a time and returns `BUSY` for a second request.
 
 If you reduce motion in your system settings, Gather skips screen shake and screen flash, and lowers the glow of effects.
+
+## Skills from the Unified Input (`/skill`)
+
+Type `/skill` and a short description. Example: `/skill a ring of frost that slows nearby players`. Your own T3 Code designs the skill. You must link T3 to make a skill. Use the same setup as for `/ai`.
+
+1. Gather shows a preview and plays it on your avatar. The card shows the name, the rarity, the numbers, and the flavour text.
+2. Select **Save** to keep the skill. Select **Reroll** to ask T3 again with the same description. Select **Discard** to stop.
+3. Press **4** in the lobby to cast your saved skill. Teammates see the cast. In this version a cast is only a visual show. It does not damage anyone.
+
+| Rule                | Value                                                             |
+| ------------------- | ----------------------------------------------------------------- |
+| Save cooldown       | 10 minutes after each save. Firebase rules check the server time. |
+| Reroll and Discard  | They do not start the cooldown.                                   |
+| Cast cooldown       | 4 to 20 seconds. The skill sets it.                               |
+| Skills you can keep | One. A new save replaces the old one.                             |
+
+Gather limits every skill with a power budget. Power is `damage x hits x area / 4`, plus the cost of the status effect. A skill must have power of 120 or less. It must also have power of at most 8 for each second of its cooldown. Total damage (`damage x hits`) is at most 60. If T3 makes a stronger skill, Gather tones it down to fit and shows "Toned down to fit the Arena power limit". A request such as "instant kill" becomes the strongest skill that fits, with a longer cooldown.
+
+Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Teammates read your skill document only when they see your cast. They keep the result for the session.
 
 ## Verification
 

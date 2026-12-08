@@ -73,10 +73,13 @@ const cleanColor = (value: string, fallback: HexColor): HexColor => {
   return HEX.test(lowered) ? (lowered as HexColor) : fallback
 }
 
-const cleanPalette = (palette: RawEffect['palette']): FxPalette => ({
-  primary: cleanColor(palette.primary, FX_DEFAULT_PALETTE.primary),
-  secondary: cleanColor(palette.secondary, FX_DEFAULT_PALETTE.secondary),
-  glow: cleanColor(palette.glow, FX_DEFAULT_PALETTE.glow),
+const cleanPalette = (
+  palette: RawEffect['palette'],
+  fallback: FxPalette = FX_DEFAULT_PALETTE,
+): FxPalette => ({
+  primary: cleanColor(palette.primary, fallback.primary),
+  secondary: cleanColor(palette.secondary, fallback.secondary),
+  glow: cleanColor(palette.glow, fallback.glow),
   gradient: palette.gradient,
 })
 
@@ -165,5 +168,17 @@ const payloadFits = (payload: unknown): boolean => {
   }
 }
 
-export { EffectSpecSchema, parseEffectSpec, payloadFits, sanitizeText }
+export {
+  cleanLayer,
+  cleanPalette,
+  EffectSpecSchema,
+  FxLayerSchema,
+  FxPaletteSchema,
+  hintFor,
+  parseEffectSpec,
+  payloadFits,
+  sanitizeText,
+  toInt,
+  toIntensity,
+}
 export type { EffectParse }

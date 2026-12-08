@@ -50,6 +50,7 @@ type FxSprite =
   | 'bird'
   | 'snowman'
 
+type FxElement = 'fire' | 'water' | 'snow' | 'light' | 'shadow' | 'nature' | 'arcane' | 'neutral'
 type FxAnchor = 'caster' | 'target' | 'screen'
 type FxDepth = 'ground' | 'body' | 'overhead' | 'sky'
 type FxMotion = 'static' | 'rise' | 'fall' | 'arc' | 'line' | 'orbit' | 'spiral' | 'pulse' | 'sweep'
@@ -92,8 +93,73 @@ interface EffectSpec {
   layers: FxLayer[]
 }
 
+type SkillKind = 'attack' | 'defence' | 'buff' | 'debuff'
+type SkillShape = 'single' | 'line' | 'cone' | 'circle' | 'self'
+type SkillDelivery = 'projectile' | 'instant' | 'fromSky' | 'groundBurst' | 'pillar' | 'orbit'
+type SkillStatusType =
+  'none' | 'knockback' | 'shield' | 'guard' | 'haste' | 'slow' | 'freeze' | 'silence'
+type SkillStacking = 'refresh' | 'ignore'
+type SkillDamageText = 'starburst' | 'plain' | 'crit' | 'none'
+type SkillRarity = 'common' | 'rare' | 'epic' | 'legendary'
+
+interface SkillStatus {
+  type: SkillStatusType
+  magnitude: number
+  durationMs: number
+}
+
+interface SkillPhases {
+  windup: FxLayer[]
+  impact: FxLayer[]
+  linger: FxLayer[]
+}
+
+interface SkillSpec {
+  v: 1
+  kind: 'skill'
+  name: string
+  flavor: string
+  skillKind: SkillKind
+  element: FxElement
+  shape: SkillShape
+  rangeTiles: number
+  radiusTiles: number
+  delivery: SkillDelivery
+  castMs: number
+  hits: number
+  tickMs: number
+  damage: number
+  status: SkillStatus
+  stacking: SkillStacking
+  cooldownMs: number
+  palette: FxPalette
+  damageText: SkillDamageText
+  statusIcon: FxMotif
+  shake: FxIntensity
+  flash: FxIntensity
+  phases: SkillPhases
+}
+
+interface SkillDoc {
+  revision: number
+  generatedAt: number
+  spec: SkillSpec
+}
+
 export type {
   EffectSpec,
+  FxElement,
+  SkillDamageText,
+  SkillDelivery,
+  SkillDoc,
+  SkillKind,
+  SkillPhases,
+  SkillRarity,
+  SkillShape,
+  SkillSpec,
+  SkillStacking,
+  SkillStatus,
+  SkillStatusType,
   FxAnchor,
   FxBlend,
   FxColorSlot,

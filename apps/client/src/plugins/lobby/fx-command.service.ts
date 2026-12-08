@@ -1,8 +1,11 @@
 import type { Dispose, KernelContext, KernelEvents } from '@/kernel/sdk.ts'
-import { parseEffectSpec, payloadFits, type EffectParse } from '@/shared/lobby/fx-spec.dto.ts'
+import { powerOf, rarityOf } from '@/shared/lobby/fx-budget.helper.ts'
+import { parseEffectSpec, payloadFits } from '@/shared/lobby/fx-spec.dto.ts'
+import { parseSkillSpec, skillToEffect } from '@/shared/lobby/skill-spec.dto.ts'
 import { checkCast, type EffectQuota } from '@/shared/lobby/fx-quota.helper.ts'
-import type { EffectSpec } from '@/shared/lobby/fx.types.ts'
-import type { GenerateError } from '@/shared/types.ts'
+import type { EffectSpec, SkillSpec } from '@/shared/lobby/fx.types.ts'
+import type { FxPreview, GenerateError } from '@/shared/types.ts'
+import type { SkillService } from './skill.service.ts'
 
 type Reply = KernelEvents['generate:reply']
 
@@ -37,16 +40,32 @@ const COOLDOWN_COPY = {
   daily: 'Daily effect limit reached. It resets at 00:00 UTC.',
 } as const
 
+const SKILL_COOLDOWN_COPY = 'Your next skill is not ready yet. Wait for the timer, then try again.'
+const SKILL_SAVE_REJECTED =
+  'A skill was saved a moment ago, maybe in another tab. Wait for the timer, then try again.'
+const SKILL_SAVE_FAILED = 'The skill could not be saved. Check your connection and try again.'
+const SKILL_SAVED = 'Saved. Press 4 in the lobby to cast it for your teammates.'
+const SKILL_DISCARDED = 'Discarded. Your skill and your cooldown did not change.'
+
 const SEND_FAILED = 'T3 could not produce a usable effect. Try rewording and retry.'
 const SHARE_FAILED =
   'Your effect played for you, but it could not be shared. You may have reached the effect limit.'
 const HIDDEN_LOBBY = 'Effects can only play while the lobby is visible.'
 
+interface Run {
+  id: string
+  requestId: string
+  command: KernelEvents['fx:command']
+  round: number
+  skill?: SkillSpec
+}
+
 class FxCommandService {
   private readonly stops: Dispose[]
   private readonly waiters = new Map<string, (reply: Reply | null) => void>()
-  private current: { id: string; requestId: string } | null = null
+  private current: Run | null = null
   private uid: string | null
+  private presence: unknown = null
   private quota: EffectQuota | null = null
   private stopQuota: Dispose = () => {}
   private tick: ReturnType<typeof setTimeout> | null = null
@@ -55,6 +74,7 @@ class FxCommandService {
     private readonly ctx: Pick<KernelContext, 'events' | 'session'>,
     private readonly player: FxPlayer,
     private readonly prefs: FxPrefsReader = { get: () => ({ reduceFlashing: false }) },
+    private readonly skills: Pick<SkillService, 'readyInMs' | 'save' | 'subscribe'> | null = null,
   ) {
     this.uid = ctx.session.get()?.me.uid ?? null
     this.watchQuota()
@@ -66,6 +86,10 @@ class FxCommandService {
       ctx.events.on('fx:command-cancel', ({ id }) => {
         if (this.current?.id === id) this.cancel()
       }),
+      ctx.events.on('fx:command-decision', (decision) => {
+        if (this.current?.id === decision.id) void this.decide(this.current, decision.decision)
+      }),
+      ...(skills ? [skills.subscribe(() => this.announce())] : []),
       ctx.events.on('generate:reply', (reply) => this.waiters.get(reply.id)?.(reply)),
       ctx.session.subscribe((session) => {
         const uid = session?.me.uid ?? null
@@ -73,7 +97,7 @@ class FxCommandService {
           this.cancel()
           this.uid = uid
         }
-        this.watchQuota()
+        if (ctx.session.get()?.presence !== this.presence) this.watchQuota()
       }),
     ]
   }
@@ -83,6 +107,7 @@ class FxCommandService {
     this.stopQuota = () => {}
     this.quota = null
     const session = this.ctx.session.get()
+    this.presence = session?.presence ?? null
     this.announce()
     if (!session) return
     this.stopQuota = session.presence.watchEffectQuota((quota) => {
@@ -99,14 +124,28 @@ class FxCommandService {
     if (this.tick) clearTimeout(this.tick)
     this.tick = null
     const check = checkCast(this.quota, this.now())
-    if (check.ok) return void this.ctx.events.emit('fx:cooldowns', { effect: null })
-    const readyInMs = Math.max(0, check.retryAtMs - this.now())
-    this.ctx.events.emit('fx:cooldowns', { effect: { reason: check.reason, readyInMs } })
-    this.tick = setTimeout(() => this.announce(), readyInMs + 50)
+    const effectWait = check.ok ? 0 : Math.max(0, check.retryAtMs - this.now())
+    const skillWait = this.skills?.readyInMs() ?? 0
+    this.ctx.events.emit('fx:cooldowns', {
+      effect: check.ok ? null : { reason: check.reason, readyInMs: effectWait },
+      skill: skillWait > 0 ? { readyInMs: skillWait } : null,
+    })
+    const next = Math.min(...[effectWait, skillWait].filter((wait) => wait > 0))
+    if (Number.isFinite(next)) this.tick = setTimeout(() => this.announce(), next + 50)
   }
 
-  private status(id: string, phase: KernelEvents['fx:command-status']['phase'], message?: string) {
-    this.ctx.events.emit('fx:command-status', { id, phase, ...(message ? { message } : {}) })
+  private status(
+    id: string,
+    phase: KernelEvents['fx:command-status']['phase'],
+    message?: string,
+    preview?: FxPreview,
+  ) {
+    this.ctx.events.emit('fx:command-status', {
+      id,
+      phase,
+      ...(message ? { message } : {}),
+      ...(preview ? { preview } : {}),
+    })
   }
 
   private wait(requestId: string): Promise<Reply | null> {
@@ -127,17 +166,31 @@ class FxCommandService {
     if (this.current || !this.uid) {
       return this.status(command.id, 'error', ERROR_COPY.BUSY)
     }
-    const gate = checkCast(this.quota, this.now())
-    if (!gate.ok) {
-      this.announce()
-      return this.status(command.id, 'error', COOLDOWN_COPY[gate.reason])
+    if (command.kind === 'skill') {
+      if (!this.skills) return this.status(command.id, 'error', SEND_FAILED)
+      if (this.skills.readyInMs() > 0) {
+        this.announce()
+        return this.status(command.id, 'error', SKILL_COOLDOWN_COPY)
+      }
+    } else {
+      const gate = checkCast(this.quota, this.now())
+      if (!gate.ok) {
+        this.announce()
+        return this.status(command.id, 'error', COOLDOWN_COPY[gate.reason])
+      }
     }
-    const run = { id: command.id, requestId: command.id }
+    const run: Run = { id: command.id, requestId: command.id, command, round: 0 }
     this.current = run
+    await this.generate(run)
+  }
+
+  private async generate(run: Run): Promise<void> {
+    const { command } = run
     this.status(command.id, 'generating')
+    const base = run.round === 0 ? command.id : `${command.id}-r${run.round}`
     let hints: string[] | undefined
     for (const attempt of [1, 2] as const) {
-      run.requestId = attempt === 1 ? command.id : `${command.id}-2`
+      run.requestId = attempt === 1 ? base : `${base}-2`
       const pending = this.wait(run.requestId)
       this.ctx.events.emit('generate:request', {
         id: run.requestId,
@@ -151,20 +204,69 @@ class FxCommandService {
       if (this.current !== run) return
       if (!reply) break
       if (reply.error) return this.finish(run, 'error', ERROR_COPY[reply.error])
-      const parsed = this.check(reply.payload)
-      if (parsed.ok) return this.play(run, parsed.spec)
-      hints = parsed.hints
+      if (!payloadFits(reply.payload)) {
+        hints = ['root: too big']
+      } else if (command.kind === 'skill') {
+        const parsed = parseSkillSpec(reply.payload)
+        if (parsed.ok) return this.preview(run, parsed.spec, parsed.adjusted)
+        hints = parsed.hints
+      } else {
+        const parsed = parseEffectSpec(reply.payload)
+        if (parsed.ok) return this.play(run, parsed.spec)
+        hints = parsed.hints
+      }
       if (attempt === 1) this.status(command.id, 'retrying')
     }
     if (this.current === run) this.finish(run, 'error', SEND_FAILED)
   }
 
-  private check(payload: unknown): EffectParse {
-    if (!payloadFits(payload)) return { ok: false, hints: ['root: too big'] }
-    return parseEffectSpec(payload)
+  private preview(run: Run, spec: SkillSpec, adjusted: boolean): void {
+    const at = this.player.selfPosition()
+    if (
+      !at ||
+      !this.player.playEffect(skillToEffect(spec), { reduced: this.prefs.get().reduceFlashing })
+    ) {
+      return this.finish(run, 'error', HIDDEN_LOBBY)
+    }
+    run.skill = spec
+    const seconds = Math.round(spec.cooldownMs / 100) / 10
+    const summary = `${spec.skillKind} · ${spec.element} · ${spec.shape} · ${spec.damage} damage x ${spec.hits} · cooldown ${seconds} s · power ${Math.round(powerOf(spec))}`
+    this.status(run.id, 'preview', undefined, {
+      name: spec.name,
+      flavor: spec.flavor,
+      rarity: rarityOf(spec),
+      adjusted,
+      summary,
+    })
   }
 
-  private play(run: { id: string }, spec: EffectSpec): void {
+  private async decide(run: Run, decision: 'save' | 'reroll' | 'discard'): Promise<void> {
+    if (!run.skill) return
+    if (decision === 'discard') {
+      run.skill = undefined
+      return this.finish(run, 'done', SKILL_DISCARDED)
+    }
+    if (decision === 'reroll') {
+      run.skill = undefined
+      run.round += 1
+      return this.generate(run)
+    }
+    const spec = run.skill
+    run.skill = undefined
+    this.status(run.id, 'saving')
+    try {
+      await this.skills!.save(spec)
+      if (this.current === run) this.finish(run, 'done', SKILL_SAVED)
+    } catch (error) {
+      const denied = /permission|denied/i.test(
+        `${(error as { code?: string })?.code} ${String(error)}`,
+      )
+      if (this.current === run)
+        this.finish(run, 'error', denied ? SKILL_SAVE_REJECTED : SKILL_SAVE_FAILED)
+    }
+  }
+
+  private play(run: Run, spec: EffectSpec): void {
     const at = this.player.selfPosition()
     const reduced = this.prefs.get().reduceFlashing
     if (!at || !this.player.playEffect(spec, { reduced })) {
@@ -184,8 +286,8 @@ class FxCommandService {
       .catch(() => this.finish(run, 'error', SHARE_FAILED))
   }
 
-  private finish(run: { id: string }, phase: 'done' | 'error', message: string): void {
-    this.current = null
+  private finish(run: Run, phase: 'done' | 'error', message: string): void {
+    if (this.current === run) this.current = null
     this.status(run.id, phase, message)
   }
 

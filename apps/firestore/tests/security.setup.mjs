@@ -158,6 +158,36 @@ const castEffect = (client, spec, effectChanges = {}, quotaChanges = {}) =>
     ...quotaWrite(client, quotaChanges),
   })
 
+const skillSpec = (changes = {}) => ({
+  v: 1,
+  kind: 'skill',
+  name: 'Ember Lance',
+  flavor: 'A bright spear of heat.',
+  skillKind: 'attack',
+  element: 'fire',
+  shape: 'line',
+  rangeTiles: 6,
+  radiusTiles: 0,
+  delivery: 'projectile',
+  castMs: 400,
+  hits: 2,
+  tickMs: 300,
+  damage: 12,
+  status: { type: 'knockback', magnitude: 2, durationMs: 0 },
+  stacking: 'refresh',
+  cooldownMs: 6000,
+  palette: { primary: '#ff6a2a', secondary: '#ffc23a', glow: '#fff0b0', gradient: 'radial' },
+  damageText: 'starburst',
+  statusIcon: 'flames',
+  shake: 1,
+  flash: 1,
+  phases: { windup: [layer({ piece: 'aura' })], impact: [layer({ piece: 'burst' })], linger: [] },
+  ...changes,
+})
+const skillRef = (client, uid = client.uid) => doc(client.firestore, 'skills', uid)
+const writeSkill = (client, spec = skillSpec(), changes = {}) =>
+  setDoc(skillRef(client), { revision: 1, generatedAt: serverTimestamp(), spec, ...changes })
+
 export {
   denied,
   memberRef,
@@ -172,4 +202,7 @@ export {
   quotaWrite,
   effectWrite,
   castEffect,
+  skillSpec,
+  skillRef,
+  writeSkill,
 }

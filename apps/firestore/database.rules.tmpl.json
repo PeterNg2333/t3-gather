@@ -69,8 +69,13 @@
       ".read": "{{RTDB_ALLOWED}}",
       "$uid": {
         ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
-        ".validate": "newData.hasChildren(['k', 'x', 'y', 'a', 't', 'n'])",
-        "k": { ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow)$/)" },
+        ".validate": "newData.hasChildren(['k', 'x', 'y', 'a', 't', 'n']) && (newData.child('k').val() !== 'skill' || newData.child('s').isNumber())",
+        "k": {
+          ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow|skill)$/)"
+        },
+        "s": {
+          ".validate": "newData.parent().child('k').val() === 'skill' && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+        },
         "x": {
           ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 10000"
         },
