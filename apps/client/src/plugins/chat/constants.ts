@@ -9,6 +9,8 @@ const CHAT_CONFIG = {
   feedLimit: 50,
   previewMaxLength: 140,
   messageMaxLength: DATA_VALUES.messageMaxLength,
+  commandPromptMax: 280,
+  t3LinkSidebarId: 't3-link',
 } as const
 
 export { CHAT_CONFIG, CHAT_PLUGIN_ID }

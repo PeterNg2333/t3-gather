@@ -1,0 +1,5 @@
+interface:
+  display_name: "Verify FX, Skills, and T3 Generation"
+  short_description: "Verify /ai effects, /skill PvP generation, Arena combat rules, and t3-link HTTP generation on real surfaces."
+policy:
+  allow_implicit_invocation: false

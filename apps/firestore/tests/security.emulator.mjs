@@ -10,10 +10,12 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  deleteDoc,
   get,
   ref,
   remove,
   set,
+  update,
 } from './security.fixture.mjs'
 import {
   denied,
@@ -24,6 +26,16 @@ import {
   room,
   position,
   projectile,
+  layer,
+  effectSpec,
+  quotaWrite,
+  effectWrite,
+  castEffect,
+  skillSpec,
+  skillRef,
+  writeSkill,
+  backdateSkill,
+  saveAgain,
 } from './security.setup.mjs'
 
 describe('verified Google allowlist and profile boundaries', () => {
@@ -387,8 +399,419 @@ describe('presence and projectile payload boundaries', () => {
     ['negative sequence', { n: -1 }],
     ['fractional sequence', { n: 1.5 }],
     ['unsupported kind', { k: 'laser' }],
+    ['skill cast on projectile channel', { k: 'skill', s: 1 }],
   ]) {
     it(`rejects a projectile with ${label}`, () =>
       denied(set(ref(clients.alice.database, `fx/${clients.alice.uid}`), projectile(changes))))
   }
+
+  it('keeps skill casts on /skillFx separate from /fx and validates revision', async () => {
+    const { alice, bob } = clients
+    const validCast = { k: 'skill', s: 1, x: 14, y: 18, a: 90, t: Date.now(), n: 1 }
+    await set(ref(alice.database, `skillFx/${alice.uid}`), validCast)
+    assert.equal((await get(ref(bob.database, `skillFx/${alice.uid}`))).val().s, 1)
+    await denied(set(ref(bob.database, `skillFx/${alice.uid}`), validCast))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, k: 'fire' }))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, s: 0 }))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, s: 1.5 }))
+    await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, extra: 1 }))
+    await remove(ref(alice.database, `skillFx/${alice.uid}`))
+  })
+})
+
+describe('lobby effect broadcast and quota boundaries', () => {
+  it('lets a teammate cast once, lets others read it, and keeps the quota private', async () => {
+    const { alice, bob } = clients
+    await castEffect(alice, effectSpec())
+    const pointer = (await get(ref(bob.database, `aifx/${alice.uid}`))).val()
+    const body = (await get(ref(bob.database, `aifxBody/${alice.uid}`))).val()
+    assert.equal(pointer.spec, undefined)
+    assert.equal(body.t, pointer.t)
+    assert.equal(body.spec.name, 'Golden Rain')
+    await denied(get(ref(bob.database, `aifxQuota/${alice.uid}`)))
+    assert.equal((await get(ref(alice.database, `aifxQuota/${alice.uid}`))).val().c, 1)
+  })
+
+  it('rejects a second cast inside the 60 second window and quota deletion', async () => {
+    const { alice } = clients
+    await denied(castEffect(alice, effectSpec(), {}, { c: 2 }))
+    await denied(castEffect(alice, effectSpec()))
+    await denied(remove(ref(alice.database, `aifxQuota/${alice.uid}`)))
+  })
+
+  it('rejects writes for another user and effects without a matching quota write', async () => {
+    const { alice, bob } = clients
+    await denied(update(ref(bob.database), effectWrite(alice)))
+    await denied(update(ref(bob.database), quotaWrite(alice)))
+    await denied(update(ref(bob.database), effectWrite(bob)))
+    await denied(
+      update(ref(bob.database), {
+        ...effectWrite(bob, effectSpec(), { t: Date.now() - 5000 }),
+        ...quotaWrite(bob),
+      }),
+    )
+  })
+
+  it('rejects a pointer without its body and a body without its pointer', async () => {
+    const { bob } = clients
+    const write = effectWrite(bob)
+    const pointerOnly = { ...write, [`aifxBody/${bob.uid}`]: null }
+    const bodyOnly = { ...write, [`aifx/${bob.uid}`]: null }
+    await denied(update(ref(bob.database), { ...pointerOnly, ...quotaWrite(bob) }))
+    await denied(update(ref(bob.database), { ...bodyOnly, ...quotaWrite(bob) }))
+    await denied(castEffect(bob, effectSpec(), { spec: effectSpec() }))
+  })
+
+  it('lets the owner clear the pointer and body after playback', async () => {
+    const { alice, bob } = clients
+    await denied(remove(ref(bob.database, `aifxBody/${alice.uid}`)))
+    await update(ref(alice.database), {
+      [`aifx/${alice.uid}`]: null,
+      [`aifxBody/${alice.uid}`]: null,
+    })
+    assert.equal((await get(ref(bob.database, `aifx/${alice.uid}`))).exists(), false)
+    assert.equal((await get(ref(bob.database, `aifxBody/${alice.uid}`))).exists(), false)
+  })
+
+  it('rejects a quota that skips the count, uses the wrong day, or fakes the time', async () => {
+    const { bob } = clients
+    for (const changes of [{ c: 2 }, { c: 0 }, { c: 21 }, { c: 1.5 }, { d: 1 }, { extra: 1 }])
+      await denied(castEffect(bob, effectSpec(), {}, changes))
+    await denied(
+      update(ref(bob.database), {
+        ...effectWrite(bob),
+        ...quotaWrite(bob, {}, Date.now() - 120_000),
+      }),
+    )
+  })
+
+  const hostile = [
+    ['an extra spec key', effectSpec({ url: 'https://evil.example' })],
+    ['a wrong version', effectSpec({ v: 2 })],
+    ['a wrong kind', effectSpec({ kind: 'skill' })],
+    ['an empty name', effectSpec({ name: '' })],
+    ['a 33 character name', effectSpec({ name: 'x'.repeat(33) })],
+    ['markup in the name', effectSpec({ name: '<img src=x>' })],
+    ['a backslash in the name', effectSpec({ name: 'a\\b' })],
+    ['a duration above 10 seconds', effectSpec({ durationMs: 10_001 })],
+    ['a fractional duration', effectSpec({ durationMs: 4000.5 })],
+    ['a shake above 2', effectSpec({ shake: 3 })],
+    [
+      'a bad colour',
+      effectSpec({
+        palette: { primary: 'red', secondary: '#ffffff', glow: '#ffffff', gradient: 'none' },
+      }),
+    ],
+    [
+      'an unknown gradient',
+      effectSpec({
+        palette: { primary: '#ffffff', secondary: '#ffffff', glow: '#ffffff', gradient: 'conic' },
+      }),
+    ],
+    [
+      'an extra palette key',
+      effectSpec({
+        palette: {
+          primary: '#ffffff',
+          secondary: '#ffffff',
+          glow: '#ffffff',
+          gradient: 'none',
+          src: 'x',
+        },
+      }),
+    ],
+    ['no layers', effectSpec({ layers: [] })],
+    ['a seventh layer', effectSpec({ layers: Array.from({ length: 7 }, () => layer()) })],
+    ['an unknown piece', effectSpec({ layers: [layer({ piece: 'meteor' })] })],
+    ['a count of 25', effectSpec({ layers: [layer({ count: 25 })] })],
+    ['a count of 0', effectSpec({ layers: [layer({ count: 0 })] })],
+    ['a scale of 5', effectSpec({ layers: [layer({ scale: 5 })] })],
+    ['a scale of 0', effectSpec({ layers: [layer({ scale: 0 })] })],
+    ['a spin of 3', effectSpec({ layers: [layer({ spin: 3 })] })],
+    [
+      'a layer ending after the effect',
+      effectSpec({ durationMs: 1000, layers: [layer({ startMs: 500, durationMs: 800 })] }),
+    ],
+    ['a layer shorter than 100 ms', effectSpec({ layers: [layer({ durationMs: 99 })] })],
+    ['an extra layer key', effectSpec({ layers: [layer({ src: 'https://evil.example/a.png' })] })],
+  ]
+  for (const [label, spec] of hostile)
+    it(`rejects ${label}`, () => denied(castEffect(clients.bob, spec)))
+
+  it('rejects out-of-range or extra effect fields', async () => {
+    const { bob } = clients
+    await denied(castEffect(bob, effectSpec(), { x: 1e20 }))
+    await denied(castEffect(bob, effectSpec(), { y: -1 }))
+    await denied(castEffect(bob, effectSpec(), { extra: true }))
+  })
+
+  it('accepts a maximum-size valid effect for a fresh user', async () => {
+    const { bob } = clients
+    const spec = effectSpec({
+      name: 'x'.repeat(32),
+      durationMs: 10_000,
+      shake: 2,
+      flash: 2,
+      layers: Array.from({ length: 6 }, () =>
+        layer({ scale: 4, count: 24, spin: -2, startMs: 9900, durationMs: 100 }),
+      ),
+    })
+    await castEffect(bob, spec)
+  })
+})
+
+describe('skill document boundaries', () => {
+  const base = skillSpec()
+  const hostile = [
+    ['an extra spec key', skillSpec({ cheat: true })],
+    [
+      'a missing spec key',
+      Object.fromEntries(Object.entries(base).filter(([key]) => key !== 'flavor')),
+    ],
+    ['a wrong kind', skillSpec({ kind: 'effect' })],
+    ['markup in the name', skillSpec({ name: '<b>x</b>' })],
+    ['a 33 character name', skillSpec({ name: 'x'.repeat(33) })],
+    ['a 121 character flavour', skillSpec({ flavor: 'x'.repeat(121) })],
+    ['an unknown element', skillSpec({ element: 'void' })],
+    ['an unknown delivery', skillSpec({ delivery: 'teleport' })],
+    ['damage 31', skillSpec({ damage: 31, cooldownMs: 20_000 })],
+    ['damage times hits above 60', skillSpec({ damage: 13, hits: 5, cooldownMs: 20_000 })],
+    [
+      'power above 120',
+      skillSpec({
+        skillKind: 'debuff',
+        damage: 30,
+        hits: 2,
+        shape: 'circle',
+        radiusTiles: 3,
+        cooldownMs: 20_000,
+        status: { type: 'slow', magnitude: 40, durationMs: 3000 },
+      }),
+    ],
+    [
+      'power above the cooldown budget',
+      skillSpec({ damage: 30, hits: 2, shape: 'cone', cooldownMs: 4000 }),
+    ],
+    ['a cooldown of 3999 ms', skillSpec({ cooldownMs: 3999 })],
+    [
+      'a negative status magnitude',
+      skillSpec({
+        skillKind: 'debuff',
+        status: { type: 'slow', magnitude: -1, durationMs: 1000 },
+      }),
+    ],
+    [
+      'a negative status duration',
+      skillSpec({ status: { type: 'knockback', magnitude: 2, durationMs: -100 } }),
+    ],
+    ['a cooldown of 20001 ms', skillSpec({ cooldownMs: 20_001 })],
+    ['zero hits', skillSpec({ hits: 0 })],
+    ['six hits', skillSpec({ hits: 6 })],
+    ['a fractional damage', skillSpec({ damage: 12.5 })],
+    ['a range of 9', skillSpec({ rangeTiles: 9 })],
+    ['a range of 0 for a line', skillSpec({ rangeTiles: 0 })],
+    ['a radius on a line', skillSpec({ radiusTiles: 1 })],
+    ['a cast time of 1501 ms', skillSpec({ castMs: 1501 })],
+    ['a tick of 199 ms', skillSpec({ tickMs: 199 })],
+    ['a self attack', skillSpec({ shape: 'self', rangeTiles: 0 })],
+    [
+      'a defence with damage',
+      skillSpec({
+        skillKind: 'defence',
+        shape: 'self',
+        rangeTiles: 0,
+        damage: 5,
+        status: { type: 'shield', magnitude: 10, durationMs: 2000 },
+      }),
+    ],
+    [
+      'a defence that is not self',
+      skillSpec({
+        skillKind: 'defence',
+        damage: 0,
+        status: { type: 'shield', magnitude: 10, durationMs: 2000 },
+      }),
+    ],
+    [
+      'a haste status on an attack',
+      skillSpec({ status: { type: 'haste', magnitude: 10, durationMs: 2000 } }),
+    ],
+    [
+      'a freeze above 1.5 s',
+      skillSpec({
+        skillKind: 'debuff',
+        status: { type: 'freeze', magnitude: 0, durationMs: 1600 },
+      }),
+    ],
+    [
+      'a slow above 40 percent',
+      skillSpec({ skillKind: 'debuff', status: { type: 'slow', magnitude: 41, durationMs: 2000 } }),
+    ],
+    [
+      'a status duration that is not a multiple of 100',
+      skillSpec({
+        skillKind: 'debuff',
+        status: { type: 'silence', magnitude: 0, durationMs: 1550 },
+      }),
+    ],
+    [
+      'a status with an extra key',
+      skillSpec({ status: { type: 'none', magnitude: 0, durationMs: 0, x: 1 } }),
+    ],
+    ['an unknown stacking mode', skillSpec({ stacking: 'stack' })],
+    [
+      'a bad colour',
+      skillSpec({
+        palette: { primary: 'red', secondary: '#ffffff', glow: '#ffffff', gradient: 'none' },
+      }),
+    ],
+    [
+      'phases stored as an object',
+      { ...skillSpec(), phases: { windup: [layer()], impact: [], linger: [] } },
+    ],
+    ['phases longer than 2400 characters', skillSpec({ phases: 'x'.repeat(2401) })],
+  ]
+  for (const [label, spec] of hostile)
+    it(`rejects ${label}`, () => denied(writeSkill(clients.corporate, spec)))
+
+  it('rejects a revision other than 1 on create and a backdated generatedAt', async () => {
+    await denied(writeSkill(clients.corporate, skillSpec(), { revision: 2 }))
+    await denied(
+      writeSkill(clients.corporate, skillSpec(), { generatedAt: Date.now() - 3_600_000 }),
+    )
+    await denied(writeSkill(clients.corporate, skillSpec(), { extra: 1 }))
+  })
+
+  it('rejects a write to another user and a signed-out write', async () => {
+    await denied(
+      setDoc(skillRef(clients.alice, clients.carol.uid), {
+        revision: 1,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec(),
+      }),
+    )
+    await denied(
+      setDoc(skillRef(clients['signed-out'], clients.alice.uid), {
+        revision: 1,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec(),
+      }),
+    )
+  })
+
+  it('lets a user save a valid skill, lets teammates read it, then blocks a second save and delete inside 10 minutes', async () => {
+    await writeSkill(clients.carol)
+    const seen = await getDoc(skillRef(clients.bob, clients.carol.uid))
+    assert.equal(seen.data().spec.name, 'Ember Lance')
+    assert.equal(seen.data().revision, 1)
+    await denied(
+      setDoc(skillRef(clients.carol), {
+        revision: 2,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec({ name: 'Second Try' }),
+      }),
+    )
+    await denied(deleteDoc(skillRef(clients.carol)))
+  })
+
+  const TEN_MINUTES = 600_000
+
+  it('lets a second save through once ten minutes have passed and then blocks the next one', async () => {
+    await writeSkill(clients.bob)
+    await backdateSkill(clients.bob, TEN_MINUTES + 2000)
+    await saveAgain(clients.bob, 'Second Skill')
+    const seen = await getDoc(skillRef(clients.bob))
+    assert.equal(seen.data().spec.name, 'Second Skill')
+    assert.equal(seen.data().revision, 2)
+    await denied(
+      setDoc(skillRef(clients.bob), {
+        revision: 3,
+        generatedAt: serverTimestamp(),
+        spec: skillSpec({ name: 'Third' }),
+      }),
+    )
+  })
+
+  it('blocks a second save that is a few seconds short of ten minutes', async () => {
+    await writeSkill(clients.corporate)
+    await backdateSkill(clients.corporate, TEN_MINUTES - 5000)
+    await denied(saveAgain(clients.corporate, 'Too Early'))
+    const seen = await getDoc(skillRef(clients.corporate))
+    assert.equal(seen.data().revision, 1)
+    assert.equal(seen.data().spec.name, 'Ember Lance')
+  })
+
+  it('accepts a maximum-power skill that satisfies the budget exactly', async () => {
+    await writeSkill(
+      clients['exact-email'],
+      skillSpec({
+        damage: 30,
+        hits: 2,
+        shape: 'circle',
+        radiusTiles: 2,
+        rangeTiles: 8,
+        cooldownMs: 11_250,
+        status: { type: 'none', magnitude: 0, durationMs: 0 },
+      }),
+    )
+  })
+
+  it('accepts a seven-layer skill with the costliest status, shape and layer values', async () => {
+    const widest = layer({
+      piece: 'magicCircle',
+      depth: 'overhead',
+      motion: 'spiral',
+      motif: 'snowflakes',
+      sprite: 'snowflake',
+      color: 'secondary',
+      blend: 'normal',
+      scale: 3.75,
+      count: 24,
+      startMs: 1900,
+      durationMs: 1100,
+      spin: -1.75,
+    })
+    await writeSkill(
+      clients.dave,
+      skillSpec({
+        shape: 'circle',
+        radiusTiles: 3,
+        status: { type: 'none', magnitude: 0, durationMs: 0 },
+        cooldownMs: 20_000,
+        phases: {
+          windup: [widest, widest, widest],
+          impact: [widest, widest, widest],
+          linger: [widest],
+        },
+      }),
+      { revision: 1 },
+    )
+  })
+
+  it('rejects a skill one millisecond under the cooldown budget', async () => {
+    await denied(
+      writeSkill(
+        clients.alice,
+        skillSpec({
+          damage: 30,
+          hits: 2,
+          shape: 'circle',
+          radiusTiles: 2,
+          cooldownMs: 11_249,
+          status: { type: 'none', magnitude: 0, durationMs: 0 },
+        }),
+      ),
+    )
+  })
+
+  it('rejects a status that lasts longer than half the cooldown and accepts it at half', async () => {
+    const uptime = (cooldownMs) =>
+      skillSpec({
+        skillKind: 'debuff',
+        cooldownMs,
+        status: { type: 'slow', magnitude: 10, durationMs: 3000 },
+      })
+    await denied(writeSkill(clients.alice, uptime(5999)))
+    await writeSkill(clients.alice, uptime(6000))
+  })
 })

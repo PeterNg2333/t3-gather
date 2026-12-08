@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
-import type { ProjectileShot } from '@/shared/data/presence.dto.ts'
+import type { ProjectileShot, SkillCast } from '@/shared/data/presence.dto.ts'
 import type { PositionSample } from '@/shared/types.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
 
@@ -159,6 +159,24 @@ describe('PresenceAdapter between two teammates', () => {
     await waitFor(() => received.at(-1)?.k === 'water')
     expect(received.at(-1)?.n).toBeGreaterThan(received[0]!.n)
     stop()
+  })
+
+  test('projectile shots and skill casts use separate feeds and never overwrite each other', async () => {
+    const projectiles: ProjectileShot[] = []
+    const casts: SkillCast[] = []
+    const stopShots = bob.presence.watchProjectiles((uid, shot) => {
+      if (uid === alice.uid) projectiles.push(shot)
+    })
+    const stopSkills = bob.presence.watchSkillCasts((uid, cast) => {
+      if (uid === alice.uid) casts.push(cast)
+    })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(alice.presence.throwProjectile({ k: 'fire', x: 14, y: 18, a: 90 })).toBe(true)
+    expect(alice.presence.castSkill({ x: 14, y: 18, a: 180, s: 2, cooldownMs: 4000 })).toBe(true)
+    await waitFor(() => projectiles.some((shot) => shot.k === 'fire') && casts.length === 1)
+    expect(casts[0]).toMatchObject({ k: 'skill', s: 2, a: 180 })
+    stopShots()
+    stopSkills()
   })
 
   test('stopping presence takes Alice offline for Bob', async () => {
