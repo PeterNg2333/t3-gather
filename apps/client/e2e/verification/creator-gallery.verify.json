@@ -20,9 +20,7 @@
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/creator-gallery.spec.ts",
     "controlledFailureCase": "The package check stays disabled and personal publication is unavailable while required directions are missing.",
-    "snapshotAccounts": [
-      "dave@example.com"
-    ],
+    "snapshotAccounts": ["dave@example.com"],
     "status": "updated",
     "changeNote": "Verify Creator publication, package reload, and the legacy appearance migration journey.",
     "driftReason": "Gallery now includes archived original images and action sheets beside Studio packages. The Creator fixture uses its actual three-column frame layout for preview checks."
