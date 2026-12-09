@@ -132,6 +132,16 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
    - `/pos/{uid}` publishes quantized coordinates and stationary action IDs from the active tab at most **5 Hz** while moving (0 bytes idle) and unsubscribes while hidden or inside a game.
    - `/fx/{uid}` carries ephemeral lobby projectile shots, paused alongside `/pos`.
    - `/skillFx/{uid}` carries ephemeral saved skill casts `{ k: 'skill', s, x, y, a, t, n }` on its own feed so projectile shots and skill casts never overwrite each other.
+   - `/skillEffects/{uid}` and `/skillVisuals/{uid}` hold separate revision bodies `{ s, spec }`.
+     Effect data uses bounded fields with server checks for power, damage, status, and cooldown.
+     The client caps effect JSON at 2048 characters. Visual data uses a JSON string capped at 6144 characters.
+     The first cast publishes both bodies and the pointer in one atomic update. Repeated casts update only the pointer.
+     Receivers load missing parts once from RTDB. They keep 64 revisions per part in persistent local caches.
+     Hidden visual effects do not require a visual download. Combat does not wait for visual data.
+     Body paths reject broad reads. Each account retains one latest effect body and one latest visual body.
+     Disconnect removes the pointer. The bounded shared caches survive another tab closing.
+     Receivers never use Firestore to resolve teammate casts. Existing saved skills need no migration.
+     Older browser builds do not publish these bodies. Reload clients after release.
    - `/aifx/{uid}` is a small pointer `{ t, x, y }` for one `/ai` effect. `/aifxBody/{uid}` holds the effect spec `{ t, spec }` (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes all three, and rules require the same server time `t` in each. Rules allow one effect per 60 seconds and 20 per UTC day. Viewers receive only the pointer. A viewer reads the body once, only when it will play the effect, and keeps it in a local cache (`gather:fx-effects`, last 16 effects). The caster removes the pointer and the body when the effect ends. `onDisconnect` also removes them. Viewers skip effects that already ended and skip the elapsed part of a running effect.
 
 ### Cloud Firestore Collections

@@ -28,6 +28,8 @@ const RTDB_PATHS = {
   pos: 'pos',
   fx: 'fx',
   skillFx: 'skillFx',
+  skillEffects: 'skillEffects',
+  skillVisuals: 'skillVisuals',
   aifx: 'aifx',
   aifxBody: 'aifxBody',
   aifxQuota: 'aifxQuota',

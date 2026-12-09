@@ -1,0 +1,130 @@
+import { signInAs } from '#e2e/support/auth.ts'
+import { expect, test } from '#e2e/support/fixtures.ts'
+import { emulatorUid } from '#e2e/support/fx.ts'
+import { officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
+import { castSkill, muteSkills, seedSkill, skillNetwork } from '#e2e/support/skill.ts'
+
+test('skill effects and visuals use local revision caches without teammate Firestore reads', async ({
+  page,
+  browser,
+  baseURL,
+  request,
+}, testInfo) => {
+  test.setTimeout(150_000)
+  const remoteContext = await browser.newContext({ baseURL })
+  const remote = await remoteContext.newPage()
+  const errors: string[] = []
+  remote.on('pageerror', (error) => errors.push(error.message))
+  const network = skillNetwork(remote)
+  try {
+    await signInAs(page, 'frank')
+    await signInAs(remote, 'carol')
+    const casterUid = await emulatorUid(request, 'frank@example.com')
+    const remoteUid = await emulatorUid(request, 'carol@example.com')
+    const skill = {
+      v: 1,
+      kind: 'skill',
+      flavor: 'A locally cached skill.',
+      skillKind: 'attack',
+      element: 'fire',
+      shape: 'line',
+      rangeTiles: 6,
+      radiusTiles: 0,
+      delivery: 'projectile',
+      tickMs: 300,
+      stacking: 'refresh',
+      damageText: 'plain',
+      statusIcon: 'none',
+      palette: { primary: '#ff6a2a', secondary: '#ffc23a', glow: '#fff0b0', gradient: 'radial' },
+      shake: 0,
+      flash: 0,
+      phases: {
+        windup: [],
+        impact: [
+          {
+            piece: 'burst',
+            anchor: 'target',
+            depth: 'body',
+            motion: 'static',
+            motif: 'none',
+            sprite: 'star',
+            color: 'primary',
+            blend: 'normal',
+            scale: 1,
+            count: 3,
+            startMs: 0,
+            durationMs: 1000,
+            spin: 0,
+          },
+        ],
+        linger: [],
+      },
+      name: 'Local Ember',
+      damage: 8,
+      hits: 1,
+      castMs: 0,
+      cooldownMs: 4000,
+      status: { type: 'none', magnitude: 0, durationMs: 0 },
+    }
+    await seedSkill(request, casterUid, skill, 1)
+    for (const player of [page, remote]) {
+      await expect(officeFloor(player)).toHaveAttribute('data-scene-ready', 'true')
+      await walkLobbyTo(player, 'x', 20)
+      await walkLobbyTo(player, 'y', 19)
+    }
+    await walkLobbyTo(page, 'x', 14)
+    await walkLobbyTo(page, 'x', 15)
+    await walkLobbyTo(remote, 'x', 18)
+    await expect(officeFloor(remote)).toHaveAttribute('data-arena', 'true')
+    await muteSkills(remote, true)
+    const effectPath = `/skillEffects/${casterUid}`
+    const visualPath = `/skillVisuals/${casterUid}`
+    const count = (path: string) => network.reads.filter((read) => read.path === path).length
+    await castSkill(page)
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '92')
+    expect(count(effectPath)).toBe(1)
+    expect(count(visualPath)).toBe(0)
+    await muteSkills(remote, false)
+    await page.waitForTimeout(4100)
+    await castSkill(page)
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '84')
+    await expect.poll(() => count(visualPath)).toBe(1)
+    expect(count(effectPath)).toBe(1)
+    await remote.screenshot({ path: testInfo.outputPath('picture-skill-cache.png') })
+    await remote.reload()
+    await expect(officeFloor(remote)).toHaveAttribute('data-scene-ready', 'true')
+    await walkLobbyTo(remote, 'x', 20)
+    await walkLobbyTo(remote, 'y', 19)
+    await walkLobbyTo(remote, 'x', 18)
+    await castSkill(page)
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '92')
+    expect(count(effectPath)).toBe(1)
+    expect(count(visualPath)).toBe(1)
+    await muteSkills(remote, true)
+    await seedSkill(request, casterUid, { ...skill, name: 'New Ember' }, 2)
+    await page.waitForTimeout(4100)
+    await castSkill(page)
+    await expect.poll(() => count(effectPath)).toBe(2)
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '84')
+    expect(count(visualPath)).toBe(1)
+    expect(
+      network.reads.filter(
+        (read) => read.path.startsWith('/skillEffects/') || read.path.startsWith('/skillVisuals/'),
+      ),
+    ).toEqual([
+      { action: 'g', path: effectPath },
+      { action: 'g', path: visualPath },
+      { action: 'g', path: effectPath },
+    ])
+    expect(network.firestoreTargets.length).toBeGreaterThan(0)
+    expect(network.firestoreTargets).not.toContain(casterUid)
+    expect(new Set(network.firestoreTargets)).toEqual(new Set([remoteUid]))
+    expect(errors).toEqual([])
+    await testInfo.attach('skill-read-evidence', {
+      body: JSON.stringify(network, null, 2),
+      contentType: 'application/json',
+    })
+  } finally {
+    await remoteContext.close()
+  }
+})

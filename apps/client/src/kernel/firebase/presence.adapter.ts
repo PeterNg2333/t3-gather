@@ -17,6 +17,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla'
 import { PRESENCE_SYNC, RTDB_PATHS } from '@/kernel/firebase/constants.ts'
 import { EffectChannel } from '@/kernel/firebase/effect-channel.service.ts'
 import { ShotChannel } from '@/kernel/firebase/shot-channel.service.ts'
+import { SkillChannel } from '@/kernel/firebase/skill-channel.service.ts'
 import { GatedFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
 import { buildRoster } from '@/kernel/firebase/presence.helper.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
@@ -59,6 +60,7 @@ class PresenceAdapter implements PresencePort {
   private readonly publisher: PositionPublisher
   private readonly feed: GatedFeed<Parameters<ReceivePosition>>
   private readonly shots: ShotChannel
+  private readonly skills: SkillChannel
   private readonly effects: EffectChannel
   private readonly sessionRef: DatabaseReference
   private readonly lastSeenRef: DatabaseReference
@@ -88,6 +90,7 @@ class PresenceAdapter implements PresencePort {
     )
     this.feed = new GatedFeed((receive) => this.attachPositions(receive))
     this.shots = new ShotChannel(database, options.uid, () => this.now())
+    this.skills = new SkillChannel(database, options.uid, () => this.now())
     this.effects = new EffectChannel(database, options.uid, () => this.now())
   }
 
@@ -125,6 +128,7 @@ class PresenceAdapter implements PresencePort {
       onDisconnect(this.sessionRef).cancel(),
       onDisconnect(this.lastSeenRef).cancel(),
       this.shots.leave(),
+      this.skills.leave(),
       this.effects.leave(),
       remove(this.sessionRef),
       set(this.lastSeenRef, serverTimestamp()),
@@ -166,11 +170,15 @@ class PresenceAdapter implements PresencePort {
   }
 
   castSkill(cast: SkillCastInput): boolean {
-    return this.isOpen() && this.shots.castSkill(cast)
+    return this.isOpen() && this.skills.cast(cast)
   }
 
   watchSkillCasts(receive: ReceiveSkillCast): Dispose {
-    return this.shots.watchSkillCasts(receive)
+    return this.skills.watch(receive)
+  }
+
+  readSkillPart(uid: Uid, revision: number, part: 'effect' | 'visual'): Promise<unknown> {
+    return this.skills.read(uid, revision, part)
   }
 
   watchProjectiles(receive: ReceiveProjectile): Dispose {
@@ -319,11 +327,13 @@ class PresenceAdapter implements PresencePort {
     this.publisher.setEnabled(open)
     this.feed.setOpen(open)
     this.shots.setOpen(open)
+    this.skills.setOpen(open)
     this.effects.setOpen(open)
   }
 
   private async registerSession(): Promise<void> {
     try {
+      await this.skills.registerDisconnect()
       await onDisconnect(this.sessionRef).remove()
       await onDisconnect(this.lastSeenRef).set(serverTimestamp())
       await this.shots.registerDisconnect()

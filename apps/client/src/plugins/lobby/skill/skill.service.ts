@@ -1,7 +1,7 @@
 import { SERVER_TIME, type Dispose, type KernelContext, type SessionPort } from '@/kernel/sdk.ts'
 import { SKILL_LIMITS } from '@/shared/lobby/skill/skill.constants.ts'
 import type { SkillDoc, SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
-import { storedSkill } from '@/shared/lobby/skill/skill-spec.dto.ts'
+import { skillParts, storedSkill } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import type { FxPrefs } from '@/plugins/lobby/fx/fx-prefs.service.ts'
 import type { SkillArena, SkillViewer } from '@/plugins/lobby/types.ts'
 
@@ -61,7 +61,14 @@ class SkillService {
     const now = session.presence.now()
     if (now - this.lastOwnCastAt < doc.spec.cooldownMs) return 'cooldown'
     const cast = { ...at, a: angleDeg }
-    if (!session.presence.castSkill({ ...cast, s: doc.revision, cooldownMs: doc.spec.cooldownMs }))
+    if (
+      !session.presence.castSkill({
+        ...cast,
+        s: doc.revision,
+        cooldownMs: doc.spec.cooldownMs,
+        ...skillParts(doc.spec),
+      })
+    )
       return 'closed'
     this.lastOwnCastAt = now
     this.viewer.playSkill(doc.spec, cast, { reduced: this.prefs.get().reduceFlashing, skipMs: 0 })

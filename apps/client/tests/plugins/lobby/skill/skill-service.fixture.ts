@@ -5,8 +5,10 @@ import { SkillCastFeed } from '@/plugins/lobby/skill/skill-cast-feed.service.ts'
 import { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
 import { SpecCache } from '@/plugins/lobby/cache/spec-cache.service.ts'
 import type { SkillArena, SkillViewer } from '@/plugins/lobby/types.ts'
-import type { SkillDoc, SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
-import { readSkillSpec } from '@/shared/lobby/skill/skill-spec.dto.ts'
+import type { SkillDoc, SkillEffect, SkillVisual } from '@/shared/lobby/skill/skill.types.ts'
+import { skillParts, readSkillVisual } from '@/shared/lobby/skill/skill-spec.dto.ts'
+import { readSkillEffect } from '@/shared/lobby/skill/skill-effect.dto.ts'
+import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import { skillOf } from '@tests/shared/lobby/skill/skill.fixture.ts'
 
 const NOW = 1_700_000_000_000
@@ -29,32 +31,31 @@ const setupSkills = (own: SkillDoc | null = null, others: Others = {}, clock = {
   const castSkill = vi.fn(() => true)
   const data = {
     set: vi.fn(async (ref: unknown, value: unknown) => void written.push({ ref, value })),
-    watchDoc: (ref: { id: string }, receive: Receive): Dispose => {
+    watchDoc: vi.fn((ref: { id: string }, receive: Receive): Dispose => {
       if (ref.id === 'alice') {
         ownWatchers.push(receive)
         receive(own)
         return () => {}
       }
-      fetches.push(ref.id)
-      activeFetches += 1
-      let active = true
-      const answer = others[ref.id] ?? null
-      const answers = Array.isArray(answer) ? answer : [answer]
-      answers.forEach((next, index) =>
-        setTimeout(() => {
-          if (active) receive(next)
-        }, index * 5),
-      )
-      return () => {
-        if (!active) return
-        active = false
-        activeFetches -= 1
-      }
-    },
+      throw new Error('Teammate casts must not read Firestore documents.')
+    }),
   }
+  const readSkillPart = vi.fn((uid: string, revision: number, part: 'effect' | 'visual') => {
+    if (part === 'effect') fetches.push(uid)
+    activeFetches += 1
+    const answer = others[uid] ?? null
+    const current = Array.isArray(answer) ? answer.at(-1) : answer
+    return new Promise<unknown>((resolve) => {
+      setTimeout(() => {
+        activeFetches -= 1
+        resolve(current?.revision === revision ? skillParts(current.spec)[part] : null)
+      }, 0)
+    })
+  })
   const presence = {
     now: () => clock.now,
     castSkill,
+    readSkillPart,
     watchSkillCasts: (handler: typeof feedHandlers.cast) => {
       feedHandlers.cast = handler
       return () => {}
@@ -79,9 +80,18 @@ const setupSkills = (own: SkillDoc | null = null, others: Others = {}, clock = {
     playSkill: vi.fn<SkillViewer['playSkill']>(() => true),
   }
   const prefs = new FxPrefs()
-  const cache = new SpecCache<SkillSpec>({ name: 'test-skills', limit: 8, parse: readSkillSpec })
+  const cache = new SpecCache<SkillEffect>({
+    name: 'test-skill-effects',
+    limit: 8,
+    parse: readSkillEffect,
+  })
+  const visuals = new SpecCache<SkillVisual>({
+    name: 'test-skill-visuals',
+    limit: 8,
+    parse: readSkillVisual,
+  })
   const service = new SkillService(ctx, viewer, prefs, arena)
-  const feed = new SkillCastFeed(ctx, viewer, prefs, arena, cache)
+  const feed = new SkillCastFeed(ctx, viewer, prefs, arena, cache, visuals)
   return {
     arena,
     cache,
@@ -90,6 +100,7 @@ const setupSkills = (own: SkillDoc | null = null, others: Others = {}, clock = {
     data,
     feed,
     fetches,
+    readSkillPart,
     activeFetches: () => activeFetches,
     ownWatchers,
     prefs,

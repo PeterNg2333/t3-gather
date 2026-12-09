@@ -8,7 +8,7 @@ import type {
 import type { CombatLabel } from '@/shared/lobby/skill/combat-text.helper.ts'
 import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
 import type { EffectSpec } from '@/shared/lobby/fx/fx.types.ts'
-import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
+import type { SkillEffect, SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import type { GridPosition, ProjectileKind, Readable } from '@/kernel/sdk.ts'
 
 interface LobbySnapshot {
@@ -61,8 +61,13 @@ interface SkillViewer {
 }
 
 interface SkillArena {
-  skillTick(attackerUid: string, spec: SkillSpec, cast: SkillCastView, withStatus: boolean): boolean
-  applySelfStatus(spec: SkillSpec): void
+  skillTick(
+    attackerUid: string,
+    spec: SkillEffect,
+    cast: SkillCastView,
+    withStatus: boolean,
+  ): boolean
+  applySelfStatus(spec: SkillEffect): void
 }
 
 export type {
