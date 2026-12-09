@@ -50,6 +50,7 @@ const useGalleryPersonal = (session: SessionPort) => {
 
   const retryLoad = () => {
     setThumbnail(null)
+    setError(false)
     setRetry((value) => value + 1)
   }
   return { manifest, ref, thumbnail, error, retryLoad }

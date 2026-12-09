@@ -112,7 +112,7 @@ const AppearanceGallery = ({
             onSelect={setSelectedId}
             onPersonalSelect={() => {
               setSelectedId('personal')
-              if (!personal.thumbnail) personal.retryLoad()
+              if (personal.error) personal.retryLoad()
             }}
           />
           <AppearanceGalleryDetails
