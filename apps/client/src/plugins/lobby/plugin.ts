@@ -1,4 +1,4 @@
-import { Users, Image, Swords, Sparkles } from 'lucide-react'
+import { Users, UserRound, Image, Swords, Sparkles } from 'lucide-react'
 import { createElement } from 'react'
 import { defineFeature } from '@/kernel/sdk.ts'
 import { LOBBY_CONFIG } from './constants.ts'
@@ -6,6 +6,7 @@ import { LobbyControls } from './LobbyControls.tsx'
 import { LobbyService } from './lobby.service.ts'
 import { LobbyStage } from './LobbyStage.tsx'
 import { PeoplePanel } from './PeoplePanel.tsx'
+import { ProfilePanel } from './ProfilePanel.tsx'
 import { SceneObjectsPanel } from './SceneObjectsPanel.tsx'
 import { ArenaPanel } from '@/plugins/lobby/arena/ArenaPanel.tsx'
 import { EffectsSettingsPanel } from '@/plugins/lobby/fx/EffectsSettingsPanel.tsx'
@@ -50,6 +51,13 @@ const lobbyPlugin = defineFeature({
       id: 'office-controls',
       order: 0,
       Component: () => createElement(LobbyControls, { lobby }),
+    })
+    ctx.slots.register('sidebar', {
+      id: 'profile',
+      order: 19,
+      label: 'Profile',
+      icon: UserRound,
+      Component: () => createElement(ProfilePanel, { ctx, lobby }),
     })
     ctx.slots.register('sidebar', {
       id: LOBBY_CONFIG.peopleId,

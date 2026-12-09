@@ -51,10 +51,12 @@ const AppearanceGallery = ({
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null)
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const dialog = dialogRef.current
     dialog?.showModal()
     return () => {
       if (dialog?.open) dialog.close()
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
     }
   }, [])
   const state = ctx.host.getState()

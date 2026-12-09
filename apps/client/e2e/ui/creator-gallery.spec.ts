@@ -15,9 +15,9 @@ const sourcePaths = Object.values(sheets).map((name) =>
   fileURLToPath(new URL(`../../src/plugins/skins/default/assets/${name}`, import.meta.url)),
 )
 
-const openPeople = async (page: Page): Promise<void> => {
+const openProfile = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
 }
 
 const selectDirection = async (wizard: Locator, facing: Facing | 'left'): Promise<void> => {
@@ -85,7 +85,7 @@ test('Creator upload publishes a personal appearance to Gallery and survives rel
 }) => {
   test.setTimeout(180_000)
   await signInAs(page, 'dave')
-  await openPeople(page)
+  await openProfile(page)
   await page.getByRole('button', { name: 'Open Creator wizard' }).click()
   const wizard = page.getByRole('dialog', { name: 'Creator wizard' })
   await expect(wizard).toBeVisible()
@@ -139,7 +139,7 @@ test('Creator upload publishes a personal appearance to Gallery and survives rel
 
   await page.reload()
   await page.setViewportSize({ width: 640, height: 480 })
-  await openPeople(page)
+  await openProfile(page)
   gallery = await openGallery(page)
   await expect(gallery.getByRole('button', { name: 'Apply my appearance' })).toBeInViewport()
   await gallery.getByRole('button', { name: 'Apply my appearance' }).click()
