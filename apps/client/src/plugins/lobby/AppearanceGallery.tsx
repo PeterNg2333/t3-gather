@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { DELETE_FIELD, SERVER_TIME, type KernelContext, type SessionPort } from '@/kernel/sdk.ts'
+import { SERVER_TIME, type KernelContext, type SessionPort } from '@/kernel/sdk.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import {
   officialAppearanceKey,
@@ -7,7 +7,7 @@ import {
 } from '@/shared/assets/official-appearance.catalog.ts'
 import { AppearanceGalleryCards, type GalleryItem } from './AppearanceGalleryCards.tsx'
 import { AppearanceGalleryDetails } from './AppearanceGalleryDetails.tsx'
-import { useGalleryPersonal } from './appearance-gallery-personal.hook.ts'
+import { personalKey, useGalleryPersonal } from './appearance-gallery-personal.hook.ts'
 
 const dialogStyle =
   'm-auto max-h-[min(36rem,calc(var(--gather-page-height)-1rem))] w-[min(42rem,calc(100vw-1rem))] max-w-none overflow-hidden rounded-2xl border border-white/15 bg-(--surface) p-0 text-(--text) shadow-xl backdrop:bg-black/70'
@@ -35,7 +35,7 @@ const galleryItems = (ctx: KernelContext): GalleryItem[] => {
 
 const initialSelection = (session: SessionPort, items: readonly GalleryItem[]): string => {
   const ref = session.me.appearanceRef
-  if (ref?.source === 'personal') return 'personal'
+  if (ref?.source === 'personal') return personalKey(ref)
   if (ref?.source === 'official') return officialAppearanceKey(ref)
   return items[0] ? officialAppearanceKey(items[0].manifest) : ''
 }
@@ -71,13 +71,14 @@ const AppearanceGallery = ({
   )
   const personal = useGalleryPersonal(session)
   const selected = items.find((item) => officialAppearanceKey(item.manifest) === selectedId)
-  const apply = async (ref: AppearanceRef | null) => {
+  const selectedPersonal = personal.items.find((item) => item.key === selectedId) ?? null
+  const apply = async (ref: AppearanceRef) => {
     setBusy(true)
     setError('')
     try {
       await session.data.update(
         { collection: 'members', id: session.me.uid },
-        { appearanceRef: ref ?? DELETE_FIELD, updatedAt: SERVER_TIME },
+        { appearanceRef: ref, updatedAt: SERVER_TIME },
       )
       onClose()
     } catch (cause) {
@@ -103,24 +104,25 @@ const AppearanceGallery = ({
             ×
           </button>
         </header>
+        {personal.migrationError && (
+          <p role="status" className="px-4 py-2 text-xs text-rose-300">
+            An original appearance could not be added to Gallery. {personal.migrationError}
+          </p>
+        )}
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <AppearanceGalleryCards
             items={items}
             selectedId={selectedId}
-            showPersonal={personal.ref !== null || session.me.appearanceRef?.source === 'personal'}
-            personalThumbnail={personal.thumbnail}
-            onSelect={setSelectedId}
-            onPersonalSelect={() => {
-              setSelectedId('personal')
-              if (personal.error) personal.retryLoad()
+            personalItems={personal.items}
+            onSelect={(id) => {
+              setSelectedId(id)
+              if (personal.items.find((item) => item.key === id)?.error) personal.retryLoad()
             }}
           />
           <AppearanceGalleryDetails
             selectedId={selectedId}
             selected={selected}
-            personalManifest={personal.manifest}
-            personalRef={personal.ref}
-            personalError={personal.error}
+            personalItem={selectedPersonal}
             session={session}
             assets={assets}
             fallbackAssets={fallbackAssets}

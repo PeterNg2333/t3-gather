@@ -2,6 +2,7 @@ import * as z from 'zod/mini'
 import { formatSchemaProblems } from '@/shared/helpers/zod.helper.ts'
 
 const APPEARANCE_ACTIONS = ['idle', 'walk', 'run', 'sit', 'typing'] as const
+const PACKAGE_ACTIONS = [...APPEARANCE_ACTIONS, 'interact', 'farm', 'celebrate'] as const
 const APPEARANCE_FACINGS = ['up', 'down', 'left', 'right'] as const
 const APPEARANCE_LIMITS = {
   payloadBytes: 256 * 1024,
@@ -90,7 +91,7 @@ const AppearanceManifestSchema = z.strictObject({
   displayHeightTiles: z.number().check(z.refine(Number.isFinite), z.gte(0.5), z.lte(2)),
   thumbnailId: IdentifierSchema,
   eventAliases: z.optional(
-    z.record(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,31}$/)), z.enum(APPEARANCE_ACTIONS)),
+    z.record(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,31}$/)), z.enum(PACKAGE_ACTIONS)),
   ),
   payloads: z
     .array(PayloadRefSchema)
@@ -181,7 +182,7 @@ const validateClips = (
   problems: string[],
 ): void => {
   for (const [actionId, directions] of Object.entries(manifest.clips)) {
-    if (!(APPEARANCE_ACTIONS as readonly string[]).includes(actionId)) {
+    if (!(PACKAGE_ACTIONS as readonly string[]).includes(actionId)) {
       problems.push(`appearance.clips.${actionId}: unknown action`)
       continue
     }
