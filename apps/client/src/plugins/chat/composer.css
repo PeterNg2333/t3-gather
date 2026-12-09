@@ -50,6 +50,12 @@
 .gather-recent-messages p + p {
   margin-top: 6px;
 }
+.gather-message-time {
+  margin-right: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.55);
+}
 .gather-assistant-answer {
   white-space: pre-wrap;
 }
