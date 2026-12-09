@@ -6,6 +6,43 @@ const zoomLevels = [1, 2, 4] as const
 const control =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-sky-300 disabled:opacity-35'
 
+const ComparisonSlider = ({
+  split,
+  onChange,
+}: {
+  split: number
+  onChange(value: number): void
+}) => (
+  <div className="flex items-center gap-2 text-xs">
+    <button
+      type="button"
+      className="rounded px-1 py-0.5 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-300"
+      title="Show the original image"
+      onClick={() => onChange(100)}
+    >
+      Before
+    </button>
+    <input
+      type="range"
+      min={0}
+      max={100}
+      value={split}
+      aria-label="Before and after divider"
+      aria-valuetext={`${split}% original, ${100 - split}% background removed`}
+      className="min-w-0 flex-1 accent-sky-400"
+      onChange={(event) => onChange(Number(event.target.value))}
+    />
+    <button
+      type="button"
+      className="rounded px-1 py-0.5 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-300"
+      title="Show the background removed image"
+      onClick={() => onChange(0)}
+    >
+      After
+    </button>
+  </div>
+)
+
 const CreatorCutoutPreview = ({
   originalFile,
   processed,
@@ -89,34 +126,7 @@ const CreatorCutoutPreview = ({
       </div>
       {open && (
         <div className="space-y-2 px-2 pb-2">
-          <div className="flex items-center gap-2 text-xs">
-            <button
-              type="button"
-              className="rounded px-1 py-0.5 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-300"
-              title="Show the original image"
-              onClick={() => setSplit(100)}
-            >
-              Before
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={split}
-              aria-label="Before and after divider"
-              aria-valuetext={`${split}% original, ${100 - split}% background removed`}
-              className="min-w-0 flex-1 accent-sky-400"
-              onChange={(event) => setSplit(Number(event.target.value))}
-            />
-            <button
-              type="button"
-              className="rounded px-1 py-0.5 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-300"
-              title="Show the background removed image"
-              onClick={() => setSplit(0)}
-            >
-              After
-            </button>
-          </div>
+          <ComparisonSlider split={split} onChange={setSplit} />
           <div className="max-h-72 overflow-auto rounded-lg bg-[repeating-conic-gradient(#334155_0%_25%,#1e293b_0%_50%)] bg-size-[16px_16px]">
             <div
               role="img"

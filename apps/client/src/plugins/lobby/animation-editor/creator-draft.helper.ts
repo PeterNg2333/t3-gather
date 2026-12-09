@@ -1,58 +1,22 @@
-import { gridCell, type GridSettings, type TimelineFrame } from './sprite-sheet.helper.ts'
-
-const CREATOR_ACTIONS = ['idle', 'walk', 'run', 'sit', 'typing'] as const
-const CREATOR_FACINGS = ['down', 'up', 'right', 'left'] as const
-const MAX_DRAFT_SOURCES = 8
-const MAX_DRAFT_BYTES = 32 * 1024 * 1024
-const MAX_DRAFT_RGBA_BYTES = 64 * 1024 * 1024
-
-type CreatorAction = (typeof CREATOR_ACTIONS)[number]
-type CreatorFacing = (typeof CREATOR_FACINGS)[number]
-type CreatorStyle = 'pixel' | 'smooth'
-
-interface AssignedFrame extends TimelineFrame {
-  sourceId: string
-}
-
-interface AssignedExtraFrame {
-  sourceId: string
-  cellIndex: number
-  splitAtMs: number
-}
-
-interface DirectClip {
-  frames: AssignedFrame[]
-  extra?: AssignedExtraFrame[]
-}
-
-interface MirrorClip {
-  mirrorOf: 'left' | 'right'
-}
-
-type CreatorClip = DirectClip | MirrorClip
-type CreatorClips = Partial<Record<CreatorAction, Partial<Record<CreatorFacing, CreatorClip>>>>
-
-interface DraftSourceRecord {
-  id: string
-  name: string
-  blob: Blob
-  grid: GridSettings
-  originalBlob?: Blob
-  originalName?: string
-  backgroundRemoved?: boolean
-}
-
-interface CreatorDraftData {
-  schemaVersion: 1
-  name: string
-  packageId?: string
-  promptNotes?: string
-  versionId: string
-  style: CreatorStyle
-  displayHeightTiles?: number
-  sources: DraftSourceRecord[]
-  clips: CreatorClips
-}
+import { gridCell, type GridSettings } from './sprite-sheet.helper.ts'
+import {
+  CREATOR_ACTIONS,
+  CREATOR_FACINGS,
+  MAX_DRAFT_SOURCES,
+  MAX_DRAFT_BYTES,
+  MAX_DRAFT_RGBA_BYTES,
+  type CreatorAction,
+  type CreatorFacing,
+  type CreatorStyle,
+  type AssignedFrame,
+  type AssignedExtraFrame,
+  type DirectClip,
+  type CreatorClip,
+  type CreatorClips,
+  type DraftSourceRecord,
+  type CreatorDraftData,
+} from './creator-draft.contract.ts'
+import { isCreatorDraftData } from './creator-draft-validation.helper.ts'
 
 const emptyDraft = (): CreatorDraftData => ({
   schemaVersion: 1,
@@ -229,137 +193,6 @@ const removeSourceFrames = (clips: CreatorClips, sourceId: string): CreatorClips
     }
   }
   return next
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const isGrid = (value: unknown): value is GridSettings => {
-  if (!isRecord(value)) return false
-  const { columns, rows, marginX, marginY, gapX, gapY } = value
-  return (
-    typeof columns === 'number' &&
-    typeof rows === 'number' &&
-    Number.isInteger(columns) &&
-    Number.isInteger(rows) &&
-    Number(columns) >= 1 &&
-    Number(columns) <= 16 &&
-    Number(rows) >= 1 &&
-    Number(rows) <= 16 &&
-    [marginX, marginY, gapX, gapY].every(
-      (number) => typeof number === 'number' && Number.isInteger(number) && number >= 0,
-    )
-  )
-}
-
-const isCreatorDraftData = (value: unknown): value is CreatorDraftData => {
-  if (!isRecord(value) || value.schemaVersion !== 1) return false
-  if (
-    typeof value.name !== 'string' ||
-    value.name.length > 80 ||
-    (value.packageId !== undefined &&
-      (typeof value.packageId !== 'string' ||
-        (value.packageId !== '' && !/^[A-Za-z0-9-]{1,64}$/.test(value.packageId)))) ||
-    (value.promptNotes !== undefined &&
-      (typeof value.promptNotes !== 'string' || value.promptNotes.length > 1000)) ||
-    typeof value.versionId !== 'string' ||
-    !/^[A-Za-z0-9-]{1,64}$/.test(value.versionId) ||
-    (value.style !== 'pixel' && value.style !== 'smooth') ||
-    (value.displayHeightTiles !== undefined &&
-      (typeof value.displayHeightTiles !== 'number' ||
-        !Number.isFinite(value.displayHeightTiles) ||
-        value.displayHeightTiles < 0.5 ||
-        value.displayHeightTiles > 2)) ||
-    !Array.isArray(value.sources) ||
-    value.sources.length < 1 ||
-    value.sources.length > MAX_DRAFT_SOURCES ||
-    !isRecord(value.clips)
-  )
-    return false
-
-  const sourceMap = new Map<string, DraftSourceRecord>()
-  let totalBytes = 0
-  for (const source of value.sources) {
-    if (
-      !isRecord(source) ||
-      typeof source.id !== 'string' ||
-      !/^[A-Za-z0-9-]{1,64}$/.test(source.id) ||
-      sourceMap.has(source.id) ||
-      typeof source.name !== 'string' ||
-      source.name.length > 120 ||
-      !(source.blob instanceof Blob) ||
-      source.blob.size < 1 ||
-      source.blob.size > 8 * 1024 * 1024 ||
-      (source.originalBlob !== undefined &&
-        (!(source.originalBlob instanceof Blob) ||
-          source.originalBlob.size < 1 ||
-          source.originalBlob.size > 8 * 1024 * 1024)) ||
-      (source.originalName !== undefined &&
-        (typeof source.originalName !== 'string' || source.originalName.length > 120)) ||
-      (source.backgroundRemoved !== undefined && typeof source.backgroundRemoved !== 'boolean') ||
-      (source.backgroundRemoved === true && !(source.originalBlob instanceof Blob)) ||
-      !isGrid(source.grid)
-    )
-      return false
-    sourceMap.set(source.id, source as unknown as DraftSourceRecord)
-    totalBytes +=
-      source.blob.size + (source.originalBlob instanceof Blob ? source.originalBlob.size : 0)
-  }
-  if (totalBytes > MAX_DRAFT_BYTES) return false
-
-  for (const [action, directions] of Object.entries(value.clips)) {
-    if (!CREATOR_ACTIONS.includes(action as CreatorAction) || !isRecord(directions)) return false
-    for (const [facing, clip] of Object.entries(directions)) {
-      if (!CREATOR_FACINGS.includes(facing as CreatorFacing) || !isRecord(clip)) return false
-      if ('mirrorOf' in clip) {
-        if (
-          (facing !== 'left' || clip.mirrorOf !== 'right') &&
-          (facing !== 'right' || clip.mirrorOf !== 'left')
-        )
-          return false
-        const target = directions[String(clip.mirrorOf)]
-        if (!isRecord(target) || !Array.isArray(target.frames) || target.frames.length === 0)
-          return false
-        continue
-      }
-      if (!Array.isArray(clip.frames) || clip.frames.length < 1 || clip.frames.length > 4)
-        return false
-      for (const frame of clip.frames) {
-        if (!isRecord(frame) || typeof frame.sourceId !== 'string') return false
-        const source = sourceMap.get(frame.sourceId)
-        if (
-          !source ||
-          !Number.isInteger(frame.cellIndex) ||
-          Number(frame.cellIndex) < 0 ||
-          Number(frame.cellIndex) >= source.grid.columns * source.grid.rows ||
-          !Number.isInteger(frame.durationMs) ||
-          Number(frame.durationMs) < 50 ||
-          Number(frame.durationMs) > 1000
-        )
-          return false
-      }
-      if ('extra' in clip && clip.extra !== undefined) {
-        if (clip.frames.length !== 4 || !Array.isArray(clip.extra) || clip.extra.length !== 4)
-          return false
-        for (let index = 0; index < 4; index += 1) {
-          const frame: unknown = clip.extra[index]
-          if (!isRecord(frame) || typeof frame.sourceId !== 'string') return false
-          const source = sourceMap.get(frame.sourceId)
-          if (
-            !source ||
-            !Number.isInteger(frame.cellIndex) ||
-            Number(frame.cellIndex) < 0 ||
-            Number(frame.cellIndex) >= source.grid.columns * source.grid.rows ||
-            !Number.isInteger(frame.splitAtMs) ||
-            Number(frame.splitAtMs) < 1 ||
-            Number(frame.splitAtMs) >= clip.frames[index].durationMs
-          )
-            return false
-        }
-      }
-    }
-  }
-  return true
 }
 
 const validSourceCrops = (

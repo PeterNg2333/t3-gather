@@ -55,6 +55,27 @@ class ThemeResolver {
     }
 
     const theme: LobbyTheme = {
+      ...this.resolveBasic(rawTheme, fallbackTheme, collector),
+      ...this.resolveArt(rawTheme, fallbackTheme, collector),
+      ...this.resolveAppearance(rawTheme, fallbackTheme, collector),
+    }
+
+    if (collector.borrowedArt) {
+      mergeFallbackManifest(collector.manifest, fallbackTheme.manifest)
+    }
+
+    return { theme, fallbacks: collector.fallbacks, problems: collector.problems }
+  }
+
+  private resolveBasic(
+    rawTheme: Record<string, unknown>,
+    fallbackTheme: LobbyTheme,
+    collector: ResolutionCollector,
+  ): Pick<
+    LobbyTheme,
+    'layout' | 'manifest' | 'tileSize' | 'floor' | 'wall' | 'portal' | 'background' | 'nameTag'
+  > {
+    return {
       layout: this.resolveOptionalField(
         'layout',
         rawTheme.layout,
@@ -105,6 +126,18 @@ class ThemeResolver {
         fallbackTheme.nameTag,
         collector,
       ),
+    }
+  }
+
+  private resolveArt(
+    rawTheme: Record<string, unknown>,
+    fallbackTheme: LobbyTheme,
+    collector: ResolutionCollector,
+  ): Pick<
+    LobbyTheme,
+    'floors' | 'wallFace' | 'wallHeight' | 'objects' | 'portals' | 'projectiles' | 'avatars'
+  > {
+    return {
       floors: this.resolveArtMap(
         'floors',
         ArtKeySchema,
@@ -159,6 +192,15 @@ class ThemeResolver {
         fallbackTheme.avatars,
         collector,
       ),
+    }
+  }
+
+  private resolveAppearance(
+    rawTheme: Record<string, unknown>,
+    fallbackTheme: LobbyTheme,
+    collector: ResolutionCollector,
+  ): Pick<LobbyTheme, 'appearancePackages' | 'appearanceAssets' | 'zoom' | 'avatarActions'> {
+    return {
       appearancePackages: this.resolveOptionalField(
         'appearancePackages',
         rawTheme.appearancePackages,
@@ -188,12 +230,6 @@ class ThemeResolver {
         collector,
       ),
     }
-
-    if (collector.borrowedArt) {
-      mergeFallbackManifest(collector.manifest, fallbackTheme.manifest)
-    }
-
-    return { theme, fallbacks: collector.fallbacks, problems: collector.problems }
   }
 
   private isRecord(input: unknown): input is Record<string, unknown> {

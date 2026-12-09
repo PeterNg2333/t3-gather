@@ -7,7 +7,11 @@ vi.mock('phaser', () => {
     }
   }
   return {
-    default: { Scene: FakePhaserScene, Textures: { FilterMode: { NEAREST: 0, LINEAR: 1 } } },
+    default: {
+      Scene: FakePhaserScene,
+      Renderer: { Events: { RESTORE_WEBGL: 'restorewebgl' } },
+      Textures: { FilterMode: { NEAREST: 0, LINEAR: 1 } },
+    },
   }
 })
 

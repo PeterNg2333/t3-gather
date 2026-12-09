@@ -85,16 +85,28 @@
           "$anchorId": {
             ".write": "{{RTDB_ALLOWED}} && ((newData.exists() && newData.child('actorUid').val() === auth.uid && ((!data.exists() || data.child('leaseExpiresAt').val() <= now) && newData.child('phaseId').val() === 'approach' && newData.child('phaseRevision').val() === 0 || (data.exists() && data.child('actorUid').val() === auth.uid && data.child('leaseExpiresAt').val() > now && newData.child('sessionId').val() === data.child('sessionId').val() && newData.child('presetId').val() === data.child('presetId').val() && newData.child('versionId').val() === data.child('versionId').val() && newData.child('phaseRevision').val() === data.child('phaseRevision').val() + 1 && ((newData.child('phaseId').val() === data.child('phaseId').val() && newData.child('phaseStartedAt').val() === data.child('phaseStartedAt').val()) || (data.child('phaseId').val() === 'approach' && newData.child('phaseId').val() === 'sit' && newData.child('phaseStartedAt').val() === now) || (data.child('phaseId').val() === 'sit' && now >= data.child('phaseStartedAt').val() + 250 && (newData.child('phaseId').val() === 'typing' || newData.child('phaseId').val() === 'seated') && newData.child('phaseStartedAt').val() === now) || ((data.child('phaseId').val() === 'typing' || data.child('phaseId').val() === 'seated') && newData.child('phaseId').val() === 'exit' && newData.child('phaseStartedAt').val() === now))))) || (!newData.exists() && data.child('actorUid').val() === auth.uid))",
             ".validate": "$skinId.matches(/^[a-z][a-z0-9-]{0,63}$/) && $objectId.matches(/^[A-Za-z0-9-]{1,100}$/) && $anchorId.matches(/^[A-Za-z0-9-]{1,100}$/) && newData.hasChildren(['sessionId', 'actorUid', 'objectId', 'anchorId', 'presetId', 'versionId', 'phaseId', 'phaseRevision', 'phaseStartedAt', 'leaseExpiresAt']) && newData.child('objectId').val() === $objectId && newData.child('anchorId').val() === $anchorId && newData.child('leaseExpiresAt').val() > now && newData.child('leaseExpiresAt').val() <= now + 15000",
-            "sessionId": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9-]{1,100}$/)" },
+            "sessionId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9-]{1,100}$/)"
+            },
             "actorUid": { ".validate": "newData.isString() && newData.val() === auth.uid" },
             "objectId": { ".validate": "newData.isString() && newData.val() === $objectId" },
             "anchorId": { ".validate": "newData.isString() && newData.val() === $anchorId" },
-            "presetId": { ".validate": "newData.isString() && (newData.val() === 'seat' || newData.val() === 'computer')" },
+            "presetId": {
+              ".validate": "newData.isString() && (newData.val() === 'seat' || newData.val() === 'computer')"
+            },
             "versionId": { ".validate": "newData.val() === 'v1'" },
-            "phaseId": { ".validate": "newData.isString() && newData.val().matches(/^(approach|sit|seated|typing|exit)$/)" },
-            "phaseRevision": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
-            "phaseStartedAt": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now" },
-            "leaseExpiresAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() > now && newData.val() <= now + 15000" },
+            "phaseId": {
+              ".validate": "newData.isString() && newData.val().matches(/^(approach|sit|seated|typing|exit)$/)"
+            },
+            "phaseRevision": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0"
+            },
+            "phaseStartedAt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now"
+            },
+            "leaseExpiresAt": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() > now && newData.val() <= now + 15000"
+            },
             "$other": { ".validate": false }
           }
         }

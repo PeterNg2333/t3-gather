@@ -34,6 +34,16 @@ const suggestGrid = (width: number, height: number): GridSettings => {
   return { columns, rows, marginX: 0, marginY: 0, gapX: 0, gapY: 0 }
 }
 
+const validGrid = (width: number, height: number, grid: GridSettings, index: number): boolean => {
+  const { columns, rows, marginX, marginY, gapX, gapY } = grid
+  const dimensions = [width, height, columns, rows, marginX, marginY, gapX, gapY, index]
+  if (!dimensions.every(Number.isInteger)) return false
+  if (width < 1 || height < 1) return false
+  if (columns < 1 || columns > 32 || rows < 1 || rows > 32) return false
+  if ([marginX, marginY, gapX, gapY, index].some((value) => value < 0)) return false
+  return index < columns * rows
+}
+
 const gridCell = (
   width: number,
   height: number,
@@ -41,24 +51,7 @@ const gridCell = (
   index: number,
 ): Rect | null => {
   const { columns, rows, marginX, marginY, gapX, gapY } = grid
-  if (
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    width < 1 ||
-    height < 1 ||
-    ![columns, rows, marginX, marginY, gapX, gapY, index].every(Number.isInteger) ||
-    columns < 1 ||
-    rows < 1 ||
-    columns > 32 ||
-    rows > 32 ||
-    marginX < 0 ||
-    marginY < 0 ||
-    gapX < 0 ||
-    gapY < 0 ||
-    index < 0 ||
-    index >= columns * rows
-  )
-    return null
+  if (!validGrid(width, height, grid, index)) return null
   const cellW = Math.floor((width - 2 * marginX - (columns - 1) * gapX) / columns)
   const cellH = Math.floor((height - 2 * marginY - (rows - 1) * gapY) / rows)
   if (cellW < 1 || cellH < 1) return null

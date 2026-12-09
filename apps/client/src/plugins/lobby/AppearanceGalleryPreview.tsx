@@ -7,41 +7,18 @@ import type { AssetSource } from '@/shared/assets/manifest.dto.ts'
 const ACTIONS = ['idle', 'walk', 'run', 'sit', 'typing'] as const
 const FACINGS = ['down', 'up', 'right', 'left'] as const
 
-const AppearanceGalleryPreview = ({
-  manifest,
-  appearanceRef,
-  session,
-  assets,
-  fallbackAssets,
-  extraFrames,
-}: {
-  manifest: AppearanceManifest
-  appearanceRef: AppearanceRef
-  session: SessionPort
-  assets: Readonly<Record<string, AssetSource>>
-  fallbackAssets: Readonly<Record<string, AssetSource>>
-  extraFrames: boolean
-}) => {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const [facing, setFacing] = useState<(typeof FACINGS)[number]>('down')
-  const [action, setAction] = useState<(typeof ACTIONS)[number]>('idle')
-  const [elapsed, setElapsed] = useState(0)
+const useGalleryImage = (
+  manifest: AppearanceManifest,
+  appearanceRef: AppearanceRef,
+  session: SessionPort,
+  assets: Readonly<Record<string, AssetSource>>,
+  fallbackAssets: Readonly<Record<string, AssetSource>>,
+  payloadId: string | null,
+  loadKey: string | null,
+) => {
   const [loaded, setLoaded] = useState<{ key: string; image: HTMLImageElement } | null>(null)
   const [failedKey, setFailedKey] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
-  useEffect(() => {
-    const started = Date.now()
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') setElapsed(Date.now() - started)
-    }, 60)
-    return () => window.clearInterval(timer)
-  }, [manifest, action, facing])
-  const selected = selectAppearanceFrame(manifest, action, facing, elapsed, extraFrames)
-  const payloadId = selected?.frame.payloadId ?? null
-  const loadKey =
-    payloadId && appearanceRef.source !== 'default'
-      ? `${appearanceRef.source}/${appearanceRef.source === 'personal' ? appearanceRef.ownerUid : ''}/${appearanceRef.packageId}/${appearanceRef.versionId}/${payloadId}`
-      : null
   useEffect(() => {
     if (!payloadId || !loadKey) return
     const payload = manifest.payloads.find((item) => item.id === payloadId)
@@ -89,6 +66,54 @@ const AppearanceGalleryPreview = ({
     retry,
     session.personalAppearance,
   ])
+  const retryLoad = () => {
+    setFailedKey(null)
+    setRetry((value) => value + 1)
+  }
+  return { loaded, failedKey, retryLoad }
+}
+
+const AppearanceGalleryPreview = ({
+  manifest,
+  appearanceRef,
+  session,
+  assets,
+  fallbackAssets,
+  extraFrames,
+}: {
+  manifest: AppearanceManifest
+  appearanceRef: AppearanceRef
+  session: SessionPort
+  assets: Readonly<Record<string, AssetSource>>
+  fallbackAssets: Readonly<Record<string, AssetSource>>
+  extraFrames: boolean
+}) => {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [facing, setFacing] = useState<(typeof FACINGS)[number]>('down')
+  const [action, setAction] = useState<(typeof ACTIONS)[number]>('idle')
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    const started = Date.now()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setElapsed(Date.now() - started)
+    }, 60)
+    return () => window.clearInterval(timer)
+  }, [manifest, action, facing])
+  const selected = selectAppearanceFrame(manifest, action, facing, elapsed, extraFrames)
+  const payloadId = selected?.frame.payloadId ?? null
+  const loadKey =
+    payloadId && appearanceRef.source !== 'default'
+      ? `${appearanceRef.source}/${appearanceRef.source === 'personal' ? appearanceRef.ownerUid : ''}/${appearanceRef.packageId}/${appearanceRef.versionId}/${payloadId}`
+      : null
+  const { loaded, failedKey, retryLoad } = useGalleryImage(
+    manifest,
+    appearanceRef,
+    session,
+    assets,
+    fallbackAssets,
+    payloadId,
+    loadKey,
+  )
   useEffect(() => {
     const surface = canvas.current
     if (!surface) return
@@ -140,14 +165,7 @@ const AppearanceGalleryPreview = ({
       {failedKey === loadKey && (
         <p role="status" className="text-xs text-rose-300">
           This direction could not load.{' '}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => {
-              setFailedKey(null)
-              setRetry((value) => value + 1)
-            }}
-          >
+          <button type="button" className="underline" onClick={retryLoad}>
             Retry
           </button>
         </p>

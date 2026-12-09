@@ -571,7 +571,10 @@ const runPhase = async (
           if (path.includes('/payloads/')) personalPayloadRequests += 1
         }
       }
-    } else if (event.request.url.includes('documents:batchGet') && body.includes('/personalAppearances/')) {
+    } else if (
+      event.request.url.includes('documents:batchGet') &&
+      body.includes('/personalAppearances/')
+    ) {
       personalRequestIds.add(event.requestId)
       personalDocumentRequests += 1
       if (body.includes('/payloads/')) personalPayloadRequests += 1
@@ -684,13 +687,16 @@ const main = async (): Promise<void> => {
     const checkPage = await browser.newPage()
     try {
       await checkPage.goto(baseURL)
-      const problems = await checkPage.evaluate(async (manifest) => {
-        const modulePath = '/src/shared/assets/appearance-package.dto.ts'
-        const module = (await import(modulePath)) as {
-          validateAppearanceManifest(input: unknown): string[]
-        }
-        return module.validateAppearanceManifest(manifest)
-      }, manifestFor(ownerIds[0], payloads))
+      const problems = await checkPage.evaluate(
+        async (manifest) => {
+          const modulePath = '/src/shared/assets/appearance-package.dto.ts'
+          const module = (await import(modulePath)) as {
+            validateAppearanceManifest(input: unknown): string[]
+          }
+          return module.validateAppearanceManifest(manifest)
+        },
+        manifestFor(ownerIds[0], payloads),
+      )
       if (problems.length) throw new Error(`Benchmark manifest is invalid: ${problems.join('; ')}`)
     } finally {
       await checkPage.close()

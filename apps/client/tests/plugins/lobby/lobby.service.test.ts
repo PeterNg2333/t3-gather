@@ -6,6 +6,23 @@ import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 import type { InteractionSession } from '@/shared/lobby/object-interaction.dto.ts'
 
 describe('lobby service', () => {
+  test('an empty binding snapshot does not replace the live world', () => {
+    const { fake, kernel, lobby } = setup(INTERACTIVE_LAYOUT, INTERACTIVE_LAYOUT)
+    let receiveBindings!: ReceiveDocs<'objectPresetBindings'>
+    fake.data.watchQuery.mockImplementation((query, receive) => {
+      if (query.collection === 'objectPresetBindings') receiveBindings = receive
+      return vi.fn()
+    })
+    kernel.host.setSkin('alternate')
+    const world = lobby.world
+    const revision = lobby.get().layoutRevision
+    receiveBindings([])
+    expect(lobby.world).toBe(world)
+    expect(lobby.get().layoutRevision).toBe(revision)
+    lobby.dispose()
+    kernel.dispose()
+  })
+
   test('a horse speeds up keyboard and click movement and clears on dismount', () => {
     const { lobby, kernel, publishPosition } = setup(INTERACTIVE_LAYOUT)
     const walking = setup(INTERACTIVE_LAYOUT)

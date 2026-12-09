@@ -111,7 +111,7 @@ const installProbe = async (page: Page): Promise<void> => {
         }
         return remove.call(this, texture)
       }
-      prototype.texImage2D = (function (
+      prototype.texImage2D = function (
         this: WebGLRenderingContext | WebGL2RenderingContext,
         ...args: unknown[]
       ) {
@@ -120,7 +120,7 @@ const installProbe = async (page: Page): Promise<void> => {
         const end = performance.now()
         if (end - start >= 1) probe.gpuUploads.push({ kind: 'texImage2D', start, end })
         return result
-      }) as typeof prototype.texImage2D
+      } as typeof prototype.texImage2D
     }
   })
 }
@@ -174,7 +174,9 @@ const payloadPathsFromRequest = (url: string, body: string): string[] => {
 const createVersionTwo = async (payloads: readonly Payload[]): Promise<void> => {
   const changed = payloads.map((payload) => {
     if (payload.id !== 'down-idle-base' && payload.id !== 'down-idle-extra') return payload
-    const replacement = payloads.find((candidate) => candidate.id === payload.id.replace('down', 'up'))
+    const replacement = payloads.find(
+      (candidate) => candidate.id === payload.id.replace('down', 'up'),
+    )
     if (!replacement) throw new Error(`Missing replacement for ${payload.id}`)
     return { ...replacement, id: payload.id }
   })
@@ -263,7 +265,11 @@ const main = async (): Promise<void> => {
       await signInAs(page, 'alice')
       await page.locator('[aria-label="Office floor"][data-scene-ready="true"]').waitFor()
       await page.waitForFunction(
-        () => document.querySelector('[aria-label="Office floor"]')?.getAttribute('data-players')?.split(',').length === 25,
+        () =>
+          document
+            .querySelector('[aria-label="Office floor"]')
+            ?.getAttribute('data-players')
+            ?.split(',').length === 25,
       )
       const baselineTextures = (await readProbe(page)).liveTextures
       await databaseWrite(`pos/${owner}`, { x: 17, y: 10, f: 'down', m: false, t: Date.now() })
@@ -304,8 +310,12 @@ const main = async (): Promise<void> => {
         loadWindowMs: loadEnd - loadStart,
         baselineTasks,
         loadTasks,
-        imageWork: afterLoad.imageWork.filter((work) => work.start >= loadStart && work.start < loadEnd),
-        gpuUploads: afterLoad.gpuUploads.filter((work) => work.start >= loadStart && work.start < loadEnd),
+        imageWork: afterLoad.imageWork.filter(
+          (work) => work.start >= loadStart && work.start < loadEnd,
+        ),
+        gpuUploads: afterLoad.gpuUploads.filter(
+          (work) => work.start >= loadStart && work.start < loadEnd,
+        ),
         overlappingLongTasks: overlapping,
         baselineTextures,
         loadedTextures: afterLoad.liveTextures,
@@ -378,8 +388,11 @@ const main = async (): Promise<void> => {
       const versionStart = payloadRequests.length
       const beforeVersion = (await readProbe(page)).liveTextures
       await createVersionTwo(payloads)
-      await page.waitForFunction(
-        () => document.querySelector('[aria-label="Office floor"]')?.getAttribute('data-players')?.includes('c6-perf-01'),
+      await page.waitForFunction(() =>
+        document
+          .querySelector('[aria-label="Office floor"]')
+          ?.getAttribute('data-players')
+          ?.includes('c6-perf-01'),
       )
       await delay(8_000)
       const afterVersion = (await readProbe(page)).liveTextures
@@ -392,7 +405,9 @@ const main = async (): Promise<void> => {
       }
 
       const contextState = await page.evaluate(async () => {
-        const canvas = document.querySelector<HTMLCanvasElement>('[aria-label="Office floor"] canvas')
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[aria-label="Office floor"] canvas',
+        )
         const gl = canvas?.getContext('webgl2') ?? canvas?.getContext('webgl')
         if (!gl || !canvas) return { available: false, lost: false, restored: false }
         const extension = gl.getExtension('WEBGL_lose_context')
@@ -405,7 +420,12 @@ const main = async (): Promise<void> => {
         const lost = gl.isContextLost()
         await new Promise((resolveResult) => setTimeout(resolveResult, 1_000))
         extension.restoreContext()
-        return { available: true, lost, restored: await restoredEvent, lostAfterRestore: gl.isContextLost() }
+        return {
+          available: true,
+          lost,
+          restored: await restoredEvent,
+          lostAfterRestore: gl.isContextLost(),
+        }
       })
       await delay(5_000)
       const afterContext = await readProbe(page)
@@ -428,7 +448,9 @@ const main = async (): Promise<void> => {
         floorPixel,
         liveTextures: afterContext.liveTextures,
         createdTextures: afterContext.createdTextures,
-        sceneReady: await page.locator('[aria-label="Office floor"]').getAttribute('data-scene-ready'),
+        sceneReady: await page
+          .locator('[aria-label="Office floor"]')
+          .getAttribute('data-scene-ready'),
         pageErrors: [...errors],
       }
       if (!contextState.restored || contextState.lostAfterRestore)

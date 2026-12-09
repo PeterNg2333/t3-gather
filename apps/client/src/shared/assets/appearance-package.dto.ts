@@ -105,6 +105,96 @@ type DirectClip = z.infer<typeof DirectClipSchema>
 const isDirectClip = (clip: z.infer<typeof AppearanceClipSchema>): clip is DirectClip =>
   'base' in clip
 
+type AppearanceFrame = DirectClip['base'][number] | NonNullable<DirectClip['extra']>[number]
+type AppearancePayload = AppearanceManifest['payloads'][number]
+
+const validateFrame = (
+  manifest: AppearanceManifest,
+  clip: DirectClip,
+  layer: 'base' | 'extra',
+  frame: AppearanceFrame,
+  index: number,
+  path: string,
+  payloads: ReadonlyMap<string, AppearancePayload>,
+  problems: string[],
+): void => {
+  const framePath = `${path}.${layer}.${index}`
+  const payload = payloads.get(frame.payloadId)
+  if (payload?.layer !== layer) problems.push(`${framePath}: wrong or missing payload`)
+  if (frame.sourceSize.w !== manifest.canvasSize.w || frame.sourceSize.h !== manifest.canvasSize.h)
+    problems.push(`${framePath}: sourceSize differs from canvasSize`)
+  if (frame.footAnchor.x > frame.sourceSize.w || frame.footAnchor.y > frame.sourceSize.h)
+    problems.push(`${framePath}: footAnchor is outside the canvas`)
+  const outsideCanvas =
+    frame.sourceOffset.x + frame.cropRect.w > frame.sourceSize.w ||
+    frame.sourceOffset.y + frame.cropRect.h > frame.sourceSize.h
+  const outsidePayload =
+    payload !== undefined &&
+    (frame.cropRect.x + frame.cropRect.w > payload.width ||
+      frame.cropRect.y + frame.cropRect.h > payload.height)
+  if (outsideCanvas || outsidePayload)
+    problems.push(`${framePath}: crop is outside the canvas or payload`)
+  if (layer === 'extra' && 'splitAtMs' in frame) {
+    const duration = clip.base[index]?.durationMs ?? 0
+    if (frame.splitAtMs >= duration)
+      problems.push(`${framePath}: splitAtMs must be before the next base frame`)
+  }
+}
+
+const validateClip = (
+  manifest: AppearanceManifest,
+  directions: AppearanceManifest['clips'][string],
+  facing: string,
+  clip: z.infer<typeof AppearanceClipSchema>,
+  actionId: string,
+  payloads: ReadonlyMap<string, AppearancePayload>,
+  problems: string[],
+): void => {
+  const path = `appearance.clips.${actionId}.${facing}`
+  if (!(APPEARANCE_FACINGS as readonly string[]).includes(facing)) {
+    problems.push(`${path}: unknown facing`)
+    return
+  }
+  if (!isDirectClip(clip)) {
+    const oppositeSide =
+      (facing === 'left' && clip.mirrorOf === 'right') ||
+      (facing === 'right' && clip.mirrorOf === 'left')
+    if (!oppositeSide) problems.push(`${path}: mirror must point to the opposite side`)
+    else if (!directions[clip.mirrorOf] || !isDirectClip(directions[clip.mirrorOf]))
+      problems.push(`${path}: mirror target must contain direct frames`)
+    return
+  }
+  if (clip.extra && (!clip.loop || clip.base.length !== 4))
+    problems.push(`${path}: extra frames need a four-frame loop`)
+  for (const [layer, frames] of [
+    ['base', clip.base],
+    ['extra', clip.extra ?? []],
+  ] as const)
+    frames.forEach((frame, index) =>
+      validateFrame(manifest, clip, layer, frame, index, path, payloads, problems),
+    )
+}
+
+const validateClips = (
+  manifest: AppearanceManifest,
+  payloads: ReadonlyMap<string, AppearancePayload>,
+  problems: string[],
+): void => {
+  for (const [actionId, directions] of Object.entries(manifest.clips)) {
+    if (!(APPEARANCE_ACTIONS as readonly string[]).includes(actionId)) {
+      problems.push(`appearance.clips.${actionId}: unknown action`)
+      continue
+    }
+    for (const [facing, clip] of Object.entries(directions))
+      validateClip(manifest, directions, facing, clip, actionId, payloads, problems)
+  }
+  for (const actionId of ['idle', 'walk'] as const) {
+    for (const facing of APPEARANCE_FACINGS)
+      if (!manifest.clips[actionId]?.[facing])
+        problems.push(`appearance.clips.${actionId}.${facing}: required clip is missing`)
+  }
+}
+
 const validateAppearanceManifest = (input: unknown): string[] => {
   const parsed = AppearanceManifestSchema.safeParse(input)
   if (!parsed.success) return formatSchemaProblems(AppearanceManifestSchema, input, 'appearance')
@@ -143,67 +233,7 @@ const validateAppearanceManifest = (input: unknown): string[] => {
   if (baseRgbaBytes + otherRgbaBytes > APPEARANCE_LIMITS.packageRgbaBytes)
     problems.push('appearance.payloads: package exceeds 32 MiB decoded')
 
-  for (const [actionId, directions] of Object.entries(manifest.clips)) {
-    if (!(APPEARANCE_ACTIONS as readonly string[]).includes(actionId)) {
-      problems.push(`appearance.clips.${actionId}: unknown action`)
-      continue
-    }
-    for (const [facing, clip] of Object.entries(directions)) {
-      const path = `appearance.clips.${actionId}.${facing}`
-      if (!(APPEARANCE_FACINGS as readonly string[]).includes(facing)) {
-        problems.push(`${path}: unknown facing`)
-        continue
-      }
-      if (!isDirectClip(clip)) {
-        if (
-          !(facing === 'left' && clip.mirrorOf === 'right') &&
-          !(facing === 'right' && clip.mirrorOf === 'left')
-        ) {
-          problems.push(`${path}: mirror must point to the opposite side`)
-        } else if (!directions[clip.mirrorOf] || !isDirectClip(directions[clip.mirrorOf])) {
-          problems.push(`${path}: mirror target must contain direct frames`)
-        }
-        continue
-      }
-      if (clip.extra && (!clip.loop || clip.base.length !== 4))
-        problems.push(`${path}: extra frames need a four-frame loop`)
-      for (const [layer, frames] of [
-        ['base', clip.base],
-        ['extra', clip.extra ?? []],
-      ] as const) {
-        frames.forEach((frame, index) => {
-          const framePath = `${path}.${layer}.${index}`
-          const payload = payloads.get(frame.payloadId)
-          if (payload?.layer !== layer) problems.push(`${framePath}: wrong or missing payload`)
-          if (
-            frame.sourceSize.w !== manifest.canvasSize.w ||
-            frame.sourceSize.h !== manifest.canvasSize.h
-          )
-            problems.push(`${framePath}: sourceSize differs from canvasSize`)
-          if (frame.footAnchor.x > frame.sourceSize.w || frame.footAnchor.y > frame.sourceSize.h)
-            problems.push(`${framePath}: footAnchor is outside the canvas`)
-          if (
-            frame.sourceOffset.x + frame.cropRect.w > frame.sourceSize.w ||
-            frame.sourceOffset.y + frame.cropRect.h > frame.sourceSize.h ||
-            (payload &&
-              (frame.cropRect.x + frame.cropRect.w > payload.width ||
-                frame.cropRect.y + frame.cropRect.h > payload.height))
-          )
-            problems.push(`${framePath}: crop is outside the canvas or payload`)
-          if (layer === 'extra' && 'splitAtMs' in frame) {
-            const duration = clip.base[index]?.durationMs ?? 0
-            if (frame.splitAtMs >= duration)
-              problems.push(`${framePath}: splitAtMs must be before the next base frame`)
-          }
-        })
-      }
-    }
-  }
-  for (const actionId of ['idle', 'walk'] as const) {
-    for (const facing of APPEARANCE_FACINGS)
-      if (!manifest.clips[actionId]?.[facing])
-        problems.push(`appearance.clips.${actionId}.${facing}: required clip is missing`)
-  }
+  validateClips(manifest, payloads, problems)
   return problems
 }
 

@@ -4,6 +4,7 @@ import { isHexColor } from '@/shared/helpers/index.ts'
 import type { AvatarPattern, AvatarSpec, Facing, HexColor } from '@/shared/types.ts'
 import { AssetLoader } from './asset-loader.ts'
 import { PHASER_CONSTANTS } from './constants.ts'
+import { drawPattern, hashAvatarUrl } from './avatar-pattern.helper.ts'
 import {
   ACTION_PATTERN,
   AVATAR_ACTIONS,
@@ -171,7 +172,7 @@ class AvatarService {
     }
 
     const normalizedUrl = url.trim()
-    const textureKey = `${AVATAR_RULES.customTexturePrefix}${this.hashString(normalizedUrl)}`
+    const textureKey = `${AVATAR_RULES.customTexturePrefix}${hashAvatarUrl(normalizedUrl)}`
     this.retainTexture(scene, textureKey)
     if (scene.textures.exists(textureKey)) {
       return Promise.resolve(textureKey)
@@ -363,7 +364,7 @@ class AvatarService {
       throw new Error('AvatarService: could not acquire 2D canvas context')
     }
 
-    this.drawPattern(context, size, pattern, normalizedColor)
+    drawPattern(context, size, pattern, normalizedColor)
 
     const texture = scene.textures.addCanvas(textureKey, canvas)
     if (!texture) {
@@ -435,61 +436,6 @@ class AvatarService {
 
   private isDirectionalVisual(visual: AvatarVisual): visual is AvatarDirections {
     return 'down' in visual && 'up' in visual && 'left' in visual && 'right' in visual
-  }
-
-  private drawPattern(
-    context: CanvasRenderingContext2D,
-    size: number,
-    pattern: Exclude<AvatarPattern, 'none'>,
-    color: HexColor,
-  ): void {
-    context.fillStyle = color
-    context.globalAlpha = 0.35
-
-    if (pattern === 'stripes') {
-      this.drawStripesPattern(context, size)
-      return
-    }
-
-    if (pattern === 'dots') {
-      this.drawDotsPattern(context, size)
-      return
-    }
-
-    this.drawCheckPattern(context, size)
-  }
-
-  private drawStripesPattern(context: CanvasRenderingContext2D, size: number): void {
-    for (let y = 0; y < size; y += 4) {
-      context.fillRect(0, y, size, 2)
-    }
-  }
-
-  private drawDotsPattern(context: CanvasRenderingContext2D, size: number): void {
-    for (let y = 2; y < size; y += 4) {
-      for (let x = 2; x < size; x += 4) {
-        context.fillRect(x, y, 2, 2)
-      }
-    }
-  }
-
-  private drawCheckPattern(context: CanvasRenderingContext2D, size: number): void {
-    const cell = 4
-    for (let y = 0; y < size; y += cell) {
-      const startX = (y / cell) % 2 === 0 ? 0 : cell
-      for (let x = startX; x < size; x += cell * 2) {
-        context.fillRect(x, y, cell, cell)
-      }
-    }
-  }
-
-  private hashString(value: string): string {
-    let hash = 2166136261
-    for (let index = 0; index < value.length; index += 1) {
-      hash ^= value.charCodeAt(index)
-      hash = Math.imul(hash, 16777619)
-    }
-    return (hash >>> 0).toString(36)
   }
 }
 
