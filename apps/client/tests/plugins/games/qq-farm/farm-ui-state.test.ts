@@ -252,17 +252,18 @@ describe('CP-4 scene and context geometry', () => {
     (size) => {
       const rail = friendRailLayout(size, true)
       const frame = productionContextLayout(size, { x: 0, y: 0 }).frame
+      const canvasWidth = FARM_CANVAS.width * frame.scale
+      const dockHeight = canvasWidth <= 640 ? 64 : canvasWidth <= 1050 ? 82 : 100
       expect(rail.left).toBeGreaterThanOrEqual(frame.left)
       expect(rail.left + rail.width).toBeLessThanOrEqual(
         frame.left + FARM_CANVAS.width * frame.scale - 7.999,
       )
       expect(rail.top + rail.maxHeight).toBeLessThanOrEqual(
-        frame.top +
-          (FARM_CANVAS.height - FARM_CHROME[frame.compact ? 'compact' : 'desktop'].toolsHeight) *
-            frame.scale -
-          23.999,
+        frame.top + FARM_CANVAS.height * frame.scale - dockHeight - 19.999,
       )
-      expect(rail.maxHeight).toBeGreaterThanOrEqual(140)
+      expect(rail.maxHeight).toBeGreaterThanOrEqual(
+        Math.min(140, FARM_CANVAS.height * frame.scale - dockHeight - 28),
+      )
     },
   )
 

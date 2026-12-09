@@ -176,10 +176,10 @@ describe('every pasture animal has a complete real lifecycle', () => {
     let room = act(establishedRoom(), { type: 'buy-animal', species: 'chicken' })
     const now = BASE_TIME + 40 * 60000
     room = act(room, { type: 'swat-mosquito', ownerId: alice.uid }, now)
-    const bobXp = room.players.bob.xp
+    const bobXp = room.players.bob.pastureProgress!.xp
     const bobCoins = room.players.bob.coins
     room = act(room, { type: 'swat-mosquito', ownerId: alice.uid }, now, bob)
-    expect(room.players.bob.xp).toBe(bobXp + 4)
+    expect(room.players.bob.pastureProgress!.xp).toBe(bobXp + 4)
     expect(room.players.bob.coins).toBe(bobCoins + 1)
     room = act(room, { type: 'sweep-poop', ownerId: alice.uid }, now, bob)
     expect(stockOf(room).poop).toBe(1)
@@ -214,20 +214,20 @@ describe('every pasture animal has a complete real lifecycle', () => {
     ]
     stock.poopClearedAt = stock.mosquitoClearedAt = BASE_TIME - 3600000
     let withCat = act(structuredClone(noCat), { type: 'adopt-animal', animal: 'cat' })
-    const xp = withCat.players.alice.xp
+    const xp = withCat.players.alice.pastureProgress!.xp
     withCat = act(withCat, { type: 'pet-cat' })
-    expect(withCat.players.alice.xp).toBe(xp + 10)
+    expect(withCat.players.alice.pastureProgress!.xp).toBe(xp + 10)
     expect(() => act(withCat, { type: 'pet-cat' }, BASE_TIME + CAT_SPEC.petCooldownMs - 1)).toThrow(
       /purring/,
     )
     expect(() =>
       act(withCat, { type: 'pet-cat' }, BASE_TIME + CAT_SPEC.petCooldownMs),
     ).not.toThrow()
-    const before = withCat.players.alice.xp
+    const before = withCat.players.alice.pastureProgress!.xp
     noCat = act(noCat, { type: 'collect-pasture', animalId: 'a-0' })
     withCat = act(withCat, { type: 'collect-pasture', animalId: 'a-0' })
-    expect(noCat.players.alice.xp).toBe(43)
-    expect(withCat.players.alice.xp - before).toBe(51)
+    expect(noCat.players.alice.pastureProgress!.xp).toBe(43)
+    expect(withCat.players.alice.pastureProgress!.xp - before).toBe(51)
   })
   test('rejects capacity, level, stock and permission failures without altering the input', () => {
     let room = establishedRoom()
@@ -245,7 +245,7 @@ describe('every pasture animal has a complete real lifecycle', () => {
       /quantity/,
     )
     expect(room).toEqual(before)
-    room.players.alice.level = 1
+    room.players.alice.pastureProgress = { xp: 0, level: 1 }
     expect(() => act(room, { type: 'buy-animal', species: 'swan' })).toThrow(/unlocked/)
     room = establishedRoom()
     stockOf(room).poop = 999

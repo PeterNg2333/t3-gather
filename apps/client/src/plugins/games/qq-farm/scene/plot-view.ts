@@ -2,15 +2,8 @@ import Phaser from 'phaser'
 import { cropAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { canVisitorStealPlot, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
-import { plotPosition, type FieldLayout } from './field-layout.helper.ts'
+import { FIELD_LAYOUT, plotPosition, type FieldLayout } from './field-layout.helper.ts'
 import type { EffectivePlotConditions, PlotState } from '@/plugins/games/qq-farm/model/types.ts'
-
-const FIELD_LAYOUT = {
-  tileWidth: 138,
-  tileHeight: 72,
-  stepX: 70,
-  stepY: 36,
-} as const
 
 interface PlotViewOptions {
   layout: FieldLayout
@@ -45,29 +38,44 @@ const addCrop = (
   }
   const asset = cropAssetKey(plot.cropId, conditions.stage)
   if (!asset) return
-  const crop = scene.add.image(0, 8, options.texture(asset)).setOrigin(0.5, 0.92)
-  crop.setScale(Math.min(74 / crop.width, 98 / crop.height))
-  container.add(crop)
+  const cluster = scene.add.container(0, 0)
+  const height = conditions.stage === 'sprout' ? 24 : conditions.stage === 'growing' ? 34 : 44
+  const plants =
+    conditions.stage === 'withered'
+      ? [{ x: 0, y: 6 }]
+      : [
+          { x: 0, y: -14 },
+          { x: -26, y: -1 },
+          { x: 26, y: -1 },
+          { x: -13, y: 13 },
+          { x: 13, y: 13 },
+        ]
+  for (const point of plants) {
+    const crop = scene.add.image(point.x, point.y, options.texture(asset)).setOrigin(0.5, 0.94)
+    crop.setScale(Math.min(32 / crop.width, height / crop.height))
+    cluster.add(crop)
+  }
+  container.add(cluster)
   if (!options.reducedMotion && conditions.stage !== 'withered') {
     const tween = scene.tweens.add({
-      targets: crop,
-      angle: { from: -2, to: 2 },
+      targets: cluster,
+      angle: { from: -0.7, to: 0.7 },
       duration: 1700 + plot.index * 47,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     })
-    crop.once('destroy', () => tween.remove())
+    cluster.once('destroy', () => tween.remove())
   }
   if (conditions.stage !== 'mature') return
   if (!options.own && !canVisitorStealPlot(plot, options.visitorSeat, options.now)) return
   const pill = scene.add.graphics().fillStyle(options.own ? 0xfacc15 : 0xf97316, 0.96)
-  pill.fillCircle(28, -54, 11).lineStyle(2, 0xfffbeb).strokeCircle(28, -54, 11)
+  pill.fillCircle(35, -35, 9).lineStyle(1.5, 0xfffbeb).strokeCircle(35, -35, 9)
   container.add(pill)
   container.add(
     scene.add
-      .text(28, -54, options.own ? '✓' : '!', {
-        fontSize: '13px',
+      .text(35, -35, options.own ? '✓' : '!', {
+        fontSize: '11px',
         color: '#3b240b',
         fontStyle: 'bold',
       })
@@ -87,10 +95,10 @@ const addPlotMarkers = (
     const ring = scene.add.graphics().lineStyle(2.5, 0xfef08a, 0.9)
     ring.strokePoints(
       [
-        new Phaser.Math.Vector2(0, -33),
-        new Phaser.Math.Vector2(63, 0),
-        new Phaser.Math.Vector2(0, 33),
-        new Phaser.Math.Vector2(-63, 0),
+        new Phaser.Math.Vector2(0, -31),
+        new Phaser.Math.Vector2(62, 0),
+        new Phaser.Math.Vector2(0, 31),
+        new Phaser.Math.Vector2(-62, 0),
       ],
       true,
     )
@@ -130,19 +138,21 @@ const renderFarmPlot = (
   const conditions = evaluatePlot(plot, options.now)
   const tile = scene.add.graphics()
   const diamondPoints = [
-    new Phaser.Math.Vector2(0, -33),
+    new Phaser.Math.Vector2(0, -32),
     new Phaser.Math.Vector2(64, 0),
-    new Phaser.Math.Vector2(0, 33),
+    new Phaser.Math.Vector2(0, 32),
     new Phaser.Math.Vector2(-64, 0),
   ]
   if (plot.unlocked) {
-    const soilTints = { ordinary: 0xffffff, red: 0xffb093, black: 0x8e8b84, gold: 0xffdf88 }
-    container.add(
-      scene.add
-        .image(0, 0, options.texture('soil-surface'))
-        .setDisplaySize(146, 82)
-        .setTint(conditions.dry ? 0xdac695 : soilTints[plot.soil]),
-    )
+    const soilColors = { ordinary: 0xa86f3d, red: 0xa9553b, black: 0x51473f, gold: 0xc69a43 }
+    tile
+      .fillStyle(conditions.dry ? 0xb78d59 : soilColors[plot.soil])
+      .fillPoints(diamondPoints, true)
+    tile.lineStyle(1.5, 0x69462b, 0.75).strokePoints(diamondPoints, true)
+    tile.lineStyle(1.2, plot.soil === 'black' ? 0x9b866b : 0x6e482c, 0.4)
+    for (const offset of [0.2, 0.4, 0.6, 0.8]) {
+      tile.lineBetween(-64 + offset * 64, -offset * 32, offset * 64, 32 - offset * 32)
+    }
   } else {
     tile.lineStyle(2, 0xf4e5aa, 0.65).strokePoints(diamondPoints, true)
     tile.fillStyle(0x56812e, 0.15).fillPoints(diamondPoints, true)
@@ -150,8 +160,10 @@ const renderFarmPlot = (
   container.add(tile)
   addCrop(scene, container, plot, conditions, options)
   addPlotMarkers(scene, container, plot, conditions, options)
-  const diamond = new Phaser.Geom.Polygon([69, 0, 138, 36, 69, 72, 0, 36])
-  const hit = scene.add.zone(0, 0, 138, 72).setInteractive(diamond, Phaser.Geom.Polygon.Contains)
+  const diamond = new Phaser.Geom.Polygon([64, 0, 128, 32, 64, 64, 0, 32])
+  const hit = scene.add
+    .zone(0, 0, FIELD_LAYOUT.tileWidth, FIELD_LAYOUT.tileHeight)
+    .setInteractive(diamond, Phaser.Geom.Polygon.Contains)
   if (hit.input) hit.input.cursor = 'pointer'
   hit.on('pointerover', (pointer: Phaser.Input.Pointer) => {
     tile.setAlpha(0.85)

@@ -7,7 +7,7 @@ import {
   objects,
   animalIds,
   fishIds,
-} from '#e2e/support/farm-fixture.ts'
+} from '#e2e/ui/farm-fixture.helper.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
 test('guard dog upgrades, all decorations and collection rewards survive reload', async ({
@@ -135,10 +135,12 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
         readyBatches: 1,
       }))
     })
+    await farm.locator('.farm-scene-rail summary').click()
     await farm
       .locator('.farm-scene-rail')
       .getByRole('button', { name: 'Swat mosquito', exact: true })
       .click()
+    await farm.locator('.farm-scene-rail summary').click()
     await farm
       .locator('.farm-scene-rail')
       .getByRole('button', { name: 'Sweep poop', exact: true })
@@ -321,11 +323,16 @@ test('pond upgrades, all six fish, batch farming and daily rewards persist', asy
       plots[1].plantedAt = Date.now() - 3_600_000
       plots[2].withered = true
     })
-    await farm.getByRole('button', { name: 'Care for all', exact: true }).click()
+    await farm.getByRole('button', { name: 'Toolbox', exact: true }).click()
+    const toolbox = farm.getByRole('dialog', { name: 'Tools', exact: true })
+    await toolbox.getByRole('button', { name: 'Care for all', exact: true }).click()
+    await expect(toolbox).toBeHidden()
     await expect.poll(async () => objects((await fixture.read()).plots)[0].sabotagePests).toBe(0)
     await farm.getByRole('button', { name: 'Harvest all', exact: true }).click()
     await expect.poll(async () => objects((await fixture.read()).plots)[1].withered).toBe(true)
-    await farm.getByRole('button', { name: 'Clear withered plots', exact: true }).click()
+    await farm.getByRole('button', { name: 'Toolbox', exact: true }).click()
+    await toolbox.getByRole('button', { name: 'Clear withered plots', exact: true }).click()
+    await expect(toolbox).toBeHidden()
     await expect.poll(async () => objects((await fixture.read()).plots)[2].cropId).toBe(null)
     await farm.getByRole('button', { name: 'Show or hide friends', exact: true }).click()
     await expect(

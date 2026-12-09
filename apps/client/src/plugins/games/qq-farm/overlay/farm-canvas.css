@@ -185,3 +185,227 @@
   padding: 10px 0;
   border-bottom: 1px solid #ecdfbe;
 }
+
+.farm-canvas .farm-pasture-building {
+  left: 38px;
+  top: 292px;
+  width: 150px;
+}
+.farm-canvas .farm-workshop-building {
+  left: 42px;
+  top: 480px;
+  width: 150px;
+}
+.farm-canvas .farm-building {
+  z-index: 2;
+}
+.farm-entrance-gate {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 62px;
+  margin-bottom: 2px;
+  border: 5px solid #785332;
+  border-radius: 7px 7px 3px 3px;
+  background:
+    linear-gradient(27deg, transparent 44%, #8a603c 45% 51%, transparent 52%),
+    repeating-linear-gradient(0deg, #bc9363 0 14px, #7c5736 14px 19px);
+  box-shadow: 0 5px 2px #3c402342;
+  transform: skewY(-5deg);
+}
+.farm-entrance-gate::before,
+.farm-entrance-gate::after {
+  position: absolute;
+  top: -12px;
+  bottom: -14px;
+  width: 13px;
+  border: 2px solid #64472f;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #90673e, #c29761, #8f643d);
+  content: '';
+}
+.farm-entrance-gate::before {
+  left: -12px;
+}
+.farm-entrance-gate::after {
+  right: -12px;
+}
+.farm-workshop-gate {
+  width: 108px;
+  height: 57px;
+  background:
+    linear-gradient(-27deg, transparent 44%, #7d5939 45% 51%, transparent 52%),
+    repeating-linear-gradient(0deg, #c3a070 0 12px, #8d6946 12px 17px);
+}
+.farm-canvas .farm-world-decoration {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+}
+.farm-canvas .farm-world-decoration > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px #3b40263a);
+}
+.farm-canvas .farm-world-decoration:hover > img,
+.farm-canvas .farm-world-decoration:focus-visible > img {
+  filter: drop-shadow(0 0 5px #fff6bf);
+}
+.farm-world-tooltip {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(100% - 10px);
+  left: 50%;
+  display: none;
+  width: 220px;
+  padding: 8px 10px;
+  border: 1px solid #af8a55;
+  border-radius: 9px;
+  background: #fff8e9f5;
+  color: #4d3623;
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.farm-world-decoration:is(:hover, :focus-visible) > .farm-world-tooltip {
+  display: block;
+}
+.farm-canvas .farm-world-animal[data-species] {
+  animation: none;
+}
+.farm-canvas .farm-world-animal[data-species]::before {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: calc(var(--animal-size) * 0.65);
+  height: 8px;
+  border-radius: 50%;
+  background: #51482b2c;
+  transform: translateX(-50%);
+  content: '';
+  pointer-events: none;
+}
+.farm-canvas .farm-world-animal[data-species] > .farm-animal-sprite {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: var(--animal-size);
+  height: var(--animal-size);
+  display: block;
+  overflow: hidden;
+  transform: translateX(-50%) scaleX(var(--animal-facing, 1));
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.farm-canvas .farm-animal-sprite > img {
+  display: block;
+  width: 800%;
+  max-width: none;
+  height: 100%;
+  object-fit: fill;
+  transform: translateX(calc(var(--animal-frame, 0) * -12.5%));
+  pointer-events: none;
+}
+.farm-canvas .farm-world-animal[data-stage='cub'] > .farm-animal-sprite {
+  scale: 0.65;
+}
+.farm-canvas .farm-world-animal[data-stage='growing'] > .farm-animal-sprite {
+  scale: 0.85;
+}
+.farm-canvas .farm-world-animal:is(:hover, :focus-visible) > .farm-animal-sprite {
+  filter: drop-shadow(0 0 4px #fff7c9);
+}
+.farm-canvas .farm-world-animal[data-species] > .farm-small-bubble {
+  top: auto;
+  bottom: calc(var(--animal-size) - 2px);
+  font-size: 15px;
+  transform: translateX(-50%);
+}
+.farm-canvas
+  .farm-world-animal[data-ready='false'][data-paused='false']:not([data-stage='harvestable'])
+  > .farm-small-bubble {
+  visibility: hidden;
+}
+.farm-canvas .farm-pasture-cat {
+  width: 76px;
+  height: 76px;
+}
+.farm-canvas .farm-pasture-mosquito {
+  animation: farm-mosquito-flight var(--fly-duration) ease-in-out var(--fly-delay) infinite;
+}
+.farm-canvas .farm-pasture-mosquito > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.farm-canvas .farm-pasture-mosquito > .farm-mosquito-body {
+  clip-path: polygon(0 0, 38% 0, 38% 36%, 48% 48%, 100% 50%, 100% 100%, 0 100%);
+}
+.farm-canvas .farm-pasture-mosquito > .farm-mosquito-wings {
+  clip-path: polygon(
+    40% 42%,
+    47% 30%,
+    61% 12%,
+    69% 9%,
+    74% 16%,
+    69% 27%,
+    89% 25%,
+    94% 30%,
+    88% 39%,
+    49% 48%
+  );
+  transform-origin: 44% 45%;
+  animation: farm-mosquito-wings 110ms steps(2, end) infinite;
+}
+.farm-canvas .farm-pasture-mosquito:is(:hover, :focus, :disabled),
+.farm-canvas .farm-pasture-mosquito:is(:hover, :focus, :disabled) > .farm-mosquito-wings {
+  animation-play-state: paused;
+}
+@keyframes farm-mosquito-flight {
+  0%,
+  8%,
+  100% {
+    translate: calc(var(--fly-travel-x) * -1) 0;
+  }
+  25%,
+  33% {
+    translate: 0 calc(var(--fly-travel-y) * -1);
+  }
+  50%,
+  58% {
+    translate: var(--fly-travel-x) 0;
+  }
+  75%,
+  83% {
+    translate: 0 var(--fly-travel-y);
+  }
+}
+@keyframes farm-mosquito-wings {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scaleY(0.6) rotate(-10deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) scaleY(1.05) rotate(7deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .farm-canvas .farm-pasture-mosquito,
+  .farm-canvas .farm-pasture-mosquito > .farm-mosquito-wings {
+    animation: none;
+  }
+}

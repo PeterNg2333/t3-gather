@@ -4,13 +4,13 @@
   "ownerPaths": ["apps/client/src/plugins/games/qq-farm/"],
   "userJourney": {
     "entryPoint": "Sign in as a teammate, open Settings -> Games -> Farm, and dismiss the summary dialog.",
-    "action": "Inspect farm plots, switch tools or scenes, and verify responsive scaling at desktop and compact 16:9 viewports.",
-    "expectedObservation": "Farm canvas, HUD, and barn controls stay visible inside the centered 16:9 frame with zero uncaught page errors."
+    "action": "Use the nine reference tools, inspect their wooden lower backing, switch scenes, and verify responsive scaling at desktop and compact 16:9 viewports.",
+    "expectedObservation": "Farm plots, tooltips, and Barn quantity controls remain usable inside the centered 16:9 frame. Pasture animals use eight distinct walking poses and pause their steps and travel together."
   },
   "guardrails": {
     "maxBounds": "Max 50 players per room, 999 stock per item, 20 activity logs, and 1,200 daily T3 vouchers. Pasture holds six animals per enclosure, six machines, six pond slots, and 1,000 fodder. Room JSON stays below 850,000 bytes.",
-    "legacySaveBehavior": "Schema version 1 remains readable. The acting player's legacy cow and workshop job migrate once without losing inventory, progress, or other players' data.",
-    "otherPlayersView": "Visitors view friend farms without owner-only tools or private logs.",
+    "legacySaveBehavior": "Schema version 1 remains readable. The acting player's legacy cow and workshop job migrate once without losing inventory, Farm XP, jobs, or other players' data. Missing Pasture and Workshop progress starts at level 1 without removing existing animals or machines.",
+    "otherPlayersView": "Visitors can view friend farms. Owner-only toolbar actions remain disabled, and private logs remain unavailable.",
     "viewportCheck": "Farm HUD and dialogs fit compact and desktop frames. Farm localization coverage also checks English and Traditional Chinese at 1280x720 and 900x500 Preview."
   },
   "verification": {
@@ -18,7 +18,7 @@
     "controlledFailureCase": "Compact viewports and Preview mode reject overflow outside the 16:9 frame and fail if controls overlap the bottom bar.",
     "snapshotAccounts": ["grace@example.com"],
     "status": "updated",
-    "changeNote": "Preserve responsive boundary assertions and add overhaul viewports. Production, localization, unit, and migration specs cover the expanded economy and legacy saves.",
-    "driftReason": "The former single-cow and single-job production UI is replaced by twelve animal species and six machines. Farm production coverage now exercises all animals and fourteen recipes. Responsive assertions remain and include 1280x720 and 900x500."
+    "changeNote": "Preserve responsive boundary assertions and Barn partial-sale coverage. Farm parity tests cover nine tools, hover and keyboard hints, separate progress, pond nursery actions, and four viewport sizes. The walking test checks all twelve eight-frame bitmaps, live pose changes, paused hit areas, and reduced motion.",
+    "driftReason": "The original nine-tool order replaces the Auto and More layout. Friends use the existing scene rail. The field uses six columns and three rows, with ground-aligned hit areas. Tooltip, overflow, input, and save assertions remain; the new sprite checks add walking evidence."
   }
 }

@@ -21,15 +21,33 @@ const FarmProductionContext = ({
   const close = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
+  const closeAction = useRef(onClose)
   const { frame, width, height, left, top } = productionContextLayout(overlay.size, point)
+  useEffect(() => {
+    closeAction.current = onClose
+  }, [onClose])
   useEffect(() => {
     if (!trigger.current && document.activeElement instanceof HTMLElement)
       trigger.current = document.activeElement
     close.current?.focus({ preventScroll: true })
+    const keydown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest('details[open]')) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        closeAction.current()
+      } else if (panel.current) containFarmModalTab(panel.current, event)
+    }
+    document.addEventListener('keydown', keydown, true)
     return () => {
+      document.removeEventListener('keydown', keydown, true)
       if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true })
     }
   }, [])
+  useEffect(() => {
+    if (panel.current && !panel.current.contains(document.activeElement))
+      close.current?.focus({ preventScroll: true })
+  }, [overlay.snapshot.busy])
   const dismiss = () => {
     onClose()
   }
@@ -46,12 +64,6 @@ const FarmProductionContext = ({
         maxHeight: height,
         transform: `scale(${1 / frame.scale})`,
         transformOrigin: 'top left',
-      }}
-      onKeyDown={(event) => {
-        if (panel.current) containFarmModalTab(panel.current, event.nativeEvent)
-        if (event.key !== 'Escape') return
-        event.stopPropagation()
-        dismiss()
       }}
     >
       <header>

@@ -120,19 +120,19 @@ const FarmProductionSchema = z
       const animals = value.animals ?? []
       const machines = value.machines ?? []
       const pond = value.pondSlots ?? []
-      const validEnclosures =
+      const validFodder = value.fodder !== 0 || (value.fodderUsed ?? 0) === 0
+      const validAnimals =
         new Set(animals.map((entry) => entry.id)).size === animals.length &&
         animals.filter((entry) => entry.enclosure === 'nest').length <=
           (value.nestLevel ?? 1) * 2 &&
         animals.filter((entry) => entry.enclosure === 'pen').length <= (value.penLevel ?? 1) * 2
-      return (
-        (value.fodder !== 0 || (value.fodderUsed ?? 0) === 0) &&
-        validEnclosures &&
+      const validMachines =
         new Set(machines.map((entry) => entry.slot)).size === machines.length &&
-        machines.every((entry) => entry.slot < value.workshop) &&
+        machines.every((entry) => entry.slot < value.workshop)
+      const validPond =
         new Set(pond.map((entry) => entry.slot)).size === pond.length &&
         pond.every((entry) => entry.slot < (value.pondLevel ?? 1) * 2)
-      )
+      return validFodder && validAnimals && validMachines && validPond
     }),
   )
 export { FarmProductionSchema }

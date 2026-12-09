@@ -1,0 +1,128 @@
+import { createElement } from 'react'
+import { describe, expect, test } from 'vitest'
+import { FarmToolDock } from '@/plugins/games/qq-farm/overlay/FarmToolDock.tsx'
+import { FarmPondContents } from '@/plugins/games/qq-farm/overlay/FarmPondModal.tsx'
+import { FarmHudBar } from '@/plugins/games/qq-farm/overlay/FarmHudBar.tsx'
+import { FarmToolsModal } from '@/plugins/games/qq-farm/overlay/FarmToolsModal.tsx'
+import { FarmPastureShopModal } from '@/plugins/games/qq-farm/overlay/FarmPastureShopModal.tsx'
+import { FarmWorkshopRecipe } from '@/plugins/games/qq-farm/overlay/FarmWorkshopRecipe.tsx'
+import { projectProduction } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
+import { overlayFor, renderFarm, stockedRoom } from './farm-ui.fixture.ts'
+
+describe('Farm controls stay understandable without opening the shop', () => {
+  test('keeps the nine original tools in order without Auto or More substitutes', () => {
+    const { html, text } = renderFarm(
+      'en',
+      createElement(FarmToolDock, { overlay: overlayFor(stockedRoom()) }),
+    )
+    expect(
+      [...html.matchAll(/<button[^>]*aria-label="([^"]+)"/g)].map((match) => match[1]),
+    ).toEqual([
+      'Shovel',
+      'Backpack',
+      'Water',
+      'Spray',
+      'Weed',
+      'Harvest',
+      'Harvest all',
+      'Warehouse',
+      'Toolbox',
+    ])
+    expect(text).not.toContain('Auto')
+    expect(text).not.toContain('Care for all')
+    expect(html).not.toContain('<summary')
+    expect(html).not.toContain('More')
+    expect(html).not.toContain('aria-label="Friends"')
+    expect(html).not.toContain('aria-label="Market"')
+    expect(html).toContain('farm-classic-tools-track')
+  })
+
+  test('keeps the original nine Traditional Chinese labels while visiting or using a narrow frame', () => {
+    const overlay = overlayFor(stockedRoom(), { ownerId: 'bob' })
+    overlay.size = { width: 390, height: 219 }
+    const { html } = renderFarm('tc', createElement(FarmToolDock, { overlay }))
+    expect(
+      [...html.matchAll(/<button[^>]*aria-label="([^"]+)"/g)].map((match) => match[1]),
+    ).toEqual(['鏟地', '背包', '澆水', '除蟲', '除草', '收穫', '全收', '倉庫', '工具箱'])
+    expect(html).not.toContain('<summary')
+  })
+
+  test('keeps care and clearing batches available in the toolbox instead of adding toolbar items', () => {
+    const overlay = overlayFor(stockedRoom())
+    const { text, html } = renderFarm(
+      'en',
+      createElement(FarmToolsModal, {
+        farm: overlay.myFarm,
+        own: true,
+        onSelect: overlay.selectTool,
+        onMarket: () => overlay.open('shop'),
+        onClose: overlay.close,
+        batchActions: {
+          busy: false,
+          careCount: 0,
+          clearCount: 0,
+          onCare: () => {},
+          onClear: () => {},
+        },
+      }),
+    )
+    expect(text).toContain('Care for all')
+    expect(text).toContain('Clear withered plots')
+    expect(html).toMatch(/data-batch="care"[^>]*disabled=""/)
+    expect(html).toMatch(/data-batch="clear"[^>]*disabled=""/)
+  })
+
+  test('separates pond purchases and storage with stable short action labels', () => {
+    const { html, text } = renderFarm(
+      'en',
+      createElement(FarmPondContents, { overlay: overlayFor(stockedRoom()) }),
+    )
+    expect(text).toContain('Fish nursery')
+    expect(text).toContain('Fish storage')
+    expect(text).toContain('Farm level')
+    expect(html.match(/>Stock fry<\/button>/g)).toHaveLength(6)
+    expect(html).not.toMatch(/>Stock [^<]+ fry<\/button>/)
+  })
+
+  test('a high farm level cannot bypass the displayed pasture or workshop gates', () => {
+    const overlay = overlayFor(stockedRoom())
+    const farm = overlay.viewedFarm!
+    farm.level = 30
+    farm.pastureProgress = { level: 1, xp: 7 }
+    farm.workshopProgress = { level: 1, xp: 11 }
+    const stock = projectProduction(farm, overlay.now)
+    stock.workshop = 6
+    const shop = renderFarm('en', createElement(FarmPastureShopModal, { overlay, stock })).html
+    const hen = shop.match(/data-species="chicken"([\s\S]*?)<\/article>/)?.[1] ?? ''
+    const swan = shop.match(/data-species="swan"([\s\S]*?)<\/article>/)?.[1] ?? ''
+    expect(hen).not.toContain('disabled=""')
+    expect(swan).toContain('disabled=""')
+    expect(swan).toContain('Requires Pasture level')
+    const recipe = renderFarm(
+      'en',
+      createElement(FarmWorkshopRecipe, {
+        overlay,
+        stock,
+        id: 'royal-feast',
+        slot: 0,
+      }),
+    )
+    expect(recipe.html).toContain('disabled=""')
+    expect(recipe.text).toContain('Workshop level')
+    const hud = renderFarm(
+      'en',
+      createElement(FarmHudBar, {
+        myFarm: farm,
+        viewedFarm: farm,
+        ownerName: 'Alice',
+        isOwnFarm: true,
+        domain: 'pasture',
+        onOpenMenu: () => {},
+        onOpenRewards: () => {},
+      }),
+    )
+    expect(hud.text).toContain('Pasture level 1')
+    expect(hud.text).toContain('7 /')
+    expect(hud.text).not.toContain('Farm level 30')
+  })
+})

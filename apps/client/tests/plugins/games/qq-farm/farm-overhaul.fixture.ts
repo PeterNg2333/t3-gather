@@ -10,6 +10,8 @@ const establishedRoom = (): FarmRoomState => {
   const room = seedRoomWithPlayers(alice, bob, carol, dave)
   for (const farm of Object.values(room.players)) {
     farm.level = 30
+    farm.pastureProgress = { level: 30, xp: 0 }
+    farm.workshopProgress = { level: 30, xp: 0 }
     farm.coins = 10_000_000
     farm.vouchers = 100000
     farm.production = migrateProduction(createProduction(), BASE_TIME)

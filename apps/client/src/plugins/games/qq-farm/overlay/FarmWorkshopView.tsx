@@ -105,11 +105,6 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
           />
         )}
         <FarmSceneTool label={t('workshopStock')} asset="basket" onClick={() => select('stock')} />
-        <FarmSceneTool
-          label={t('hotOrders')}
-          asset="icon-orders"
-          onClick={() => select('orders')}
-        />
       </FarmProductionToolbar>
       {selected !== null && (
         <FarmProductionContext

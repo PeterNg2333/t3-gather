@@ -1,7 +1,7 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { openFarm } from '#e2e/support/farm.ts'
-import { farmFixture, populateFarm } from '#e2e/support/farm-fixture.ts'
-import { captureFarmScenes } from '#e2e/support/farm-visual.ts'
+import { farmFixture, populateFarm } from '#e2e/ui/farm-fixture.helper.ts'
+import { captureFarmScenes } from '#e2e/ui/farm-visual.helper.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
 for (const language of ['en', 'tc'] as const) {
@@ -11,6 +11,7 @@ for (const language of ['en', 'tc'] as const) {
       request,
     }) => {
       test.setTimeout(120_000)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.setViewportSize(
         viewport === 'desktop' ? { width: 1280, height: 720 } : { width: 900, height: 500 },
       )

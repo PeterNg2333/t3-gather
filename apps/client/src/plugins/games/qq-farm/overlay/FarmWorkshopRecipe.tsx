@@ -7,6 +7,7 @@ import {
   type WorkshopIngredient,
 } from '../model/workshop.catalog.ts'
 import { farmCountdown } from '../model/locale.helper.ts'
+import { getProgress } from '../model/progression.helper.ts'
 import { heldIngredient, outputHeld } from '../model/production-view.helper.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import type { WorkshopRecipeId, PlayerFarm } from '../model/types.ts'
@@ -57,20 +58,30 @@ const FarmWorkshopUpgrade = ({
 }) => {
   const { t } = useFarmLocale()
   const offer = WORKSHOP_UPGRADES[stock.workshop]
+  const level = getProgress(overlay.viewedFarm, 'workshop').level
+  const reason =
+    overlay.snapshot.busy || !overlay.viewedFarm
+      ? t('actionBusy')
+      : offer && level < offer.level
+        ? t('requiresWorkshopLevel', { n: offer.level })
+        : offer && overlay.viewedFarm.coins < offer.cost
+          ? t('notEnoughCoins')
+          : ''
   return (
     <>
       <p>{t('machineCapacity', { n: stock.workshop })}</p>
       {offer ? (
         <>
-          <p>{t('levelCost', { level: offer.level, n: offer.cost })}</p>
+          <p>{t('workshopLevelCost', { level: offer.level, n: offer.cost })}</p>
           {overlay.own && (
             <button
               type="button"
               className="farm-production-button"
+              title={reason || t('hintUpgrade')}
               disabled={
                 overlay.snapshot.busy ||
                 !overlay.viewedFarm ||
-                overlay.viewedFarm.level < offer.level ||
+                getProgress(overlay.viewedFarm, 'workshop').level < offer.level ||
                 overlay.viewedFarm.coins < offer.cost
               }
               onClick={() => overlay.dispatch({ type: 'upgrade-workshop' })}
@@ -78,6 +89,7 @@ const FarmWorkshopUpgrade = ({
               {t('upgradeMachine')}
             </button>
           )}
+          {reason && <small>{reason}</small>}
         </>
       ) : (
         <p>{t('maximumTier')}</p>
@@ -99,14 +111,28 @@ const FarmWorkshopRecipe = ({
   const { locale, t } = useFarmLocale()
   const recipe = WORKSHOP_RECIPES[id]
   const name = recipeName(locale, id)
-  const locked = (overlay.viewedFarm?.level ?? 1) < recipe.level || stock.workshop < recipe.workshop
+  const locked =
+    getProgress(overlay.viewedFarm, 'workshop').level < recipe.level ||
+    stock.workshop < recipe.workshop
   const available = recipe.ingredients.every(
     (item) => heldIngredient(overlay.viewedFarm, stock, item) >= item.quantity,
   )
   const output = outputHeld(overlay.viewedFarm, stock, recipe)
+  const full = output + recipe.output.quantity > 999
   const machine = stock.machines.find((entry) => entry.slot === slot)
   const occupied = Boolean(machine)
-  const cannotStart = overlay.snapshot.busy || !overlay.viewedFarm || locked || !available
+  const reason =
+    overlay.snapshot.busy || !overlay.viewedFarm
+      ? t('actionBusy')
+      : locked || slot >= stock.workshop
+        ? t('recipeRequirements', { level: recipe.level, workshop: recipe.workshop })
+        : !available
+          ? t('missingIngredients')
+          : occupied
+            ? t('machineOccupied')
+            : full
+              ? t('inventoryFull')
+              : ''
   return (
     <article className="farm-recipe-card" aria-label={name}>
       <img className="farm-recipe-output" src={FARM_ASSET_URLS[RECIPE_ASSETS[id]]} alt="" />
@@ -119,22 +145,19 @@ const FarmWorkshopRecipe = ({
         <small>{t('recipeRequirements', { level: recipe.level, workshop: recipe.workshop })}</small>
       )}
       {!available && <small>{t('missingIngredients')}</small>}
-      {output + recipe.output.quantity > 999 && <small>{t('inventoryFull')}</small>}
+      {full && <small>{t('inventoryFull')}</small>}
       {overlay.own && (
         <button
           type="button"
           className="farm-production-button"
-          disabled={
-            cannotStart ||
-            occupied ||
-            slot >= stock.workshop ||
-            output + recipe.output.quantity > 999
-          }
+          title={reason || t('makeRecipe', { name })}
+          disabled={Boolean(reason)}
           onClick={() => overlay.dispatch({ type: 'start-machine', slot, recipeId: id })}
         >
           {t('makeRecipe', { name })}
         </button>
       )}
+      {occupied && <small>{t('machineOccupied')}</small>}
     </article>
   )
 }

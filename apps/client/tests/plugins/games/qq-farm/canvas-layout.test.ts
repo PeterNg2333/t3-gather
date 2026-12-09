@@ -22,7 +22,7 @@ test.each([
 test.each([7, 10, 13, 18])(
   'fixed farm canvas reserves pasture, pond, and toolbar around %i plots',
   (count) => {
-    const layout = fieldLayout(FARM_CANVAS.width, FARM_CANVAS.height, count)
+    const layout = fieldLayout(FARM_CANVAS.width, FARM_CANVAS.height)
     for (let index = 0; index < count; index++) {
       const point = plotPosition(index, layout)
       expect(layout.x + (point.x - 69) * layout.scale).toBeGreaterThanOrEqual(239.999)

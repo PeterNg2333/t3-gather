@@ -111,10 +111,8 @@ describe('all fourteen recipes and six real machine slots', () => {
     supply(room, WORKSHOP_RECIPES.cream.ingredients)
     for (const slot of [-1, 6, 0.5, NaN])
       expect(() => act(room, { type: 'start-machine', slot, recipeId: 'cream' })).toThrow(/slot/)
-    room.players.alice.level = 1
-    expect(() => act(room, { type: 'start-machine', slot: 0, recipeId: 'cream' })).toThrow(
-      /Unlocks/,
-    )
+    room.players.alice.workshopProgress = { xp: 0, level: 1 }
+    expect(() => act(room, { type: 'start-machine', slot: 0, recipeId: 'jam' })).toThrow(/Unlocks/)
     expect(before.players.alice.production!.machines).toEqual([])
   })
 })
@@ -125,6 +123,8 @@ describe('deterministic hot orders', () => {
     for (const level of [1, 2, 4, 10, 30]) {
       const farm = structuredClone(room.players.alice)
       farm.level = level
+      farm.pastureProgress = { xp: 0, level }
+      farm.workshopProgress = { xp: 0, level }
       const before = structuredClone(farm)
       const board = ordersFor(farm, BASE_TIME)
       expect(board).toHaveLength(3)
@@ -163,7 +163,9 @@ describe('deterministic hot orders', () => {
         }),
       ).toEqual(room)
       const levelBonus =
-        room.players.alice.level > original.players.alice.level ? room.players.alice.level * 150 : 0
+        room.players.alice.workshopProgress!.level > original.players.alice.workshopProgress!.level
+          ? room.players.alice.workshopProgress!.level * 150
+          : 0
       expect(room.players.alice.coins).toBe(before + order.coins + levelBonus)
       for (const item of order.ingredients)
         expect(

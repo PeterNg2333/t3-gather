@@ -199,6 +199,13 @@ interface PlayerItems {
   dogFood: number
 }
 
+interface FarmProgress {
+  xp: number
+  level: number
+}
+
+type FarmDomain = 'farm' | 'pasture' | 'workshop'
+
 interface PlayerFarm {
   uid: Uid
   seat: number
@@ -207,6 +214,8 @@ interface PlayerFarm {
   vouchers: number
   xp: number
   level: number
+  pastureProgress?: FarmProgress
+  workshopProgress?: FarmProgress
   seeds: Record<CropId, number>
   barn: Record<CropId, number>
   items: PlayerItems
@@ -449,6 +458,8 @@ interface FarmActionFeedback {
 }
 
 export type {
+  FarmProgress,
+  FarmDomain,
   AnimalId,
   ByproductId,
   Enclosure,

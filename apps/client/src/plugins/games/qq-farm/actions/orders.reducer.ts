@@ -29,7 +29,7 @@ const ORDERS_HANDLERS: FarmActionHandlers<'complete-order' | 'refresh-order'> = 
       throw new Error('Not enough ingredients for this order.')
     for (const item of order.ingredients) consumeIngredient(context, item)
     context.self.coins += order.coins
-    grantXp(context.self, order.xp, context.now, context.player)
+    grantXp(context.self, order.xp, context.now, context.player, 'workshop')
     stock.ordersCompletedToday += 1
     stock.orderGenerations[slot] = Math.max(stock.ordersCompletedToday, order.generation + 1)
     progressDaily(context.self, context.now, 'ordersCompleted')
