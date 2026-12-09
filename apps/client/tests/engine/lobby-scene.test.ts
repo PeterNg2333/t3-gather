@@ -333,6 +333,49 @@ describe('LobbyScene', () => {
     expect(fn(missingSprite, 'setTexture')).toHaveBeenCalledWith('theme:1:hero', undefined)
   })
 
+  test.each([
+    { facing: 'right', moving: false },
+    { facing: 'left', moving: false },
+    { facing: 'right', moving: true },
+    { facing: 'left', moving: true },
+  ] as const)(
+    'keeps the foot anchor stable during entity sync ($facing, moving=$moving)',
+    ({ facing, moving }) => {
+      const theme = createTheme('default', '#101820')
+      theme.appearancePackages = { [officeAppearance.packageId]: officeAppearance }
+      const scene = new LobbyScene(
+        { world: createWorld(), theme, fallbackTheme: theme },
+        createStubLoader(),
+      )
+      const runtime = attachFakePhaserRuntime(scene)
+      runtime.registerTexture('theme:1:appearance-avatar-one-right')
+      scene.create()
+      const entity = createEntity('player', 1, 1, {
+        appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+        motion: { px: 1, py: 1, facing, moving, frame: 0 },
+      })
+      scene.setEntities([entity])
+      const sprite = runtime.ofKind('sprite').at(-1)!
+      for (const time of [16, 64, 140, 156, 280, 296]) {
+        scene.time.now = time
+        scene.setEntities([entity])
+        expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
+        scene.update(time, 16)
+        expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
+      }
+      scene.setEntities([
+        createEntity('player', 1, 1, {
+          spec: { presetId: 'walker' },
+          motion: { px: 1, py: 1, facing, moving: true, frame: 0 },
+        }),
+      ])
+      expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 1)
+      scene.setEntities([entity])
+      expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
+      runtime.triggerShutdown()
+    },
+  )
+
   test('keeps a hidden older official version available to existing players', () => {
     const theme = createTheme('default', '#101820')
     theme.appearancePackages = {
