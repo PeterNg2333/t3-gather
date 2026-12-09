@@ -162,6 +162,7 @@ class PersonalAppearanceStorage {
         (index.activeSlot !== null ||
           member?.appearanceRef !== undefined ||
           avatar?.assetId !== expectedLegacy.assetId ||
+          avatar?.actionAssetId !== expectedLegacy.actionAssetId ||
           avatar?.customImageUrl !== expectedLegacy.customImageUrl)
       const slotChanged = index.candidateSlot !== slot || Boolean(index.previousSlot)
       if (slotChanged || version.state !== 'ready' || legacyChanged)

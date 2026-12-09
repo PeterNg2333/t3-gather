@@ -1,5 +1,6 @@
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 import { officialAppearanceKey } from '@/shared/assets/official-appearance.catalog.ts'
+import type { PersonalItem } from './appearance-gallery-personal.hook.ts'
 
 interface GalleryItem {
   manifest: AppearanceManifest
@@ -9,39 +10,34 @@ interface GalleryItem {
 const AppearanceGalleryCards = ({
   items,
   selectedId,
-  showPersonal,
-  personalThumbnail,
-  personalName,
+  personalItems,
   onSelect,
-  onPersonalSelect,
 }: {
   items: readonly GalleryItem[]
   selectedId: string
-  showPersonal: boolean
-  personalThumbnail: string | null
-  personalName: string
+  personalItems: readonly PersonalItem[]
   onSelect(id: string): void
-  onPersonalSelect(): void
 }) => (
   <div className="grid auto-rows-min grid-cols-2 gap-2 p-3">
-    {showPersonal && (
+    {personalItems.map((personal, index) => (
       <button
+        key={personal.key}
         type="button"
-        aria-label="Preview my appearance"
-        aria-pressed={selectedId === 'personal'}
+        aria-label={index === 0 ? 'Preview my appearance' : `Preview ${personal.manifest.name}`}
+        aria-pressed={selectedId === personal.key}
         className="flex min-w-0 flex-col items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-3 aria-pressed:border-sky-300"
-        onClick={onPersonalSelect}
+        onClick={() => onSelect(personal.key)}
       >
-        {personalThumbnail ? (
-          <img src={personalThumbnail} alt="" className="h-20 w-20 object-contain" />
+        {personal.thumbnail ? (
+          <img src={personal.thumbnail} alt="" className="h-20 w-20 object-contain" />
         ) : (
           <span className="h-20 w-20 rounded-lg bg-white/10" />
         )}
-        <span className="w-full truncate text-center text-sm" title={personalName}>
-          {personalName}
+        <span className="w-full truncate text-center text-sm" title={personal.manifest.name}>
+          {personal.manifest.name}
         </span>
       </button>
-    )}
+    ))}
     {items.map(({ manifest, thumbnailUrl }) => (
       <button
         key={`${manifest.packageId}/${manifest.versionId}`}

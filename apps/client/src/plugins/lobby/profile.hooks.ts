@@ -9,8 +9,6 @@ import {
 import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
 import { avatarPayload } from './profile.helper.ts'
 
-type ArtKind = 'actions' | 'mount'
-
 const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) => {
   const { avatar } = user
   const [name, setName] = useState(user.displayName)
@@ -27,7 +25,6 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
   const [legacyImage, setLegacyImage] = useState(
     avatar.assetId ? '' : (avatar.customImageUrl ?? ''),
   )
-  const [artKind, setArtKind] = useState<ArtKind>('actions')
   const [presetChosen, setPresetChosen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { library } = assetState
@@ -81,10 +78,7 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     setActionAssetId('')
   }
 
-  const select = (id: string) => {
-    if (artKind === 'actions') setActionAssetId(id)
-    else setMountAssetId(id)
-  }
+  const selectMount = (id: string) => setMountAssetId(id)
 
   return {
     name,
@@ -96,13 +90,9 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     saving,
     assets,
     assetState,
-    artKind,
-    setArtKind,
-    select,
+    selectMount,
     clearImage,
-    setActionAssetId,
     setMountAssetId,
-    hasActions: Boolean(actionAssetId && resolveAsset(library, actionAssetId)),
     imageUrl: user.appearanceRef ? null : (resolveAsset(library, assetId)?.imageUrl ?? legacyImage),
     mountUrl: resolveAsset(library, mountAssetId)?.imageUrl,
     error,
@@ -112,4 +102,3 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
 }
 
 export { useProfileDraft }
-export type { ArtKind }

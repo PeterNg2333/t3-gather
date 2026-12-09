@@ -40,6 +40,10 @@ const hashBlob = async (blob: Blob): Promise<string> => {
 const staticAppearancePackage = async (
   ownerUid: string,
   image: Blob,
+  identity: { packageId: string; name: string } = {
+    packageId: 'original-avatar',
+    name: 'Original avatar',
+  },
 ): Promise<{
   manifest: AppearanceManifest
   payloads: readonly { id: string; blob: Blob }[]
@@ -85,10 +89,10 @@ const staticAppearancePackage = async (
   const manifest: AppearanceManifest = {
     schemaVersion: 1,
     source: 'personal',
-    packageId: 'original-avatar',
+    packageId: identity.packageId,
     versionId: `v-${sha256.slice(0, 24)}`,
     ownerUid,
-    name: 'Original avatar',
+    name: identity.name,
     style: 'smooth',
     renderer: 'sprite',
     canvasSize: { w: width, h: sourceHeight },

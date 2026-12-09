@@ -1,7 +1,7 @@
 import type { SessionPort, User } from '@/kernel/sdk.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { ActionPatternHelp, ArtworkPicker, ArtworkPreview } from './ProfileArtwork.tsx'
+import { ActionPatternHelp, ArtworkPreview, MountPicker } from './ProfileArtwork.tsx'
 import { ProfileAppearanceUpload } from './ProfileAppearanceUpload.tsx'
 import { useProfileDraft } from './profile.hooks.ts'
 
@@ -50,21 +50,13 @@ const ProfileForm = ({
         </span>
       </label>
       <ProfileAppearanceUpload session={session} />
-      <ArtworkPicker
-        kind={draft.artKind}
-        onKind={draft.setArtKind}
+      <MountPicker
         assets={draft.assets}
         state={draft.assetState}
         busy={saving}
-        onSelect={draft.select}
+        onSelect={draft.selectMount}
       />
-      <ActionPatternHelp
-        onUseBuiltIn={() => draft.setActionAssetId('')}
-        onCopyFailed={draft.setError}
-      />
-      {draft.hasActions && (
-        <p className="text-xs">Custom actions selected. Save profile to apply.</p>
-      )}
+      <ActionPatternHelp onCopyFailed={draft.setError} />
       {mountUrl && (
         <ArtworkPreview
           url={mountUrl}

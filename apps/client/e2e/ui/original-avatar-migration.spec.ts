@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -7,6 +9,7 @@ const firestorePort = Number(process.env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT ?
 const adminHeaders = { Authorization: 'Bearer owner' }
 const imageUrl =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWL6n8bwHwAAAP//t07F4gAAAAZJREFUAwAGPAJnX5i+PwAAAABJRU5ErkJggg=='
+const actionUrl = `data:image/png;base64,${readFileSync(fileURLToPath(new URL('../fixtures/legacy-actions.png', import.meta.url))).toString('base64')}`
 
 test('old Replace image becomes a personal package and remains selectable after reload', async ({
   page,
@@ -81,4 +84,146 @@ test('old Replace image becomes a personal package and remains selectable after 
   await expect(page.getByRole('button', { name: 'Preview my appearance' })).toContainText(
     'Original avatar',
   )
+})
+
+test('old image and action sheet join Gallery without replacing Studio selection', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  const account = `all-old-${crypto.randomUUID().slice(0, 8)}`
+  const email = `${account}@team.example.com`
+  await signInAs(page, account, { email })
+  const accountsResponse = await request.get(
+    `http://127.0.0.1:${authPort}/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,
+    { headers: adminHeaders },
+  )
+  expect(accountsResponse.ok()).toBe(true)
+  const accounts = (await accountsResponse.json()) as {
+    users?: { email?: string; localId: string }[]
+  }
+  const uid = accounts.users?.find((user) => user.email === email)?.localId
+  expect(uid).toBeTruthy()
+  const root = `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents`
+  const slot = (id: string, kind: string, url: string) => ({
+    mapValue: {
+      fields: {
+        id: { stringValue: id },
+        name: { stringValue: id },
+        kind: { stringValue: kind },
+        imageUrl: { stringValue: url },
+      },
+    },
+  })
+  const library = await request.patch(`${root}/assetLibraries/${uid}`, {
+    headers: adminHeaders,
+    data: {
+      fields: {
+        slots: {
+          mapValue: {
+            fields: {
+              '0': slot('old-image', 'avatar', imageUrl),
+              '1': slot('old-actions', 'actions', actionUrl),
+            },
+          },
+        },
+        updatedAt: { integerValue: String(Date.now()) },
+      },
+    },
+  })
+  expect(library.ok()).toBe(true)
+  const memberUrl = `${root}/members/${uid}`
+  const patch = await request.patch(
+    `${memberUrl}?updateMask.fieldPaths=avatar&updateMask.fieldPaths=appearanceRef`,
+    {
+      headers: adminHeaders,
+      data: {
+        fields: {
+          avatar: {
+            mapValue: {
+              fields: {
+                presetId: { stringValue: 'default' },
+                assetId: { stringValue: 'old-image' },
+                actionAssetId: { stringValue: 'old-actions' },
+              },
+            },
+          },
+          appearanceRef: {
+            mapValue: {
+              fields: {
+                source: { stringValue: 'official' },
+                packageId: { stringValue: 'studio-avatar-one' },
+                versionId: { stringValue: 'v1' },
+              },
+            },
+          },
+        },
+      },
+    },
+  )
+  expect(patch.ok()).toBe(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Open appearance gallery' }).click()
+  const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
+  await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toContainText(
+    'Original avatar',
+  )
+  const actions = gallery.getByRole('button', { name: 'Preview Original actions' })
+  await expect(actions).toBeVisible()
+  await actions.click()
+  await expect(gallery.getByLabel('Appearance details')).toContainText('Original actions')
+  await expect
+    .poll(() =>
+      gallery.getByLabel('idle facing down preview').evaluate((canvas) => {
+        const surface = canvas as HTMLCanvasElement
+        return surface.getContext('2d')?.getImageData(32, 20, 1, 1).data[3] ?? 0
+      }),
+    )
+    .toBeGreaterThan(0)
+  await gallery.getByRole('combobox', { name: 'Preview action' }).selectOption('farm')
+  await expect
+    .poll(() =>
+      gallery.getByLabel('farm facing down preview').evaluate((canvas) => {
+        const surface = canvas as HTMLCanvasElement
+        return surface.getContext('2d')?.getImageData(32, 20, 1, 1).data[0] ?? 0
+      }),
+    )
+    .toBeGreaterThan(200)
+  const before = await request.get(memberUrl, { headers: adminHeaders })
+  expect((await before.json()).fields.appearanceRef.mapValue.fields.source.stringValue).toBe(
+    'official',
+  )
+  await gallery.getByRole('button', { name: 'Apply my appearance' }).click()
+  await expect(gallery).not.toBeVisible()
+  const after = await request.get(memberUrl, { headers: adminHeaders })
+  expect((await after.json()).fields.appearanceRef.mapValue.fields.packageId.stringValue).toBe(
+    'original-actions',
+  )
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Open appearance gallery' }).click()
+  await expect(page.getByRole('button', { name: 'Preview my appearance' })).toContainText(
+    'Original actions',
+  )
+  await expect(page.getByRole('button', { name: 'Preview Original avatar' })).toBeVisible()
+  const clearSelection = await request.patch(`${memberUrl}?updateMask.fieldPaths=appearanceRef`, {
+    headers: adminHeaders,
+    data: { fields: {} },
+  })
+  expect(clearSelection.ok()).toBe(true)
+  await page.reload()
+  await expect
+    .poll(async () => {
+      const member = await request.get(memberUrl, { headers: adminHeaders })
+      const data = (await member.json()) as {
+        fields?: {
+          appearanceRef?: { mapValue?: { fields?: { packageId?: { stringValue?: string } } } }
+        }
+      }
+      return data.fields?.appearanceRef?.mapValue?.fields?.packageId?.stringValue
+    })
+    .toBe('original-actions')
 })

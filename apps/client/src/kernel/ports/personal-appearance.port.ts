@@ -8,6 +8,7 @@ interface PersonalPayloadInput {
 
 interface LegacyAppearanceExpectation {
   assetId?: string
+  actionAssetId?: string
   customImageUrl?: string
 }
 
@@ -15,6 +16,13 @@ type PersonalAppearanceRef = Extract<AppearanceRef, { source: 'personal' }>
 
 interface PersonalAppearancePort extends PersonalAppearanceReader {
   active(): Promise<{ ref: PersonalAppearanceRef; manifest: AppearanceManifest } | null>
+  imports(): Promise<readonly { ref: PersonalAppearanceRef; manifest: AppearanceManifest }[]>
+  archive(
+    manifest: AppearanceManifest,
+    payloads: readonly PersonalPayloadInput[],
+    expectedLegacy: LegacyAppearanceExpectation,
+    activateWhenUnselected: boolean,
+  ): Promise<PersonalAppearanceRef>
   publish(
     manifest: AppearanceManifest,
     payloads: readonly PersonalPayloadInput[],

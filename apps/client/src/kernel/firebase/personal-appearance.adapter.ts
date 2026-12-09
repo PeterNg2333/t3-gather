@@ -1,7 +1,6 @@
 import { Bytes, getDocFromServer, updateDoc, type Firestore } from 'firebase/firestore'
 import {
   APPEARANCE_LIMITS,
-  AppearanceManifestSchema,
   validateAppearanceManifest,
   type AppearanceManifest,
   type AppearanceRef,
@@ -12,6 +11,13 @@ import type {
   LegacyAppearanceExpectation,
 } from '@/kernel/ports/personal-appearance.port.ts'
 import { PersonalBlobCache } from './personal-blob-cache.ts'
+import { blobFromBytes, parsePersonalManifest, refKey } from './personal-appearance-codec.helper.ts'
+import {
+  IMPORT_IDS,
+  PersonalAppearanceImportStorage,
+  importId,
+  type ImportId,
+} from './personal-appearance-import.storage.ts'
 import {
   PersonalAppearanceStorage,
   indexState,
@@ -21,45 +27,13 @@ import {
 import { PersonalLoadQueue } from './personal-load-queue.ts'
 import { runPersonalDecode } from '@/shared/assets/personal-decode-gate.ts'
 
-const refKey = (ref: AppearanceRef): string =>
-  ref.source === 'personal' ? `${ref.ownerUid}/${ref.packageId}/${ref.versionId}` : ''
-const blobFromBytes = (value: Uint8Array, mime = ''): Blob => {
-  const buffer = new ArrayBuffer(value.byteLength)
-  new Uint8Array(buffer).set(value)
-  return new Blob([buffer], { type: mime })
-}
-
-const parsePersonalManifest = (
-  ref: Extract<AppearanceRef, { source: 'personal' }>,
-  version: ReturnType<typeof versionState>,
-): AppearanceManifest | null => {
-  if (
-    !version ||
-    version.state !== 'ready' ||
-    version.packageId !== ref.packageId ||
-    version.versionId !== ref.versionId ||
-    version.ownerUid !== ref.ownerUid ||
-    !version.manifestJson
-  )
-    return null
-  const parsedJson: unknown = JSON.parse(version.manifestJson)
-  const parsed = AppearanceManifestSchema.safeParse(parsedJson)
-  if (!parsed.success || validateAppearanceManifest(parsedJson).length) return null
-  const manifest = parsed.data
-  return manifest.source === 'personal' &&
-    manifest.ownerUid === ref.ownerUid &&
-    manifest.packageId === ref.packageId &&
-    manifest.versionId === ref.versionId
-    ? manifest
-    : null
-}
-
 class PersonalAppearanceAdapter implements PersonalAppearancePort {
   private readonly authorized = new Map<
     string,
-    { manifest: AppearanceManifest; until: number; slot: Slot }
+    { manifest: AppearanceManifest; until: number; slot: Slot | null; importId: ImportId | null }
   >()
   private readonly storage: PersonalAppearanceStorage
+  private readonly importStorage: PersonalAppearanceImportStorage
   private readonly cache: PersonalBlobCache
   private readonly downloadQueue = new PersonalLoadQueue<Blob>()
   private readonly decodeQueue = new PersonalLoadQueue<Blob>(1)
@@ -69,6 +43,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     private readonly uid: string,
   ) {
     this.storage = new PersonalAppearanceStorage(firestore, uid)
+    this.importStorage = new PersonalAppearanceImportStorage(firestore, uid)
     this.cache = new PersonalBlobCache()
   }
 
@@ -122,6 +97,67 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     } catch {
       return null
     }
+  }
+
+  async imports(): Promise<
+    readonly {
+      ref: Extract<AppearanceRef, { source: 'personal' }>
+      manifest: AppearanceManifest
+    }[]
+  > {
+    const results: {
+      ref: Extract<AppearanceRef, { source: 'personal' }>
+      manifest: AppearanceManifest
+    }[] = []
+    for (const id of IMPORT_IDS) {
+      const version = versionState(
+        (await getDocFromServer(this.importStorage.importRef(this.uid, id))).data(),
+      )
+      if (!version) continue
+      const ref: Extract<AppearanceRef, { source: 'personal' }> = {
+        source: 'personal',
+        ownerUid: this.uid,
+        packageId: id,
+        versionId: version.versionId,
+      }
+      const manifest = parsePersonalManifest(ref, version)
+      if (!manifest) continue
+      this.authorized.set(refKey(ref), {
+        manifest,
+        until: Date.now() + 15 * 60_000,
+        slot: null,
+        importId: id,
+      })
+      results.push({ ref, manifest })
+    }
+    return results
+  }
+
+  async archive(
+    input: AppearanceManifest,
+    payloads: readonly PersonalPayloadInput[],
+    expectedLegacy: LegacyAppearanceExpectation,
+    activateWhenUnselected: boolean,
+  ): Promise<Extract<AppearanceRef, { source: 'personal' }>> {
+    const manifest: AppearanceManifest = { ...input, source: 'personal', ownerUid: this.uid }
+    const problems = validateAppearanceManifest(manifest)
+    if (problems.length) throw new Error(problems[0])
+    await this.validatePayloads(manifest, payloads)
+    const ref = await this.importStorage.upsert(
+      manifest,
+      payloads,
+      expectedLegacy,
+      activateWhenUnselected,
+    )
+    const id = importId(ref.packageId)
+    if (!id) throw new Error('The original appearance has an invalid package ID.')
+    this.authorized.set(refKey(ref), {
+      manifest,
+      until: Date.now() + 15 * 60_000,
+      slot: null,
+      importId: id,
+    })
+    return ref
   }
 
   async publish(
@@ -181,7 +217,12 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
         packageId: manifest.packageId,
         versionId: manifest.versionId,
       }
-      this.authorized.set(refKey(ref), { manifest, until: Date.now() + 15 * 60_000, slot })
+      this.authorized.set(refKey(ref), {
+        manifest,
+        until: Date.now() + 15 * 60_000,
+        slot,
+        importId: null,
+      })
       return ref
     } catch (error) {
       await this.storage.clearSlot('candidate').catch(() => undefined)
@@ -194,8 +235,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     this.authorized.delete(refKey(ref))
     try {
       const index = indexState((await getDocFromServer(this.storage.indexRef(ref.ownerUid))).data())
-      if (!index) return null
-      for (const slot of [index.activeSlot, index.previousSlot]) {
+      for (const slot of [index?.activeSlot, index?.previousSlot]) {
         if (!slot) continue
         const version = versionState(
           (await getDocFromServer(this.storage.versionRef(ref.ownerUid, slot))).data(),
@@ -206,8 +246,25 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
           manifest: parsed,
           until: Date.now() + 15 * 60_000,
           slot,
+          importId: null,
         })
         return parsed
+      }
+      const id = importId(ref.packageId)
+      if (id) {
+        const version = versionState(
+          (await getDocFromServer(this.importStorage.importRef(ref.ownerUid, id))).data(),
+        )
+        const parsed = parsePersonalManifest(ref, version)
+        if (parsed) {
+          this.authorized.set(refKey(ref), {
+            manifest: parsed,
+            until: Date.now() + 15 * 60_000,
+            slot: null,
+            importId: id,
+          })
+          return parsed
+        }
       }
     } catch {
       return null
@@ -255,9 +312,13 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     }
     const generation = this.cache.token()
     return this.downloadQueue.load(key, priority, async () => {
-      const snapshot = await getDocFromServer(
-        this.storage.payloadRef(ref.ownerUid, access.slot, payloadId),
-      )
+      const payloadRef = access.slot
+        ? this.storage.payloadRef(ref.ownerUid, access.slot, payloadId)
+        : access.importId
+          ? this.importStorage.payloadRef(ref.ownerUid, access.importId, payloadId)
+          : null
+      if (!payloadRef) return null
+      const snapshot = await getDocFromServer(payloadRef)
       const data = snapshot.data()
       const raw: unknown = data?.bytes
       if (!(raw instanceof Bytes)) return null

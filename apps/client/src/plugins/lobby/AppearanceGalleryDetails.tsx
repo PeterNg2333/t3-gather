@@ -4,7 +4,7 @@ import type { AssetSource } from '@/shared/assets/manifest.dto.ts'
 import { AppearanceGalleryCache } from './AppearanceGalleryCache.tsx'
 import { AppearanceGalleryPreview } from './AppearanceGalleryPreview.tsx'
 import type { GalleryItem } from './AppearanceGalleryCards.tsx'
-import type { PersonalRef } from './appearance-gallery-personal.hook.ts'
+import type { PersonalItem, PersonalRef } from './appearance-gallery-personal.hook.ts'
 
 interface DetailBase {
   session: SessionPort
@@ -128,9 +128,7 @@ const OfficialDetails = ({
 const AppearanceGalleryDetails = ({
   selectedId,
   selected,
-  personalManifest,
-  personalRef,
-  personalError,
+  personalItem,
   session,
   assets,
   fallbackAssets,
@@ -142,9 +140,7 @@ const AppearanceGalleryDetails = ({
 }: DetailBase & {
   selectedId: string
   selected: GalleryItem | undefined
-  personalManifest: AppearanceManifest | null
-  personalRef: PersonalRef | null
-  personalError: boolean
+  personalItem: PersonalItem | null
   error: string
   onExtraFramesChange(value: boolean): void
 }) => {
@@ -155,12 +151,12 @@ const AppearanceGalleryDetails = ({
       className="space-y-3 border-t border-white/10 p-4 sm:border-t-0 sm:border-l"
       aria-label="Appearance details"
     >
-      {selectedId === 'personal' && (personalRef || current?.source === 'personal') ? (
+      {selectedId.startsWith('personal/') ? (
         <PersonalDetails
           {...base}
-          manifest={personalManifest}
-          personalRef={personalRef}
-          personalError={personalError}
+          manifest={personalItem?.manifest ?? null}
+          personalRef={personalItem?.ref ?? null}
+          personalError={personalItem?.error ?? false}
         />
       ) : selected ? (
         <OfficialDetails {...base} selected={selected} />

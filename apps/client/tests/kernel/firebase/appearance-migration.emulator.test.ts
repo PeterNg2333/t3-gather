@@ -63,4 +63,70 @@ describe('original avatar data patch', () => {
     expect((await getDocFromServer(member)).data()?.appearanceRef).toEqual({ source: 'default' })
     expect(await service.active()).toMatchObject({ ref })
   })
+
+  test('archives an old image beside a selected Studio appearance', async () => {
+    const email = `archive-${crypto.randomUUID()}@team.example.com`
+    const credential = GoogleAuthProvider.credential(
+      JSON.stringify({ sub: email, email, email_verified: true }),
+    )
+    const uid = (await signInWithCredential(client.auth, credential)).user.uid
+    const db = (await client.connectData()).firestore
+    const member = doc(db, 'members', uid)
+    await setDoc(member, {
+      displayName: 'Archive tester',
+      avatar: { presetId: 'default', assetId: 'old-image' },
+      appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1, height: 1, close() {} }))
+    const bytes = Uint8Array.from(
+      atob(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWL6n8bwHwAAAP//t07F4gAAAAZJREFUAwAGPAJnX5i+PwAAAABJRU5ErkJggg==',
+      ),
+      (character) => character.charCodeAt(0),
+    )
+    const built = await staticAppearancePackage(uid, new Blob([bytes], { type: 'image/png' }))
+    const service = new PersonalAppearanceAdapter(db, uid)
+    const ref = await service.archive(
+      built.manifest,
+      built.payloads,
+      { assetId: 'old-image' },
+      true,
+    )
+    expect((await getDocFromServer(member)).data()?.appearanceRef).toMatchObject({
+      source: 'official',
+    })
+    expect((await service.imports()).map((entry) => entry.ref)).toContainEqual(ref)
+    expect(await service.manifest(ref)).toMatchObject({ packageId: 'original-avatar' })
+    expect(await service.payload(ref, 'image', 'self')).toBeInstanceOf(Blob)
+    const visitor = createTestClient('appearance-migration-visitor')
+    try {
+      const visitorEmail = `visitor-${crypto.randomUUID()}@team.example.com`
+      await signInWithCredential(
+        visitor.auth,
+        GoogleAuthProvider.credential(
+          JSON.stringify({ sub: visitorEmail, email: visitorEmail, email_verified: true }),
+        ),
+      )
+      const visitorDb = (await visitor.connectData()).firestore
+      const importDoc = doc(visitorDb, 'personalAppearances', uid, 'imports', 'original-avatar')
+      await expect(getDocFromServer(importDoc)).rejects.toThrow()
+      await updateDoc(member, { appearanceRef: ref, updatedAt: serverTimestamp() })
+      expect((await getDocFromServer(importDoc)).exists()).toBe(true)
+    } finally {
+      await visitor.dispose()
+    }
+    const studio = await service.publish(
+      { ...built.manifest, packageId: 'studio-package', versionId: 'v1', name: 'Studio package' },
+      built.payloads,
+    )
+    await service.archive(built.manifest, built.payloads, { assetId: 'old-image' }, true)
+    expect((await getDocFromServer(member)).data()?.appearanceRef).toEqual(studio)
+    expect(await service.active()).toMatchObject({ ref: studio })
+    await updateDoc(member, { appearanceRef: ref, updatedAt: serverTimestamp() })
+    expect((await getDocFromServer(member)).data()?.appearanceRef).toEqual(ref)
+    await service.archive(built.manifest, built.payloads, { assetId: 'old-image' }, true)
+    expect((await service.imports()).map((entry) => entry.ref)).toContainEqual(ref)
+  })
 })

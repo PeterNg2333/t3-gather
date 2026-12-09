@@ -46,7 +46,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
     const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
     await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toBeVisible()
     await gallery.getByRole('button', { name: 'Preview my appearance' }).click()
-    await expect(gallery.getByLabel('Appearance details')).toContainText('Original avatar')
+    await expect(gallery.getByLabel('Appearance details')).toContainText('My image')
     await gallery.getByRole('button', { name: 'Close gallery' }).click()
     await remote.getByRole('button', { name: 'Settings', exact: true }).click()
     await remote.getByRole('button', { name: 'People', exact: true }).click()
@@ -57,13 +57,16 @@ test('uploaded avatars and scene replacements reach another player and can be re
     )
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
     await page.getByRole('combobox', { name: 'Avatar', exact: true }).selectOption('avatar-2')
-    await page.getByRole('combobox', { name: 'Customize', exact: true }).selectOption('actions')
-    const actions = page.getByLabel('Upload action sheet', { exact: true })
+    await page.getByRole('button', { name: 'Save profile' }).click()
+    await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Appearance type' }).selectOption('actions')
+    const actions = page.getByLabel('Choose action sheet', { exact: true })
     await actions.setInputFiles({
       name: 'wrong-pattern.svg',
       mimeType: 'image/svg+xml',
       buffer: svg,
     })
+    await page.getByRole('button', { name: 'Use this image' }).click()
     await expect(page.getByRole('alert')).toContainText('256 × 320')
     await actions.setInputFiles({
       name: 'actions.svg',
@@ -78,13 +81,16 @@ test('uploaded avatars and scene replacements reach another player and can be re
           '</svg>',
       ),
     })
-    await expect(page.getByText('Custom actions selected. Save profile to apply.')).toBeVisible()
+    await page.getByRole('button', { name: 'Use this image' }).click()
+    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible()
     await page.getByRole('button', { name: 'Save profile' }).click()
     await expect(remote.getByRole('img', { name: "Alice's avatar" })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
-    await page.getByText('Action pattern & AI prompt', { exact: true }).click()
-    await page.getByRole('button', { name: 'Use built-in actions', exact: true }).click()
-    await page.getByRole('button', { name: 'Save profile' }).click()
+    await page.getByRole('button', { name: 'Open appearance gallery' }).click()
+    const actionGallery = page.getByRole('dialog', { name: 'Appearance gallery' })
+    await expect(
+      actionGallery.getByRole('button', { name: 'Preview my appearance' }),
+    ).toContainText('My action sheet')
+    await actionGallery.getByRole('button', { name: 'Use default' }).click()
     await page.getByRole('button', { name: 'Close People' }).click()
     await remote.getByRole('button', { name: 'Close People' }).click()
 
