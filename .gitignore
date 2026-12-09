@@ -26,3 +26,4 @@ share-policy.json
 context.md
 test-results/
 playwright-report/
+*.tsbuildinfo
