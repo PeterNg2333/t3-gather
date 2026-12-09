@@ -368,6 +368,14 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.VERSION }}
+      - name: Check Ubuntu apt sources
+        run: |
+          sudo apt-get update
+          if ! apt-cache policy | grep -q 'o=Ubuntu,.*c=universe'; then
+            echo "::error title=Runner has no Ubuntu apt sources::apt-get update did not load the Ubuntu universe archive, so Playwright cannot install its OS packages. Re-run the failed job to get a new runner."
+            apt-cache policy
+            exit 1
+          fi
       - name: Install Playwright Chromium browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
@@ -506,6 +514,14 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.VERSION }}
+      - name: Check Ubuntu apt sources
+        run: |
+          sudo apt-get update
+          if ! apt-cache policy | grep -q 'o=Ubuntu,.*c=universe'; then
+            echo "::error title=Runner has no Ubuntu apt sources::apt-get update did not load the Ubuntu universe archive, so Playwright cannot install its OS packages. Re-run the failed job to get a new runner."
+            apt-cache policy
+            exit 1
+          fi
       - name: Install Playwright Chromium browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @t3-gather/client exec playwright install --with-deps chromium
