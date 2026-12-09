@@ -26,6 +26,7 @@ class LobbyTileLayer {
   private readonly assetLoader: AssetLoader
   private readonly renderTexture: Phaser.GameObjects.RenderTexture
   private readonly animatedSprites: Phaser.GameObjects.Sprite[] = []
+  private readonly chunkImages: Phaser.GameObjects.GameObject[] = []
   private readonly raisedWalls: Phaser.GameObjects.GameObject[] = []
 
   constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
@@ -44,6 +45,7 @@ class LobbyTileLayer {
 
   render(theme: LobbyTheme, namespace: string): void {
     this.destroyAnimated()
+    this.destroyChunks()
     this.destroyRaisedWalls()
     this.renderTexture.clear()
 
@@ -55,10 +57,12 @@ class LobbyTileLayer {
     }
 
     this.renderTexture.render()
+    this.renderChunks(theme, namespace)
   }
 
   destroy(): void {
     this.destroyAnimated()
+    this.destroyChunks()
     this.destroyRaisedWalls()
     this.renderTexture.destroy()
   }
@@ -139,6 +143,26 @@ class LobbyTileLayer {
       .setDisplaySize(this.tileSize, height)
       .setDepth(depth)
     this.raisedWalls.push(image)
+  }
+
+  private renderChunks(theme: LobbyTheme, namespace: string): void {
+    for (const chunk of theme.chunks ?? []) {
+      const resolved = this.assetLoader.resolveRef(chunk.asset, namespace)
+      if (!('texture' in resolved)) continue
+      const image = this.scene.add
+        .image(chunk.x * this.tileSize, chunk.y * this.tileSize, resolved.texture, resolved.frame)
+        .setOrigin(0, 0)
+        .setDisplaySize(chunk.w * this.tileSize, chunk.h * this.tileSize)
+        .setDepth(LOBBY_LAYOUT.depth.floor + 0.5)
+      this.chunkImages.push(image)
+    }
+  }
+
+  private destroyChunks(): void {
+    for (const image of this.chunkImages) {
+      image.destroy()
+    }
+    this.chunkImages.length = 0
   }
 
   private destroyRaisedWalls(): void {
