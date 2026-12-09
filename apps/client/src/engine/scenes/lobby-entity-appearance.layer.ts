@@ -22,11 +22,11 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     const spec = normalizeAvatarSpec(ref ? { presetId: 'default' } : node.entity.spec)
     const { facing, moving, frame, mount } = node.entity.motion
     node.renderedActionSheet = false
-    node.sprite.setOrigin(0.5, 1)
     this.resetLegacySources(node, spec)
     node.baseTint = spec.tint ? hexToNumber(spec.tint) : null
     if (!ref || ref.source === 'default') node.animationAction = null
     if (this.applyReferencedAppearance(node, spec, ref, activeNamespace)) return
+    node.sprite.setOrigin(0.5, 1)
     node.appearanceFrameKey = null
     if (this.applyLegacyVisual(node, spec, activeNamespace, facing)) return
     this.applyPresetVisual(node, spec, activeNamespace, facing, moving && !mount, frame)
