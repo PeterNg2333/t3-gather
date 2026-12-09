@@ -260,4 +260,19 @@ test('a linked user previews a /skill, rerolls once, saves it, and then sees the
   await page.keyboard.press('Enter')
   await expect(card).toContainText('not ready yet')
   expect(asks).toHaveLength(2)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  const landscape = page.getByRole('region', { name: 'Gather landscape', exact: true })
+  for (const url of ['/', '/?display=preview']) {
+    await page.goto(url)
+    await expect(skillButton).toBeEnabled()
+    await skillButton.focus()
+    await expect(details).toBeVisible()
+    await expect(details.locator('span').last()).toBeInViewport({ ratio: 1 })
+    const frame = (await landscape.boundingBox())!
+    const tip = (await details.boundingBox())!
+    expect(tip.x).toBeGreaterThanOrEqual(frame.x)
+    expect(tip.y).toBeGreaterThanOrEqual(frame.y)
+    expect(tip.x + tip.width).toBeLessThanOrEqual(frame.x + frame.width)
+    expect(tip.y + tip.height).toBeLessThanOrEqual(frame.y + frame.height)
+  }
 })
