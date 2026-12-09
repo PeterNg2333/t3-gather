@@ -10,7 +10,7 @@ import {
 } from './fx-impact-sprite.helper.ts'
 import { alphaCap, blendOf, type PieceContext, type PieceDrawer } from './fx-piece.types.ts'
 import { ensureGlowTexture, ensureRingTexture } from './fx-sprite.helper.ts'
-import { addImage, fadeAt, type Image } from './fx-piece-kit.helper.ts'
+import { addImage, aimEnd, fadeAt, type Image } from './fx-piece-kit.helper.ts'
 
 const IMPACT_CONFIG = {
   bodyLiftPx: 22,
@@ -230,7 +230,7 @@ const drawOrb: PieceDrawer = (context) => {
 }
 
 const eruptionPoints = (context: PieceContext, total: number): { x: number; y: number }[] => {
-  const { layer, tileSize, anchor, toward } = context
+  const { layer, tileSize, anchor } = context
   const config = IMPACT_CONFIG.eruption
   if (layer.motion === 'orbit' || layer.motion === 'pulse' || layer.motion === 'spiral') {
     const radius = config.ringTiles * tileSize * layer.scale
@@ -242,13 +242,7 @@ const eruptionPoints = (context: PieceContext, total: number): { x: number; y: n
       }
     })
   }
-  const aimed = toward && Math.hypot(toward.x - anchor.x, toward.y - anchor.y) > tileSize
-  const end = aimed
-    ? toward
-    : {
-        x: anchor.x + (layer.spin < 0 ? -1 : 1) * config.lineTiles * tileSize * layer.scale,
-        y: anchor.y,
-      }
+  const end = aimEnd(context, config.lineTiles)
   return Array.from({ length: total }, (_, index) => {
     const share = (index + 1) / total
     return {

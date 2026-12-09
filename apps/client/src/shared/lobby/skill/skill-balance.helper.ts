@@ -1,16 +1,16 @@
 import { clamp } from '@/shared/helpers/index.ts'
 import { areaFour, cooldownFloorMs, statusCost100 } from './skill-budget.helper.ts'
 import { SKILL_BALANCE, SKILL_LIMITS } from './skill.constants.ts'
-import type { SkillSpec, SkillStatus } from './skill.types.ts'
+import type { SkillEffect, SkillStatus } from './skill.types.ts'
 
 interface TradeOff {
   slowPct: number
   exposedPct: number
 }
 
-const castDamageOf = (kind: SkillSpec['skillKind']): number => SKILL_BALANCE.castDamage[kind]
+const castDamageOf = (kind: SkillEffect['skillKind']): number => SKILL_BALANCE.castDamage[kind]
 
-const hitDamageOf = (spec: Pick<SkillSpec, 'skillKind' | 'hits'>): number =>
+const hitDamageOf = (spec: Pick<SkillEffect, 'skillKind' | 'hits'>): number =>
   Math.ceil(castDamageOf(spec.skillKind) / Math.max(1, spec.hits))
 
 const tradeOffOf = (status: SkillStatus): TradeOff => {
@@ -29,14 +29,14 @@ const tradeOffOf = (status: SkillStatus): TradeOff => {
   }
 }
 
-const strategicCooldownMs = (spec: SkillSpec): number => {
+const strategicCooldownMs = (spec: SkillEffect): number => {
   const { baseMs, areaStepMs, rangeTileMs, baseArea4 } = SKILL_BALANCE.cooldown
   const area = Math.max(0, areaFour(spec) - baseArea4) * areaStepMs
   const statusMs = Math.ceil((statusCost100(spec.status) * 10) / SKILL_LIMITS.powerPerSecond)
   return baseMs + area + spec.rangeTiles * rangeTileMs - spec.castMs + statusMs
 }
 
-const balanceSkill = (spec: SkillSpec): SkillSpec => {
+const balanceSkill = <TSpec extends SkillEffect>(spec: TSpec): TSpec => {
   const fixed = { ...spec, damage: hitDamageOf(spec) }
   return {
     ...fixed,

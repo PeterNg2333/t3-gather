@@ -1,0 +1,5 @@
+interface:
+  display_name: 'Verify FX Pictures'
+  short_description: 'Verify picture persistence and Firebase bounds'
+policy:
+  allow_implicit_invocation: false

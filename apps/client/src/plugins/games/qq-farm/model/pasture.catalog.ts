@@ -297,5 +297,17 @@ const PASTURE_LIMITS = {
   stealReserveRatio: 0.5,
   stealQuantity: 1,
 } as const
-export { ANIMAL_IDS, BYPRODUCT_IDS, ANIMAL_CATALOG, ENCLOSURE_UPGRADES, CAT_SPEC, PASTURE_LIMITS }
+const byproductPrice = (id: ByproductId | 'poop'): number =>
+  id === 'poop'
+    ? PASTURE_LIMITS.poopPrice
+    : Object.values(ANIMAL_CATALOG).find((animal) => animal.byproductId === id)!.byproductPrice
+export {
+  byproductPrice,
+  ANIMAL_IDS,
+  BYPRODUCT_IDS,
+  ANIMAL_CATALOG,
+  ENCLOSURE_UPGRADES,
+  CAT_SPEC,
+  PASTURE_LIMITS,
+}
 export type { AnimalSpec }

@@ -14,9 +14,9 @@ const displayNameOf = (name: string): string => name.charAt(0).toUpperCase() + n
 const signInAs = async (
   page: Page,
   name: string,
-  options: { readUpdates?: boolean } = {},
+  options: { readUpdates?: boolean; email?: string } = {},
 ): Promise<void> => {
-  const email = emailOf(name)
+  const email = options.email ?? emailOf(name)
   await page.context().route(AUTH_WIDGET_ASSETS, (route) => route.abort())
   if (page.url() === 'about:blank') {
     await page.goto('/')

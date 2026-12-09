@@ -266,9 +266,45 @@ test.describe('pasture animation', () => {
         })
         await fly.hover()
         await expect(fly).toHaveCSS('animation-play-state', 'paused')
+        await expect(fly.locator('.farm-mosquito-wings')).toHaveCSS(
+          'animation-play-state',
+          'running',
+        )
+        const wings = await fly
+          .locator('.farm-mosquito-wings')
+          .evaluate((image) =>
+            image.getAnimations().map((animation) => Number(animation.currentTime)),
+          )
+        await expect
+          .poll(() =>
+            fly
+              .locator('.farm-mosquito-wings')
+              .evaluate((image) =>
+                image.getAnimations().map((animation) => Number(animation.currentTime)),
+              ),
+          )
+          .not.toEqual(wings)
+        const poop = farm.locator('[data-hazard="poop"]')
+        await expect(poop).toHaveCount(3)
+        const piles = await poop.evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const bounds = button.getBoundingClientRect()
+            return { left: bounds.left, right: bounds.right, top: bounds.top }
+          }),
+        )
+        expect(piles[0].right).toBeLessThan(piles[1].left)
+        expect(piles[1].right).toBeLessThan(piles[2].left)
+        expect(piles[0].top).toBe(piles[2].top)
+        expect(
+          await poop
+            .first()
+            .evaluate((button) => getComputedStyle(button, '::after').animationName),
+        ).toBe('farm-poop-odor')
         const fliesBefore = await farm.locator('.farm-pasture-mosquito[data-fly]').count()
         await fly.click()
         await expect(farm.locator('.farm-pasture-mosquito[data-fly]')).toHaveCount(fliesBefore - 1)
+        await page.mouse.move(1, 1)
+        await expect(fly).toHaveCSS('animation-play-state', 'running')
         await cow.click()
         await expect(cow).toHaveAttribute('data-selected', 'true')
         const care = farm.getByRole('dialog', { name: 'Dairy cow', exact: true })
@@ -290,6 +326,11 @@ test.describe('pasture animation', () => {
           'animation-name',
           'none',
         )
+        expect(
+          await poop
+            .first()
+            .evaluate((button) => getComputedStyle(button, '::after').animationName),
+        ).toBe('none')
       } finally {
         await page.close()
         await fixture.restore()
@@ -335,13 +376,18 @@ test('pond fry actions stay the same size and purchases are separate from fish s
       .poll(async () => objects(record((await fixture.read()).production).pondSlots).length)
       .toBe(1)
     await expect.poll(async () => (await fixture.read()).coins).toBe(999975)
-    await expect(pond.getByRole('button', { name: 'Sell', exact: true })).toHaveCount(0)
+    await expect(pond.getByRole('button', { name: /^Sell \+/ })).toHaveCount(0)
     await pond.getByRole('button', { name: 'Fish storage', exact: true }).click()
     await expect(pond.getByRole('button', { name: /^Stock .* fry$/ })).toHaveCount(0)
-    await pond
-      .locator('[data-fish="carp"]')
-      .getByRole('button', { name: 'Sell', exact: true })
-      .click()
+    const carp = pond.locator('[data-fish="carp"]')
+    const quantity = carp.getByRole('spinbutton', { name: 'Quantity to sell' })
+    const held = Number(await quantity.inputValue())
+    expect(held).toBeGreaterThan(1)
+    await quantity.fill('1')
+    const sell = carp.getByRole('button', { name: /^Sell \+/ })
+    await sell.click()
+    await expect(quantity).toHaveValue(String(held - 1))
+    await sell.click()
     await expect
       .poll(async () => record(record((await fixture.read()).production).fish).carp)
       .toBe(0)

@@ -209,11 +209,15 @@ service cloud.firestore {
             || ref.source == 'personal'
               && ref.keys().hasOnly(['source', 'ownerUid', 'packageId', 'versionId'])
               && ref.ownerUid == request.auth.uid
-              && existsAfter(personalIndex(ref.ownerUid))
-              && getAfter(personalIndex(ref.ownerUid)).data.activeSlot in ['s0', 's1', 's2']
-              && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.state == 'ready'
-              && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.packageId == ref.packageId
-              && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.versionId == ref.versionId);
+              && ((existsAfter(personalIndex(ref.ownerUid))
+                && getAfter(personalIndex(ref.ownerUid)).data.activeSlot in ['s0', 's1', 's2']
+                && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.state == 'ready'
+                && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.packageId == ref.packageId
+                && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.versionId == ref.versionId)
+                || (ref.packageId in ['original-avatar', 'original-actions']
+                  && existsAfter(personalImport(ref.ownerUid, ref.packageId))
+                  && getAfter(personalImport(ref.ownerUid, ref.packageId)).data.state == 'ready'
+                  && getAfter(personalImport(ref.ownerUid, ref.packageId)).data.versionId == ref.versionId)));
     }
 
     function personalIndex(uid) {
@@ -228,11 +232,20 @@ service cloud.firestore {
       return /databases/$(database)/documents/personalAppearances/$(uid)/versions/$(slotId)/payloads/$(payloadId);
     }
 
-    function memberUsesPersonalVersion(uid, versionId) {
+    function personalImport(uid, importId) {
+      return /databases/$(database)/documents/personalAppearances/$(uid)/imports/$(importId);
+    }
+
+    function personalImportPayload(uid, importId, payloadId) {
+      return /databases/$(database)/documents/personalAppearances/$(uid)/imports/$(importId)/payloads/$(payloadId);
+    }
+
+    function memberUsesPersonalVersion(uid, packageId, versionId) {
       let memberPath = /databases/$(database)/documents/members/$(uid);
       let appearance = exists(memberPath) ? get(memberPath).data.get('appearanceRef', null) : null;
       return appearance is map
         && appearance.get('source', '') == 'personal'
+        && appearance.get('packageId', '') == packageId
         && appearance.get('versionId', '') == versionId;
     }
 
@@ -515,9 +528,9 @@ service cloud.firestore {
             || (resource.data.state == 'ready'
               && request.resource.data.state == 'retiring'
               && changesOnly(['state'])
-              && (slotId == get(personalIndex(uid)).data.previousSlot
-                || slotId == get(personalIndex(uid)).data.candidateSlot)
-              && !memberUsesPersonalVersion(uid, resource.data.versionId))
+              && (slotId == get(personalIndex(uid)).data.candidateSlot
+                || (slotId == get(personalIndex(uid)).data.previousSlot
+                  && !memberUsesPersonalVersion(uid, resource.data.packageId, resource.data.versionId))))
           );
         allow delete: if isSelf(uid)
           && resource.data.payloadCount == 0
@@ -554,6 +567,53 @@ service cloud.firestore {
             && getAfter(personalVersion(uid, slotId)).data.changedPayloadId == payloadId
             && getAfter(personalVersion(uid, slotId)).data.payloadCount == get(personalVersion(uid, slotId)).data.payloadCount - 1
             && getAfter(personalVersion(uid, slotId)).data.totalBytes == get(personalVersion(uid, slotId)).data.totalBytes - resource.data.bytes.size();
+        }
+      }
+
+      match /imports/{importId} {
+        allow get: if isAllowed() && (isSelf(uid)
+          || memberUsesPersonalVersion(uid, resource.data.packageId, resource.data.versionId));
+        allow list, delete: if false;
+        allow create, update: if isSelf(uid)
+          && importId in ['original-avatar', 'original-actions']
+          && request.resource.data.keys().hasOnly(['packageId', 'versionId', 'ownerUid', 'state', 'payloadCount', 'totalBytes', 'changedPayloadId', 'manifestJson'])
+          && request.resource.data.keys().hasAll(['packageId', 'versionId', 'ownerUid', 'state', 'payloadCount', 'totalBytes', 'changedPayloadId', 'manifestJson'])
+          && request.resource.data.packageId == importId
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.versionId is string
+          && request.resource.data.versionId.matches('^[A-Za-z0-9-]{1,64}$')
+          && request.resource.data.state == 'ready'
+          && request.resource.data.payloadCount == 2
+          && request.resource.data.totalBytes is int
+          && request.resource.data.totalBytes > 0
+          && request.resource.data.totalBytes <= 524288
+          && request.resource.data.changedPayloadId == ''
+          && request.resource.data.manifestJson is string
+          && request.resource.data.manifestJson.size() <= 65536
+          && existsAfter(personalImportPayload(uid, importId, 'image'))
+          && existsAfter(personalImportPayload(uid, importId, 'thumbnail'))
+          && request.resource.data.totalBytes == getAfter(personalImportPayload(uid, importId, 'image')).data.bytes.size()
+            + getAfter(personalImportPayload(uid, importId, 'thumbnail')).data.bytes.size();
+
+        match /payloads/{payloadId} {
+          allow get: if isAllowed() && (isSelf(uid)
+            || memberUsesPersonalVersion(uid,
+              get(personalImport(uid, importId)).data.packageId,
+              get(personalImport(uid, importId)).data.versionId));
+          allow list, delete: if false;
+          allow create, update: if isSelf(uid)
+            && importId in ['original-avatar', 'original-actions']
+            && payloadId in ['image', 'thumbnail']
+            && request.resource.data.keys().hasOnly(['id', 'bytes', 'sha256', 'mime'])
+            && request.resource.data.keys().hasAll(['id', 'bytes', 'sha256', 'mime'])
+            && request.resource.data.id == payloadId
+            && request.resource.data.bytes is bytes
+            && request.resource.data.bytes.size() > 0
+            && request.resource.data.bytes.size() <= 262144
+            && request.resource.data.sha256 is string
+            && request.resource.data.sha256.matches('^[a-f0-9]{64}$')
+            && request.resource.data.mime in ['image/png', 'image/webp']
+            && getAfter(personalImport(uid, importId)).data.state == 'ready';
         }
       }
     }

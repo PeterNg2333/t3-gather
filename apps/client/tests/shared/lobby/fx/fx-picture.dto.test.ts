@@ -61,29 +61,31 @@ const effect = (overrides: Record<string, unknown> = {}) => ({
 
 describe('cleanPictures', () => {
   test('keeps a valid picture unchanged', () => {
-    expect(cleanPictures([CUP])).toEqual([CUP])
+    expect(cleanPictures([CUP]).pictures).toEqual([CUP])
   })
 
   test('cleaning is idempotent', () => {
-    const once = cleanPictures([{ ...CUP, colors: ['#FFAA00', 'red'], rows: ['1x9', '2'] }])
-    expect(cleanPictures(once)).toEqual(once)
+    const once = cleanPictures([
+      { ...CUP, colors: ['#FFAA00', 'red'], rows: ['1x9', '2'] },
+    ]).pictures
+    expect(cleanPictures(once).pictures).toEqual(once)
   })
 
   test('clamps the size and pads or cuts rows to the grid', () => {
-    const [small] = cleanPictures([{ size: 2, colors: ['#ffffff'], rows: ['1'] }])
+    const [small] = cleanPictures([{ size: 2, colors: ['#ffffff'], rows: ['1'] }]).pictures
     expect(small?.size).toBe(FX_PICTURE_LIMITS.size.min)
     expect(small?.rows).toHaveLength(FX_PICTURE_LIMITS.size.min)
     expect(small?.rows[0]).toBe('1.......')
     const [large] = cleanPictures([
       { size: 99, colors: ['#ffffff'], rows: Array.from({ length: 40 }, () => '1'.repeat(40)) },
-    ])
+    ]).pictures
     expect(large?.size).toBe(FX_PICTURE_LIMITS.size.max)
     expect(large?.rows).toHaveLength(FX_PICTURE_LIMITS.size.max)
     expect(large?.rows.every((row) => row.length === FX_PICTURE_LIMITS.size.max)).toBe(true)
   })
 
   test('turns unknown characters and missing colours into transparency', () => {
-    const [picture] = cleanPictures([{ size: 8, colors: ['#ffffff'], rows: ['12<a>9.1'] }])
+    const [picture] = cleanPictures([{ size: 8, colors: ['#ffffff'], rows: ['12<a>9.1'] }]).pictures
     expect(picture?.rows[0]).toBe('1......1')
   })
 
@@ -94,15 +96,19 @@ describe('cleanPictures', () => {
         colors: ['url(x)', ...Array.from({ length: 9 }, () => '#123456')],
         rows: ['123456'],
       },
-    ])
+    ]).pictures
     expect(picture?.colors).toHaveLength(FX_PICTURE_LIMITS.colorsMax)
-    expect(cleanPictures([{ size: 8, colors: ['nope'], rows: ['1'] }])).toEqual([])
-    expect(cleanPictures([{ size: 8, colors: ['#ffffff'], rows: ['........'] }])).toEqual([])
-    expect(cleanPictures([{ size: Number.NaN, colors: ['#ffffff'], rows: ['1'] }])).toEqual([])
+    expect(cleanPictures([{ size: 8, colors: ['nope'], rows: ['1'] }]).pictures).toEqual([])
+    expect(cleanPictures([{ size: 8, colors: ['#ffffff'], rows: ['........'] }]).pictures).toEqual(
+      [],
+    )
+    expect(
+      cleanPictures([{ size: Number.NaN, colors: ['#ffffff'], rows: ['1'] }]).pictures,
+    ).toEqual([])
   })
 
   test('keeps at most the allowed number of pictures', () => {
-    expect(cleanPictures([CUP, CUP, CUP])).toHaveLength(FX_PICTURE_LIMITS.max)
+    expect(cleanPictures([CUP, CUP, CUP]).pictures).toHaveLength(FX_PICTURE_LIMITS.max)
   })
 
   test('content keys differ when the drawing differs', () => {
@@ -119,14 +125,47 @@ describe('picture sprites', () => {
   })
 
   test('a custom sprite without a picture falls back to a built-in sprite', () => {
-    expect(withPictureSprites(layer('custom2'), [CUP as never]).sprite).toBe(
+    expect(withPictureSprites(layer('custom2'), cleanPictures([CUP])).sprite).toBe(
       FX_PICTURE_LIMITS.fallbackSprite,
     )
-    expect(withPictureSprites(layer('custom1'), [CUP as never]).sprite).toBe('custom1')
+    expect(withPictureSprites(layer('custom1'), cleanPictures([CUP])).sprite).toBe('custom1')
   })
 })
 
 describe('effects and skills carry pictures', () => {
+  test('remaps the second picture without giving it to the rejected first sprite', () => {
+    const empty = { ...CUP, rows: Array.from({ length: CUP.size }, () => '.'.repeat(CUP.size)) }
+    const parsed = parseEffectSpec(
+      effect({ pictures: [empty, CUP], layers: [layer('custom1'), layer('custom2')] }),
+    )
+    if (!parsed.ok) throw new Error(parsed.hints.join(', '))
+    expect(parsed.spec.pictures).toEqual([CUP])
+    expect(parsed.spec.layers.map((entry) => entry.sprite)).toEqual(['star', 'custom1'])
+    const roundTrip = parseEffectSpec(parsed.spec)
+    expect(roundTrip.ok && roundTrip.spec).toEqual(parsed.spec)
+  })
+
+  test('keeps picture references through every skill phase and a storage round trip', () => {
+    const invalid = { ...CUP, rows: Array.from({ length: CUP.size }, () => '.'.repeat(CUP.size)) }
+    const parsed = parseSkillSpec(
+      skillOf({
+        pictures: [invalid, CUP],
+        phases: {
+          windup: [layerOf({ sprite: 'custom1' })],
+          impact: [layerOf({ sprite: 'custom2' })],
+          linger: [layerOf({ sprite: 'custom2' })],
+        },
+      }),
+    )
+    if (!parsed.ok) throw new Error(parsed.hints.join(', '))
+    expect(parsed.spec.pictures).toEqual([CUP])
+    expect(parsed.spec.phases.windup[0]?.sprite).toBe('star')
+    expect(parsed.spec.phases.impact[0]?.sprite).toBe('custom1')
+    expect(parsed.spec.phases.linger[0]?.sprite).toBe('custom1')
+    const again = parseSkillSpec(unpackStoredSkill(storedSkill(parsed.spec)))
+    expect(again.ok && again.spec).toEqual(parsed.spec)
+  })
+
   test('an effect keeps its picture and an older effect without pictures still parses', () => {
     const withPicture = parseEffectSpec(effect({ pictures: [CUP] }))
     expect(withPicture.ok && withPicture.spec.pictures).toEqual([CUP])

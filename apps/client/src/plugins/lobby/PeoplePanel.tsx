@@ -69,7 +69,7 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
   const visibleCount = computeVisibleActionCount({
     rowWidth,
     totalActions: actions.length,
-    hasAvatar: Boolean(member.avatar.customImageUrl),
+    hasAvatar: !member.appearanceRef && Boolean(member.avatar.customImageUrl),
     hasT3Badge: Boolean(member.t3Active),
   })
 
@@ -80,7 +80,7 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
       className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        {member.avatar.customImageUrl && (
+        {!member.appearanceRef && member.avatar.customImageUrl && (
           <img
             src={member.avatar.customImageUrl}
             alt={`${member.displayName}'s avatar`}
@@ -173,6 +173,7 @@ const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
         session &&
         (editing ? (
           <ProfileForm
+            key={self.uid}
             user={self}
             session={session}
             onSaved={() => setEditing(false)}

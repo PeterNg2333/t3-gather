@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from '../model/pasture.catalog.ts'
 import { getProgress } from '../model/progression.helper.ts'
+import { enclosureCapacity } from '../model/pasture.helper.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import type { Enclosure } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
@@ -19,7 +20,7 @@ const FarmPastureShopModal = ({
   const { t } = useFarmLocale()
   const [tab, setTab] = useState<Enclosure>(initialTab)
   const farm = overlay.viewedFarm
-  const capacity = (tab === 'nest' ? stock.nestLevel : stock.penLevel) * 2
+  const capacity = enclosureCapacity(farm, stock, tab)
   const used = stock.animals.filter((animal) => animal.enclosure === tab).length
   return (
     <>

@@ -347,10 +347,11 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  filter: drop-shadow(0 0 2px #fff8e8) drop-shadow(0 1px 1px #513a25);
 }
 .farm-canvas .farm-pasture-mosquito > .farm-mosquito-body {
   clip-path: polygon(0 0, 38% 0, 38% 36%, 48% 48%, 100% 50%, 100% 100%, 0 100%);
@@ -371,9 +372,40 @@
   transform-origin: 44% 45%;
   animation: farm-mosquito-wings 110ms steps(2, end) infinite;
 }
-.farm-canvas .farm-pasture-mosquito:is(:hover, :focus, :disabled),
-.farm-canvas .farm-pasture-mosquito:is(:hover, :focus, :disabled) > .farm-mosquito-wings {
+.farm-canvas .farm-pasture-mosquito:is(:hover, :focus-visible, :disabled) {
   animation-play-state: paused;
+}
+.farm-canvas .farm-pasture-hazard:is(.farm-pasture-mosquito, .farm-pasture-poop) {
+  background: transparent;
+}
+.farm-canvas .farm-pasture-poop > img {
+  width: 34px;
+  height: 34px;
+}
+.farm-canvas .farm-pasture-poop::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 12px;
+  border-inline: 2px solid #89754b;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: farm-poop-odor 2.8s ease-out infinite;
+}
+@keyframes farm-poop-odor {
+  from {
+    opacity: 0;
+    translate: 0 0;
+  }
+  35% {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0;
+    translate: 3px -16px;
+  }
 }
 @keyframes farm-mosquito-flight {
   0%,
@@ -405,7 +437,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .farm-canvas .farm-pasture-mosquito,
-  .farm-canvas .farm-pasture-mosquito > .farm-mosquito-wings {
+  .farm-canvas .farm-pasture-mosquito > .farm-mosquito-wings,
+  .farm-canvas .farm-pasture-poop::after {
     animation: none;
   }
 }

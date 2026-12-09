@@ -15,7 +15,7 @@
     "expectedObservation": "Effects play for teammates without posting prompts to chat, saved skills respect power/cooldown budgets, projectiles (/fx) and skill casts (/skillFx) never overwrite each other, and defence/buff statuses apply only inside the Arena."
   },
   "guardrails": {
-    "maxBounds": "1 /ai effect per 60 s and 20 per UTC day, 10-minute /skill save cooldown, every attack cast deals 15 damage and every debuff 5 (split over hits, T3's damage ignored), cooldown derived from area, range, wind-up and status (4-20 s, >= power/8 s and >= 2x status duration), shield/guard slow the caster 1:1 and haste raises damage taken 1:1, status applies once per cast, one skill cast takes at most 40% of the target's max HP.",
+    "maxBounds": "1 /ai effect per 60 s and 20 per UTC day, 10-minute /skill save cooldown, every attack cast deals 15 damage and every debuff 5 (split over hits, T3's damage ignored), cooldown derived from area, range, wind-up and status (4-20 s, >= power/8 s and >= 2x status duration), shield/guard slow the caster 1:1 and haste raises damage taken 1:1, status applies once per cast, one skill cast takes at most 40% of the target's max HP. Pictures allow at most two contiguous 8-16 cell grids with at most six colours. Stored skill pictures stay within 900 characters.",
     "legacySaveBehavior": "Older accounts without skills/{uid} or /skillFx/{uid} load cleanly with zero migration; existing /fx/{uid} projectile format remains unchanged.",
     "otherPlayersView": "Teammates see aimed effects/skills and can mute others' visuals without disabling Arena combat hits; localStorage caches specs lazily per revision.",
     "viewportCheck": "Command status card and Effects settings remain inside the 16:9 frame at 390x320 and desktop viewports."
@@ -30,6 +30,7 @@
       "dave@example.com"
     ],
     "status": "in-sync",
+    "driftReason": "Moved the unchanged Connected-status and player-position assertions into apps/client/e2e/support/fx.ts. Both command and picture specs call that helper. No condition or expected value was removed or weakened.",
     "changeNote": "Added the '4 Skill' toolbar button with a plain-language hover card and cast countdown, fixed damage per cast for every attack and debuff, a strategic cooldown from area, range and wind-up, defence/speed trade-offs, and a 40% max-HP cap per cast. Rebalancing runs on read, so older saved skills follow the same rules."
   }
 }

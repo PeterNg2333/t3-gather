@@ -5,6 +5,8 @@ import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import type { ProjectileShot, SkillCast } from '@/shared/data/presence.dto.ts'
 import type { PositionSample } from '@/shared/types.ts'
+import { skillParts } from '@/shared/lobby/skill/skill-spec.dto.ts'
+import { skillOf } from '@tests/shared/lobby/skill/skill.fixture.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
 
 interface Tab {
@@ -172,7 +174,16 @@ describe('PresenceAdapter between two teammates', () => {
     })
     await new Promise((resolve) => setTimeout(resolve, 400))
     expect(alice.presence.throwProjectile({ k: 'fire', x: 14, y: 18, a: 90 })).toBe(true)
-    expect(alice.presence.castSkill({ x: 14, y: 18, a: 180, s: 2, cooldownMs: 4000 })).toBe(true)
+    expect(
+      alice.presence.castSkill({
+        x: 14,
+        y: 18,
+        a: 180,
+        s: 2,
+        cooldownMs: 4000,
+        ...skillParts(skillOf()),
+      }),
+    ).toBe(true)
     await waitFor(() => projectiles.some((shot) => shot.k === 'fire') && casts.length === 1)
     expect(casts[0]).toMatchObject({ k: 'skill', s: 2, a: 180 })
     stopShots()

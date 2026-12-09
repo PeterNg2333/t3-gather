@@ -4,7 +4,7 @@ import type { AppearanceManifest, AppearanceRef } from '@/shared/assets/appearan
 import { selectAppearanceFrame } from '@/shared/assets/appearance-timeline.helper.ts'
 import type { AssetSource } from '@/shared/assets/manifest.dto.ts'
 
-const ACTIONS = ['idle', 'walk', 'run', 'sit', 'typing'] as const
+const ACTIONS = ['idle', 'walk', 'run', 'sit', 'typing', 'interact', 'farm', 'celebrate'] as const
 const FACINGS = ['down', 'up', 'right', 'left'] as const
 
 const useGalleryImage = (
@@ -92,14 +92,15 @@ const AppearanceGalleryPreview = ({
   const [facing, setFacing] = useState<(typeof FACINGS)[number]>('down')
   const [action, setAction] = useState<(typeof ACTIONS)[number]>('idle')
   const [elapsed, setElapsed] = useState(0)
+  const selectedAction = manifest.clips[action] ? action : 'idle'
   useEffect(() => {
     const started = Date.now()
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') setElapsed(Date.now() - started)
     }, 60)
     return () => window.clearInterval(timer)
-  }, [manifest, action, facing])
-  const selected = selectAppearanceFrame(manifest, action, facing, elapsed, extraFrames)
+  }, [manifest, selectedAction, facing])
+  const selected = selectAppearanceFrame(manifest, selectedAction, facing, elapsed, extraFrames)
   const payloadId = selected?.frame.payloadId ?? null
   const loadKey =
     payloadId && appearanceRef.source !== 'default'
@@ -149,7 +150,7 @@ const AppearanceGalleryPreview = ({
       <div className="flex h-32 items-center justify-center rounded-lg bg-black/15">
         <canvas
           ref={canvas}
-          aria-label={`${action} facing ${facing} preview`}
+          aria-label={`${selectedAction} facing ${facing} preview`}
           style={{
             width: Math.min(112, (112 * manifest.canvasSize.w) / manifest.canvasSize.h),
             height: Math.min(112, (112 * manifest.canvasSize.h) / manifest.canvasSize.w),
@@ -192,18 +193,18 @@ const AppearanceGalleryPreview = ({
         ))}
         <select
           aria-label="Preview action"
-          value={action}
+          value={selectedAction}
           onChange={(event) => setAction(event.target.value as (typeof ACTIONS)[number])}
           className="ml-auto rounded-lg bg-white/10 px-2 py-1 text-xs"
         >
-          {ACTIONS.map((item) => (
+          {ACTIONS.filter((item) => manifest.clips[item]).map((item) => (
             <option key={item} value={item}>
               {item}
             </option>
           ))}
         </select>
       </div>
-      {selected?.actionId !== action && (
+      {selected?.actionId !== selectedAction && (
         <p className="text-xs opacity-70">Showing {selected?.actionId ?? 'default'} fallback.</p>
       )}
     </div>

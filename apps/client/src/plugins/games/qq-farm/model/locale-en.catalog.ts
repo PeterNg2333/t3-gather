@@ -298,6 +298,9 @@ const EN = {
   plow: 'Clear',
   smart: 'Auto',
   steal: 'Steal',
+  collectFriendProduce: 'Collect produce',
+  pastureReserved:
+    'This batch has already been shared. The remaining produce is reserved for the owner.',
   normal: 'Fertilizer',
   fast: 'Fast fertilizer',
   instant: 'Instant grow',

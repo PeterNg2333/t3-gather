@@ -184,13 +184,16 @@ class LobbyDecorLayer {
     const width = zone.w * this.tileSize - area.inset * 2
     const height = zone.h * this.tileSize - area.inset * 2
 
-    const outline = this.scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.zoneArea)
-    outline
-      .fillStyle(area.fill, area.fillAlpha)
-      .fillRoundedRect(left, top, width, height, area.radius)
-    outline
-      .lineStyle(1, area.fill, area.lineAlpha)
-      .strokeRoundedRect(left, top, width, height, area.radius)
+    if (zone.h > 1) {
+      const outline = this.scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.zoneArea)
+      outline
+        .fillStyle(area.fill, area.fillAlpha * 0.5)
+        .fillRoundedRect(left, top, width, height, area.radius)
+      outline
+        .lineStyle(1, area.fill, area.lineAlpha)
+        .strokeRoundedRect(left, top, width, height, area.radius)
+      this.items.push(outline)
+    }
 
     const text = this.scene.add
       .text(0, 0, zone.label, {
@@ -209,7 +212,7 @@ class LobbyDecorLayer {
       .container(left + width / 2, top + (label.marginTop + pillHeight / 2) / zoom, [pill, text])
       .setScale(1 / zoom)
       .setDepth(LOBBY_LAYOUT.depth.zoneLabels)
-    this.items.push(outline, badge)
+    this.items.push(badge)
   }
 }
 

@@ -128,7 +128,7 @@ test('two players see the same official appearance while directions load on dema
     await expect(gallery).not.toBeVisible()
     await bob.getByRole('button', { name: 'Open appearance gallery' }).click()
     await expect(gallery).toBeVisible()
-    await gallery.getByRole('button', { name: 'Use original avatar' }).click()
+    await gallery.getByRole('button', { name: 'Use default' }).click()
     const original = await request.get(
       `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${bobUid}`,
       { headers: adminHeaders },
@@ -140,7 +140,9 @@ test('two players see the same official appearance while directions load on dema
         avatar?: { mapValue?: { fields?: { customImageUrl?: { stringValue?: string } } } }
       }
     }
-    expect(originalFields.fields?.appearanceRef).toBeUndefined()
+    expect(originalFields.fields?.appearanceRef).toEqual({
+      mapValue: { fields: { source: { stringValue: 'default' } } },
+    })
     expect(originalFields.fields?.avatar?.mapValue?.fields?.customImageUrl?.stringValue).toBe(
       legacyUrl,
     )
