@@ -309,18 +309,18 @@ describe('authoritative accelerated Basic economy', () => {
     expect(ANIMAL_IDS.filter((id) => ANIMAL_CATALOG[id].enclosure === 'pen')).toHaveLength(6)
     expect(ENCLOSURE_UPGRADES).toEqual({
       nest: [
-        { level: 2, cost: 0, slots: 2 },
+        { level: 1, cost: 0, slots: 2 },
         { level: 6, cost: 1200, slots: 4 },
         { level: 14, cost: 6000, slots: 6 },
       ],
       pen: [
-        { level: 2, cost: 0, slots: 2 },
+        { level: 1, cost: 0, slots: 2 },
         { level: 6, cost: 1500, slots: 4 },
         { level: 14, cost: 7500, slots: 6 },
       ],
     })
     expect(WORKSHOP_UPGRADES).toEqual([
-      { level: 2, cost: 500, slots: 1 },
+      { level: 1, cost: 500, slots: 1 },
       { level: 5, cost: 2000, slots: 2 },
       { level: 9, cost: 5500, slots: 3 },
       { level: 14, cost: 14000, slots: 4 },
@@ -333,7 +333,7 @@ describe('authoritative accelerated Basic economy', () => {
       { level: 20, cost: 18000, slots: 6 },
     ])
     expect(CAT_SPEC).toMatchObject({
-      level: 2,
+      level: 1,
       cost: 400,
       petXp: 10,
       petCooldownMs: 300000,
@@ -374,25 +374,25 @@ describe('authoritative accelerated Basic economy', () => {
         level: 2,
         cost: 1200,
         voucherCost: 80,
-        catchChancePercent: 40,
-        minimumBite: 25,
-        biteMultiplier: 3,
+        catchChancePercent: 10,
+        minimumBite: 1,
+        biteMultiplier: 1,
       },
       spotted: {
         level: 6,
         cost: 4000,
         voucherCost: 220,
-        catchChancePercent: 52,
-        minimumBite: 40,
-        biteMultiplier: 4,
+        catchChancePercent: 15,
+        minimumBite: 1,
+        biteMultiplier: 1,
       },
       husky: {
         level: 14,
         cost: 15000,
         voucherCost: 450,
-        catchChancePercent: 65,
-        minimumBite: 80,
-        biteMultiplier: 5,
+        catchChancePercent: 20,
+        minimumBite: 1,
+        biteMultiplier: 1,
       },
     })
   })

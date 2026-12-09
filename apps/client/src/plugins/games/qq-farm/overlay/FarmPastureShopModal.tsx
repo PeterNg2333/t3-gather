@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from '../model/pasture.catalog.ts'
+import { getProgress } from '../model/progression.helper.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import type { Enclosure } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
@@ -32,17 +33,28 @@ const FarmPastureShopModal = ({
       <p>{t('enclosureCapacity', { name: t(tab), used, capacity })}</p>
       {ANIMAL_IDS.filter((id) => ANIMAL_CATALOG[id].enclosure === tab).map((id) => {
         const spec = ANIMAL_CATALOG[id]
-        const locked = (farm?.level ?? 1) < spec.level
+        const locked = getProgress(farm, 'pasture').level < spec.level
+        const reason =
+          overlay.snapshot.busy || !farm
+            ? t('actionBusy')
+            : locked
+              ? t('requiresPastureLevel', { n: spec.level })
+              : used >= capacity
+                ? t('enclosureFull')
+                : farm.coins < spec.cost
+                  ? t('notEnoughCoins')
+                  : ''
         return (
           <article className="farm-catalog-row" key={id} data-species={id}>
             <img src={FARM_ASSET_URLS[`actor-${id}`]} alt="" />
             <div>
               <strong>{t(id)}</strong>
-              <small>{t('levelCost', { level: spec.level, n: spec.cost })}</small>
+              <small>{t('pastureLevelCost', { level: spec.level, n: spec.cost })}</small>
               <button
                 type="button"
                 className="farm-production-button"
                 aria-label={t('animalPurchase', { name: t(id) })}
+                title={reason || t('hintShop')}
                 disabled={
                   !overlay.own ||
                   overlay.snapshot.busy ||
@@ -55,6 +67,7 @@ const FarmPastureShopModal = ({
               >
                 {used >= capacity ? t('enclosureFull') : t('animalPurchase', { name: t(id) })}
               </button>
+              {reason && <small>{reason}</small>}
             </div>
           </article>
         )

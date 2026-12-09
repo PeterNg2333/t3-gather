@@ -3,6 +3,7 @@ import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { farmBalance } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
+import { getProgress } from '../model/progression.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import './farm-hud.css'
 interface FarmHudBarProps {
@@ -10,6 +11,7 @@ interface FarmHudBarProps {
   viewedFarm: PlayerFarm | undefined
   ownerName: string
   isOwnFarm: boolean
+  domain?: 'farm' | 'pasture' | 'workshop'
   onOpenMenu(): void
   onOpenRewards(): void
 }
@@ -17,31 +19,32 @@ const FarmProfile = ({
   viewedFarm,
   ownerName,
   isOwnFarm,
-}: Pick<FarmHudBarProps, 'viewedFarm' | 'ownerName' | 'isOwnFarm'>) => {
+  domain = 'farm',
+}: Pick<FarmHudBarProps, 'viewedFarm' | 'ownerName' | 'isOwnFarm' | 'domain'>) => {
   const { t } = useFarmLocale()
-  const level = viewedFarm?.level ?? 1
-  const xp = viewedFarm?.xp ?? 0
+  const { level, xp } = getProgress(viewedFarm, domain)
+  const name = t(domain)
   const nextLevelXp = xpForNextLevel(level)
   return (
     <div className="farm-profile farm-profile-card">
-      <span className="farm-level" title={t('level', { level })}>
+      <span className="farm-level" title={t('domainLevel', { name, level })}>
         {level}
       </span>
       <div>
         <span
           className="farm-owner"
-          title={isOwnFarm ? t('farm') : t('visiting', { name: ownerName })}
+          title={isOwnFarm ? t('domainLevel', { name, level }) : t('visiting', { name: ownerName })}
         >
-          {isOwnFarm ? t('farm') : t('visiting', { name: ownerName })}
+          {isOwnFarm ? t('domainLevel', { name, level }) : t('visiting', { name: ownerName })}
         </span>
         <progress
           className="farm-xp"
-          aria-label={t('levelProgress')}
+          aria-label={t('domainProgress', { name })}
           value={xp}
           max={nextLevelXp}
         />
         <span className="farm-xp-value">
-          {xp.toLocaleString()} / {nextLevelXp.toLocaleString()} XP
+          {t('xpValue', { xp: xp.toLocaleString(), total: nextLevelXp.toLocaleString() })}
         </span>
       </div>
     </div>
@@ -81,6 +84,7 @@ const FarmWallet = ({
         type="button"
         onClick={onOpenMenu}
         aria-label={t('menu')}
+        title={t('menu')}
       >
         <Menu size={20} />
       </button>
@@ -94,6 +98,7 @@ const FarmHudBar = (props: FarmHudBarProps) => (
       viewedFarm={props.viewedFarm}
       ownerName={props.ownerName}
       isOwnFarm={props.isOwnFarm}
+      domain={props.domain}
     />
     <FarmWallet
       myFarm={props.myFarm}

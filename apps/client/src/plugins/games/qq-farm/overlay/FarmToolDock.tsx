@@ -1,94 +1,86 @@
+import { useId, useState } from 'react'
 import { farmBatchCounts } from '../model/production-view.helper.ts'
-import type { FarmTool } from '../model/types.ts'
+import type { FarmTextKey } from '../model/locale.helper.ts'
+import type { FarmAssetKey } from '../assets.manifest.ts'
 import { FarmSceneTool } from './FarmProductionToolbar.tsx'
+import { FarmClassicToolIcon, type ClassicFarmTool } from './FarmClassicToolIcon.tsx'
 import { useFarmLocale } from './locale.context.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
+const CLASSIC_TOOLS: readonly {
+  id: ClassicFarmTool
+  label: FarmTextKey
+  asset: FarmAssetKey
+  hint: FarmTextKey
+}[] = [
+  { id: 'shovel', label: 'toolbarShovel', asset: 'tool-shovel', hint: 'hintClear' },
+  { id: 'backpack', label: 'toolbarBackpack', asset: 'tool-seeds', hint: 'hintSeeds' },
+  { id: 'water', label: 'water', asset: 'tool-water', hint: 'hintWater' },
+  { id: 'spray', label: 'spray', asset: 'icon-spray', hint: 'hintSpray' },
+  { id: 'weed', label: 'weed', asset: 'icon-weed', hint: 'hintWeed' },
+  { id: 'harvest', label: 'toolbarHarvest', asset: 'tool-harvest', hint: 'hintHarvest' },
+  {
+    id: 'harvest-all',
+    label: 'toolbarHarvestAll',
+    asset: 'tool-harvest-all',
+    hint: 'hintHarvestAll',
+  },
+  { id: 'warehouse', label: 'toolbarWarehouse', asset: 'basket', hint: 'hintStock' },
+  { id: 'toolbox', label: 'toolbarToolbox', asset: 'icon-fertilizer', hint: 'hintTools' },
+]
+
 const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { t } = useFarmLocale()
+  const [hint, setHint] = useState<string | null>(null)
+  const hintId = useId()
   const counts = farmBatchCounts(overlay.viewedFarm, overlay.now)
   const busy = overlay.snapshot.busy || !overlay.myFarm || !overlay.viewedFarm
-  const tool = (name: FarmTool) => overlay.selectTool(name)
+  const harvestTool = overlay.own ? 'harvest' : 'steal'
+  const activate = (id: ClassicFarmTool) => {
+    if (id === 'backpack') {
+      if (overlay.own) overlay.selectTool('plant')
+      overlay.open('seeds')
+    } else if (id === 'warehouse') overlay.open('barn')
+    else if (id === 'toolbox') overlay.open('tools')
+    else if (id === 'harvest-all') overlay.dispatch({ type: 'harvest-all' })
+    else overlay.selectTool(id === 'harvest' ? harvestTool : id)
+  }
   return (
-    <nav className="farm-bottom-tools" aria-label={t('tools')}>
-      {overlay.own && (
-        <FarmSceneTool
-          label={t('plow')}
-          asset="tool-shovel"
-          pressed={overlay.snapshot.selectedTool === 'shovel'}
-          onClick={() => tool('shovel')}
-        />
-      )}
-      <FarmSceneTool
-        label={t('water')}
-        asset="tool-water"
-        pressed={overlay.snapshot.selectedTool === 'water'}
-        onClick={() => tool('water')}
-      />
-      <FarmSceneTool
-        label={t('weed')}
-        asset="icon-weed"
-        pressed={overlay.snapshot.selectedTool === 'weed'}
-        onClick={() => tool('weed')}
-      />
-      <FarmSceneTool
-        label={t('spray')}
-        asset="icon-spray"
-        pressed={overlay.snapshot.selectedTool === 'spray'}
-        onClick={() => tool('spray')}
-      />
-      <FarmSceneTool
-        label={t(overlay.own ? 'smart' : 'steal')}
-        asset="tool-harvest"
-        pressed={overlay.snapshot.selectedTool === (overlay.own ? 'smart' : 'steal')}
-        onClick={() => tool(overlay.own ? 'smart' : 'steal')}
-      />
-      {overlay.own && (
-        <>
-          <FarmSceneTool
-            label={t('harvestAll')}
-            asset="tool-harvest-all"
-            disabled={busy || counts.harvest === 0}
-            onClick={() => overlay.dispatch({ type: 'harvest-all' })}
-          />
-          <FarmSceneTool
-            label={t('plowAll')}
-            asset="tool-plow-all"
-            disabled={busy || counts.plow === 0}
-            onClick={() => overlay.dispatch({ type: 'plow-all' })}
-          />
-        </>
-      )}
-      <FarmSceneTool
-        label={t('careAll')}
-        asset="tool-care-all"
-        disabled={busy || counts.care === 0}
-        onClick={() => overlay.dispatch({ type: 'care-all', ownerId: overlay.snapshot.ownerId })}
-      />
-      {overlay.own ? (
-        <FarmSceneTool label={t('seeds')} asset="tool-seeds" onClick={() => overlay.open('seeds')}>
-          <small>{overlay.myFarm?.seeds[overlay.snapshot.selectedSeed] ?? 0}</small>
-        </FarmSceneTool>
-      ) : (
-        <FarmSceneTool
-          label={t('home')}
-          asset="tool-home"
-          onClick={() => {
-            if (overlay.myFarm) overlay.visit(overlay.myFarm.uid)
-          }}
-        />
-      )}
-      <FarmSceneTool
-        label={t('tools')}
-        asset="icon-fertilizer"
-        onClick={() => overlay.open('tools')}
-      />
-      <FarmSceneTool label={t('market')} asset="tool-shop" onClick={() => overlay.open('shop')} />
-      <FarmSceneTool
-        label={t('friends')}
-        asset="tool-friends"
-        onClick={() => overlay.open('friends')}
-      />
+    <nav className="farm-bottom-tools" data-style="classic" aria-label={t('tools')}>
+      <span className="farm-classic-hint" id={hintId} role="tooltip" hidden={!hint}>
+        {hint}
+      </span>
+      <div
+        className="farm-classic-tools-track"
+        role="group"
+        tabIndex={0}
+        aria-label={t('scrollTools')}
+      >
+        {CLASSIC_TOOLS.map((item) => {
+          const ownOnly = !overlay.own && (item.id === 'shovel' || item.id === 'harvest-all')
+          const noHarvest = item.id === 'harvest-all' && counts.harvest === 0
+          const selected =
+            item.id === 'harvest' ? harvestTool : item.id === 'backpack' ? 'plant' : item.id
+          return (
+            <FarmSceneTool
+              key={item.id}
+              label={t(item.label)}
+              asset={item.asset}
+              icon={<FarmClassicToolIcon tool={item.id} />}
+              hint={t(item.id === 'harvest' && !overlay.own ? 'hintSteal' : item.hint)}
+              hintId={hintId}
+              onHintChange={setHint}
+              pressed={overlay.snapshot.selectedTool === selected}
+              disabled={busy || ownOnly || noHarvest}
+              disabledReason={t(busy ? 'actionBusy' : ownOnly ? 'ownFarmOnly' : 'noHarvest')}
+              onClick={() => activate(item.id)}
+            />
+          )
+        })}
+      </div>
+      <span className="farm-classic-scroll-cue" aria-hidden="true">
+        ↔
+      </span>
     </nav>
   )
 }

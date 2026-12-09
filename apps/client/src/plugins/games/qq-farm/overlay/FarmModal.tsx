@@ -8,9 +8,10 @@ interface FarmModalProps {
   onClose(): void
   children: ReactNode
   footer?: ReactNode
+  className?: string
 }
 
-const FarmModal = ({ title, onClose, children, footer }: FarmModalProps) => {
+const FarmModal = ({ title, onClose, children, footer, className }: FarmModalProps) => {
   const { t } = useFarmLocale()
   const ref = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
@@ -43,7 +44,13 @@ const FarmModal = ({ title, onClose, children, footer }: FarmModalProps) => {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className="farm-modal">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={['farm-modal', className].filter(Boolean).join(' ')}
+      >
         <header className="farm-modal-header">
           <h2>{title}</h2>
           <button

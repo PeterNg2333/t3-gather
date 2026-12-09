@@ -20,6 +20,7 @@ import {
 } from '../model/production.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
 import { withSeat } from '../model/seat.helper.ts'
+import { getProgress } from '../model/progression.helper.ts'
 import type { PastureAnimalSlot } from '../model/types.ts'
 import { requireFarm } from './plot.helper.ts'
 import { grantXp, grantVisitorHelpReward, spend, appendLog } from './ledger.helper.ts'
@@ -55,7 +56,7 @@ const collectAnimal = (context: FarmActionContext, animalId: string): number => 
   )
   animal.readyBatches = 0
   animal.stolenCount = 0
-  grantXp(farm, xp, context.now, context.player)
+  grantXp(farm, xp, context.now, context.player, 'pasture')
   progressDaily(farm, context.now, 'pastureCollected', quantity)
   appendLog(
     farm,
@@ -82,7 +83,8 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
   'buy-animal': (context, { species }) => {
     const { farm, stock } = pastureFor(context)
     const spec = ANIMAL_CATALOG[species]
-    if (!spec || farm.level < spec.level) throw new Error('This animal is not unlocked.')
+    if (!spec || getProgress(farm, 'pasture').level < spec.level)
+      throw new Error('This animal is not unlocked.')
     const capacity = (spec.enclosure === 'nest' ? stock.nestLevel : stock.penLevel) * 2
     if (stock.animals.filter((animal) => animal.enclosure === spec.enclosure).length >= capacity)
       throw new Error('This enclosure is full.')
@@ -107,7 +109,8 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     const current = enclosure === 'nest' ? stock.nestLevel : stock.penLevel
     const next = ENCLOSURE_UPGRADES[enclosure][current]
     if (!next) throw new Error('This enclosure is fully upgraded.')
-    if (farm.level < next.level) throw new Error('This enclosure upgrade is not unlocked.')
+    if (getProgress(farm, 'pasture').level < next.level)
+      throw new Error('This enclosure upgrade is not unlocked.')
     spend(farm, 'coins', next.cost, 'Not enough coins for this enclosure.')
     if (enclosure === 'nest') stock.nestLevel += 1
     else stock.penLevel += 1
@@ -151,6 +154,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
       Math.round(spec.wholeHarvestXp * (stock.cat ? 1 + CAT_SPEC.pastureXpBonus : 1)),
       context.now,
       context.player,
+      'pasture',
     )
     stock.animals = stock.animals.filter((entry) => entry.id !== animalId)
     stock.cow = stock.animals.some((entry) => entry.species === 'cow')
@@ -171,13 +175,14 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     setByproduct(visitor, spec.byproductId, addStock(byproductCount(visitor, spec.byproductId), 1))
     animal.stolenCount = (animal.stolenCount ?? 0) + 1
     animal.stolenBySeats = withSeat(animal.stolenBySeats, context.self.seat)
-    grantXp(context.self, 2, context.now, context.player)
+    grantXp(context.self, 2, context.now, context.player, 'pasture')
     return { message: 'Stole one pasture item.', tone: 'success' }
   },
   'swat-mosquito': (context, { ownerId }) => {
     const { farm, stock } = pastureFor(context, ownerId)
     clearPastureHazard(stock, context.now, 'mosquitoes')
-    if (ownerId === context.player.uid) grantXp(context.self, 4, context.now, context.player)
+    if (ownerId === context.player.uid)
+      grantXp(context.self, 4, context.now, context.player, 'pasture')
     else
       grantVisitorHelpReward(
         context.self,
@@ -185,6 +190,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
         context.player,
         { xp: 4, coins: 1 },
         farm.seat,
+        'pasture',
       )
     progressDaily(context.self, context.now, 'hazardsCleared')
     return { message: 'Mosquito swatted.', tone: 'success' }
@@ -193,7 +199,8 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     const { farm, stock } = pastureFor(context, ownerId)
     stock.poop = addStock(stock.poop, 1)
     clearPastureHazard(stock, context.now, 'poop')
-    if (ownerId === context.player.uid) grantXp(context.self, 4, context.now, context.player)
+    if (ownerId === context.player.uid)
+      grantXp(context.self, 4, context.now, context.player, 'pasture')
     else
       grantVisitorHelpReward(
         context.self,
@@ -201,6 +208,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
         context.player,
         { xp: 4, coins: 5 },
         farm.seat,
+        'pasture',
       )
     progressDaily(context.self, context.now, 'hazardsCleared')
     return { message: 'Poop swept into the owner inventory.', tone: 'success' }
@@ -221,6 +229,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
       context.player,
       { xp: 6, coins: 60 },
       farm.seat,
+      'pasture',
     )
     return { message: 'Added fodder to your friend trough.', tone: 'success' }
   },

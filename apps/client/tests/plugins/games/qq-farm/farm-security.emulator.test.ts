@@ -4,6 +4,7 @@ import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
 import type { DataPort, GameRoom, User } from '@/kernel/sdk.ts'
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { rollsDogCatch } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import type { FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { createTestClient, signInTestUser } from '@tests/kernel/firebase/emulator.helper.ts'
@@ -356,8 +357,10 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
       ),
     )
     let saved = await room.read()
-    expect(saved.players[players.alice.user.uid].coins).toBe(alice.coins + 25)
-    expect(saved.players[players.bob.user.uid].coins).toBe(475)
+    expect(saved.players[players.alice.user.uid].coins).toBe(
+      alice.coins + CROP_CATALOG.radish.sellPrice,
+    )
+    expect(saved.players[players.bob.user.uid].coins).toBe(500 - CROP_CATALOG.radish.sellPrice)
     saved.players[players.alice.user.uid].dog.fedUntil = 0
     const growing = saved.players[players.alice.user.uid].plots[1]
     Object.assign(growing, { cropId: 'radish', season: 1, plantedAt: now - 100_000 })

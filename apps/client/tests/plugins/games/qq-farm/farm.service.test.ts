@@ -4,9 +4,42 @@ import { CARE_REWARDS, FERTILIZER_CONFIG } from '@/plugins/games/qq-farm/model/c
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { computeReadyAt, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { SOIL_CATALOG } from '@/plugins/games/qq-farm/model/land.catalog.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 
 describe('qq-farm farm.service', () => {
+  test('preserves a partial sale at the stock cap across reload and rejects a stale quantity', () => {
+    const before = seedRoomWithPlayers(alice)
+    before.players[alice.uid].barn.corn = 999
+    const originalCoins = before.players[alice.uid].coins
+    const after = changeFarm(
+      before,
+      { type: 'sell-crop', cropId: 'corn', quantity: 300 },
+      { player: alice, now: BASE_TIME },
+    )
+    const reloaded = normalizeRoomState(after, alice.uid, BASE_TIME + 1_000)
+    expect(reloaded.players[alice.uid].barn.corn).toBe(699)
+    expect(reloaded.players[alice.uid].coins).toBe(
+      originalCoins + 300 * CROP_CATALOG.corn.sellPrice,
+    )
+    expect(() =>
+      changeFarm(
+        reloaded,
+        { type: 'sell-crop', cropId: 'corn', quantity: 999 },
+        { player: alice, now: BASE_TIME + 2_000 },
+      ),
+    ).toThrow(/Choose 1 to 699/)
+    expect(reloaded.players[alice.uid].barn.corn).toBe(699)
+    const emptied = changeFarm(
+      reloaded,
+      { type: 'sell-crop', cropId: 'corn' },
+      { player: alice, now: BASE_TIME + 3_000 },
+    )
+    expect(emptied.players[alice.uid].barn.corn).toBe(0)
+    expect(emptied.players[alice.uid].coins).toBe(originalCoins + 999 * CROP_CATALOG.corn.sellPrice)
+    expect(before.players[alice.uid].barn.corn).toBe(999)
+  })
+
   test('supports multi-season crops (Strawberry & Watermelon) regrowth and final withered stubble', () => {
     let state = seedRoomWithPlayers(alice)
     state.players[alice.uid].level = 10

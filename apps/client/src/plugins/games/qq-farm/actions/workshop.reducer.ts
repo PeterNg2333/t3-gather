@@ -7,6 +7,7 @@ import {
   setByproduct,
 } from '../model/production.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
+import { getProgress } from '../model/progression.helper.ts'
 import type { FarmActionContext, FarmActionHandlers } from './types.ts'
 import { grantXp, spend, appendLog } from './ledger.helper.ts'
 
@@ -35,7 +36,8 @@ const WORKSHOP_HANDLERS: FarmActionHandlers<
     const stock = productionFor(self, now)
     const offer = WORKSHOP_UPGRADES[stock.workshop]
     if (!offer) throw new Error('Your workshop is fully upgraded.')
-    if (self.level < offer.level) throw new Error('Unlocks at Farm Lv.' + offer.level + '.')
+    if (getProgress(self, 'workshop').level < offer.level)
+      throw new Error('Unlocks at Workshop Lv.' + offer.level + '.')
     spend(self, 'coins', offer.cost, 'Not enough coins for this workshop.')
     stock.workshop += 1
     return { message: 'Workshop level ' + stock.workshop + ' unlocked.', tone: 'success' }
@@ -43,8 +45,8 @@ const WORKSHOP_HANDLERS: FarmActionHandlers<
   'start-machine': (context, { slot, recipeId }) => {
     const stock = productionFor(context.self, context.now)
     const recipe = WORKSHOP_RECIPES[recipeId]
-    if (!recipe || context.self.level < recipe.level)
-      throw new Error('Unlocks at Farm Lv.' + (recipe?.level ?? 1) + '.')
+    if (!recipe || getProgress(context.self, 'workshop').level < recipe.level)
+      throw new Error('Unlocks at Workshop Lv.' + (recipe?.level ?? 1) + '.')
     if (stock.workshop < recipe.workshop) throw new Error('Upgrade your workshop first.')
     if (!Number.isInteger(slot) || slot < 0 || slot >= stock.workshop)
       throw new Error('This machine slot is locked.')
@@ -74,7 +76,7 @@ const WORKSHOP_HANDLERS: FarmActionHandlers<
     stock.machines = stock.machines.filter((entry) => entry.slot !== slot)
     stock.recipeBook |= 2 ** RECIPE_IDS.indexOf(machine.recipeId)
     progressDaily(context.self, context.now, 'crafted')
-    grantXp(context.self, recipe.craftXp, context.now, context.player)
+    grantXp(context.self, recipe.craftXp, context.now, context.player, 'workshop')
     appendLog(context.self, context.now, 'process', context.player, 'Prepared ' + recipe.name + '.')
     return { message: '+1 ' + recipe.name, tone: 'success' }
   },

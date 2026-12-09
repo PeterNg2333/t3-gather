@@ -19,6 +19,10 @@ const CropIdSchema = z.enum(CROP_IDS)
 const SoilTierSchema = z.enum(SOIL_TIER_ORDER as [SoilTier, ...SoilTier[]])
 const DogBreedSchema = z.enum(['none', 'shiba', 'spotted', 'husky'] as [DogBreed, ...DogBreed[]])
 const NonNegIntSchema = z.int().check(z.gte(0))
+const FarmProgressSchema = z.object({
+  xp: NonNegIntSchema,
+  level: z.int().check(z.gte(1)),
+})
 const FarmSocialSchema = z.object({
   visits: NonNegIntSchema,
   seenVisits: NonNegIntSchema,
@@ -63,6 +67,8 @@ const PlayerFarmSchema = z.object({
   vouchers: NonNegIntSchema,
   xp: NonNegIntSchema,
   level: z.int().check(z.gte(1)),
+  pastureProgress: z.optional(FarmProgressSchema),
+  workshopProgress: z.optional(FarmProgressSchema),
   seeds: z.record(z.string(), NonNegIntSchema),
   barn: z.record(z.string(), NonNegIntSchema),
   items: z.object({
@@ -146,6 +152,8 @@ const createNewPlayerFarm = (uid: Uid, displayName: string, seat: number, now = 
     vouchers: PLAYER_DEFAULTS.startingVouchers,
     xp: PLAYER_DEFAULTS.startingXp,
     level: PLAYER_DEFAULTS.startingLevel,
+    pastureProgress: { xp: 0, level: 1 },
+    workshopProgress: { xp: 0, level: 1 },
     seeds,
     barn: createEmptyCropRecord(),
     items: {
@@ -213,6 +221,8 @@ const normalizeRoomState = (input: unknown, playerUid?: Uid, now = 0): FarmRoomS
   const state = structuredClone(input) as FarmRoomState
   for (const [uid, farm] of Object.entries(state.players)) {
     if (uid !== playerUid) continue
+    farm.pastureProgress ??= { xp: 0, level: 1 }
+    farm.workshopProgress ??= { xp: 0, level: 1 }
     farm.seeds = { ...createEmptyCropRecord(), ...farm.seeds }
     farm.barn = { ...createEmptyCropRecord(), ...farm.barn }
     if (farm.production) farm.production = migrateProduction(farm.production, now)

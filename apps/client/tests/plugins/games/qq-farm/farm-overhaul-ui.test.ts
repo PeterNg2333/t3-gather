@@ -294,16 +294,19 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
     expect(pond.text).not.toContain('Stock Pond carp fry')
   })
 
-  test('the Farm toolbar exposes atomic batches and disables owner batches while visiting', () => {
+  test('the Farm toolbar keeps the nine original controls and disables owner harvest while visiting', () => {
     const owner = overlayFor(populatedRoom())
     const html = renderFarm('tc', createElement(FarmToolDock, { overlay: owner })).html
-    for (const name of ['全部收成', '清理全部枯苗', '全部照料', '澆水', '除草', '除蟲'])
+    for (const name of ['鏟地', '背包', '澆水', '除蟲', '除草', '收穫', '全收', '倉庫', '工具箱'])
       expect(html).toContain(name)
     const visitor = overlayFor(populatedRoom(), { ownerId: bob.uid })
-    const visit = renderFarm('tc', createElement(FarmToolDock, { overlay: visitor })).text
-    expect(visit).not.toContain('全部收成')
+    const { html: visitHtml, text: visit } = renderFarm(
+      'tc',
+      createElement(FarmToolDock, { overlay: visitor }),
+    )
+    expect(visitHtml).toMatch(/<button[^>]*aria-label="全收"[^>]*disabled=""/)
     expect(visit).not.toContain('清理全部枯苗')
-    expect(visit).toContain('全部照料')
+    expect(visit).not.toContain('全部照料')
   })
 
   test('busy and storage-full production cannot start or collect through the displayed controls', () => {

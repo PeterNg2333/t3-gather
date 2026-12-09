@@ -19,6 +19,8 @@ const maxedPlayer = (seat: number): PlayerFarm => {
   const uid = 'player-' + String(seat).padStart(21, '0')
   const farm = createNewPlayerFarm(uid, 'Farmer ' + seat, seat, BASE_TIME)
   farm.level = 30
+  farm.pastureProgress = { level: 30, xp: 1759 }
+  farm.workshopProgress = { level: 30, xp: 1759 }
   farm.coins = 10_000_000
   farm.vouchers = 1_000_000
   farm.xp = 1759

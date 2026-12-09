@@ -57,16 +57,16 @@ const friendRailLayout = (size: { width: number; height: number }, expanded: boo
   const canvasHeight = FARM_CANVAS.height * frame.scale
   const width = Math.min(expanded ? 156 : 44, canvasWidth - 16)
   const tools = frame.compact ? FARM_CHROME.compact : FARM_CHROME.desktop
-  const footer = tools.toolsHeight * frame.scale + 24
-  const offset = Math.max(
-    8,
-    Math.min(72, canvasHeight * 0.24, canvasHeight - footer - (expanded ? 140 : 44)),
-  )
+  const dockHeight = canvasWidth <= 640 ? 64 : canvasWidth <= 1050 ? 82 : 100
+  const footer = Math.max(dockHeight + 20, tools.toolsHeight * frame.scale + 24)
+  const offset = expanded
+    ? Math.max(8, Math.min(72, canvasHeight * 0.24, canvasHeight - footer - 140))
+    : Math.max(8, Math.min(72, canvasHeight * 0.43 - 22))
   return {
     width,
     left: frame.left + canvasWidth - width - 8,
     top: frame.top + offset,
-    maxHeight: Math.max(0, canvasHeight - offset - footer),
+    maxHeight: expanded ? Math.max(0, canvasHeight - offset - footer) : 44,
     short: canvasHeight < 280,
   }
 }

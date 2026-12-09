@@ -54,7 +54,7 @@ const WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> = {
     id: 'craft-fert-normal',
     tab: 'items',
     name: 'Normal Fertilizer',
-    level: 2,
+    level: 1,
     workshop: 1,
     durationMs: 10 * 60_000,
     ingredients: [
@@ -172,7 +172,7 @@ const WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> = {
     id: 'cream',
     tab: 'goods',
     name: 'Fresh Cream',
-    level: 2,
+    level: 1,
     workshop: 1,
     durationMs: 10 * 60_000,
     ingredients: [{ kind: 'byproduct', id: 'milk', quantity: 2 }],
@@ -279,7 +279,7 @@ const WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> = {
   },
 }
 const WORKSHOP_UPGRADES = [
-  { level: 2, cost: 500, slots: 1 },
+  { level: 1, cost: 500, slots: 1 },
   { level: 5, cost: 2000, slots: 2 },
   { level: 9, cost: 5500, slots: 3 },
   { level: 14, cost: 14000, slots: 4 },

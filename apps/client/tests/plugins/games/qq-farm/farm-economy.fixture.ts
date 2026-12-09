@@ -25,13 +25,13 @@ const CROP_ROWS = [
   ['golden-lotus', 'Golden Lotus', 28, 'gold', 4, 45, 0, 16, 65, 180, 'workshop'],
 ] as const
 const ANIMAL_ROWS = [
-  ['chicken', 'nest', 'Hen', 2, 180, 15, 15, 4, 2, 'egg', 28, 260, 28],
+  ['chicken', 'nest', 'Hen', 1, 180, 15, 15, 4, 2, 'egg', 28, 260, 28],
   ['rabbit', 'nest', 'White Rabbit', 4, 300, 20, 15, 4, 2, 'rabbit-fur', 42, 420, 40],
   ['duck', 'nest', 'Duckling', 7, 480, 25, 20, 5, 3, 'duck-egg', 55, 650, 56],
   ['goose', 'nest', 'White Goose', 11, 850, 30, 20, 5, 3, 'down-feather', 88, 1150, 82],
   ['peacock', 'nest', 'Peacock', 17, 1800, 40, 25, 5, 4, 'peacock-plume', 175, 2400, 135],
   ['swan', 'nest', 'Golden Swan', 24, 3600, 45, 30, 6, 5, 'golden-egg', 310, 4800, 220],
-  ['cow', 'pen', 'Dairy Cow', 2, 320, 20, 15, 5, 3, 'milk', 45, 460, 42],
+  ['cow', 'pen', 'Dairy Cow', 1, 320, 20, 15, 5, 3, 'milk', 45, 460, 42],
   ['sheep', 'pen', 'Fluffy Sheep', 5, 520, 25, 20, 5, 3, 'wool', 68, 740, 64],
   ['pig', 'pen', 'Pink Pig', 9, 900, 30, 20, 5, 4, 'truffle', 105, 1300, 95],
   ['goat', 'pen', 'Alpine Goat', 14, 1500, 35, 25, 5, 4, 'goat-milk', 155, 2100, 130],
@@ -51,7 +51,7 @@ const RECIPE_ROWS = [
     'craft-fert-normal',
     'items',
     'Normal Fertilizer',
-    2,
+    1,
     1,
     10,
     [
@@ -274,7 +274,7 @@ const RECIPE_ROWS = [
     'cream',
     'goods',
     'Fresh Cream',
-    2,
+    1,
     1,
     10,
     [
