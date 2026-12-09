@@ -2,6 +2,7 @@ import { defineSkin } from '@/kernel/sdk.ts'
 import {
   officeAppearanceAssets,
   officeAvatars,
+  officeChunks,
   officeFloors,
   officeManifest,
   officeObjects,
@@ -21,12 +22,17 @@ const defaultSkin = defineSkin({
   lobby: {
     tileSize: 32,
     manifest: officeManifest,
-    floor: { asset: 'floor-hall' },
+    floor: { asset: 'floor-hall-hd' },
     floors: officeFloors,
-    wall: { asset: 'wall' },
-    wallFace: { asset: 'wall-face' },
+    chunks: officeChunks,
+    wall: { asset: 'wall-top-hd' },
+    wallFace: { asset: 'wall-face-hd' },
     portal: { animation: 'portal-spin' },
-    portals: { 'qq-farm': { animation: 'portal-spin' } },
+    portals: {
+      'qq-farm': { animation: 'portal-spin' },
+      'scene-artwork': { animation: 'portal-art-spin' },
+      'personal-base': { asset: 'portal-base' },
+    },
     objects: officeObjects,
     avatars: officeAvatars,
     appearancePackages: { [officeAppearance.packageId]: officeAppearance },
@@ -49,7 +55,7 @@ const defaultSkin = defineSkin({
       },
     },
     zoom: 1.5,
-    background: '#1e293b',
+    background: '#2b241f',
     nameTag: { color: '#f8fafc', background: '#1e293b' },
   },
 })
