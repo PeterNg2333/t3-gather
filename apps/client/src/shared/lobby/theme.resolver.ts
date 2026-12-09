@@ -1,6 +1,11 @@
 import * as z from 'zod/mini'
 import { mergeFallbackManifest } from './fallback-manifest.helper.ts'
-import { AssetSourceSchema, ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
+import {
+  AssetSourceSchema,
+  ColorSchema,
+  validateAssetReference,
+  validateManifest,
+} from '@/shared/assets/manifest.dto.ts'
 import type { AssetManifest } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
@@ -17,13 +22,14 @@ import {
 import type { ArtSlot } from './theme-art.helper.ts'
 import {
   ArtKeySchema,
+  FloorChunkSchema,
   NameTagSchema,
   ProjectileKindSchema,
   TileSizeSchema,
   ZoomSchema,
   WallHeightSchema,
 } from './theme.dto.ts'
-import type { LobbyTheme, ResolvedTheme } from './theme.dto.ts'
+import type { LobbyFloorChunk, LobbyTheme, ResolvedTheme } from './theme.dto.ts'
 
 interface ResolutionCollector {
   manifest: AssetManifest
@@ -135,7 +141,14 @@ class ThemeResolver {
     collector: ResolutionCollector,
   ): Pick<
     LobbyTheme,
-    'floors' | 'wallFace' | 'wallHeight' | 'objects' | 'portals' | 'projectiles' | 'avatars'
+    | 'floors'
+    | 'chunks'
+    | 'wallFace'
+    | 'wallHeight'
+    | 'objects'
+    | 'portals'
+    | 'projectiles'
+    | 'avatars'
   > {
     return {
       floors: this.resolveArtMap(
@@ -146,6 +159,7 @@ class ThemeResolver {
         fallbackTheme.floors,
         collector,
       ),
+      chunks: this.resolveChunks(rawTheme.chunks, collector),
       wallFace: this.resolveArtItem(
         'wallFace',
         REF_SLOT,
@@ -230,6 +244,38 @@ class ThemeResolver {
         collector,
       ),
     }
+  }
+
+  private resolveChunks(
+    candidateValue: unknown,
+    collector: ResolutionCollector,
+  ): readonly LobbyFloorChunk[] | undefined {
+    if (candidateValue === undefined) {
+      return undefined
+    }
+    if (!Array.isArray(candidateValue)) {
+      collector.problems.push('chunks: expected an array')
+      return undefined
+    }
+
+    const valid: LobbyFloorChunk[] = []
+    candidateValue.forEach((entry, index) => {
+      const path = `chunks.${index}`
+      const shapeProblems = formatSchemaProblems(FloorChunkSchema, entry, path)
+      if (shapeProblems.length > 0) {
+        collector.problems.push(...shapeProblems)
+        return
+      }
+      const chunk = entry as LobbyFloorChunk
+      const assetProblem = validateAssetReference(collector.manifest, chunk.asset)
+      if (assetProblem !== null) {
+        collector.problems.push(`${path}.asset: ${assetProblem}`)
+        return
+      }
+      valid.push(chunk)
+    })
+
+    return valid.length > 0 ? valid : undefined
   }
 
   private isRecord(input: unknown): input is Record<string, unknown> {
