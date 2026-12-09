@@ -2,6 +2,7 @@ import * as z from 'zod/mini'
 import { clamp } from '@/shared/helpers/index.ts'
 import { FX_ELEMENTS, FX_LIMITS, FX_MOTIFS } from '@/shared/lobby/fx/fx.constants.ts'
 import { sanitizeText, toInt } from '@/shared/lobby/fx/fx-spec.dto.ts'
+import { balanceSkill, hitDamageOf } from './skill-balance.helper.ts'
 import { fitToBudget, type BudgetFit } from './skill-budget.helper.ts'
 import {
   SKILL_DAMAGE_TEXTS,
@@ -53,7 +54,7 @@ const cleanSkillEffect = (raw: z.infer<typeof SkillEffectSchema>): BudgetFit<Ski
     : 'none'
   const limits = SKILL_STATUS_LIMITS[statusType]
   const step = SKILL_LIMITS.statusStepMs
-  return fitToBudget({
+  const base: SkillEffect = {
     v: 1,
     kind: 'skill',
     name: sanitizeText(raw.name, FX_LIMITS.nameMax) || FX_LIMITS.nameFallback,
@@ -85,7 +86,9 @@ const cleanSkillEffect = (raw: z.infer<typeof SkillEffectSchema>): BudgetFit<Ski
     cooldownMs: toInt(raw.cooldownMs, SKILL_LIMITS.cooldownMs.min, SKILL_LIMITS.cooldownMs.max),
     damageText: raw.damageText,
     statusIcon: raw.statusIcon,
-  })
+  }
+  const fitted = fitToBudget(balanceSkill(base))
+  return { spec: fitted.spec, adjusted: fitted.adjusted || base.damage > hitDamageOf(base) }
 }
 
 const readSkillEffect = (value: unknown): SkillEffect | null => {

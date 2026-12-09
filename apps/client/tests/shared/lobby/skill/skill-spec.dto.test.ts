@@ -32,8 +32,9 @@ const ok = (payload: unknown) => {
 
 describe('parseSkillSpec', () => {
   test('a valid skill passes unchanged', () => {
-    const parsed = ok(skillOf())
-    expect(parsed.spec).toEqual(skillOf())
+    const balanced = skillOf({ damage: 8, cooldownMs: 6725 })
+    const parsed = ok(balanced)
+    expect(parsed.spec).toEqual(balanced)
     expect(parsed.adjusted).toBe(false)
     expect(isValidSkill(parsed.spec)).toBe(true)
   })
@@ -82,7 +83,7 @@ describe('parseSkillSpec', () => {
       }),
     )
     expect(parsed.adjusted).toBe(true)
-    expect(parsed.spec.cooldownMs).toBe(11_250)
+    expect(parsed.spec).toMatchObject({ damage: 8, hits: 2, cooldownMs: 7100 })
   })
 
   test('defence and buff skills are forced to self with no damage', () => {

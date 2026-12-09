@@ -18,7 +18,7 @@ describe('independent skill effect and visual data', () => {
 
   test('combat power is cleaned without requiring any visuals', () => {
     const { effect } = skillParts(skillOf({ damage: 30, hits: 5, cooldownMs: 4000 }))
-    expect(readSkillEffect(effect)).toMatchObject({ damage: 12, hits: 5 })
+    expect(readSkillEffect(effect)).toMatchObject({ damage: 3, hits: 5 })
     expect(readSkillVisual({})).toBeNull()
     expect(readSkillEffect({ ...effect, skillKind: 'unknown' })).toBeNull()
   })
