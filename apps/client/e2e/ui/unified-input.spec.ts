@@ -74,6 +74,9 @@ test('history and mentions collapse on map movement or focus leaving the input w
     await message.click()
     await expect(bar.getByLabel('Recent messages')).toContainText(`${prefix} message 1`)
     await expect(bar.getByLabel('Recent messages')).toContainText(`${prefix} message 4`)
+    const latest = bar.getByLabel('Recent messages').getByText(`${prefix} message 4`)
+    await expect(latest.locator('time')).toHaveText(/^\d{2}:\d{2}$/)
+    await expect(latest.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/)
     await expect(history).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.76)')
     const historyBounds = (await history.boundingBox())!
     expect(historyBounds.y + historyBounds.height).toBeLessThanOrEqual((await bar.boundingBox())!.y)
