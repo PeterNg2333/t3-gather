@@ -103,7 +103,7 @@ service cloud.firestore {
       let asset = slots.get(key, null);
       return asset == null || asset is map && asset.keys().hasOnly(['id', 'name', 'kind', 'imageUrl'])
         && validAssetId(asset.id) && asset.name is string && asset.name.size() > 0 && asset.name.size() <= 80
-        && asset.kind in ['avatar', 'actions', 'furniture', 'background']
+        && asset.kind in ['avatar', 'actions', 'mount', 'furniture', 'background']
         && asset.imageUrl is string && asset.imageUrl.size() <= 32768 && asset.imageUrl.matches('^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$');
     }
 
@@ -184,9 +184,10 @@ service cloud.firestore {
 
     function isValidAvatar(avatar) {
       return avatar is map
-        && avatar.keys().hasOnly(['presetId', 'customImageUrl', 'assetId', 'actionAssetId', 'tint', 'pattern'])
+        && avatar.keys().hasOnly(['presetId', 'customImageUrl', 'assetId', 'actionAssetId', 'mountAssetId', 'tint', 'pattern'])
         && (!('assetId' in avatar) || validAssetId(avatar.assetId))
         && (!('actionAssetId' in avatar) || validAssetId(avatar.actionAssetId))
+        && (!('mountAssetId' in avatar) || validAssetId(avatar.mountAssetId))
         && avatar.presetId is string
         && avatar.presetId.size() > 0
         && avatar.presetId.size() <= 64

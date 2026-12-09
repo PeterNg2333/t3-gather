@@ -10,6 +10,7 @@ import type {
   PluginHostContract,
 } from '@/kernel/types.ts'
 import { GameActivityActionSchema, type PresenceLocation } from '@/shared/data/presence.dto.ts'
+import { resolveAvatarArt } from '@/shared/lobby/avatar-art.helper.ts'
 import type { Dispose, KernelEvents } from '@/shared/types.ts'
 
 interface GameRuntimeOptions extends KernelServices {
@@ -77,6 +78,10 @@ class GameRuntimeService {
       location: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
       now: () => session.presence.now(),
       openRoom: (targetRoomId) => session.data.openGameRoom(gameId, targetRoomId),
+      avatarArt: (spec, facing = 'down') => {
+        const { skins, skinId } = host.getState()
+        return resolveAvatarArt(spec, facing, [skins[skinId]?.lobby, skins.default?.lobby])
+      },
       events: {
         emit: (eventType, payload) => {
           if (!KERNEL_HOST_CONFIG.ownedEvents.has(eventType)) {

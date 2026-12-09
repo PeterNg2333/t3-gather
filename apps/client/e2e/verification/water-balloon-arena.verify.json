@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "water-balloon-arena",
+  "ownerPaths": ["apps/client/src/plugins/games/water-balloon-arena/"],
+  "userJourney": {
+    "entryPoint": "Sign in as two teammates and open Settings -> Games -> Water Balloon Arena.",
+    "action": "Join the room, start a duel, move, drop balloons, break a crate, collect a power-up, trap the opponent, reopen the room, and play a solo practice match against the computer.",
+    "expectedObservation": "Both browsers see the same moves, balloons, and power-ups in real time, the trapped player loses, and the room returns to Ready room for the next match."
+  },
+  "guardrails": {
+    "maxBounds": "Max 4 seats per room, 2 or 4 players per match, 3 balloons and range 4 per player, 150-second matches. Firestore writes only happen for room setup and results, never per frame.",
+    "legacySaveBehavior": "Version 1 rooms from the turn-based build read as an empty room, and frames without a facing field default to facing down.",
+    "otherPlayersView": "Teammates who are not seated see the live board read-only with a join or wait message. Practice matches run only in the local browser.",
+    "viewportCheck": "The arena has no horizontal scroll at 1440x900, 900x500, 640x480, and 390x320."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/water-balloon-arena.spec.ts",
+    "controlledFailureCase": "Start match stays disabled while only one player has joined the room.",
+    "snapshotAccounts": ["alice@example.com", "bob@example.com"],
+    "status": "in-sync",
+    "changeNote": "Baseline verification contract for real-time duels, power-ups, practice mode, and lobby avatars."
+  }
+}

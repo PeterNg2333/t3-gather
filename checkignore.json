@@ -77,6 +77,15 @@
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": { "personal-base.css": {} }
               },
+              "water-balloon-arena": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "arena.css": {},
+                  "model": { "/": {} },
+                  "session": { "/": {} },
+                  "view": { "/": {} }
+                }
+              },
               "qq-farm": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
