@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results/emulator',
   testIgnore: ['**/cloud/**', '**/live/**'],
-  fullyParallel: true,
+  fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
   failOnFlakyTests: !!process.env.CI,
