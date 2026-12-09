@@ -9,6 +9,7 @@ import { inArena } from '@/shared/lobby/arena/arena.helper.ts'
 interface NavigationRequest {
   tile: GridPosition
   object: MapObject | null
+  approach?: GridPosition
 }
 
 class LobbyNavigation {
@@ -33,12 +34,18 @@ class LobbyNavigation {
     return this.local.tile
   }
   get target(): GridPosition | null {
-    return this.request?.tile ?? this.waiting?.tile ?? null
+    return (
+      this.request?.approach ??
+      this.request?.tile ??
+      this.waiting?.approach ??
+      this.waiting?.tile ??
+      null
+    )
   }
 
-  walkTo(tile: GridPosition, object: MapObject | null): void {
+  walkTo(tile: GridPosition, object: MapObject | null, approach?: GridPosition): void {
     this.cancel()
-    this.waiting = { tile, object }
+    this.waiting = { tile, object, approach }
     const state = this.local.state
     const current = this.local.tile
     if (state.px === current.x && state.py === current.y) this.plan()
@@ -85,9 +92,11 @@ class LobbyNavigation {
     const request = this.waiting
     this.waiting = null
     if (!request) return
-    const path = request.object
-      ? findObjectApproach(this.world, this.tile, request.object)
-      : findPath(this.world, this.tile, request.tile)
+    const path = request.approach
+      ? findPath(this.world, this.tile, request.approach)
+      : request.object
+        ? findObjectApproach(this.world, this.tile, request.object)
+        : findPath(this.world, this.tile, request.tile)
     if (!path) return
     this.request = request
     this.route = path

@@ -1,5 +1,11 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
-import { AssetLibraryService, SERVER_TIME, type SessionPort, type User } from '@/kernel/sdk.ts'
+import {
+  AssetLibraryService,
+  DELETE_FIELD,
+  SERVER_TIME,
+  type SessionPort,
+  type User,
+} from '@/kernel/sdk.ts'
 import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
 import { avatarPayload } from './profile.helper.ts'
 
@@ -31,18 +37,25 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     setSaving(true)
     setError(null)
     try {
+      const nextAvatar = avatarPayload(library, {
+        presetId,
+        assetId,
+        actionAssetId,
+        mountAssetId,
+        legacyImage,
+      })
+      const appearanceChanged =
+        nextAvatar.presetId !== (avatar.presetId === 'default' ? 'avatar-1' : avatar.presetId) ||
+        nextAvatar.assetId !== avatar.assetId ||
+        nextAvatar.actionAssetId !== avatar.actionAssetId ||
+        nextAvatar.customImageUrl !== avatar.customImageUrl
       await session.data.update(
         { collection: 'members', id: user.uid },
         {
           displayName: name.trim(),
           statusText: statusText.trim(),
-          avatar: avatarPayload(library, {
-            presetId,
-            assetId,
-            actionAssetId,
-            mountAssetId,
-            legacyImage,
-          }),
+          avatar: nextAvatar,
+          ...(appearanceChanged && user.appearanceRef ? { appearanceRef: DELETE_FIELD } : {}),
           updatedAt: SERVER_TIME,
         },
       )

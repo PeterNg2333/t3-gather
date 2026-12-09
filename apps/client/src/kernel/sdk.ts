@@ -68,7 +68,7 @@ const createKernel = ({
 }
 
 export { EventBus, PluginHost, createEventBus, createKernel, defineFeature, defineGame, defineSkin }
-export { SERVER_TIME } from '@/kernel/ports/data.port.ts'
+export { DELETE_FIELD, SERVER_TIME } from '@/kernel/ports/data.port.ts'
 export { AssetLibraryService } from '@/kernel/host/asset-library.service.ts'
 export { readableOf } from '@/shared/helpers/index.ts'
 export type { KernelInstance, KernelOptions }

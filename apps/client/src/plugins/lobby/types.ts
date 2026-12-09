@@ -16,7 +16,9 @@ interface LobbySnapshot {
   projectile: ProjectileKind | null
   routeTarget: GridPosition | null
   interaction: string | null
+  interfaceId: string | null
   layoutRevision: number
+  bindingsRevision: number
   portal: string | null
   frozen: boolean
   lastHit: ProjectileKind | null

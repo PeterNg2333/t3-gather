@@ -1,6 +1,15 @@
+const emulatorPort = (configured: string | undefined, fallback: number): number => {
+  const port = Number(configured)
+  return configured && Number.isInteger(port) && port > 0 && port <= 65535 ? port : fallback
+}
+
 const FIREBASE_EMULATOR = {
   host: '127.0.0.1',
-  ports: { auth: 9099, firestore: 8080, database: 9000 },
+  ports: {
+    auth: emulatorPort(import.meta.env?.VITE_FIREBASE_AUTH_EMULATOR_PORT, 9099),
+    firestore: emulatorPort(import.meta.env?.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT, 8080),
+    database: emulatorPort(import.meta.env?.VITE_FIREBASE_DATABASE_EMULATOR_PORT, 9000),
+  },
 } as const
 
 const DEMO_PROJECT = {
@@ -22,6 +31,7 @@ const RTDB_PATHS = {
   aifx: 'aifx',
   aifxBody: 'aifxBody',
   aifxQuota: 'aifxQuota',
+  interactions: 'interactions',
   connected: '.info/connected',
   serverTimeOffset: '.info/serverTimeOffset',
 } as const

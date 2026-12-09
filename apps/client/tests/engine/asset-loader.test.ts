@@ -42,6 +42,17 @@ const createFakeScene = () => {
     }
   }
 
+  const finishLoad = () => {
+    for (const call of loaderCalls) {
+      if (failedKeys.has(call.key)) {
+        emitLoaderEvent('loaderror', { key: call.key, url: call.args[0] })
+        continue
+      }
+      textures.set(call.key, { key: call.key, setFilter: vi.fn() })
+    }
+    emitLoaderEvent('complete')
+  }
+
   const load = {
     svg: vi.fn((key: string, url: string, config: unknown) => {
       loaderCalls.push({ kind: 'svg', key, args: [url, config] })
@@ -68,16 +79,7 @@ const createFakeScene = () => {
     off: vi.fn((eventName: string, handler: (...args: unknown[]) => void) => {
       removeListener(eventName, handler)
     }),
-    start: vi.fn(() => {
-      for (const call of loaderCalls) {
-        if (failedKeys.has(call.key)) {
-          emitLoaderEvent('loaderror', { key: call.key, url: call.args[0] })
-          continue
-        }
-        textures.set(call.key, { key: call.key, setFilter: vi.fn() })
-      }
-      emitLoaderEvent('complete')
-    }),
+    start: vi.fn(finishLoad),
   }
 
   const textureManager = {
@@ -132,6 +134,7 @@ const createFakeScene = () => {
     textures,
     animations,
     loaderCalls,
+    finishLoad,
     setFailedKeys,
   }
 }
@@ -216,6 +219,27 @@ describe('AssetLoader', () => {
 
     await loader.loadManifestNow(fake.scene, fullManifest, { namespace: 'theme:default' })
     expect(fake.load.start).not.toHaveBeenCalled()
+  })
+
+  test('serializes simultaneous directional and theme loads on one Phaser scene', async () => {
+    const fake = createFakeScene()
+    fake.load.start.mockImplementationOnce(() => {})
+    const direction = loader.loadManifestNow(
+      fake.scene,
+      { assets: { down: { kind: 'image', url: '/down.png' } } },
+      { namespace: 'theme:1' },
+    )
+    const theme = loader.loadManifestNow(
+      fake.scene,
+      { assets: { floor: { kind: 'image', url: '/floor.png' } } },
+      { namespace: 'theme:2' },
+    )
+    await vi.waitFor(() => expect(fake.load.start).toHaveBeenCalledTimes(1))
+    expect(fake.loaderCalls.map(({ key }) => key)).toEqual(['theme:1:down'])
+    fake.finishLoad()
+    await Promise.all([direction, theme])
+    expect(fake.load.start).toHaveBeenCalledTimes(2)
+    expect(fake.loaderCalls.map(({ key }) => key)).toEqual(['theme:1:down', 'theme:2:floor'])
   })
 
   test('rejects invalid manifests and empty namespaces before calling Phaser', () => {

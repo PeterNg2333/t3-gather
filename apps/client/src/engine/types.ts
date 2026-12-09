@@ -2,6 +2,8 @@ import type Phaser from 'phaser'
 import type { MoveDirection } from './movement.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { SkillShape } from '@/shared/lobby/skill/skill.types.ts'
+import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
+import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
   LobbyLayout,
@@ -150,6 +152,7 @@ interface ResolvedAvatarVisual {
 interface LobbyEntity {
   id: string
   spec: AvatarSpec
+  appearanceRef?: AppearanceRef
   motion: MotionState
   label?: string
   isSelf?: boolean
@@ -193,6 +196,7 @@ interface LobbySceneConfig {
   fallbackTheme: LobbyTheme
   avatarPresets?: Readonly<Record<string, AvatarVisual>>
   tileSize?: number
+  getPersonalAppearance?: () => PersonalAppearanceReader | undefined
   onFrame?(deltaMs: number): void
   onThemeFallback?(missingItems: string[]): void
   onProjectileHit?(
