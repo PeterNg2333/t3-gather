@@ -9,6 +9,7 @@ import {
 import type {
   PersonalAppearancePort,
   PersonalPayloadInput,
+  LegacyAppearanceExpectation,
 } from '@/kernel/ports/personal-appearance.port.ts'
 import { PersonalBlobCache } from './personal-blob-cache.ts'
 import {
@@ -126,6 +127,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
   async publish(
     input: AppearanceManifest,
     payloads: readonly PersonalPayloadInput[],
+    expectedLegacy?: LegacyAppearanceExpectation,
   ): Promise<AppearanceRef> {
     const manifest: AppearanceManifest = {
       ...input,
@@ -140,7 +142,10 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     const problems = validateAppearanceManifest(manifest)
     if (problems.length) throw new Error(problems[0])
     const files = await this.validatePayloads(manifest, payloads)
-    const slot = await this.storage.createCandidate(manifest)
+    const active = await this.active()
+    if (active?.ref.packageId === manifest.packageId && active.ref.versionId === manifest.versionId)
+      throw new Error('This package version is already active.')
+    const slot = await this.storage.createCandidate(manifest, expectedLegacy !== undefined)
     try {
       for (const declared of manifest.payloads) {
         const blob = files.get(declared.id)
@@ -169,7 +174,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
           throw new Error(`Could not verify ${declared.id} after upload.`)
       }
       await this.storage.clearSlot('previous')
-      await this.storage.activate(slot, manifest)
+      await this.storage.activate(slot, manifest, expectedLegacy)
       const ref: AppearanceRef = {
         source: 'personal',
         ownerUid: this.uid,

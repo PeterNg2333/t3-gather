@@ -48,7 +48,6 @@ const ArtworkPicker = ({
         onChange={(event) => onKind(event.target.value as ArtKind)}
         className="rounded-lg bg-slate-800 px-3 py-2"
       >
-        <option value="avatar">Outfit / appearance</option>
         <option value="actions">Optional action sheet</option>
         <option value="mount">Mount</option>
       </select>

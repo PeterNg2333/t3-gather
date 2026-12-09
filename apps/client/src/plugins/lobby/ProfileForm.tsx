@@ -2,6 +2,7 @@ import type { SessionPort, User } from '@/kernel/sdk.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import { ActionPatternHelp, ArtworkPicker, ArtworkPreview } from './ProfileArtwork.tsx'
+import { ProfileAppearanceUpload } from './ProfileAppearanceUpload.tsx'
 import { useProfileDraft } from './profile.hooks.ts'
 
 const ProfileForm = ({
@@ -48,6 +49,7 @@ const ProfileForm = ({
           {statusText.length}/{DATA_VALUES.statusTextMaxLength} · Leave empty to clear
         </span>
       </label>
+      <ProfileAppearanceUpload session={session} />
       <ArtworkPicker
         kind={draft.artKind}
         onKind={draft.setArtKind}
@@ -85,7 +87,7 @@ const ProfileForm = ({
         Avatar
         <select
           value={draft.presetId}
-          onChange={(event) => draft.setPresetId(event.target.value)}
+          onChange={(event) => draft.choosePreset(event.target.value)}
           className="rounded-lg bg-slate-800 px-3 py-2 text-white"
         >
           {LOBBY_CONFIG.avatarIds.map((id, index) => (

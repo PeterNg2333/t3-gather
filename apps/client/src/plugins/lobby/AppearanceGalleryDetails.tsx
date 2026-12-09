@@ -12,7 +12,7 @@ interface DetailBase {
   fallbackAssets: Readonly<Record<string, AssetSource>>
   extraFrames: boolean
   busy: boolean
-  onApply(ref: AppearanceRef | null): void
+  onApply(ref: AppearanceRef): void
 }
 
 const PersonalDetails = ({
@@ -47,7 +47,7 @@ const PersonalDetails = ({
           extraFrames={extraFrames}
         />
       )}
-      <h3 className="font-medium">My appearance</h3>
+      <h3 className="font-medium">{manifest?.name ?? 'My appearance'}</h3>
       <p className="text-sm opacity-70">
         {manifest
           ? `${manifest.packageId} · ${manifest.versionId} · ${manifest.style}`
@@ -169,15 +169,11 @@ const AppearanceGalleryDetails = ({
       )}
       <button
         type="button"
-        disabled={busy || !current}
-        onClick={() => onApply(null)}
+        disabled={busy || current?.source === 'default'}
+        onClick={() => onApply({ source: 'default' })}
         className="block rounded-lg bg-white/10 px-3 py-2 text-sm disabled:opacity-40"
       >
-        {session.me.avatar.assetId ||
-        session.me.avatar.customImageUrl ||
-        session.me.avatar.actionAssetId
-          ? 'Use original avatar'
-          : 'Use default'}
+        Use default
       </button>
       <AppearanceGalleryCache
         session={session}

@@ -6,6 +6,11 @@ interface PersonalPayloadInput {
   blob: Blob
 }
 
+interface LegacyAppearanceExpectation {
+  assetId?: string
+  customImageUrl?: string
+}
+
 type PersonalAppearanceRef = Extract<AppearanceRef, { source: 'personal' }>
 
 interface PersonalAppearancePort extends PersonalAppearanceReader {
@@ -13,6 +18,7 @@ interface PersonalAppearancePort extends PersonalAppearanceReader {
   publish(
     manifest: AppearanceManifest,
     payloads: readonly PersonalPayloadInput[],
+    expectedLegacy?: LegacyAppearanceExpectation,
   ): Promise<AppearanceRef>
   cacheEnabled(): boolean
   setCacheEnabled(enabled: boolean): Promise<void>
@@ -22,4 +28,4 @@ interface PersonalAppearancePort extends PersonalAppearanceReader {
   clear(): Promise<void>
 }
 
-export type { PersonalAppearancePort, PersonalPayloadInput }
+export type { LegacyAppearanceExpectation, PersonalAppearancePort, PersonalPayloadInput }

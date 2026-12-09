@@ -515,9 +515,9 @@ service cloud.firestore {
             || (resource.data.state == 'ready'
               && request.resource.data.state == 'retiring'
               && changesOnly(['state'])
-              && (slotId == get(personalIndex(uid)).data.previousSlot
-                || slotId == get(personalIndex(uid)).data.candidateSlot)
-              && !memberUsesPersonalVersion(uid, resource.data.versionId))
+              && (slotId == get(personalIndex(uid)).data.candidateSlot
+                || (slotId == get(personalIndex(uid)).data.previousSlot
+                  && !memberUsesPersonalVersion(uid, resource.data.versionId))))
           );
         allow delete: if isSelf(uid)
           && resource.data.payloadCount == 0

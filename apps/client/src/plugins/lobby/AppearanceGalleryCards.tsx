@@ -11,6 +11,7 @@ const AppearanceGalleryCards = ({
   selectedId,
   showPersonal,
   personalThumbnail,
+  personalName,
   onSelect,
   onPersonalSelect,
 }: {
@@ -18,6 +19,7 @@ const AppearanceGalleryCards = ({
   selectedId: string
   showPersonal: boolean
   personalThumbnail: string | null
+  personalName: string
   onSelect(id: string): void
   onPersonalSelect(): void
 }) => (
@@ -27,7 +29,7 @@ const AppearanceGalleryCards = ({
         type="button"
         aria-label="Preview my appearance"
         aria-pressed={selectedId === 'personal'}
-        className="flex flex-col items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-3 aria-pressed:border-sky-300"
+        className="flex min-w-0 flex-col items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-3 aria-pressed:border-sky-300"
         onClick={onPersonalSelect}
       >
         {personalThumbnail ? (
@@ -35,7 +37,9 @@ const AppearanceGalleryCards = ({
         ) : (
           <span className="h-20 w-20 rounded-lg bg-white/10" />
         )}
-        <span className="truncate text-sm">My appearance</span>
+        <span className="w-full truncate text-center text-sm" title={personalName}>
+          {personalName}
+        </span>
       </button>
     )}
     {items.map(({ manifest, thumbnailUrl }) => (
@@ -44,7 +48,7 @@ const AppearanceGalleryCards = ({
         type="button"
         aria-label={`Preview ${manifest.name ?? manifest.packageId} ${manifest.versionId}`}
         aria-pressed={selectedId === officialAppearanceKey(manifest)}
-        className="flex flex-col items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-3 aria-pressed:border-sky-300"
+        className="flex min-w-0 flex-col items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-3 aria-pressed:border-sky-300"
         onClick={() => onSelect(officialAppearanceKey(manifest))}
       >
         {thumbnailUrl ? (
@@ -52,7 +56,12 @@ const AppearanceGalleryCards = ({
         ) : (
           <span className="h-20 w-20 rounded-lg bg-white/10" />
         )}
-        <span className="truncate text-sm">{manifest.name ?? manifest.packageId}</span>
+        <span
+          className="w-full truncate text-center text-sm"
+          title={manifest.name ?? manifest.packageId}
+        >
+          {manifest.name ?? manifest.packageId}
+        </span>
       </button>
     ))}
   </div>
