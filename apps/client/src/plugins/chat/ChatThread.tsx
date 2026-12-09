@@ -2,8 +2,8 @@ import clsx from 'clsx'
 import { ArrowLeft, Hash } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { Teammate, Uid } from '@/kernel/sdk.ts'
-import { formatShortTime } from '@/shared/helpers/index.ts'
 import { ChatAvatar } from './ChatAvatar.tsx'
+import { MessageTime } from './MessageTime.tsx'
 import type { ChatMessage, ConversationSummary } from './types.ts'
 
 interface ChatThreadProps {
@@ -28,17 +28,12 @@ interface ThreadHeaderProps {
   onBack(): void
 }
 
+const TIME_CLASS = 'px-1 text-[11px] text-[#8a90b8]'
 const BUBBLE_CLASS = 'max-w-[78%] rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap'
-
-const MessageTime = ({ at }: { at: number }) => (
-  <time dateTime={new Date(at).toISOString()} className="px-1 text-[11px] text-[#8a90b8]">
-    {formatShortTime(at)}
-  </time>
-)
 
 const OwnMessage = ({ message, first }: MessageProps) => (
   <li className={clsx('flex flex-col items-end', first && 'mt-3')}>
-    {first && <MessageTime at={message.createdAt} />}
+    {first && <MessageTime at={message.createdAt} className={TIME_CLASS} />}
     <p className={clsx(BUBBLE_CLASS, 'rounded-tr-md bg-[#6f73ff] text-white')}>{message.body}</p>
   </li>
 )
@@ -54,7 +49,7 @@ const TeammateMessage = ({ message, sender, first }: TeammateMessageProps) => {
         {first && (
           <span className="flex items-baseline">
             <span className="px-1 text-[11px] font-semibold text-[#d5d8f5]">{name}</span>
-            <MessageTime at={message.createdAt} />
+            <MessageTime at={message.createdAt} className={TIME_CLASS} />
           </span>
         )}
         <p className={clsx(BUBBLE_CLASS, 'rounded-tl-md bg-[#2a2f4f] text-[#eef0ff]')}>
