@@ -9,7 +9,7 @@ type Suite = {
   readonly shards: number
 }
 
-const E2E_SHARDS = 4
+const E2E_SHARDS = 8
 
 const GLOBAL_INPUTS = [
   'package.json',

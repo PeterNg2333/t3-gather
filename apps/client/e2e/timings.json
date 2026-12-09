@@ -1,0 +1,798 @@
+{
+  "category": "playwright",
+  "commitId": "b232ada943f40fd6dc1f824cb5f69f301ad58aa8",
+  "configPath": "apps/client/playwright.config.ts",
+  "duration": 0,
+  "environments": [
+    {
+      "name": "chromium"
+    }
+  ],
+  "startTimestamp": 0,
+  "suites": [
+    {
+      "title": "auth.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "dev mode starts signed out against the emulators",
+          "attempts": [
+            {
+              "duration": 1215
+            }
+          ]
+        },
+        {
+          "title": "an allowlisted teammate reaches the workbench and finds their profile in Settings",
+          "attempts": [
+            {
+              "duration": 4114
+            }
+          ]
+        },
+        {
+          "title": "an account outside the allowlist lands on the restricted screen",
+          "attempts": [
+            {
+              "duration": 1347
+            }
+          ]
+        },
+        {
+          "title": "signing out from the dock returns to the sign-in screen",
+          "attempts": [
+            {
+              "duration": 2880
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "multiplayer\\appearance.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "two players see the same official appearance while directions load on demand",
+          "attempts": [
+            {
+              "duration": 17048
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "multiplayer\\farm.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "two Google players visit, plant, and reload a shared farm",
+          "attempts": [
+            {
+              "duration": 39196
+            }
+          ]
+        },
+        {
+          "title": "friends quick bar supports pasture help, protected stealing and pond scooping across two players",
+          "attempts": [
+            {
+              "duration": 26437
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "multiplayer\\office.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "eight Google players walk, throw, and exchange group and private messages",
+          "attempts": [
+            {
+              "duration": 56997
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\arena.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "two players choose HP, duel, respawn and stay protected across arena boundaries",
+          "attempts": [
+            {
+              "duration": 35863
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\bug-report-and-people.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "Report bug opens from Settings, validates input, attaches screenshot, and prepares GitHub issue",
+          "attempts": [
+            {
+              "duration": 2740
+            }
+          ]
+        },
+        {
+          "title": "People panel renders compact single-row cards without status prose and collapses actions when narrow",
+          "attempts": [
+            {
+              "duration": 4616
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\creator-gallery.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "Creator upload publishes a personal appearance to Gallery and survives reload",
+          "attempts": [
+            {
+              "duration": 48102
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\custom-artwork.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "uploaded avatars and scene replacements reach another player and can be restored",
+          "attempts": [
+            {
+              "duration": 75845
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\display-mode.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "webpage keeps the lobby, dialogs and Farm usable at 900x500",
+          "attempts": [
+            {
+              "duration": 9732
+            }
+          ]
+        },
+        {
+          "title": "preview keeps the lobby, dialogs and Farm usable at 900x500",
+          "attempts": [
+            {
+              "duration": 9064
+            }
+          ]
+        },
+        {
+          "title": "webpage keeps the lobby, dialogs and Farm usable at 1280x800",
+          "attempts": [
+            {
+              "duration": 17763
+            }
+          ]
+        },
+        {
+          "title": "preview keeps the lobby, dialogs and Farm usable at 1280x800",
+          "attempts": [
+            {
+              "duration": 19164
+            }
+          ]
+        },
+        {
+          "title": "webpage keeps the lobby, dialogs and Farm usable at 320x568",
+          "attempts": [
+            {
+              "duration": 7314
+            }
+          ]
+        },
+        {
+          "title": "preview keeps the lobby, dialogs and Farm usable at 320x568",
+          "attempts": [
+            {
+              "duration": 6925
+            }
+          ]
+        },
+        {
+          "title": "Settings switches display modes and the URL restores each mode after reload",
+          "attempts": [
+            {
+              "duration": 6992
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-localization.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "en populated farm scenes fit desktop with readable recipes and orders",
+          "attempts": [
+            {
+              "duration": 37211
+            }
+          ]
+        },
+        {
+          "title": "en populated farm scenes fit preview with readable recipes and orders",
+          "attempts": [
+            {
+              "duration": 31716
+            }
+          ]
+        },
+        {
+          "title": "tc populated farm scenes fit desktop with readable recipes and orders",
+          "attempts": [
+            {
+              "duration": 34977
+            }
+          ]
+        },
+        {
+          "title": "tc populated farm scenes fit preview with readable recipes and orders",
+          "attempts": [
+            {
+              "duration": 30646
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-parity.spec.ts",
+      "type": "file",
+      "suites": [
+        {
+          "title": "pasture animation",
+          "type": "suite",
+          "tests": [
+            {
+              "title": "animals and flies move with clickable hit areas at 1280x800",
+              "attempts": [
+                {
+                  "duration": 14034
+                }
+              ]
+            },
+            {
+              "title": "animals and flies move with clickable hit areas at 390x320",
+              "attempts": [
+                {
+                  "duration": 14128
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "title": "farm progress cannot unlock pasture or workshop purchases and production grants its own XP",
+          "attempts": [
+            {
+              "duration": 8037
+            }
+          ]
+        },
+        {
+          "title": "farm controls remain readable and actionable at 1440x900",
+          "attempts": [
+            {
+              "duration": 20206
+            }
+          ]
+        },
+        {
+          "title": "farm controls remain readable and actionable at 900x500",
+          "attempts": [
+            {
+              "duration": 16592
+            }
+          ]
+        },
+        {
+          "title": "farm controls remain readable and actionable at 640x480",
+          "attempts": [
+            {
+              "duration": 16292
+            }
+          ]
+        },
+        {
+          "title": "farm controls remain readable and actionable at 390x320",
+          "attempts": [
+            {
+              "duration": 11767
+            }
+          ]
+        },
+        {
+          "title": "pond fry actions stay the same size and purchases are separate from fish sales",
+          "attempts": [
+            {
+              "duration": 8320
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-pasture-capacity.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "legacy pasture returns from four animals to two slots at 1280",
+          "attempts": [
+            {
+              "duration": 22314
+            }
+          ]
+        },
+        {
+          "title": "legacy pasture returns from four animals to two slots at 390",
+          "attempts": [
+            {
+              "duration": 17023
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-preview.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "farm uses a shared fixed canvas, hides chat, and keeps readable dialogs in compact preview",
+          "attempts": [
+            {
+              "duration": 8505
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-production.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "guard dog upgrades, all decorations and collection rewards survive reload",
+          "attempts": [
+            {
+              "duration": 10894
+            }
+          ]
+        },
+        {
+          "title": "pasture adopts all twelve species, upgrades both enclosures, uses farm fodder and clears hazards",
+          "attempts": [
+            {
+              "duration": 15247
+            }
+          ]
+        },
+        {
+          "title": "six machines craft all fourteen recipes, persist countdowns and fulfil a hot order",
+          "attempts": [
+            {
+              "duration": 31920
+            }
+          ]
+        },
+        {
+          "title": "pond upgrades, all six fish, batch farming and daily rewards persist",
+          "attempts": [
+            {
+              "duration": 16913
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-responsive.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "farm controls, flowers and dialogs fit phone, landscape and desktop sizes",
+          "attempts": [
+            {
+              "duration": 25066
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-status.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "plot details appear on hover or keyboard focus without persistent cards",
+          "attempts": [
+            {
+              "duration": 11996
+            }
+          ]
+        },
+        {
+          "title": "touch selects a plot before acting and clears details when focus leaves",
+          "attempts": [
+            {
+              "duration": 4845
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\fx-commands.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "an unlinked user typing /ai sees the Link to T3 card, keeps the text, and sends nothing to chat",
+          "attempts": [
+            {
+              "duration": 2940
+            }
+          ]
+        },
+        {
+          "title": "the link card stays usable in a compact viewport and Link now opens the Link to T3 panel",
+          "attempts": [
+            {
+              "duration": 1517
+            }
+          ]
+        },
+        {
+          "title": "empty and over-long commands show guidance instead of posting",
+          "attempts": [
+            {
+              "duration": 1546
+            }
+          ]
+        },
+        {
+          "title": "a linked user turns /ai into an effect, retries once after an invalid reply, and posts nothing to chat",
+          "attempts": [
+            {
+              "duration": 3819
+            }
+          ]
+        },
+        {
+          "title": "a helper that needs setup shows a clear error and keeps the prompt for a retry",
+          "attempts": [
+            {
+              "duration": 3199
+            }
+          ]
+        },
+        {
+          "title": "after casting, the card shows the effect cooldown and blocks a second request",
+          "attempts": [
+            {
+              "duration": 4179
+            }
+          ]
+        },
+        {
+          "title": "the Effects panel keeps reduce flashing and hide effects per user",
+          "attempts": [
+            {
+              "duration": 2324
+            }
+          ]
+        },
+        {
+          "title": "a linked user previews a /skill, rerolls once, saves it, and then sees the skill cooldown",
+          "attempts": [
+            {
+              "duration": 4601
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\lobby-controls.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "floor clicks walk by default and throwing requires an explicit selection",
+          "attempts": [
+            {
+              "duration": 3649
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\lobby-responsive.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "lobby controls remain usable at 1440x900",
+          "attempts": [
+            {
+              "duration": 11515
+            }
+          ]
+        },
+        {
+          "title": "lobby controls remain usable at 900x500",
+          "attempts": [
+            {
+              "duration": 7031
+            }
+          ]
+        },
+        {
+          "title": "lobby controls remain usable at 640x480",
+          "attempts": [
+            {
+              "duration": 6756
+            }
+          ]
+        },
+        {
+          "title": "lobby controls remain usable at 390x320",
+          "attempts": [
+            {
+              "duration": 5581
+            }
+          ]
+        },
+        {
+          "title": "lobby controls remain usable at 539x772",
+          "attempts": [
+            {
+              "duration": 6643
+            }
+          ]
+        },
+        {
+          "title": "lobby controls remain usable at 390x844",
+          "attempts": [
+            {
+              "duration": 6725
+            }
+          ]
+        },
+        {
+          "title": "compact controls are enlarged and status clears chat at 900x500",
+          "attempts": [
+            {
+              "duration": 3110
+            }
+          ]
+        },
+        {
+          "title": "compact controls are enlarged and status clears chat at 640x480",
+          "attempts": [
+            {
+              "duration": 1742
+            }
+          ]
+        },
+        {
+          "title": "the viewport check rejects a visible but clipped composer",
+          "attempts": [
+            {
+              "duration": 2018
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\farm-walk-animation.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "all twelve animals have eight distinct bitmap leg poses and play them while walking",
+          "attempts": [
+            {
+              "duration": 20327
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\original-avatar-migration.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "old Replace image becomes a personal package and remains selectable after reload",
+          "attempts": [
+            {
+              "duration": 8562
+            }
+          ]
+        },
+        {
+          "title": "old image and action sheet join Gallery without replacing Studio selection",
+          "attempts": [
+            {
+              "duration": 8883
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\panel-dialog.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "People opens as a bounded dialog and closes with X, Escape, and backdrop",
+          "attempts": [
+            {
+              "duration": 2971
+            }
+          ]
+        },
+        {
+          "title": "Link to T3 opens as a bounded dialog and closes with X, Escape, and backdrop",
+          "attempts": [
+            {
+              "duration": 3062
+            }
+          ]
+        },
+        {
+          "title": "the sign-in card fits a small preview with no secondary prose",
+          "attempts": [
+            {
+              "duration": 424
+            }
+          ]
+        },
+        {
+          "title": "a 640 by 480 preview keeps the close button visible while panel contents scroll",
+          "attempts": [
+            {
+              "duration": 1712
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\personal-base.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "personal base allowance, purchases, placement, background and asset deletion persist",
+          "attempts": [
+            {
+              "duration": 5049
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\profile-status.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "personal status persists, reaches teammates and can be cleared without changing online state",
+          "attempts": [
+            {
+              "duration": 10778
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\unified-input.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "the single input opens history on focus and selects T3 and agent only after typing @",
+          "attempts": [
+            {
+              "duration": 3310
+            }
+          ]
+        },
+        {
+          "title": "history and mentions collapse on map movement or focus leaving the input without losing a draft",
+          "attempts": [
+            {
+              "duration": 19736
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\update-log.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "feature and fix notes appear once per account and version and remain available in Settings",
+          "attempts": [
+            {
+              "duration": 8878
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui\\water-balloon-arena.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "two signed-in browsers move, reveal a power-up, and collect it in Coral Cove",
+          "attempts": [
+            {
+              "duration": 16648
+            }
+          ]
+        },
+        {
+          "title": "a signed-in player can practice against the computer in Coral Cove",
+          "attempts": [
+            {
+              "duration": 2288
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "workbench.spec.ts",
+      "type": "file",
+      "tests": [
+        {
+          "title": "themes live in Settings and the chosen skin survives a reload",
+          "attempts": [
+            {
+              "duration": 2567
+            }
+          ]
+        },
+        {
+          "title": "Settings launches Farm without a chat bar and exiting restores the single input",
+          "attempts": [
+            {
+              "duration": 3169
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
