@@ -2,7 +2,7 @@ import { CAT_SPEC } from '../model/pasture.catalog.ts'
 import { WORKSHOP_RECIPES, RECIPE_IDS } from '../model/workshop.catalog.ts'
 import { DECORATION_CATALOG } from '../model/decorations.catalog.ts'
 import { POND_CATALOG } from '../model/pond.catalog.ts'
-import { productionFor, addStock } from '../model/production.helper.ts'
+import { productionFor, addStock, wholeQuantity } from '../model/production.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
 import { PASTURE_HANDLERS, pastureFor } from './pasture.reducer.ts'
 import { WORKSHOP_HANDLERS } from './workshop.reducer.ts'
@@ -106,7 +106,7 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
       slot: machine.slot,
     })
   },
-  'sell-product': (context, { productId }) => {
+  'sell-product': (context, { productId, quantity: requested }) => {
     const stock = productionFor(context.self, context.now)
     const count = productId === 'milk' ? stock.milk : (stock.products[productId] ?? 0)
     if (!count) throw new Error('Nothing to sell.')
@@ -114,9 +114,11 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
       return PASTURE_HANDLERS['sell-byproduct'](context, {
         type: 'sell-byproduct',
         byproductId: 'milk',
+        quantity: requested,
       })
-    const coins = count * WORKSHOP_RECIPES[productId].value
-    stock.products[productId] = 0
+    const quantity = wholeQuantity(requested === undefined ? count : requested, count)
+    const coins = quantity * WORKSHOP_RECIPES[productId].value
+    stock.products[productId] = count - quantity
     context.self.coins += coins
     return { message: 'Sold produce for ' + coins + ' coins.', tone: 'success' }
   },
