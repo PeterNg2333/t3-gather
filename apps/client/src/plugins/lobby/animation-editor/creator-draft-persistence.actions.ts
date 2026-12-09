@@ -178,7 +178,7 @@ const createResume = (ctx: DraftContext, uid: string) => {
       for (const source of draft.sources) release(source.image.url)
       setDraft({
         name: record.data.name,
-        packageId: record.data.packageId ?? '',
+        packageId: record.data.packageId || `appearance-${crypto.randomUUID()}`,
         promptNotes: record.data.promptNotes ?? '',
         versionId: record.data.versionId,
         style: record.data.style,

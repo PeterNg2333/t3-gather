@@ -72,39 +72,42 @@ const WizardSourceToolbar = ({ model }: { model: WizardModel }) => {
         </button>
       </div>
       {(step === 'assign' || step === 'timeline' || step === 'scene') && (
-        <div className="flex w-full flex-wrap items-center gap-1 text-xs">
-          <div
-            role="group"
-            aria-label="Preview frames"
-            className="flex rounded-lg border border-white/10 p-0.5"
-          >
-            {(['four', 'eight'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={`rounded px-2 py-1 ${previewMode === mode ? 'bg-sky-400/20 text-sky-200' : ''}`}
-                aria-pressed={previewMode === mode}
-                onClick={() => setPreviewMode(mode)}
-              >
-                {mode === 'four' ? '4 frames' : '8 frames'}
-              </button>
-            ))}
-          </div>
-          {previewMode === 'eight' && !clip?.extra && (
-            <span>Extra frames unavailable; playing base frames.</span>
-          )}
-          {step !== 'scene' && (
-            <button
-              type="button"
-              className={`ml-auto rounded-lg border px-2 py-1 ${selectEight ? 'border-sky-300 bg-sky-400/20' : 'border-white/15 bg-white/5'}`}
-              aria-pressed={selectEight}
-              disabled={mirrored}
-              onClick={() => setSelectEight(!selectEight)}
+        <details className="w-full rounded-lg border border-white/10 p-2 text-xs">
+          <summary className="cursor-pointer">More animation options</summary>
+          <div className="flex w-full flex-wrap items-center gap-1 text-xs">
+            <div
+              role="group"
+              aria-label="Preview frames"
+              className="flex rounded-lg border border-white/10 p-0.5"
             >
-              Import 8
-            </button>
-          )}
-        </div>
+              {(['four', 'eight'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`rounded px-2 py-1 ${previewMode === mode ? 'bg-sky-400/20 text-sky-200' : ''}`}
+                  aria-pressed={previewMode === mode}
+                  onClick={() => setPreviewMode(mode)}
+                >
+                  {mode === 'four' ? '4 frames' : '8 frames'}
+                </button>
+              ))}
+            </div>
+            {previewMode === 'eight' && !clip?.extra && (
+              <span>Extra frames unavailable; playing base frames.</span>
+            )}
+            {step !== 'scene' && (
+              <button
+                type="button"
+                className={`ml-auto rounded-lg border px-2 py-1 ${selectEight ? 'border-sky-300 bg-sky-400/20' : 'border-white/15 bg-white/5'}`}
+                aria-pressed={selectEight}
+                disabled={mirrored}
+                onClick={() => setSelectEight(!selectEight)}
+              >
+                Import 8
+              </button>
+            )}
+          </div>
+        </details>
       )}
       {selectEight && step !== 'scene' && step !== 'slice' && (
         <div className="flex w-full flex-wrap items-end gap-2 rounded-lg border border-sky-400/30 bg-sky-400/5 p-2 text-xs">
@@ -213,9 +216,9 @@ const WizardCharacterPreview = ({ model }: { model: WizardModel }) => {
           status={
             clip
               ? 'fallback' in clip && clip.fallback
-                ? `Missing ${action} · ${facing}; previewing idle · ${facing}`
+                ? 'Reusing your assigned artwork for this view.'
                 : `${action} · ${facing}${mirrored ? ' · mirrored' : ''}`
-              : `Missing ${action} · ${facing}; showing placeholder avatar`
+              : 'Assign a Stand frame to preview your appearance.'
           }
         />
       )}
@@ -247,7 +250,7 @@ const WizardSheetGrid = ({ model }: { model: WizardModel }) => {
           pixelated={editor.draft.style === 'pixel'}
           locked={mirrored || step === 'slice'}
           lockReason={
-            mirrored ? 'Use own frames to edit this direction' : 'Open Assign to choose cells'
+            mirrored ? 'Use own frames to edit this direction' : 'Open Actions to choose cells'
           }
           selectingEight={selectEight}
           eightStart={eightStart}
@@ -272,7 +275,7 @@ const WizardPlayback = ({ model }: { model: WizardModel }) => {
   } = model
   return (
     <>
-      {(step === 'timeline' || step === 'scene') && (
+      {(step === 'assign' || step === 'timeline' || step === 'scene') && (
         <CreatorTimeline
           frames={displayFrames}
           sourceNames={sourceNames}

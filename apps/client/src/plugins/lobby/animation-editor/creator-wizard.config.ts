@@ -1,4 +1,4 @@
-import { Check, Eye, ImagePlus, PackageCheck, Play, Scissors } from 'lucide-react'
+import { Check, ImagePlus, UserRoundCheck } from 'lucide-react'
 import type { GridSettings } from './sprite-sheet.helper.ts'
 import type { AssignedFrame, CreatorAction, CreatorFacing } from './creator-draft.helper.ts'
 
@@ -18,15 +18,20 @@ type Confirmation =
   | { kind: 'resume' | 'delete' | 'close' }
 
 const steps: { id: Step; label: string; icon: typeof ImagePlus }[] = [
-  { id: 'import', label: 'Import', icon: ImagePlus },
-  { id: 'slice', label: 'Slice', icon: Scissors },
-  { id: 'assign', label: 'Assign', icon: Check },
-  { id: 'timeline', label: 'Timeline', icon: Play },
-  { id: 'scene', label: 'Scene', icon: Eye },
-  { id: 'review', label: 'Check and export', icon: PackageCheck },
+  { id: 'import', label: 'Images', icon: ImagePlus },
+  { id: 'assign', label: 'Actions', icon: Check },
+  { id: 'review', label: 'Preview and use', icon: UserRoundCheck },
 ]
 
 const EMPTY_FRAMES: AssignedFrame[] = []
+const primaryStep = {
+  import: 'import',
+  slice: 'import',
+  assign: 'assign',
+  timeline: 'assign',
+  scene: 'review',
+  review: 'review',
+} as const
 
-export { steps, EMPTY_FRAMES }
+export { steps, primaryStep, EMPTY_FRAMES }
 export type { Step, Confirmation }

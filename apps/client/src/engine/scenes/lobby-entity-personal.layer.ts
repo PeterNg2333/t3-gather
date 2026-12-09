@@ -18,6 +18,8 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
     for (const node of this.nodes.values()) {
       if (node.entity.appearanceRef?.source !== 'personal') continue
       node.sprite.setTexture(this.ensurePlaceholder())
+      node.sprite.setVisible(false)
+      node.appearanceReady = false
       node.appearanceFrameKey = null
       node.animationAction = null
     }
@@ -42,6 +44,8 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
     for (const node of this.nodes.values()) {
       if (personalKey(node.entity.appearanceRef ?? { source: 'default' }) !== key) continue
       node.sprite.setTexture(this.ensurePlaceholder())
+      node.sprite.setVisible(false)
+      node.appearanceReady = false
       node.appearanceFrameKey = null
     }
     for (const payload of manifest?.payloads ?? []) {

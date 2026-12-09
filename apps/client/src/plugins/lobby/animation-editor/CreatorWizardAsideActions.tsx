@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FlipHorizontal2, Trash2 } from 'lucide-react'
 import { CREATOR_ACTIONS, CREATOR_FACINGS, resolvedClip } from './creator-draft.helper.ts'
+import { actionLabels, directionLabels } from './creator-direction.helper.ts'
 
 import type { WizardModel } from './creator-wizard.controller.ts'
 
@@ -18,10 +19,10 @@ const WizardAsideAction = ({ model }: { model: WizardModel }) => {
           <WizardDirectionControls model={model} />
           <p role="status" className="text-xs">
             {step === 'scene' && clip && 'fallback' in clip && clip.fallback
-              ? `Missing ${action} · ${facing}; idle fallback`
+              ? 'Reusing your assigned artwork for this view.'
               : frames.length
-                ? `${action} · ${facing} · ${displayFrames.length} frame${displayFrames.length === 1 ? '' : 's'}${mirrored ? ' · mirrored' : ''}`
-                : `Missing ${action} · ${facing}`}
+                ? `${actionLabels[action]} · ${directionLabels[facing]} · ${displayFrames.length} frame${displayFrames.length === 1 ? '' : 's'}${mirrored ? ' · mirrored' : ''}`
+                : 'Optional view. Add frames here or reuse your assigned artwork.'}
           </p>
           <WizardMirrorControls model={model} />
           <WizardFrameControls model={model} />
@@ -35,7 +36,7 @@ const WizardFrameControls = ({ model }: { model: WizardModel }) => {
   const { step, clip, frames, mirrored, currentFrame, sourceNames, changeFrames } = model
   return (
     <>
-      {step === 'timeline' && currentFrame && !mirrored && (
+      {(step === 'assign' || step === 'timeline') && currentFrame && !mirrored && (
         <div className="space-y-2 border-t border-white/10 pt-2 text-xs">
           <p className="break-all">
             {sourceNames[currentFrame.sourceId]} · cell {currentFrame.cellIndex + 1}
@@ -159,12 +160,13 @@ const WizardDirectionControls = ({ model }: { model: WizardModel }) => {
         >
           {CREATOR_ACTIONS.map((item) => (
             <option key={item} value={item}>
-              {item}
+              {actionLabels[item]}
+              {item === 'idle' ? ' (required)' : ' (optional)'}
             </option>
           ))}
         </select>
       </label>
-      <div className="flex gap-1" role="group" aria-label="Direction">
+      <div className="grid grid-cols-2 gap-1" role="group" aria-label="Direction">
         {CREATOR_FACINGS.map((item) => {
           const Icon = facingIcons[item]
           const complete = Boolean(resolvedClip(editor.draft.clips, action, item)?.frames.length)
@@ -172,15 +174,16 @@ const WizardDirectionControls = ({ model }: { model: WizardModel }) => {
             <button
               key={item}
               type="button"
-              className={`${iconButton} relative ${facing === item ? 'border-sky-400/60 bg-sky-400/20 text-sky-200' : ''}`}
+              className={`relative inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2 py-1 text-xs ${facing === item ? 'border-sky-400/60 bg-sky-400/20 text-sky-200' : 'border-white/10 bg-white/5'}`}
               aria-label={`${item} direction${complete ? ', assigned' : ', missing'}`}
-              title={`${item} · ${complete ? 'assigned' : 'missing'}`}
+              title={`${directionLabels[item]} · ${complete ? 'own frames' : 'uses existing artwork until assigned'}`}
               aria-pressed={facing === item}
               onClick={() => selectClip(action, item)}
             >
               <Icon size={17} aria-hidden />
+              {directionLabels[item]}
               <span
-                className={`absolute right-1 bottom-1 size-1.5 rounded-full ${complete ? 'bg-emerald-400' : 'bg-rose-400'}`}
+                className={`absolute right-1 bottom-1 size-1.5 rounded-full ${complete ? 'bg-emerald-400' : 'bg-white/30'}`}
               />
             </button>
           )
@@ -215,4 +218,4 @@ const WizardMirrorControls = ({ model }: { model: WizardModel }) => {
   )
 }
 
-export { WizardAsideAction }
+export { WizardAsideAction, WizardDirectionControls }

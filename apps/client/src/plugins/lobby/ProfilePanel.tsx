@@ -22,7 +22,7 @@ const ProfilePanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService 
       {session.me.statusText && <p className="text-sm opacity-70">{session.me.statusText}</p>}
       {editing ? (
         <ProfileForm
-          key={session.me.uid}
+          key={`profile:${session.me.uid}`}
           user={session.me}
           session={session}
           onSaved={() => setEditing(false)}
@@ -65,7 +65,7 @@ const ProfilePanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService 
       </section>
       {dialog === 'creator' && (
         <CreatorWizard
-          key={session.me.uid}
+          key={`creator:${session.me.uid}`}
           uid={session.me.uid}
           ctx={ctx}
           lobby={lobby}
@@ -74,7 +74,7 @@ const ProfilePanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService 
       )}
       {dialog === 'gallery' && (
         <AppearanceGallery
-          key={session.me.uid}
+          key={`gallery:${session.me.uid}`}
           ctx={ctx}
           session={session}
           onClose={() => setDialog(null)}

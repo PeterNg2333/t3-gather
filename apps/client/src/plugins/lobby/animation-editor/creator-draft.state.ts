@@ -55,7 +55,7 @@ const newLiveDraft = (): LiveDraft => {
   const draft = emptyDraft()
   return {
     name: draft.name,
-    packageId: draft.packageId ?? '',
+    packageId: `appearance-${crypto.randomUUID()}`,
     promptNotes: draft.promptNotes ?? '',
     versionId: draft.versionId,
     style: draft.style,

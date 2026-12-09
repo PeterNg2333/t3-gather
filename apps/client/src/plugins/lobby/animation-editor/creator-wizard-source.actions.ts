@@ -83,7 +83,7 @@ const createImportCurrentImage = (state: WizardState) => {
       setSelectedSourceId(sourceId)
       setStep('slice')
       setLegacyStatus(
-        'Imported as one frame. Assign its real direction and add the missing views before export.',
+        'Imported as one frame. Assign it to Stand to start, then add other views if needed.',
       )
     } catch (cause) {
       setLegacyStatus(

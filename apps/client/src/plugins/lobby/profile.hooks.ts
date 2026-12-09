@@ -26,6 +26,7 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     avatar.assetId ? '' : (avatar.customImageUrl ?? ''),
   )
   const [presetChosen, setPresetChosen] = useState(false)
+  const [mountChosen, setMountChosen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { library } = assetState
 
@@ -42,19 +43,16 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
         mountAssetId,
         legacyImage,
       })
-      const appearanceChanged =
-        nextAvatar.presetId !== (avatar.presetId === 'default' ? 'avatar-1' : avatar.presetId) ||
-        nextAvatar.assetId !== avatar.assetId ||
-        nextAvatar.actionAssetId !== avatar.actionAssetId ||
-        nextAvatar.customImageUrl !== avatar.customImageUrl ||
-        presetChosen
+      const mountedAvatar = { ...avatar }
+      if (nextAvatar.mountAssetId) mountedAvatar.mountAssetId = nextAvatar.mountAssetId
+      else delete mountedAvatar.mountAssetId
       await session.data.update(
         { collection: 'members', id: user.uid },
         {
           displayName: name.trim(),
           statusText: statusText.trim(),
-          avatar: nextAvatar,
-          ...(appearanceChanged && user.appearanceRef ? { appearanceRef: DELETE_FIELD } : {}),
+          ...(presetChosen ? { avatar: nextAvatar, appearanceRef: DELETE_FIELD } : {}),
+          ...(!presetChosen && mountChosen ? { avatar: mountedAvatar } : {}),
           updatedAt: SERVER_TIME,
         },
       )
@@ -67,8 +65,10 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
   }
 
   const clearImage = () => {
+    setPresetChosen(true)
     setAssetId('')
     setLegacyImage('')
+    setActionAssetId('')
   }
 
   const choosePreset = (id: string) => {
@@ -78,7 +78,10 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     setActionAssetId('')
   }
 
-  const selectMount = (id: string) => setMountAssetId(id)
+  const selectMount = (id: string) => {
+    setMountChosen(true)
+    setMountAssetId(id)
+  }
 
   return {
     name,
@@ -92,7 +95,7 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     assetState,
     selectMount,
     clearImage,
-    setMountAssetId,
+    setMountAssetId: selectMount,
     imageUrl: user.appearanceRef ? null : (resolveAsset(library, assetId)?.imageUrl ?? legacyImage),
     mountUrl: resolveAsset(library, mountAssetId)?.imageUrl,
     error,

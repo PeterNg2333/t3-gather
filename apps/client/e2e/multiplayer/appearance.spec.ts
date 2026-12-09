@@ -14,7 +14,7 @@ const legacyPath = fileURLToPath(
   new URL('../../src/plugins/skins/dev-night/assets/avatar-night.png', import.meta.url),
 )
 
-test('two players see the same official appearance while directions load on demand', async ({
+test('two players preload the complete official appearance and reuse it while walking', async ({
   page: alice,
   browser,
   baseURL,
@@ -91,10 +91,8 @@ test('two players see the same official appearance while directions load on dema
       },
     )
     expect(saved.ok()).toBe(true)
-    await expect.poll(() => loaded.alice.includes('down')).toBe(true)
-    await expect.poll(() => loaded.bob.includes('down')).toBe(true)
-    expect([...new Set(loaded.alice)]).toEqual(['down'])
-    expect([...new Set(loaded.bob)]).toEqual(['down'])
+    await expect.poll(() => [...loaded.alice].sort()).toEqual(['down', 'right', 'up'])
+    await expect.poll(() => [...loaded.bob].sort()).toEqual(['down', 'right', 'up'])
 
     const legacy = await request.patch(
       `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${bobUid}?updateMask.fieldPaths=avatar`,
@@ -147,21 +145,16 @@ test('two players see the same official appearance while directions load on dema
       legacyUrl,
     )
     await bob.getByRole('button', { name: 'Close Profile' }).click()
+    const cachedDownloads = { alice: [...loaded.alice], bob: [...loaded.bob] }
 
     await walkLobbyTo(alice, 'x', 14)
     await walkLobbyTo(alice, 'x', 15)
-    await expect.poll(() => loaded.alice.includes('right')).toBe(true)
-    await expect.poll(() => loaded.bob.includes('right')).toBe(true)
     await walkLobbyTo(alice, 'x', 14)
     await walkLobbyTo(alice, 'y', 9)
-    expect([...new Set(loaded.alice)]).toEqual(['down', 'right'])
-    expect([...new Set(loaded.bob)]).toEqual(['down', 'right'])
+    expect(loaded).toEqual(cachedDownloads)
 
     await walkLobbyTo(alice, 'y', 7)
-    await expect.poll(() => loaded.alice.includes('up')).toBe(true)
-    await expect.poll(() => loaded.bob.includes('up')).toBe(true)
-    expect([...new Set(loaded.alice)]).toEqual(['down', 'right', 'up'])
-    expect([...new Set(loaded.bob)]).toEqual(['down', 'right', 'up'])
+    expect(loaded).toEqual(cachedDownloads)
 
     await bob.getByRole('button', { name: 'Settings', exact: true }).click()
     await bob.getByRole('button', { name: 'People', exact: true }).click()

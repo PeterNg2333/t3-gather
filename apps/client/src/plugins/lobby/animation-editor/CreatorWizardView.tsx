@@ -1,14 +1,14 @@
 import { type ChangeEvent } from 'react'
 import { X } from 'lucide-react'
 
-import { steps } from './creator-wizard.config.ts'
+import { steps, primaryStep } from './creator-wizard.config.ts'
 import type { WizardModel } from './creator-wizard.controller.ts'
 import { WizardMainReview } from './CreatorWizardMainReview.tsx'
 import { WizardMainImport } from './CreatorWizardMainImport.tsx'
 import { WizardMainSource } from './CreatorWizardMainSource.tsx'
 import {
   WizardAsideReview,
-  WizardAsideImport,
+  WizardAsideDraft,
   WizardAsideSlice,
 } from './CreatorWizardAsideDetails.tsx'
 import { WizardAsideAction } from './CreatorWizardAsideActions.tsx'
@@ -29,12 +29,15 @@ const CreatorWizardView = ({ model }: { model: WizardModel }) => {
     setStep,
     confirmation,
     exporting,
+    personalBusy,
+    setPromptCopied,
     legacyStatus,
     changedGrid,
     importFiles,
     requestClose,
     loadBaseline,
   } = model
+  const activeStep = primaryStep[step]
   return (
     <dialog
       ref={dialogRef}
@@ -49,7 +52,19 @@ const CreatorWizardView = ({ model }: { model: WizardModel }) => {
     >
       <div className="flex h-full min-h-0 flex-col">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
-          <h2 className="text-sm font-semibold">Creator · local draft</h2>
+          <h2 className="mr-2 text-sm font-semibold">Appearance</h2>
+          <input
+            aria-label="Name"
+            placeholder="Name your appearance"
+            maxLength={80}
+            className="mr-2 min-w-0 flex-1 rounded-lg border border-white/15 bg-black/25 px-2 py-1 text-sm"
+            value={editor.draft.name}
+            disabled={editor.loading || exporting || personalBusy}
+            onChange={(event) => {
+              editor.setName(event.target.value)
+              setPromptCopied(false)
+            }}
+          />
           <button
             type="button"
             className={iconButton}
@@ -64,7 +79,7 @@ const CreatorWizardView = ({ model }: { model: WizardModel }) => {
         <div
           inert={editor.loading || exporting || Boolean(confirmation)}
           aria-busy={editor.loading || exporting}
-          className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[max-content_max-content_max-content] overflow-y-auto md:grid-cols-[52px_minmax(0,1fr)_230px] md:grid-rows-1 md:overflow-hidden"
+          className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[max-content_max-content_max-content] overflow-y-auto md:grid-cols-[144px_minmax(0,1fr)_230px] md:grid-rows-1 md:overflow-hidden"
         >
           <nav
             aria-label="Creator steps"
@@ -74,7 +89,7 @@ const CreatorWizardView = ({ model }: { model: WizardModel }) => {
               <button
                 key={id}
                 type="button"
-                className={`${iconButton} ${step === id ? 'border-sky-400/60 bg-sky-400/20 text-sky-200' : ''}`}
+                className={`flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border px-2 py-2 text-xs md:flex-none md:justify-start ${activeStep === id ? 'border-sky-400/60 bg-sky-400/20 text-sky-200' : 'border-white/10 bg-white/5 hover:bg-white/15'}`}
                 disabled={
                   (!editor.draft.sources.length && id !== 'import') ||
                   (changedGrid &&
@@ -82,10 +97,11 @@ const CreatorWizardView = ({ model }: { model: WizardModel }) => {
                 }
                 aria-label={label}
                 title={label}
-                aria-current={step === id ? 'step' : undefined}
+                aria-current={activeStep === id ? 'step' : undefined}
                 onClick={() => setStep(id)}
               >
                 <Icon size={18} aria-hidden />
+                <span>{label}</span>
               </button>
             ))}
           </nav>
@@ -103,8 +119,8 @@ const CreatorWizardView = ({ model }: { model: WizardModel }) => {
             aria-label="Creator settings"
             className="min-h-0 space-y-3 border-t border-white/10 p-3 md:overflow-y-auto md:border-t-0 md:border-l"
           >
+            <WizardAsideDraft model={model} />
             <WizardAsideReview model={model} />
-            <WizardAsideImport model={model} />
             <WizardAsideSlice model={model} />
             <WizardAsideAction model={model} />
           </aside>
