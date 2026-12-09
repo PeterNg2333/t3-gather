@@ -158,7 +158,7 @@
   width: 70px;
   height: 70px;
 }
-.farm-ui[data-compact='true'] .farm-canvas .farm-building span {
+.farm-ui[data-compact='true'] .farm-canvas .farm-building span:not(.farm-direction-sign) {
   font-size: 20px;
 }
 .farm-ui[data-compact='true'] .farm-canvas .farm-building-badge {

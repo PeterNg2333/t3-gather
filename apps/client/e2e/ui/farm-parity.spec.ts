@@ -152,6 +152,15 @@ for (const [width, height] of [
       const entrance = farm.getByRole('button', { name: 'Pasture', exact: true })
       await expect(entrance).toHaveText(/To pasture/)
       const sign = (await entrance.boundingBox())!
+      const signFont = await entrance
+        .locator('.farm-direction-sign')
+        .evaluate(
+          (element) =>
+            (parseFloat(getComputedStyle(element).fontSize) *
+              element.getBoundingClientRect().width) /
+            parseFloat(getComputedStyle(element).width),
+        )
+      expect(signFont).toBeGreaterThanOrEqual(12.5)
       const dock = (await tools.boundingBox())!
       expect(sign.width).toBeGreaterThanOrEqual(95)
       expect(sign.x + sign.width).toBeLessThanOrEqual(dock.x)
