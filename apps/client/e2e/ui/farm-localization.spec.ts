@@ -4,6 +4,8 @@ import { farmFixture, populateFarm } from '#e2e/ui/farm-fixture.helper.ts'
 import { captureFarmScenes } from '#e2e/ui/farm-visual.helper.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
+test.describe.configure({ mode: 'parallel' })
+
 for (const language of ['en', 'tc'] as const) {
   for (const viewport of ['desktop', 'preview'] as const) {
     test(`${language} populated farm scenes fit ${viewport} with readable recipes and orders`, async ({
