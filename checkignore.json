@@ -65,7 +65,8 @@
               "skill": { "/": {} },
               "arena": { "/": {} },
               "cache": { "/": {} },
-              "command": { "/": {} }
+              "command": { "/": {} },
+              "animation-editor": { "$accepts": ["*.ts", "*.tsx"], "/": {} }
             }
           },
           "auto-update": { "$accepts": ["*.ts", "*.tsx"], "/": {} },

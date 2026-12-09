@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import rulesRaw from '@repo/apps/firestore/firestore.rules.tmpl?raw'
+import rawRules from '@repo/apps/firestore/firestore.rules.tmpl?raw'
 import databaseRulesRaw from '@repo/apps/firestore/database.rules.tmpl.json?raw'
 import { FX_ELEMENTS, FX_GRADIENTS, FX_LIMITS, FX_MOTIFS } from '@/shared/lobby/fx/fx.constants.ts'
 import {
@@ -11,6 +11,8 @@ import {
   SKILL_STACKING,
   SKILL_STATUS_LIMITS,
 } from '@/shared/lobby/skill/skill.constants.ts'
+
+const rulesRaw = rawRules.replaceAll('\r\n', '\n')
 
 const functionBody = (name: string): string => {
   const start = rulesRaw.indexOf(`function ${name}(`)
