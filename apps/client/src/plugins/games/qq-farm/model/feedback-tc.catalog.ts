@@ -135,8 +135,14 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
     format: (match) => `加工坊已解鎖第 ${match[1]} 級。`,
   },
   {
-    pattern: /^Unlocks at Farm Lv\.(\d+)\.$/,
-    format: (match) => `需要農場等級 ${match[1]}。`,
+    pattern: /^Unlocks at (Farm|Pasture|Workshop) Lv\.(\d+)\.$/,
+    format: (match) =>
+      `需要${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}等級 ${match[2]}。`,
+  },
+  {
+    pattern: /^Reached (Farm|Pasture|Workshop) Lv\.(\d+)! Earned \+(\d+) bonus coins\.$/,
+    format: (match) =>
+      `${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}升至等級 ${match[2]}！獲得 ${match[3]} 金幣獎勵。`,
   },
   {
     pattern: /^Sold (produce|fish) for (\d+) coins\.$/,

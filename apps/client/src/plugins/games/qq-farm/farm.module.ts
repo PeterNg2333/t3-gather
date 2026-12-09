@@ -7,15 +7,15 @@ import {
   farmCanvasLayout,
 } from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
 
-const mountScene = mountPhaser<GameRuntimeContext<FarmChannel>>({
-  label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
-  background: '#7ab855',
-  fixedSize: FARM_CANVAS,
-  scenes: (runtime) => [new FarmScene(runtime)],
-})
-
 const farmModule: GameModule<FarmChannel> = {
   mount: (container, runtime) => {
+    let displayScale = 1
+    const mountScene = mountPhaser<GameRuntimeContext<FarmChannel>>({
+      label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
+      background: '#7ab855',
+      fixedSize: FARM_CANVAS,
+      scenes: (runtime) => [new FarmScene(runtime, () => displayScale)],
+    })
     const canvas = document.createElement('div')
     canvas.className = 'farm-scene-canvas'
     Object.assign(canvas.style, {
@@ -30,6 +30,7 @@ const farmModule: GameModule<FarmChannel> = {
     const resize = () => {
       const bounds = container.getBoundingClientRect()
       const layout = farmCanvasLayout(bounds.width, bounds.height)
+      displayScale = layout.scale
       Object.assign(canvas.style, {
         left: `${layout.left}px`,
         top: `${layout.top}px`,

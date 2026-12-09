@@ -1,0 +1,12 @@
+import type { FarmDomain, FarmProgress, PlayerFarm } from './types.ts'
+
+const getProgress = (
+  farm: PlayerFarm | null | undefined,
+  domain: FarmDomain,
+): Readonly<FarmProgress> => {
+  if (!farm) return { xp: 0, level: 1 }
+  if (domain === 'farm') return { xp: farm.xp, level: farm.level }
+  return farm[domain === 'pasture' ? 'pastureProgress' : 'workshopProgress'] ?? { xp: 0, level: 1 }
+}
+
+export { getProgress }

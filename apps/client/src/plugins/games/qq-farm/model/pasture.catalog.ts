@@ -50,7 +50,7 @@ const ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
     id: 'chicken',
     enclosure: 'nest',
     name: 'Hen',
-    level: 2,
+    level: 1,
     cost: 180,
     growMs: 15 * 60_000,
     cycleMs: 15 * 60_000,
@@ -152,7 +152,7 @@ const ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
     id: 'cow',
     enclosure: 'pen',
     name: 'Dairy Cow',
-    level: 2,
+    level: 1,
     cost: 320,
     growMs: 20 * 60_000,
     cycleMs: 15 * 60_000,
@@ -253,18 +253,18 @@ const ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
 }
 const ENCLOSURE_UPGRADES = {
   nest: [
-    { level: 2, cost: 0, slots: 2 },
+    { level: 1, cost: 0, slots: 2 },
     { level: 6, cost: 1200, slots: 4 },
     { level: 14, cost: 6000, slots: 6 },
   ],
   pen: [
-    { level: 2, cost: 0, slots: 2 },
+    { level: 1, cost: 0, slots: 2 },
     { level: 6, cost: 1500, slots: 4 },
     { level: 14, cost: 7500, slots: 6 },
   ],
 } as const
 const CAT_SPEC = {
-  level: 2,
+  level: 1,
   cost: 400,
   petCooldownMs: 5 * 60_000,
   petXp: 10,

@@ -38,3 +38,99 @@
 .farm-ui .farm-hud {
   flex-wrap: wrap;
 }
+.farm-chrome .farm-hud {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 5px;
+  width: min(500px, calc(100% - 16px));
+  height: auto;
+  padding: 0;
+  pointer-events: none;
+}
+.farm-chrome .farm-hud > * {
+  pointer-events: auto;
+}
+.farm-chrome .farm-profile-card {
+  flex: 1 1 170px;
+  min-width: 108px;
+  max-width: 220px;
+  padding: 6px 8px;
+  gap: 6px;
+  border-color: #d6c18d;
+  border-radius: 10px;
+  background: #fff8e6f5;
+  color: #513a25;
+}
+.farm-chrome .farm-profile-card .farm-owner {
+  max-width: 160px;
+  color: #513a25;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.farm-chrome .farm-level {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.farm-chrome .farm-xp-value {
+  display: block;
+  color: #513a25;
+  font-size: 10px;
+  line-height: 1.1;
+}
+.farm-chrome .farm-profile-card .farm-xp {
+  min-width: 60px;
+  height: 5px;
+  margin-top: 3px;
+}
+.farm-chrome .farm-wallet {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 60%;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.farm-chrome .farm-wallet > * {
+  pointer-events: auto;
+}
+.farm-chrome .farm-currency {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  gap: 3px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.farm-chrome .farm-currency img {
+  width: 17px;
+  height: 17px;
+}
+.farm-chrome .farm-icon-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+@container (max-width: 760px) {
+  .farm-chrome .farm-hud {
+    width: min(500px, 70%);
+  }
+  .farm-chrome .farm-profile-card {
+    min-width: 70px;
+  }
+  .farm-chrome .farm-profile-card .farm-xp {
+    min-width: 0;
+  }
+  .farm-chrome .farm-xp-value {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}

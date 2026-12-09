@@ -84,8 +84,6 @@ const STEAL_CONFIG = {
   minOwnerReserve: 2,
   stealAmount: 1,
   stealXp: 2,
-  shibaCatchChancePercent: 40,
-  spottedCatchChancePercent: 52,
 } as const
 
 const GUARD_DOG_CONFIG = {
@@ -105,25 +103,25 @@ const GUARD_DOG_CATALOG = {
     level: 2,
     cost: 1200,
     voucherCost: 80,
-    catchChancePercent: 40,
-    minimumBite: 25,
-    biteMultiplier: 3,
+    catchChancePercent: 10,
+    minimumBite: 1,
+    biteMultiplier: 1,
   },
   spotted: {
     level: 6,
     cost: 4000,
     voucherCost: 220,
-    catchChancePercent: 52,
-    minimumBite: 40,
-    biteMultiplier: 4,
+    catchChancePercent: 15,
+    minimumBite: 1,
+    biteMultiplier: 1,
   },
   husky: {
     level: 14,
     cost: 15000,
     voucherCost: 450,
-    catchChancePercent: 65,
-    minimumBite: 80,
-    biteMultiplier: 5,
+    catchChancePercent: 20,
+    minimumBite: 1,
+    biteMultiplier: 1,
   },
 } as const
 

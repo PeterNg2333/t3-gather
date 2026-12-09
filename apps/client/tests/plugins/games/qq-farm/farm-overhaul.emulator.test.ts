@@ -48,6 +48,8 @@ const openRoom = async () => {
   const state = await read()
   for (const farm of Object.values(state.players)) {
     farm.level = 30
+    farm.pastureProgress = { xp: 0, level: 30 }
+    farm.workshopProgress = { xp: 0, level: 30 }
     farm.coins = 10000000
     for (const id of CROP_IDS) farm.barn[id] = 20
     farm.barn.fodder = 1000
@@ -56,6 +58,37 @@ const openRoom = async () => {
   return { ref, rooms, read, turn }
 }
 describe('overhaul actions persist through enforced Firestore transactions', () => {
+  test('independent activity progress migrates per actor through concurrent legacy-save writes', async () => {
+    const room = await openRoom()
+    const state = await room.read()
+    for (const farm of Object.values(state.players)) {
+      delete farm.pastureProgress
+      delete farm.workshopProgress
+    }
+    const alice = players.alice.user.uid
+    const bob = players.bob.user.uid
+    const carol = players.carol.user.uid
+    const untouched = structuredClone(state.players[carol])
+    await seedRoom(room, state)
+    await expect(room.turn('alice', { type: 'buy-animal', species: 'deer' })).rejects.toThrow(
+      /unlocked/,
+    )
+    await Promise.all([
+      room.turn('alice', { type: 'buy-animal', species: 'chicken' }),
+      room.turn('bob', { type: 'buy-animal', species: 'cow' }),
+    ])
+    const saved = await room.read()
+    for (const uid of [alice, bob]) {
+      expect(saved.players[uid].pastureProgress).toEqual({ xp: 0, level: 1 })
+      expect(saved.players[uid].workshopProgress).toEqual({ xp: 0, level: 1 })
+      expect(saved.players[uid].level).toBe(30)
+      expect(saved.players[uid].production?.animals).toHaveLength(1)
+    }
+    expect(saved.players[carol]).toEqual(untouched)
+    expect(saved.schemaVersion).toBe(1)
+    expect((await room.read()).players).toEqual(saved.players)
+  })
+
   test('a collection milestone pays once across simultaneous transactions and reloads', async () => {
     const room = await openRoom()
     const alice = players.alice.user.uid

@@ -20,6 +20,8 @@ const turn = (state: FarmRoomState, action: FarmAction, now = BASE_TIME) =>
 const establishedFarm = () => {
   const state = seedRoomWithPlayers(alice, bob)
   state.players.alice.level = 30
+  state.players.alice.pastureProgress = { xp: 0, level: 30 }
+  state.players.alice.workshopProgress = { xp: 0, level: 30 }
   state.players.alice.coins = 1_000_000
   return state
 }
@@ -124,21 +126,22 @@ describe('Farm production economy and persistence', () => {
     expect(() => turn(state, { type: 'buy-decoration', decorationId: 'gazebo' })).toThrow(/already/)
     expect(normalizeRoomState(state)).toEqual(state)
   })
-  test('processing tiers require both the farm level and workshop investment', () => {
+  test('processing tiers require workshop experience and machine investment', () => {
     for (const recipe of Object.values(RECIPES)) {
       const state = establishedFarm()
       const self = state.players.alice
-      self.level = recipe.level - 1
+      self.workshopProgress = { xp: 0, level: Math.max(1, recipe.level - 1) }
       self.production = createProduction()
       self.production.workshop = recipe.workshop
       self.production.milk = recipe.milk
       for (const [id, count] of Object.entries(recipe.crops)) self.barn[id as CropId] = count
       const before = structuredClone(state)
-      expect(() => turn(state, { type: 'start-processing', recipeId: recipe.id })).toThrow(
-        /Unlocks/,
-      )
+      if (recipe.level > 1)
+        expect(() => turn(state, { type: 'start-processing', recipeId: recipe.id })).toThrow(
+          /Unlocks/,
+        )
       expect(state).toEqual(before)
-      self.level = recipe.level
+      self.workshopProgress = { xp: 0, level: recipe.level }
       self.production.workshop = recipe.workshop - 1
       expect(() => turn(state, { type: 'start-processing', recipeId: recipe.id })).toThrow(
         /Upgrade your workshop/,
@@ -147,9 +150,10 @@ describe('Farm production economy and persistence', () => {
     let state = establishedFarm()
     const initial = state.players.alice.coins
     for (const offer of WORKSHOPS) {
-      state.players.alice.level = offer.level - 1
-      expect(() => turn(state, { type: 'upgrade-workshop' })).toThrow(/Unlocks/)
-      state.players.alice.level = offer.level
+      state.players.alice.workshopProgress = { xp: 0, level: Math.max(1, offer.level - 1) }
+      if (offer.level > 1)
+        expect(() => turn(state, { type: 'upgrade-workshop' })).toThrow(/Unlocks/)
+      state.players.alice.workshopProgress = { xp: 0, level: offer.level }
       state = turn(state, { type: 'upgrade-workshop' })
     }
     expect(state.players.alice.coins).toBe(

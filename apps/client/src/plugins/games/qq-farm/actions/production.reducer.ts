@@ -8,6 +8,7 @@ import { PASTURE_HANDLERS, pastureFor } from './pasture.reducer.ts'
 import { WORKSHOP_HANDLERS } from './workshop.reducer.ts'
 import { POND_HANDLERS } from './pond.reducer.ts'
 import { grantXp, spend, appendLog } from './ledger.helper.ts'
+import { getProgress } from '../model/progression.helper.ts'
 import type { FarmActionHandlers } from './types.ts'
 
 type ProductionAction =
@@ -30,8 +31,8 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
       return result
     }
     if (stock.cat) throw new Error('You already have a cat.')
-    if (context.self.level < CAT_SPEC.level)
-      throw new Error('Unlocks at Farm Lv.' + CAT_SPEC.level + '.')
+    if (getProgress(context.self, 'pasture').level < CAT_SPEC.level)
+      throw new Error('Unlocks at Pasture Lv.' + CAT_SPEC.level + '.')
     spend(context.self, 'coins', CAT_SPEC.cost, 'Not enough coins to adopt this animal.')
     stock.cat = true
     return { message: 'A cat joined your pasture!', tone: 'success' }
@@ -65,14 +66,14 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
     if (stock.catPettedAt && context.now - stock.catPettedAt < CAT_SPEC.petCooldownMs)
       throw new Error('Your cat is still purring. Come back in a moment.')
     stock.catPettedAt = context.now
-    grantXp(context.self, CAT_SPEC.petXp, context.now, context.player)
+    grantXp(context.self, CAT_SPEC.petXp, context.now, context.player, 'pasture')
     return { message: '♥ Purr! Your cat loves the attention.', tone: 'success' }
   },
   'start-processing': (context, { recipeId }) => {
     const stock = productionFor(context.self, context.now)
     const recipe = WORKSHOP_RECIPES[recipeId]
-    if (context.self.level < recipe.level)
-      throw new Error('Unlocks at Farm Lv.' + recipe.level + '.')
+    if (getProgress(context.self, 'workshop').level < recipe.level)
+      throw new Error('Unlocks at Workshop Lv.' + recipe.level + '.')
     if (stock.workshop < recipe.workshop) throw new Error('Upgrade your workshop first.')
     const slot = Array.from({ length: stock.workshop }, (_, index) => index).find(
       (index) => !stock.machines.some((machine) => machine.slot === index),
@@ -89,7 +90,13 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
       stock.recipeBook |= 2 ** RECIPE_IDS.indexOf(job.recipeId)
       stock.job = null
       progressDaily(context.self, context.now, 'crafted')
-      grantXp(context.self, WORKSHOP_RECIPES[job.recipeId].craftXp, context.now, context.player)
+      grantXp(
+        context.self,
+        WORKSHOP_RECIPES[job.recipeId].craftXp,
+        context.now,
+        context.player,
+        'workshop',
+      )
       return { message: '+1 ' + WORKSHOP_RECIPES[job.recipeId].name, tone: 'success' }
     }
     const machine = stock.machines.find((entry) => entry.readyAt <= context.now)

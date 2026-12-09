@@ -12,7 +12,7 @@ import type {
   LegacyProductId as ProductId,
 } from './types.ts'
 
-export const REQUIRED_PRODUCTION_FIELDS = [
+const REQUIRED_PRODUCTION_FIELDS = [
   'animals',
   'animalSeq',
   'nestLevel',
@@ -164,6 +164,7 @@ export {
   DECORATIONS,
   FISH,
   PRODUCTION_LIMITS,
+  REQUIRED_PRODUCTION_FIELDS,
   RECIPES,
   WORKSHOPS,
   createProduction,

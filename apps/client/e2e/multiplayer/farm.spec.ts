@@ -59,7 +59,7 @@ test('two Google players visit, plant, and reload a shared farm', async ({ brows
     await expect(bobFarm.getByRole('button', { name: /Plot 1:.*radish/i })).toBeVisible()
     await expect(bobFarm.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0)
     await expect(bobFarm.getByRole('button', { name: /^Plot \d+: Locked$/ })).toHaveCount(0)
-    await bobFarm.getByRole('button', { name: 'Tools', exact: true }).click()
+    await bobFarm.getByRole('button', { name: 'Toolbox', exact: true }).click()
     const visitorTools = bobFarm.getByRole('dialog', { name: 'Tools', exact: true })
     for (const name of ['Water', 'Weed', 'Spray'])
       await expect(visitorTools.getByRole('button', { name, exact: true })).toBeVisible()
@@ -69,7 +69,8 @@ test('two Google players visit, plant, and reload a shared farm', async ({ brows
       visitorTools.getByRole('button', { name: /^(Fertilizer|Fast fertilizer|Instant grow)/ }),
     ).toHaveCount(0)
     await visitorTools.getByRole('button', { name: 'Close', exact: true }).click()
-    await bobFarm.getByRole('button', { name: 'Friends', exact: true }).click()
+    await bobFarm.getByRole('button', { name: 'Show or hide friends', exact: true }).click()
+    await bobFarm.getByRole('button', { name: 'All friends', exact: true }).click()
     const visitorFriends = bobFarm.getByRole('dialog', { name: 'Friends', exact: true })
     await expect(visitorFriends.getByRole('button', { name: 'Activity', exact: true })).toHaveCount(
       0,

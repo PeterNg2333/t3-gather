@@ -2,7 +2,11 @@ import { Fragment, useState } from 'react'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import { fieldLayout, plotPosition } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
+import {
+  FIELD_LAYOUT,
+  fieldLayout,
+  plotPosition,
+} from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import { FarmPlotStatus } from './FarmPlotStatus.tsx'
 interface FarmFieldControlsProps {
@@ -11,6 +15,7 @@ interface FarmFieldControlsProps {
   now: number
   width: number
   height: number
+  displayScale?: number
   onInteract(index: number): void
 }
 const FarmFieldControls = ({
@@ -19,6 +24,7 @@ const FarmFieldControls = ({
   now,
   width,
   height,
+  displayScale = 1,
   onInteract,
 }: FarmFieldControlsProps) => {
   const { locale, t } = useFarmLocale()
@@ -26,7 +32,7 @@ const FarmFieldControls = ({
   const farm = snapshot.roomState?.players[snapshot.ownerId]
   const next = farm?.plots.findIndex((plot) => !plot.unlocked)
   const plots = farm?.plots.filter((plot) => plot.unlocked || plot.index === next) ?? []
-  const layout = fieldLayout(width, height, plots.length)
+  const layout = fieldLayout(width, height, displayScale)
   return (
     <div className="farm-field-controls" role="group" aria-label={t('selectPlot')}>
       {plots.map((plot) => {
@@ -41,7 +47,6 @@ const FarmFieldControls = ({
             conditions.dry ||
             conditions.weeds > 0 ||
             conditions.pests > 0)
-        const hasCrop = stage !== 'empty' && stage !== 'locked' && stage !== 'seed'
         const label =
           t('plot', { n: plot.index + 1 }) +
           ': ' +
@@ -51,7 +56,7 @@ const FarmFieldControls = ({
           <Fragment key={plot.id}>
             <button
               type="button"
-              className={'farm-plot-hit' + (hasCrop ? ' has-crop' : '')}
+              className="farm-plot-hit"
               aria-label={label}
               aria-describedby={`farm-plot-status-${plot.index}`}
               data-plot={plot.index}
@@ -75,9 +80,9 @@ const FarmFieldControls = ({
               }}
               style={{
                 left: layout.x + pos.x * layout.scale,
-                top: layout.y + (pos.y - (hasCrop ? 27 : 0)) * layout.scale,
-                width: 138 * layout.scale,
-                height: (hasCrop ? 126 : 72) * layout.scale,
+                top: layout.y + pos.y * layout.scale,
+                width: FIELD_LAYOUT.tileWidth * layout.scale,
+                height: FIELD_LAYOUT.tileHeight * layout.scale,
                 zIndex: Math.round(pos.y) + 200,
               }}
             />

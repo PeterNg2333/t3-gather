@@ -24,7 +24,7 @@ class FarmFieldView {
   >()
   private terrainSize = ''
   private layoutSignature = ''
-  private layout: FieldLayout = fieldLayout(390, 700, 7)
+  private layout: FieldLayout = fieldLayout(1280, 720)
   private crops = new Map<number, CropId>()
   private motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   selected = 0
@@ -33,6 +33,7 @@ class FarmFieldView {
     private readonly me: string,
     private readonly texture: (asset: FarmAssetKey) => string,
     private readonly select: (index: number) => void,
+    private readonly displayScale: () => number = () => 1,
   ) {
     this.terrain = scene.add.image(0, 0, texture('meadow-wide')).setOrigin(0)
     this.field = scene.add.container(0, 0)
@@ -66,11 +67,12 @@ class FarmFieldView {
     const { width, height } = this.scene.scale
     const next = farm.plots.findIndex((plot) => !plot.unlocked)
     const plots = farm.plots.filter((plot) => plot.unlocked || plot.index === next)
-    const layoutSignature = `${width}:${height}:${plots.length}`
+    const displayScale = this.displayScale()
+    const layoutSignature = `${width}:${height}:${plots.length}:${displayScale}`
     const layoutChanged = layoutSignature !== this.layoutSignature
     if (layoutChanged) {
       this.layoutSignature = layoutSignature
-      this.layout = fieldLayout(width, height, plots.length)
+      this.layout = fieldLayout(width, height, displayScale)
       this.field.setPosition(this.layout.x, this.layout.y).setScale(this.layout.scale)
     }
     let changed = layoutChanged

@@ -7,7 +7,12 @@ import { settlePasture } from '../model/pasture.helper.ts'
 import { utcDayKey } from '../model/growth.helper.ts'
 import { grantXp } from './ledger.helper.ts'
 import type { FarmActionContext, FarmActionHandlers } from './types.ts'
-const grantDailyReward = (context: FarmActionContext, reward: DailyReward): void => {
+import type { FarmDomain } from '../model/types.ts'
+const grantDailyReward = (
+  context: FarmActionContext,
+  reward: DailyReward,
+  domain: FarmDomain = 'farm',
+): void => {
   const stock = productionFor(context.self, context.now)
   settlePasture(stock, context.now)
   if (stock.fodder + (reward.fodder ?? 0) > 1000)
@@ -18,7 +23,7 @@ const grantDailyReward = (context: FarmActionContext, reward: DailyReward): void
   }
   stock.fodder += reward.fodder ?? 0
   context.self.coins += reward.coins ?? 0
-  grantXp(context.self, reward.xp ?? 0, context.now, context.player)
+  grantXp(context.self, reward.xp ?? 0, context.now, context.player, domain)
 }
 const DAILY_HANDLERS: FarmActionHandlers<
   'check-in' | 'claim-daily-quest' | 'claim-book-milestone'
@@ -52,7 +57,7 @@ const DAILY_HANDLERS: FarmActionHandlers<
       throw new Error('This quest was already claimed or is invalid.')
     if (!quest.goals.some((goal) => (progress[goal.counter] ?? 0) >= goal.quantity))
       throw new Error('This daily quest is not complete.')
-    grantDailyReward(context, quest.reward)
+    grantDailyReward(context, quest.reward, quest.id === 'harvest' ? 'farm' : quest.id)
     progress.claimedMask |= 2 ** index
     return { message: 'Daily quest claimed.', tone: 'success' }
   },

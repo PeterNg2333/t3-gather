@@ -3,6 +3,7 @@ import { ANIMAL_CATALOG } from './pasture.catalog.ts'
 import { FISH_IDS, POND_CATALOG } from './pond.catalog.ts'
 import { PRODUCT_IDS, WORKSHOP_RECIPES, ORDER_CONFIG } from './workshop.catalog.ts'
 import { hashString, utcDayKey } from './growth.helper.ts'
+import { getProgress } from './progression.helper.ts'
 import type { PlayerFarm, OrderIngredient } from './types.ts'
 
 const orderPool = (farm: PlayerFarm) => {
@@ -12,7 +13,7 @@ const orderPool = (farm: PlayerFarm) => {
     if (CROP_CATALOG[id].unlockLevel <= farm.level && CROP_CATALOG[id].source === 'shop')
       pool.push({ item: { kind: 'crop', id, quantity: 1 }, price: CROP_CATALOG[id].sellPrice })
   for (const animal of Object.values(ANIMAL_CATALOG))
-    if (animal.level <= farm.level)
+    if (animal.level <= getProgress(farm, 'pasture').level)
       pool.push({
         item: { kind: 'byproduct', id: animal.byproductId, quantity: 1 },
         price: animal.byproductPrice,
@@ -22,12 +23,13 @@ const orderPool = (farm: PlayerFarm) => {
       pool.push({ item: { kind: 'fish', id, quantity: 1 }, price: POND_CATALOG[id].sellPrice })
   for (const id of PRODUCT_IDS)
     if (
-      WORKSHOP_RECIPES[id].level <= farm.level &&
+      WORKSHOP_RECIPES[id].level <= getProgress(farm, 'workshop').level &&
       WORKSHOP_RECIPES[id].workshop <= (stock?.workshop ?? 0)
     )
       pool.push({ item: { kind: 'product', id, quantity: 1 }, price: WORKSHOP_RECIPES[id].value })
   return pool
 }
+
 const orderFor = (farm: PlayerFarm, now: number, slot: number) => {
   if (!Number.isInteger(slot) || slot < 0 || slot >= ORDER_CONFIG.active)
     throw new Error('Choose a valid order slot.')
@@ -52,7 +54,9 @@ const orderFor = (farm: PlayerFarm, now: number, slot: number) => {
     generation,
     ingredients: chosen.map((entry) => entry.item),
     coins: Math.round(raw * ORDER_CONFIG.coinMultiplier),
-    xp: Math.round(ORDER_CONFIG.baseXp + farm.level * ORDER_CONFIG.xpPerLevel),
+    xp: Math.round(
+      ORDER_CONFIG.baseXp + getProgress(farm, 'workshop').level * ORDER_CONFIG.xpPerLevel,
+    ),
   }
 }
 const ordersFor = (farm: PlayerFarm, now: number) =>

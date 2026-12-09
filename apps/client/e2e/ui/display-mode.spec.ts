@@ -165,11 +165,42 @@ for (const viewport of [
         .toBeLessThan(1)
       const hudBounds = (await hud.boundingBox())!
       expect(hudBounds.width / hudBounds.height).toBeCloseTo(16 / 9, 3)
-      const friends = farm
-        .locator('.farm-bottom-tools')
-        .getByRole('button', { name: 'Friends', exact: true })
+      const tools = farm.locator('.farm-bottom-tools')
+      await expect(tools.getByRole('button')).toHaveCount(9)
+      for (const name of [
+        'Shovel',
+        'Backpack',
+        'Water',
+        'Spray',
+        'Weed',
+        'Harvest',
+        'Harvest all',
+        'Warehouse',
+        'Toolbox',
+      ]) {
+        const tool = tools.getByRole('button', { name, exact: true })
+        await tool.scrollIntoViewIfNeeded()
+        await expectUsable(tool, hudBounds)
+      }
+      const backpack = tools.getByRole('button', { name: 'Backpack', exact: true })
+      await backpack.scrollIntoViewIfNeeded()
+      await backpack.click()
+      const seeds = farm.getByRole('dialog', { name: 'Choose a seed', exact: true })
+      await expectInside(seeds, frame)
+      const closeSeeds = seeds.getByRole('button', { name: 'Close', exact: true })
+      await expectUsable(closeSeeds, frame)
+      await closeSeeds.click()
+      const friends = farm.getByRole('button', { name: 'Show or hide friends', exact: true })
       await expectUsable(friends, hudBounds)
+      await expect(friends).toHaveAttribute('aria-expanded', 'false')
       await friends.click()
+      await expect(friends).toHaveAttribute('aria-expanded', 'true')
+      const rail = farm.getByRole('complementary', { name: 'Friends quick bar', exact: true })
+      await expectInside(rail, hudBounds)
+      const allFriends = rail.getByRole('button', { name: 'All friends', exact: true })
+      await allFriends.scrollIntoViewIfNeeded()
+      await expectUsable(allFriends, hudBounds)
+      await allFriends.click()
       const friendsDialog = farm.getByRole('dialog', { name: 'Friends', exact: true })
       await expect(friendsDialog).toBeVisible()
       await friendsDialog.getByRole('button', { name: 'Close', exact: true }).click()

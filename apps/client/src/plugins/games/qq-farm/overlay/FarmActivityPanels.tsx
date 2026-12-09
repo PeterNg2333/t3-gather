@@ -8,6 +8,7 @@ import { FarmDogModal } from './FarmDogModal.tsx'
 import type { GameRuntimeContext } from '@/kernel/sdk.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
+import { farmBatchCounts } from '../model/production-view.helper.ts'
 
 interface FarmPanelProps {
   runtime: GameRuntimeContext<FarmChannel>
@@ -30,6 +31,7 @@ const FarmActivityPanels = ({ overlay }: FarmPanelProps) => {
     plant,
   } = overlay
   const { t } = useFarmLocale()
+  const counts = farmBatchCounts(viewedFarm, now)
   return (
     <>
       {panel.name === 'seeds' && (
@@ -64,6 +66,13 @@ const FarmActivityPanels = ({ overlay }: FarmPanelProps) => {
           onSelect={selectTool}
           onMarket={() => open('shop')}
           onClose={close}
+          batchActions={{
+            busy: snapshot.busy || !myFarm || !viewedFarm,
+            careCount: counts.care,
+            clearCount: counts.plow,
+            onCare: () => dispatch({ type: 'care-all', ownerId: snapshot.ownerId }),
+            onClear: () => dispatch({ type: 'plow-all' }),
+          }}
         />
       )}
       {panel.name === 'dog' && (
