@@ -8,6 +8,13 @@ import type { CharacterActions } from './actions.catalog.ts'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 
 const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.minLength(1))])
+const FloorChunkSchema = z.strictObject({
+  asset: AssetRefSchema,
+  x: z.number(),
+  y: z.number(),
+  w: z.number().check(z.positive()),
+  h: z.number().check(z.positive()),
+})
 const TileSizeSchema = z.int().check(z.positive())
 const ZoomSchema = z
   .number()
@@ -41,6 +48,14 @@ interface LobbyNameTagStyle {
   background: HexColor
 }
 
+interface LobbyFloorChunk {
+  asset: AssetRef
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 interface LobbyProjectileArt {
   asset: AssetRef
   impact?: AssetRef
@@ -66,6 +81,7 @@ interface LobbyTheme {
   background?: HexColor
   nameTag?: LobbyNameTagStyle
   floors?: Record<string, AssetRef | AssetRef[]>
+  chunks?: readonly LobbyFloorChunk[]
   wallFace?: AssetRef
   wallHeight?: number
   objects?: Record<string, AssetRef>
@@ -87,6 +103,7 @@ interface ResolvedTheme {
 export {
   ArtKeySchema,
   AvatarArtSchema,
+  FloorChunkSchema,
   NameTagSchema,
   ProjectileArtSchema,
   ProjectileKindSchema,
@@ -98,6 +115,7 @@ export {
 export type {
   LobbyAvatarArt,
   LobbyAvatarDirections,
+  LobbyFloorChunk,
   LobbyNameTagStyle,
   LobbyProjectileArt,
   LobbyTheme,

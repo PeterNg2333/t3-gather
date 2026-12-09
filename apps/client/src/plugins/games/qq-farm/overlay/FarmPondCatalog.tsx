@@ -1,3 +1,4 @@
+import { FarmSellQuantity } from './FarmSellQuantity.tsx'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import { FISH_IDS, POND_CATALOG } from '../model/pond.catalog.ts'
 import { farmCountdown, type FarmTextKey } from '../model/locale.helper.ts'
@@ -120,15 +121,13 @@ const FarmFishStorage = ({
               <small>{t('fishSellValue', { n: POND_CATALOG[id].sellPrice })}</small>
             </div>
             {overlay.own && (
-              <button
-                className="farm-button secondary"
-                type="button"
-                disabled={busy || held === 0}
-                title={busy ? t('actionBusy') : held === 0 ? t('noFishStock') : t('sellFishStock')}
-                onClick={() => overlay.dispatch({ type: 'sell-fish', fishId: id })}
-              >
-                {t('sell')}
-              </button>
+              <FarmSellQuantity
+                key={held}
+                held={held}
+                busy={busy}
+                unitPrice={POND_CATALOG[id].sellPrice}
+                onSell={(quantity) => overlay.dispatch({ type: 'sell-fish', fishId: id, quantity })}
+              />
             )}
           </article>
         )
