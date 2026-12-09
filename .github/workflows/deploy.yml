@@ -326,7 +326,7 @@ jobs:
   feature_e2e:
     needs: plan
     if: needs.plan.outputs.run_feature_e2e == 'true' && needs.plan.outputs.reuse_feature_e2e != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -463,7 +463,7 @@ jobs:
   e2e:
     needs: plan
     if: needs.plan.outputs.run_e2e == 'true' && needs.plan.outputs.reuse_e2e != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
