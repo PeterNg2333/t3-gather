@@ -1,3 +1,4 @@
+import { FarmSellQuantity } from './FarmSellQuantity.tsx'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import { PRODUCT_IDS, WORKSHOP_RECIPES } from '../model/workshop.catalog.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
@@ -24,14 +25,15 @@ const FarmWorkshopStock = ({
               <span>{t('stockHeld', { n: held })}</span>
               <small>{t('sellPrice', { n: WORKSHOP_RECIPES[id].value })}</small>
               {overlay.own && (
-                <button
-                  className="farm-production-button secondary"
-                  type="button"
-                  disabled={overlay.snapshot.busy || held === 0}
-                  onClick={() => overlay.dispatch({ type: 'sell-product', productId: id })}
-                >
-                  {t('sell')}
-                </button>
+                <FarmSellQuantity
+                  key={held}
+                  held={held}
+                  busy={overlay.snapshot.busy}
+                  unitPrice={WORKSHOP_RECIPES[id].value}
+                  onSell={(quantity) =>
+                    overlay.dispatch({ type: 'sell-product', productId: id, quantity })
+                  }
+                />
               )}
             </div>
           </article>

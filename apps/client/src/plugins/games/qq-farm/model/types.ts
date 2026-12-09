@@ -400,7 +400,7 @@ type FarmAction =
   | { type: 'swat-mosquito'; ownerId: Uid }
   | { type: 'sweep-poop'; ownerId: Uid }
   | { type: 'help-fodder'; ownerId: Uid; source?: 'barn' | 'coins' }
-  | { type: 'sell-byproduct'; byproductId: ByproductId | 'poop' }
+  | { type: 'sell-byproduct'; byproductId: ByproductId | 'poop'; quantity?: number }
   | { type: 'start-machine'; slot: number; recipeId: WorkshopRecipeId }
   | { type: 'collect-machine'; slot: number }
   | { type: 'complete-order'; slot: number; dayKey: number; generation: number }
@@ -422,9 +422,9 @@ type FarmAction =
   | { type: 'upgrade-workshop' }
   | { type: 'start-processing'; recipeId: LegacyProductId }
   | { type: 'collect-product' }
-  | { type: 'sell-product'; productId: ProductId | 'milk' }
+  | { type: 'sell-product'; productId: ProductId | 'milk'; quantity?: number }
   | { type: 'fish' }
-  | { type: 'sell-fish'; fishId: FishId }
+  | { type: 'sell-fish'; fishId: FishId; quantity?: number }
   | { type: 'buy-decoration'; decorationId: DecorationId }
   | { type: 't3-heartbeat'; intervals: readonly T3ActivityInterval[] }
   | { type: 'claim-t3-vouchers'; intervals?: readonly T3ActivityInterval[] }

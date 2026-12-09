@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { FarmSellQuantity } from './FarmSellQuantity.tsx'
 import { FARM_ASSET_URLS, matureCropUrl } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { CROP_CATALOG, CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
-import { clampSellQuantity } from '@/plugins/games/qq-farm/model/format.helper.ts'
 import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { CropId, FarmAction, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
 import { FarmModal } from './FarmModal.tsx'
@@ -19,12 +18,7 @@ interface FarmBarnRowProps {
   onDispatch(action: FarmAction): void
 }
 const FarmBarnRow = ({ id, held, busy, onDispatch }: FarmBarnRowProps) => {
-  const { locale, t } = useFarmLocale()
-  const [draft, setDraft] = useState(String(held))
-  const quantity = clampSellQuantity(draft, held)
-  const step = (delta: number): void => {
-    setDraft(String(Math.max(1, Math.min(held, (quantity || 1) + delta))))
-  }
+  const { locale } = useFarmLocale()
   return (
     <div className="farm-row">
       <img src={matureCropUrl(id)} alt="" />
@@ -32,46 +26,12 @@ const FarmBarnRow = ({ id, held, busy, onDispatch }: FarmBarnRowProps) => {
         <strong>{cropName(locale, id)}</strong>
         <span className="farm-muted">×{held}</span>
       </div>
-      <div className="farm-barn-sell">
-        <div className="farm-qty">
-          <button
-            type="button"
-            aria-label={t('sellLess')}
-            disabled={busy || quantity <= 1}
-            onClick={() => step(-1)}
-          >
-            −
-          </button>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={held}
-            step={1}
-            value={draft}
-            aria-label={t('sellQuantity')}
-            disabled={busy}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={() => setDraft(String(quantity || 1))}
-          />
-          <button
-            type="button"
-            aria-label={t('sellMore')}
-            disabled={busy || quantity >= held}
-            onClick={() => step(1)}
-          >
-            +
-          </button>
-        </div>
-        <button
-          type="button"
-          className="farm-button"
-          disabled={busy || quantity === 0}
-          onClick={() => onDispatch({ type: 'sell-crop', cropId: id, quantity })}
-        >
-          {t('sell')} +{quantity * CROP_CATALOG[id].sellPrice} 🪙
-        </button>
-      </div>
+      <FarmSellQuantity
+        held={held}
+        busy={busy}
+        unitPrice={CROP_CATALOG[id].sellPrice}
+        onSell={(quantity) => onDispatch({ type: 'sell-crop', cropId: id, quantity })}
+      />
     </div>
   )
 }
