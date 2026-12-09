@@ -29,7 +29,17 @@ describe('SkillService', () => {
   test('casting sends the revision and cooldown and plays the aimed skill for the caster', () => {
     const { service, castSkill, viewer } = setupSkills(doc(3))
     expect(service.castMine(90)).toBe('cast')
-    expect(castSkill).toHaveBeenCalledWith({ x: 3, y: 4, a: 90, s: 3, cooldownMs: 6000 })
+    expect(castSkill).toHaveBeenCalledWith(
+      expect.objectContaining({
+        x: 3,
+        y: 4,
+        a: 90,
+        s: 3,
+        cooldownMs: 6000,
+        effect: expect.objectContaining({ damage: expect.any(Number) }),
+        visual: expect.objectContaining({ phases: expect.any(Object) }),
+      }),
+    )
     expect(viewer.playSkill).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'skill', name: 'Ember Lance' }),
       { x: 3, y: 4, a: 90 },

@@ -14,7 +14,8 @@ const resolveClip = (
   event: string,
   facing: string,
 ): { actionId: string; mirrored: boolean; direct: DirectClip } | null => {
-  const actionId = manifest.clips[event] ? event : (manifest.eventAliases?.[event] ?? 'idle')
+  const fallback = event !== 'idle' && manifest.clips.interact ? 'interact' : 'idle'
+  const actionId = manifest.clips[event] ? event : (manifest.eventAliases?.[event] ?? fallback)
   const clips = manifest.clips[actionId]?.[facing] ? manifest.clips[actionId] : manifest.clips.idle
   const selected = clips?.[facing]
   if (!selected) return null

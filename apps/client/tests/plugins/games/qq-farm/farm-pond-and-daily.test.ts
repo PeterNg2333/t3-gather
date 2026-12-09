@@ -297,3 +297,26 @@ describe('daily progression and rolling check-in', () => {
     expect(room).toEqual(before)
   })
 })
+
+test('partial stock sales keep the balance and reject a stale quantity', () => {
+  let room = establishedRoom()
+  const stock = stockOf(room)
+  stock.fish.carp = 5
+  stock.products.cream = 5
+  stock.poop = 5
+  setByproduct(stock, 'milk', 5)
+  const sales = [
+    { type: 'sell-fish', fishId: 'carp', quantity: 3 },
+    { type: 'sell-product', productId: 'cream', quantity: 3 },
+    { type: 'sell-product', productId: 'milk', quantity: 3 },
+    { type: 'sell-byproduct', byproductId: 'poop', quantity: 3 },
+  ] as const
+  for (const sale of sales) {
+    room = act(room, sale)
+    expect(() => act(room, sale)).toThrow(/quantity/)
+  }
+  const remaining = stockOf(room)
+  expect([remaining.fish.carp, remaining.products.cream, remaining.milk, remaining.poop]).toEqual([
+    2, 2, 2, 2,
+  ])
+})

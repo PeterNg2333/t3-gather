@@ -1,6 +1,6 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
-import { officeFloor } from '#e2e/support/lobby.ts'
+import { linkWithMockedHelper } from '#e2e/support/fx.ts'
 
 test('an unlinked user typing /ai sees the Link to T3 card, keeps the text, and sends nothing to chat', async ({
   page,
@@ -96,38 +96,6 @@ const VALID_EFFECT = {
       spin: 0,
     },
   ],
-}
-
-const linkWithMockedHelper = async (
-  page: import('@playwright/test').Page,
-  onAsk: (body: Record<string, unknown>) => unknown,
-  user: Parameters<typeof signInAs>[1] = 'alice',
-) => {
-  await page.route('http://127.0.0.1:17879/activity', (route) =>
-    route.fulfill({ json: { active: false, at: Date.now() } }),
-  )
-  await page.route('http://127.0.0.1:17879/authorize', (route) => route.abort())
-  await page.route('http://127.0.0.1:17879/gen/ask', async (route) => {
-    const body = route.request().postDataJSON() as Record<string, unknown>
-    const result = onAsk(body)
-    await route.fulfill(
-      typeof result === 'object' && result && 'status' in result && !('kind' in result)
-        ? {
-            status: Number((result as { status: number }).status),
-            json: { error: 'T3_NEEDS_INPUT' },
-          }
-        : { json: { id: body.id, kind: body.kind, payload: result } },
-    )
-  })
-  await signInAs(page, user)
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Link to T3', exact: true }).click()
-  const popupOpened = page.waitForEvent('popup')
-  await page.getByRole('button', { name: 'Connect', exact: true }).click()
-  await (await popupOpened).close()
-  await expect(page.getByLabel('T3 link status')).toHaveText('Connected · no active provider run')
-  await page.getByRole('button', { name: 'Close Link to T3', exact: true }).click()
-  await expect(officeFloor(page)).toHaveAttribute('data-player-x', /\d/)
 }
 
 test('a linked user turns /ai into an effect, retries once after an invalid reply, and posts nothing to chat', async ({
@@ -292,4 +260,19 @@ test('a linked user previews a /skill, rerolls once, saves it, and then sees the
   await page.keyboard.press('Enter')
   await expect(card).toContainText('not ready yet')
   expect(asks).toHaveLength(2)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  const landscape = page.getByRole('region', { name: 'Gather landscape', exact: true })
+  for (const url of ['/', '/?display=preview']) {
+    await page.goto(url)
+    await expect(skillButton).toBeEnabled()
+    await skillButton.focus()
+    await expect(details).toBeVisible()
+    await expect(details.locator('span').last()).toBeInViewport({ ratio: 1 })
+    const frame = (await landscape.boundingBox())!
+    const tip = (await details.boundingBox())!
+    expect(tip.x).toBeGreaterThanOrEqual(frame.x)
+    expect(tip.y).toBeGreaterThanOrEqual(frame.y)
+    expect(tip.x + tip.width).toBeLessThanOrEqual(frame.x + frame.width)
+    expect(tip.y + tip.height).toBeLessThanOrEqual(frame.y + frame.height)
+  }
 })

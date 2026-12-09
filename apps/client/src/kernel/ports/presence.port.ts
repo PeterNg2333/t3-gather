@@ -5,6 +5,7 @@ import type {
   SkillCast,
 } from '@/shared/data/presence.dto.ts'
 import type { EffectQuota } from '@/shared/lobby/fx/fx-quota.helper.ts'
+import type { SkillEffect, SkillVisual } from '@/shared/lobby/skill/skill.types.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
 import type {
   InteractionSession,
@@ -45,6 +46,8 @@ interface SkillCastInput {
   a: number
   s: number
   cooldownMs: number
+  effect: SkillEffect
+  visual: SkillVisual
 }
 
 type ProjectileThrow = Pick<ProjectileShot, 'k' | 'x' | 'y' | 'a'>
@@ -64,6 +67,7 @@ interface PresencePort {
   watchEffectQuota(receive: ReceiveQuota): Dispose
   castSkill(cast: SkillCastInput): boolean
   watchSkillCasts(receive: ReceiveSkillCast): Dispose
+  readSkillPart(uid: Uid, revision: number, part: 'effect' | 'visual'): Promise<unknown>
   setInGame(inGame: boolean): void
   watchInteractions(
     skinId: string,

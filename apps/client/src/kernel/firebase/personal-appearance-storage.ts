@@ -11,6 +11,7 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
+import type { LegacyAppearanceExpectation } from '@/kernel/ports/personal-appearance.port.ts'
 
 type Slot = 's0' | 's1' | 's2'
 type Pointer = Slot | null
@@ -75,10 +76,12 @@ class PersonalAppearanceStorage {
     return doc(this.firestore, 'personalAppearances', uid, 'versions', slot, 'payloads', id)
   }
 
-  async createCandidate(manifest: AppearanceManifest): Promise<Slot> {
+  async createCandidate(manifest: AppearanceManifest, requireEmpty = false): Promise<Slot> {
     const target = this.indexRef(this.uid)
     return runTransaction(this.firestore, async (transaction) => {
       const current = indexState((await transaction.get(target)).data())
+      if (requireEmpty && (current?.activeSlot || current?.previousSlot))
+        throw new Error('A personal appearance already exists.')
       if (current?.candidateSlot) throw new Error('A package is already being uploaded.')
       const occupied = new Set([current?.activeSlot, current?.previousSlot])
       const slot = SLOTS.find((item) => !occupied.has(item))
@@ -134,7 +137,11 @@ class PersonalAppearanceStorage {
     })
   }
 
-  async activate(slot: Slot, manifest: AppearanceManifest): Promise<void> {
+  async activate(
+    slot: Slot,
+    manifest: AppearanceManifest,
+    expectedLegacy?: LegacyAppearanceExpectation,
+  ): Promise<void> {
     const indexRef = this.indexRef(this.uid)
     const memberRef = doc(this.firestore, 'members', this.uid)
     const versionRef = this.versionRef(this.uid, slot)
@@ -146,14 +153,19 @@ class PersonalAppearanceStorage {
       ])
       const index = indexState(indexSnapshot.data())
       const version = versionState(versionSnapshot.data())
-      if (
-        !index ||
-        index.candidateSlot !== slot ||
-        index.previousSlot ||
-        !memberSnapshot.exists() ||
-        !version ||
-        version.state !== 'ready'
-      )
+      if (!index || !version || !memberSnapshot.exists())
+        throw new Error('The package changed before activation.')
+      const member = memberSnapshot.data()
+      const avatar = member?.avatar
+      const legacyChanged =
+        expectedLegacy !== undefined &&
+        (index.activeSlot !== null ||
+          member?.appearanceRef !== undefined ||
+          avatar?.assetId !== expectedLegacy.assetId ||
+          avatar?.actionAssetId !== expectedLegacy.actionAssetId ||
+          avatar?.customImageUrl !== expectedLegacy.customImageUrl)
+      const slotChanged = index.candidateSlot !== slot || Boolean(index.previousSlot)
+      if (slotChanged || version.state !== 'ready' || legacyChanged)
         throw new Error('The package changed before activation.')
       transaction.update(indexRef, {
         activeSlot: slot,

@@ -145,7 +145,8 @@ const parseEffectSpec = (payload: unknown): EffectParse => {
     return { ok: false, hints: parsed.error.issues.slice(0, FX_LIMITS.hintsMax).map(hintFor) }
   const raw = parsed.data
   if (raw.layers.length === 0) return { ok: false, hints: ['layers: too small'] }
-  const pictures = cleanPictures(raw.pictures)
+  const cleanedPictures = cleanPictures(raw.pictures)
+  const { pictures } = cleanedPictures
   const durationMs = toInt(
     raw.durationMs,
     FX_LIMITS.effectDurationMs.min,
@@ -163,7 +164,7 @@ const parseEffectSpec = (payload: unknown): EffectParse => {
       flash: toIntensity(raw.flash),
       layers: raw.layers
         .slice(0, FX_LIMITS.effectLayersMax)
-        .map((layer) => withPictureSprites(cleanLayer(layer, durationMs), pictures)),
+        .map((layer) => withPictureSprites(cleanLayer(layer, durationMs), cleanedPictures)),
       ...(pictures.length > 0 ? { pictures } : {}),
     },
   }

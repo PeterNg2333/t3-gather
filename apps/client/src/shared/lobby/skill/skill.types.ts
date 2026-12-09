@@ -67,6 +67,10 @@ interface SkillDoc {
   spec: SkillSpec
 }
 
+type SkillVisual = Pick<SkillSpec, 'palette' | 'shake' | 'flash' | 'phases' | 'pictures'>
+
+type SkillEffect = Omit<SkillSpec, keyof SkillVisual>
+
 type StoredSkillSpec = Omit<SkillSpec, 'phases' | 'pictures'> & {
   phases: string
   pictures?: string
@@ -87,6 +91,8 @@ export type {
   SkillStatus,
   SkillPhases,
   SkillSpec,
+  SkillEffect,
+  SkillVisual,
   SkillDoc,
   StoredSkillSpec,
   StoredSkillDoc,

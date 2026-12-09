@@ -1,6 +1,6 @@
 import { clamp } from '@/shared/helpers/index.ts'
 import { SKILL_LIMITS, SKILL_STATUS_LIMITS } from './skill.constants.ts'
-import type { SkillRarity, SkillSpec } from './skill.types.ts'
+import type { SkillEffect, SkillRarity, SkillSpec } from './skill.types.ts'
 
 const AREA4_BASE = { single: 4, line: 5, cone: 6, circle: 4, self: 4 } as const
 
@@ -29,18 +29,18 @@ const statusCost100 = (status: SkillSpec['status']): number => {
   }
 }
 
-const power100 = (spec: SkillSpec): number =>
+const power100 = (spec: SkillEffect): number =>
   25 * spec.damage * spec.hits * areaFour(spec) + statusCost100(spec.status)
 
-const powerOf = (spec: SkillSpec): number => power100(spec) / 100
+const powerOf = (spec: SkillEffect): number => power100(spec) / 100
 
-const cooldownFloorMs = (spec: SkillSpec): number =>
+const cooldownFloorMs = (spec: SkillEffect): number =>
   Math.max(
     Math.ceil((power100(spec) * 10) / SKILL_LIMITS.powerPerSecond),
     spec.status.durationMs * SKILL_LIMITS.statusUptimeDivisor,
   )
 
-const withinBudget = (spec: SkillSpec): boolean =>
+const withinBudget = (spec: SkillEffect): boolean =>
   power100(spec) <= SKILL_LIMITS.powerMax * 100 &&
   spec.cooldownMs >= cooldownFloorMs(spec) &&
   spec.damage * spec.hits <= SKILL_LIMITS.totalDamageMax
@@ -53,13 +53,13 @@ const rarityOf = (spec: SkillSpec): SkillRarity => {
   return 'legendary'
 }
 
-interface BudgetFit {
-  spec: SkillSpec
+interface BudgetFit<TSpec extends SkillEffect = SkillSpec> {
+  spec: TSpec
   adjusted: boolean
 }
 
-const fitToBudget = (input: SkillSpec): BudgetFit => {
-  const spec: SkillSpec = { ...input, status: { ...input.status } }
+const fitToBudget = <TSpec extends SkillEffect>(input: TSpec): BudgetFit<TSpec> => {
+  const spec: TSpec = { ...input, status: { ...input.status } }
   const limits = SKILL_STATUS_LIMITS[spec.status.type]
   while (
     spec.damage * spec.hits > SKILL_LIMITS.totalDamageMax ||

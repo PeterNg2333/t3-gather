@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { AssetLibraryService } from '@/kernel/sdk.ts'
 import { AssetLibraryPanel } from '@/shared/components/AssetLibraryPanel.tsx'
-import type { ArtKind } from './profile.hooks.ts'
 import { NANO_BANANA_AVATAR_PROMPT } from '@/shared/assets/action-pattern.helper.ts'
 
 const ArtworkPreview = ({
@@ -25,44 +24,25 @@ const ArtworkPreview = ({
   </div>
 )
 
-const ArtworkPicker = ({
-  kind,
-  onKind,
+const MountPicker = ({
   assets,
   state,
   busy,
   onSelect,
 }: {
-  kind: ArtKind
-  onKind(kind: ArtKind): void
   assets: AssetLibraryService
   state: ReturnType<AssetLibraryService['get']>
   busy: boolean
   onSelect(id: string): void
 }) => (
   <>
-    <label className="flex flex-col gap-1 text-sm">
-      Customize
-      <select
-        value={kind}
-        onChange={(event) => onKind(event.target.value as ArtKind)}
-        className="rounded-lg bg-slate-800 px-3 py-2"
-      >
-        <option value="avatar">Outfit / appearance</option>
-        <option value="actions">Optional action sheet</option>
-        <option value="mount">Mount</option>
-      </select>
-    </label>
-    {kind === 'mount' && (
-      <p className="text-xs opacity-70">
-        Upload one side view facing right, or a sheet of three equal frames in a row: side (facing
-        right) | front | back.
-      </p>
-    )}
+    <p className="text-xs opacity-70">
+      Mount: upload one side view facing right, or three frames in a row: side | front | back.
+    </p>
     <AssetLibraryPanel
       library={state.library}
       loading={state.loading || busy}
-      kind={kind}
+      kind="mount"
       onUpload={(file, uploadKind) => assets.upload(file, uploadKind)}
       onRemove={(id, assetId) => assets.remove(id, assetId)}
       onSelect={onSelect}
@@ -75,13 +55,7 @@ const ArtworkPicker = ({
   </>
 )
 
-const ActionPatternHelp = ({
-  onUseBuiltIn,
-  onCopyFailed,
-}: {
-  onUseBuiltIn(): void
-  onCopyFailed(message: string): void
-}) => {
+const ActionPatternHelp = ({ onCopyFailed }: { onCopyFailed(message: string): void }) => {
   const [copied, setCopied] = useState(false)
   return (
     <details className="rounded-lg bg-black/20 p-3 text-sm">
@@ -90,13 +64,6 @@ const ActionPatternHelp = ({
         Optional: upload a 256 × 320 PNG with 4 columns × 5 rows of 64 × 64 frames. Rows: idle,
         walk, interact, farm, celebrate. Skip it to use built-in movement and effects.
       </p>
-      <button
-        type="button"
-        className="mt-2 rounded-lg bg-white/10 px-3 py-2"
-        onClick={onUseBuiltIn}
-      >
-        Use built-in actions
-      </button>
       <textarea
         readOnly
         aria-label="Nano Banana prompt"
@@ -122,4 +89,4 @@ const ActionPatternHelp = ({
   )
 }
 
-export { ActionPatternHelp, ArtworkPicker, ArtworkPreview }
+export { ActionPatternHelp, ArtworkPreview, MountPicker }

@@ -32,17 +32,23 @@ describe('openDataHandles', () => {
     vi.resetModules()
   })
 
-  test('forces WebSockets before the database opens so a saved WebSocket failure never falls back to long-polling', async () => {
+  test('emulator mode forces WebSockets before the database opens so a stale local WebSocket failure never slows the next session', async () => {
     const { openDataHandles } = await import('@/kernel/firebase/data.layer.ts')
-    openDataHandles(app, config)
-    expect(calls).toEqual(['forceWebSockets', 'getDatabase'])
+    openDataHandles(app, { ...config, kind: 'emulator' })
+    expect(calls).toEqual(['forceWebSockets', 'getDatabase', 'connectDatabaseEmulator'])
   })
 
-  test('forces WebSockets only once across sign-out and sign-in', async () => {
+  test('a real project keeps the SDK long-polling fallback for networks that block WebSockets', async () => {
     const { openDataHandles } = await import('@/kernel/firebase/data.layer.ts')
     openDataHandles(app, config)
+    openDataHandles(app, config)
+    expect(calls).toEqual(['getDatabase', 'getDatabase'])
+  })
+
+  test('emulator mode forces WebSockets only once across sign-out and sign-in', async () => {
+    const { openDataHandles } = await import('@/kernel/firebase/data.layer.ts')
+    openDataHandles(app, { ...config, kind: 'emulator' })
     openDataHandles(app, { ...config, kind: 'emulator' })
     expect(calls.filter((call) => call === 'forceWebSockets')).toHaveLength(1)
-    expect(calls.at(-1)).toBe('connectDatabaseEmulator')
   })
 })

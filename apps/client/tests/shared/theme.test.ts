@@ -226,4 +226,45 @@ describe('ThemeResolver office art', () => {
     expect(selfResolved.fallbacks).toEqual([])
     expect(selfResolved.theme).toEqual(officeFallback)
   })
+
+  test('keeps valid floor chunks, drops broken ones, and does not borrow chunks onto other skins', () => {
+    const chunkedFallback: LobbyTheme = {
+      ...officeFallback,
+      chunks: [{ asset: { asset: 'floor' }, x: 1, y: 1, w: 9, h: 5 }],
+    }
+    const otherSkin = resolver.resolve(
+      {
+        manifest: validManifest,
+        tileSize: 32,
+        floor: { asset: 'floor' },
+        wall: { asset: 'wall' },
+        portal: { animation: 'portal-spin' },
+      },
+      chunkedFallback,
+    )
+    expect(otherSkin.theme.chunks).toBeUndefined()
+
+    const mixed = resolver.resolve(
+      {
+        manifest: validManifest,
+        tileSize: 32,
+        floor: { asset: 'floor' },
+        wall: { asset: 'wall' },
+        portal: { animation: 'portal-spin' },
+        chunks: [
+          { asset: { asset: 'floor' }, x: 11, y: 10, w: 10, h: 5 },
+          { asset: { asset: 'missing-chunk' }, x: 1, y: 1, w: 9, h: 5 },
+          { asset: { asset: 'floor' }, x: 0, y: 0, w: 0, h: 5 },
+        ],
+      },
+      chunkedFallback,
+    )
+    expect(mixed.theme.chunks).toEqual([{ asset: { asset: 'floor' }, x: 11, y: 10, w: 10, h: 5 }])
+    expect(mixed.problems).toEqual(
+      expect.arrayContaining([
+        'chunks.1.asset: refers to missing asset "missing-chunk"',
+        expect.stringContaining('chunks.2.w'),
+      ]),
+    )
+  })
 })

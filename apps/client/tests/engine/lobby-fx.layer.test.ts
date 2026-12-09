@@ -356,6 +356,32 @@ describe('LobbyFxLayer', () => {
     expect(scene.add.image).toHaveBeenCalledWith(10.5 * 32, 5 * 32, expect.anything())
   })
 
+  test.each([0, 0.5, 1, 2])('a wave respects an aim point %s tiles to the left', (distance) => {
+    const { layer, advance, scene } = createScene()
+    const target = { x: AT.x - distance, y: AT.y }
+    layer.play(effectOf({ layers: [layerOf({ piece: 'wave', count: 1 })] }), AT, {
+      aim: { target, area: null },
+    })
+    advance(1)
+    const travel = scene.tweens.add.mock.calls
+      .map(([config]) => config as { x?: number; y?: number })
+      .filter((config) => config.x !== undefined)
+    expect(travel).toEqual([
+      expect.objectContaining({ x: (target.x + 0.5) * 32, y: (target.y + 1) * 32 }),
+    ])
+  })
+
+  test('an eruption grows toward an adjacent left aim point instead of behind the caster', () => {
+    const { layer, advance, scene } = createScene()
+    layer.play(effectOf({ layers: [layerOf({ piece: 'eruption', count: 3 })] }), AT, {
+      aim: { target: { x: AT.x - 1, y: AT.y }, area: null },
+    })
+    advance(1)
+    const originX = (AT.x + 0.5) * 32
+    const positions = scene.add.image.mock.calls as unknown as [number, number, string][]
+    expect(positions.every(([x]) => x < originX)).toBe(true)
+  })
+
   test('aimed projectiles leave the caster and fly to the aim point', () => {
     const { layer, advance, scene } = createScene()
     const aim = { target: { x: 10, y: 6 }, area: null }

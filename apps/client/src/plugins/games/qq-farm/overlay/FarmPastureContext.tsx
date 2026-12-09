@@ -1,7 +1,9 @@
+import { FarmSellQuantity } from './FarmSellQuantity.tsx'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import {
   ANIMAL_CATALOG,
   BYPRODUCT_IDS,
+  byproductPrice,
   CAT_SPEC,
   ENCLOSURE_UPGRADES,
 } from '../model/pasture.catalog.ts'
@@ -84,9 +86,11 @@ const FarmAnimalActions = ({
             })
           }
         >
-          {t('steal')}
+          {t('collectFriendProduce')}
         </button>
-        {!canStealPasture(animal) && <small>{t('reserved')}</small>}
+        {!canStealPasture(animal) && (
+          <small>{t(animal.readyBatches > 0 ? 'pastureReserved' : 'noPastureReady')}</small>
+        )}
       </>
     )
   if (harvestable)
@@ -239,14 +243,15 @@ const FarmPastureStock = ({
               <strong>{t(id)}</strong>
               <span>{t('stockHeld', { n: held })}</span>
               {overlay.own && (
-                <button
-                  type="button"
-                  className="farm-production-button secondary"
-                  disabled={overlay.snapshot.busy || held === 0}
-                  onClick={() => overlay.dispatch({ type: 'sell-byproduct', byproductId: id })}
-                >
-                  {t('sell')}
-                </button>
+                <FarmSellQuantity
+                  key={held}
+                  held={held}
+                  busy={overlay.snapshot.busy}
+                  unitPrice={byproductPrice(id)}
+                  onSell={(quantity) =>
+                    overlay.dispatch({ type: 'sell-byproduct', byproductId: id, quantity })
+                  }
+                />
               )}
             </div>
           </article>

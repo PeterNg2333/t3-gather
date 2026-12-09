@@ -1,6 +1,7 @@
 import {
   ANIMAL_CATALOG,
   ANIMAL_IDS,
+  byproductPrice,
   CAT_SPEC,
   ENCLOSURE_UPGRADES,
   PASTURE_LIMITS,
@@ -10,6 +11,7 @@ import {
   settlePasture,
   pastureHazards,
   clearPastureHazard,
+  enclosureCapacity,
 } from '../model/pasture.helper.ts'
 import {
   productionFor,
@@ -85,7 +87,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     const spec = ANIMAL_CATALOG[species]
     if (!spec || getProgress(farm, 'pasture').level < spec.level)
       throw new Error('This animal is not unlocked.')
-    const capacity = (spec.enclosure === 'nest' ? stock.nestLevel : stock.penLevel) * 2
+    const capacity = enclosureCapacity(farm, stock, spec.enclosure)
     if (stock.animals.filter((animal) => animal.enclosure === spec.enclosure).length >= capacity)
       throw new Error('This enclosure is full.')
     spend(farm, 'coins', spec.cost, 'Not enough coins for this animal.')
@@ -233,18 +235,14 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     )
     return { message: 'Added fodder to your friend trough.', tone: 'success' }
   },
-  'sell-byproduct': (context, { byproductId }) => {
+  'sell-byproduct': (context, { byproductId, quantity: requested }) => {
     const stock = productionFor(context.self, context.now)
-    const quantity = byproductId === 'poop' ? stock.poop : byproductCount(stock, byproductId)
-    if (!quantity) throw new Error('Nothing to sell.')
-    const price =
-      byproductId === 'poop'
-        ? PASTURE_LIMITS.poopPrice
-        : Object.values(ANIMAL_CATALOG).find((animal) => animal.byproductId === byproductId)!
-            .byproductPrice
-    context.self.coins += quantity * price
-    if (byproductId === 'poop') stock.poop = 0
-    else setByproduct(stock, byproductId, 0)
+    const held = byproductId === 'poop' ? stock.poop : byproductCount(stock, byproductId)
+    if (!held) throw new Error('Nothing to sell.')
+    const quantity = wholeQuantity(requested === undefined ? held : requested, held)
+    context.self.coins += quantity * byproductPrice(byproductId)
+    if (byproductId === 'poop') stock.poop = held - quantity
+    else setByproduct(stock, byproductId, held - quantity)
     return { message: 'Pasture stock sold.', tone: 'success' }
   },
 }

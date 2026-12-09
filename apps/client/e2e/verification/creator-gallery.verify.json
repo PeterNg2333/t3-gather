@@ -2,18 +2,19 @@
   "schemaVersion": 1,
   "featureId": "creator-gallery",
   "ownerPaths": [
+    "apps/client/src/plugins/lobby/ProfilePanel.tsx",
     "apps/client/src/plugins/lobby/animation-editor/",
     "apps/client/src/plugins/lobby/AppearanceGallery",
     "apps/client/src/plugins/lobby/appearance-gallery-personal.hook.ts"
   ],
   "userJourney": {
-    "entryPoint": "Sign in to the office and open People -> Creator wizard.",
+    "entryPoint": "Sign in to the office and open Settings -> Profile -> Creator wizard.",
     "action": "Upload three image sheets, assign idle and walk clips, check the package, and use it as a personal appearance.",
     "expectedObservation": "My appearance appears in Gallery with a thumbnail and remains available after reload."
   },
   "guardrails": {
     "maxBounds": "The package check blocks publication until idle and walk have all required directions.",
-    "legacySaveBehavior": "Returning to the default avatar leaves the published personal package available for later selection.",
+    "legacySaveBehavior": "Older single images and action sheets appear as personal packages in Gallery. Existing Studio selections stay active.",
     "otherPlayersView": "Personal publication updates only the owner's appearance reference; other accounts keep their own Gallery selection.",
     "viewportCheck": "Gallery remains usable in the centered 16:9 frame at desktop and compact sizes."
   },
@@ -21,7 +22,8 @@
     "e2eSpec": "apps/client/e2e/ui/creator-gallery.spec.ts",
     "controlledFailureCase": "The package check stays disabled and personal publication is unavailable while required directions are missing.",
     "snapshotAccounts": ["dave@example.com"],
-    "status": "in-sync",
-    "changeNote": "Verify the complete local Creator upload to personal Gallery publication and reload journey."
+    "status": "updated",
+    "changeNote": "Verify Creator publication from Profile, package reload, and the legacy appearance migration journey.",
+    "driftReason": "Profile now owns personal settings, Creator, and Gallery. People only lists teammates and their actions. Creator is available in production builds."
   }
 }

@@ -9,8 +9,6 @@ import {
 import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
 import { avatarPayload } from './profile.helper.ts'
 
-type ArtKind = 'avatar' | 'actions' | 'mount'
-
 const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) => {
   const { avatar } = user
   const [name, setName] = useState(user.displayName)
@@ -27,7 +25,7 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
   const [legacyImage, setLegacyImage] = useState(
     avatar.assetId ? '' : (avatar.customImageUrl ?? ''),
   )
-  const [artKind, setArtKind] = useState<ArtKind>('avatar')
+  const [presetChosen, setPresetChosen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { library } = assetState
 
@@ -48,7 +46,8 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
         nextAvatar.presetId !== (avatar.presetId === 'default' ? 'avatar-1' : avatar.presetId) ||
         nextAvatar.assetId !== avatar.assetId ||
         nextAvatar.actionAssetId !== avatar.actionAssetId ||
-        nextAvatar.customImageUrl !== avatar.customImageUrl
+        nextAvatar.customImageUrl !== avatar.customImageUrl ||
+        presetChosen
       await session.data.update(
         { collection: 'members', id: user.uid },
         {
@@ -72,14 +71,14 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     setLegacyImage('')
   }
 
-  const select = (id: string) => {
-    if (artKind === 'actions') setActionAssetId(id)
-    else if (artKind === 'mount') setMountAssetId(id)
-    else {
-      setAssetId(id)
-      setLegacyImage('')
-    }
+  const choosePreset = (id: string) => {
+    setPresetId(id)
+    setPresetChosen(true)
+    clearImage()
+    setActionAssetId('')
   }
+
+  const selectMount = (id: string) => setMountAssetId(id)
 
   return {
     name,
@@ -87,18 +86,14 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
     statusText,
     setStatusText,
     presetId,
-    setPresetId,
+    choosePreset,
     saving,
     assets,
     assetState,
-    artKind,
-    setArtKind,
-    select,
+    selectMount,
     clearImage,
-    setActionAssetId,
     setMountAssetId,
-    hasActions: Boolean(actionAssetId && resolveAsset(library, actionAssetId)),
-    imageUrl: resolveAsset(library, assetId)?.imageUrl ?? legacyImage,
+    imageUrl: user.appearanceRef ? null : (resolveAsset(library, assetId)?.imageUrl ?? legacyImage),
     mountUrl: resolveAsset(library, mountAssetId)?.imageUrl,
     error,
     setError,
@@ -107,4 +102,3 @@ const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) 
 }
 
 export { useProfileDraft }
-export type { ArtKind }

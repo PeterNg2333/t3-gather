@@ -19,7 +19,7 @@ import type {
 } from '@/kernel/sdk.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { EffectSpec } from '@/shared/lobby/fx/fx.types.ts'
-import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
+import type { SkillEffect, SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import type { LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import {
@@ -292,12 +292,12 @@ abstract class LobbyCoreService {
     this.skills = skills
   }
   isSilenced = (): boolean => this.combat.isSilenced(this.session?.presence.now() ?? 0)
-  applySelfStatus = (spec: SkillSpec): void => {
+  applySelfStatus = (spec: SkillEffect): void => {
     if (this.session && this.get().arena.active)
       this.combat.applySelf(spec, this.session.presence.now())
   }
 
-  skillTick(attackerUid: string, spec: SkillSpec, cast: SkillCastView, withStatus: boolean) {
+  skillTick(attackerUid: string, spec: SkillEffect, cast: SkillCastView, withStatus: boolean) {
     const { session, navigation } = this
     if (!session || !navigation || this.paused) return false
     const outcome = this.combat.resolveSkillHit({

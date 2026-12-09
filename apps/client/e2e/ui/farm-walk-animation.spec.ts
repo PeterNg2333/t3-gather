@@ -85,28 +85,35 @@ test('all twelve animals have eight distinct bitmap leg poses and play them whil
     }
     await page.mouse.move(1, 1)
     const cow = farm.locator('.farm-world-animal[data-species="cow"]')
-    const positions = new Map<string, string>()
-    await expect
-      .poll(
-        async () => {
-          const sample = await cow.evaluate((element) => {
-            const bitmap = element.querySelector('.farm-animal-sprite > img')
-            if (!bitmap) throw new Error('Missing live animal bitmap')
-            return {
-              state: element.getAttribute('data-animation-state'),
-              frame: element.getAttribute('data-frame'),
-              transform: getComputedStyle(bitmap).transform,
+    const positions = await cow.evaluate(
+      (element) =>
+        new Promise<string[]>((resolve) => {
+          const bitmap = element.querySelector('.farm-animal-sprite > img')
+          if (!bitmap) throw new Error('Missing live animal bitmap')
+          const frames = new Map<string, string>()
+          const sample = () => {
+            const frame = element.getAttribute('data-frame')
+            if (element.getAttribute('data-animation-state') === 'walk' && frame !== null) {
+              frames.set(frame, getComputedStyle(bitmap).transform)
             }
-          })
-          if (sample.state === 'walk' && sample.frame !== null) {
-            positions.set(sample.frame, sample.transform)
+            if (frames.size === 8) finish()
           }
-          return positions.size
-        },
-        { timeout: 16_000, intervals: [80] },
-      )
-      .toBe(8)
-    expect(new Set(positions.values()).size).toBe(8)
+          const finish = () => {
+            observer.disconnect()
+            clearTimeout(timeout)
+            resolve([...frames.values()])
+          }
+          const observer = new MutationObserver(sample)
+          const timeout = setTimeout(finish, 16_000)
+          observer.observe(element, {
+            attributes: true,
+            attributeFilter: ['data-frame', 'data-animation-state'],
+          })
+          sample()
+        }),
+    )
+    expect(positions).toHaveLength(8)
+    expect(new Set(positions).size).toBe(8)
     console.log(
       `Verified ${poses.length} bitmap sheets with eight leg poses and eight live cow frames`,
     )

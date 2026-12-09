@@ -65,7 +65,7 @@ const bodyY = (context: PieceContext): number =>
 
 const aimEnd = (context: PieceContext, reachTiles: number): Point => {
   const { anchor, toward, tileSize, layer } = context
-  if (toward && Math.hypot(toward.x - anchor.x, toward.y - anchor.y) > tileSize) return toward
+  if (toward) return toward
   return {
     x: anchor.x + (layer.spin < 0 ? -1 : 1) * reachTiles * tileSize * layer.scale,
     y: anchor.y,

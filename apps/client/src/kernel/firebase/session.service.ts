@@ -9,6 +9,7 @@ import { SERVER_TIME, type DataPort } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import type { Dispose, Readable, User } from '@/shared/types.ts'
+import { migrateLegacyAppearance } from '@/kernel/host/appearance-migration.service.ts'
 
 interface SessionOptions {
   client: FirebaseClient
@@ -79,14 +80,15 @@ class SessionService implements Readable<SessionPort | null> {
       this.active = services
       services.presence.start()
       auth.setAccess('granted')
-      this.store.setState(
-        {
-          me,
-          data: services.data,
-          presence: services.presence,
-          personalAppearance: services.personalAppearance,
-        },
-        true,
+      const currentSession: SessionPort = {
+        me,
+        data: services.data,
+        presence: services.presence,
+        personalAppearance: services.personalAppearance,
+      }
+      this.store.setState(currentSession, true)
+      void migrateLegacyAppearance(currentSession).catch((error: unknown) =>
+        console.warn('Original appearance migration deferred', error),
       )
       this.stopMember = services.data.watchDoc(
         { collection: 'members', id: me.uid },

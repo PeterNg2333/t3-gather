@@ -25,7 +25,7 @@ interface CombatLabel {
 }
 
 const damageLabel = (
-  spec: Pick<SkillSpec, 'damageText' | 'element' | 'palette'>,
+  spec: Pick<SkillSpec, 'damageText' | 'element'>,
   dealt: number,
   incoming: number,
 ): CombatLabel | null => {
@@ -38,7 +38,7 @@ const damageLabel = (
     COMBAT_TEXT.baseScale,
     COMBAT_TEXT.maxScale,
   )
-  const element = SKILL_ELEMENT_PALETTES[spec.element]?.primary ?? spec.palette.primary
+  const element = SKILL_ELEMENT_PALETTES[spec.element].primary
   if (spec.damageText === 'crit')
     return {
       text: `${dealt}!`,

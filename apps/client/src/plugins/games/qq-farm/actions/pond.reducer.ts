@@ -1,5 +1,5 @@
 import { POND_CATALOG, POND_UPGRADES, FISH_IDS } from '../model/pond.catalog.ts'
-import { productionFor, addStock } from '../model/production.helper.ts'
+import { productionFor, addStock, wholeQuantity } from '../model/production.helper.ts'
 import { hasSeat, withSeat } from '../model/seat.helper.ts'
 import { requireFarm } from './plot.helper.ts'
 import { grantXp, spend } from './ledger.helper.ts'
@@ -62,12 +62,13 @@ const POND_HANDLERS: FarmActionHandlers<
     grantXp(self, 2, now, player)
     return { message: 'Scooped one fish.', tone: 'success' }
   },
-  'sell-fish': ({ self, now }, { fishId }) => {
+  'sell-fish': ({ self, now }, { fishId, quantity: requested }) => {
     const stock = productionFor(self, now)
-    const quantity = stock.fish[fishId] ?? 0
-    if (!quantity) throw new Error('No fish of this kind to sell.')
+    const held = stock.fish[fishId] ?? 0
+    if (!held) throw new Error('No fish of this kind to sell.')
+    const quantity = wholeQuantity(requested === undefined ? held : requested, held)
     self.coins += quantity * POND_CATALOG[fishId].sellPrice
-    stock.fish[fishId] = 0
+    stock.fish[fishId] = held - quantity
     return { message: 'Fish sold.', tone: 'success' }
   },
 }
