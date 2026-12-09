@@ -32,16 +32,11 @@ interface DataServices {
 
 let webSocketsForced = false
 
-const forceDatabaseWebSockets = (): void => {
-  if (webSocketsForced) {
-    return
-  }
-  webSocketsForced = true
-  forceWebSockets()
-}
-
 const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHandles => {
-  forceDatabaseWebSockets()
+  if (config.kind === 'emulator' && !webSocketsForced) {
+    webSocketsForced = true
+    forceWebSockets()
+  }
   const firestore = initializeFirestore(app, { ignoreUndefinedProperties: true })
   const database = getDatabase(app, config.options.databaseURL)
   if (config.kind === 'emulator') {
