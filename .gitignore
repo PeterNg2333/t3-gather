@@ -26,4 +26,5 @@ share-policy.json
 context.md
 test-results/
 playwright-report/
+flakiness-report/
 *.tsbuildinfo

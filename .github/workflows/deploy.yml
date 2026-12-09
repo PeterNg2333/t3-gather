@@ -18,7 +18,7 @@ on:
         type: boolean
         default: true
       run_e2e:
-        description: 'Run Playwright E2E browser tests (4 shards)'
+        description: 'Run Playwright E2E browser tests (8 shards)'
         type: boolean
         default: true
       run_deploy:
@@ -242,7 +242,7 @@ jobs:
             echo "| Fast checks (code smells, types, lint, unit, build) | $run_checks | Auto on code changes, or \`run-verify\` / \`run-full\` label |"
             echo "| Seeded feature E2E & screenshots | $run_feature_e2e | Auto on Tier 1 plugin or \`e2e/verification/\` PR changes |"
             echo "| Emulator tests (\`test:emulator\`) | $run_emulator | \`run-emulator\` / \`run-full\` label, or app merge to \`dev\`/\`main\` |"
-            echo "| Playwright E2E (4 parallel shards) | $run_e2e | \`run-e2e\` / \`run-full\` label, or app merge to \`dev\`/\`main\` |"
+            echo "| Playwright E2E (8 parallel shards) | $run_e2e | \`run-e2e\` / \`run-full\` label, or app merge to \`dev\`/\`main\` |"
             echo "| Staging branch preview | $run_preview | Same-repo PR with \`preview\` label |"
             echo "| Dev Firebase deploy | $run_deploy_dev | App merge to \`dev\` after all checks pass (uses \`staging\` env) |"
             echo "| Production deploy | $run_deploy | App merge to \`main\` after all checks pass |"
@@ -468,7 +468,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -514,12 +514,21 @@ jobs:
         run: pnpm --filter @t3-gather/client exec playwright install-deps chromium
       - name: Build emulator rules
         run: pnpm --filter @t3-gather/firestore rules:build:emulator
-      - name: Run Playwright E2E shard ${{ matrix.shard }}/4
+      - name: Run Playwright E2E shard ${{ matrix.shard }}/8
         run: >-
           pnpm --filter @t3-gather/firestore exec firebase emulators:exec
           --project demo-t3-gather
           --only auth,firestore,database
-          "pnpm --filter @t3-gather/client exec playwright test --shard=${{ matrix.shard }}/4"
+          "pnpm --filter @t3-gather/client exec playwright test --shard=${{ matrix.shard }}/8"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-shard-${{ matrix.shard }}
+          path: |
+            apps/client/test-results/emulator
+            apps/client/flakiness-report/report.json
+          if-no-files-found: ignore
+          retention-days: 14
       - id: e2e-evidence
         run: node scripts/checks/test-evidence.ts record --suite e2e --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@v4

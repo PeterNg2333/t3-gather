@@ -22,7 +22,7 @@ import {
   suitePathspecs,
 } from './test-fingerprint.ts'
 import type { Toolchain } from './test-fingerprint.ts'
-import { FAST_SUITES, TRUSTED_FILES, findSuite } from './test-inputs.ts'
+import { E2E_SHARDS, FAST_SUITES, TRUSTED_FILES, findSuite } from './test-inputs.ts'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const TOOLCHAIN: Toolchain = { runner: 'ubuntu24/20261201.1', arch: 'X64', node: 'v24.0.0' }
@@ -309,7 +309,11 @@ const fakeApi = (suite: string, options: FakeOptions = {}): EvidenceApi => {
       url: `https://github.com/o/r/actions/runs/${runId}`,
     }),
     listJobs: () =>
-      ['checks', 'emulator', 'e2e (1)', 'e2e (2)', 'e2e (3)', 'e2e (4)'].map((name) => ({
+      [
+        'checks',
+        'emulator',
+        ...Array.from({ length: E2E_SHARDS }, (_, index) => `e2e (${index + 1})`),
+      ].map((name) => ({
         name,
         conclusion: options.conclusion ?? 'success',
         runAttempt: 1,
@@ -337,7 +341,7 @@ test('trusted evidence with identical fingerprint is reused and traceable', () =
 
 test('sharded e2e is reused only when every shard has trusted evidence', () => {
   assert.equal(decide('e2e').action, 'reuse')
-  assert.equal(decide('e2e').sources.length, 4)
+  assert.equal(decide('e2e').sources.length, E2E_SHARDS)
   const missingShard = decide('e2e', {
     artifacts: (name) => (name.endsWith('-shard-3') ? [] : [artifact(name)]),
   })
