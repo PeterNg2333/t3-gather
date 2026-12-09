@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react'
 import { ANIMAL_CATALOG } from '../model/pasture.catalog.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import { animalStatus } from '../model/production-view.helper.ts'
-import type { PastureAnimalSlot } from '../model/types.ts'
+import { enclosureCapacity } from '../model/pasture.helper.ts'
+import type { PastureAnimalSlot, PlayerFarm } from '../model/types.ts'
 import { animalPresentation } from '../scene/farm-world.helper.ts'
 import { PASTURE_ANCHORS, type WorldPoint } from '../scene/production-layout.helper.ts'
 import { FarmAnimalSprite } from './FarmAnimalSprite.tsx'
@@ -10,6 +11,7 @@ import { animalSelectionPoint, type PastureSelection } from './pasture-selection
 import { useFarmLocale } from './locale.context.ts'
 
 interface PastureAnimalsProps {
+  farm: PlayerFarm | undefined
   stock: ReadyProduction
   now: number
   selectedId: string | undefined
@@ -88,7 +90,7 @@ const FarmPastureAnimals = (props: PastureAnimalsProps) => {
   const { t } = useFarmLocale()
   return (['pen', 'nest'] as const).map((enclosure) => {
     const animals = props.stock.animals.filter((animal) => animal.enclosure === enclosure)
-    const capacity = (enclosure === 'pen' ? props.stock.penLevel : props.stock.nestLevel) * 2
+    const capacity = enclosureCapacity(props.farm, props.stock, enclosure)
     return (
       <section key={enclosure} aria-label={t(enclosure)}>
         <button

@@ -266,9 +266,45 @@ test.describe('pasture animation', () => {
         })
         await fly.hover()
         await expect(fly).toHaveCSS('animation-play-state', 'paused')
+        await expect(fly.locator('.farm-mosquito-wings')).toHaveCSS(
+          'animation-play-state',
+          'running',
+        )
+        const wings = await fly
+          .locator('.farm-mosquito-wings')
+          .evaluate((image) =>
+            image.getAnimations().map((animation) => Number(animation.currentTime)),
+          )
+        await expect
+          .poll(() =>
+            fly
+              .locator('.farm-mosquito-wings')
+              .evaluate((image) =>
+                image.getAnimations().map((animation) => Number(animation.currentTime)),
+              ),
+          )
+          .not.toEqual(wings)
+        const poop = farm.locator('[data-hazard="poop"]')
+        await expect(poop).toHaveCount(3)
+        const piles = await poop.evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const bounds = button.getBoundingClientRect()
+            return { left: bounds.left, right: bounds.right, top: bounds.top }
+          }),
+        )
+        expect(piles[0].right).toBeLessThan(piles[1].left)
+        expect(piles[1].right).toBeLessThan(piles[2].left)
+        expect(piles[0].top).toBe(piles[2].top)
+        expect(
+          await poop
+            .first()
+            .evaluate((button) => getComputedStyle(button, '::after').animationName),
+        ).toBe('farm-poop-odor')
         const fliesBefore = await farm.locator('.farm-pasture-mosquito[data-fly]').count()
         await fly.click()
         await expect(farm.locator('.farm-pasture-mosquito[data-fly]')).toHaveCount(fliesBefore - 1)
+        await page.mouse.move(1, 1)
+        await expect(fly).toHaveCSS('animation-play-state', 'running')
         await cow.click()
         await expect(cow).toHaveAttribute('data-selected', 'true')
         const care = farm.getByRole('dialog', { name: 'Dairy cow', exact: true })
@@ -290,6 +326,11 @@ test.describe('pasture animation', () => {
           'animation-name',
           'none',
         )
+        expect(
+          await poop
+            .first()
+            .evaluate((button) => getComputedStyle(button, '::after').animationName),
+        ).toBe('none')
       } finally {
         await page.close()
         await fixture.restore()

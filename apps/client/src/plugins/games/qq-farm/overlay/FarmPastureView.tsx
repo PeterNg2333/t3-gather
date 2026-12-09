@@ -44,6 +44,7 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
     >
       <img className="farm-production-background" src={pastureUrl} alt="" />
       <FarmPastureAnimals
+        farm={overlay.viewedFarm}
         stock={stock}
         now={overlay.now}
         selectedId={selectedId}
