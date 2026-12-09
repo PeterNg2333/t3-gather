@@ -31,9 +31,10 @@ const assignClip = async (wizard: Locator, action: Action, facing: Facing): Prom
   await wizard.getByRole('combobox', { name: 'Action', exact: true }).selectOption(action)
   await selectDirection(wizard, facing)
   await wizard.getByRole('button', { name: sheets[facing], exact: true }).click()
-  for (let cell = 1; cell <= 4; cell += 1) {
+  for (let cell = 1; cell <= 3; cell += 1) {
     await wizard.getByRole('button', { name: `Add cell ${cell} to timeline` }).click()
   }
+  await wizard.getByRole('button', { name: 'Add cell 1 to timeline' }).click()
   await expect(
     wizard.getByRole('group', { name: 'Direction' }).getByRole('button', {
       name: `${facing} direction, assigned`,
@@ -63,6 +64,19 @@ const openGallery = async (page: Page): Promise<Locator> => {
   await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toBeVisible()
   await gallery.getByRole('button', { name: 'Preview my appearance' }).click()
   await expect(gallery.getByLabel('Appearance details')).toContainText('e2e-dave-avatar · v1')
+  await expect
+    .poll(() =>
+      gallery.getByLabel('idle facing down preview').evaluate((element) => {
+        if (!(element instanceof HTMLCanvasElement)) return false
+        const context = element.getContext('2d')
+        return (
+          context
+            ?.getImageData(0, 0, element.width, element.height)
+            .data.some((value, index) => index % 4 === 3 && value > 0) ?? false
+        )
+      }),
+    )
+    .toBe(true)
   return gallery
 }
 
@@ -79,10 +93,14 @@ test('Creator upload publishes a personal appearance to Gallery and survives rel
   await wizard.getByLabel('Package ID', { exact: true }).fill('e2e-dave-avatar')
   await wizard.getByLabel('Version', { exact: true }).fill('v1')
   await wizard.getByLabel('Choose source images').setInputFiles(sourcePaths)
-  await expect(wizard.getByRole('region', { name: 'Grid settings' })).toBeVisible()
-  await expect(
-    wizard.getByRole('region', { name: 'Grid settings' }).getByLabel('Columns'),
-  ).toHaveValue('4')
+  for (const name of Object.values(sheets)) {
+    await wizard.getByRole('button', { name, exact: true }).click()
+    const grid = wizard.getByRole('region', { name: 'Grid settings' })
+    await grid.getByLabel('Columns').fill('3')
+    await wizard.getByRole('button', { name: 'Apply grid' }).click()
+    await expect(grid.getByLabel('Columns')).toHaveValue('3')
+    await expect(wizard.getByRole('button', { name: 'Add cell 4 to timeline' })).toHaveCount(0)
+  }
 
   const steps = wizard.getByRole('navigation', { name: 'Creator steps' })
   await steps.getByRole('button', { name: 'Check and export' }).click()

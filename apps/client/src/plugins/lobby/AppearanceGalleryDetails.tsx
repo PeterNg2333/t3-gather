@@ -4,7 +4,7 @@ import type { AssetSource } from '@/shared/assets/manifest.dto.ts'
 import { AppearanceGalleryCache } from './AppearanceGalleryCache.tsx'
 import { AppearanceGalleryPreview } from './AppearanceGalleryPreview.tsx'
 import type { GalleryItem } from './AppearanceGalleryCards.tsx'
-import type { PersonalRef } from './appearance-gallery-personal.hook.ts'
+import type { PersonalItem, PersonalRef } from './appearance-gallery-personal.hook.ts'
 
 interface DetailBase {
   session: SessionPort
@@ -12,7 +12,7 @@ interface DetailBase {
   fallbackAssets: Readonly<Record<string, AssetSource>>
   extraFrames: boolean
   busy: boolean
-  onApply(ref: AppearanceRef | null): void
+  onApply(ref: AppearanceRef): void
 }
 
 const PersonalDetails = ({
@@ -47,7 +47,7 @@ const PersonalDetails = ({
           extraFrames={extraFrames}
         />
       )}
-      <h3 className="font-medium">My appearance</h3>
+      <h3 className="font-medium">{manifest?.name ?? 'My appearance'}</h3>
       <p className="text-sm opacity-70">
         {manifest
           ? `${manifest.packageId} · ${manifest.versionId} · ${manifest.style}`
@@ -128,9 +128,7 @@ const OfficialDetails = ({
 const AppearanceGalleryDetails = ({
   selectedId,
   selected,
-  personalManifest,
-  personalRef,
-  personalError,
+  personalItem,
   session,
   assets,
   fallbackAssets,
@@ -142,9 +140,7 @@ const AppearanceGalleryDetails = ({
 }: DetailBase & {
   selectedId: string
   selected: GalleryItem | undefined
-  personalManifest: AppearanceManifest | null
-  personalRef: PersonalRef | null
-  personalError: boolean
+  personalItem: PersonalItem | null
   error: string
   onExtraFramesChange(value: boolean): void
 }) => {
@@ -155,12 +151,12 @@ const AppearanceGalleryDetails = ({
       className="space-y-3 border-t border-white/10 p-4 sm:border-t-0 sm:border-l"
       aria-label="Appearance details"
     >
-      {selectedId === 'personal' && (personalRef || current?.source === 'personal') ? (
+      {selectedId.startsWith('personal/') ? (
         <PersonalDetails
           {...base}
-          manifest={personalManifest}
-          personalRef={personalRef}
-          personalError={personalError}
+          manifest={personalItem?.manifest ?? null}
+          personalRef={personalItem?.ref ?? null}
+          personalError={personalItem?.error ?? false}
         />
       ) : selected ? (
         <OfficialDetails {...base} selected={selected} />
@@ -169,15 +165,11 @@ const AppearanceGalleryDetails = ({
       )}
       <button
         type="button"
-        disabled={busy || !current}
-        onClick={() => onApply(null)}
+        disabled={busy || current?.source === 'default'}
+        onClick={() => onApply({ source: 'default' })}
         className="block rounded-lg bg-white/10 px-3 py-2 text-sm disabled:opacity-40"
       >
-        {session.me.avatar.assetId ||
-        session.me.avatar.customImageUrl ||
-        session.me.avatar.actionAssetId
-          ? 'Use original avatar'
-          : 'Use default'}
+        Use default
       </button>
       <AppearanceGalleryCache
         session={session}
