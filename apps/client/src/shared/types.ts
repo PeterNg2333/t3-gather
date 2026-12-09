@@ -68,6 +68,32 @@ interface ToastRequest {
   source: string
 }
 
+type FxKind = 'effect' | 'skill'
+
+type GenerateError =
+  | 'NOT_CONFIGURED'
+  | 'HELPER_OUTDATED'
+  | 'BUSY'
+  | 'T3_UNAVAILABLE'
+  | 'T3_NEEDS_INPUT'
+  | 'T3_INCOMPLETE'
+  | 'INVALID_REPLY'
+  | 'TIMEOUT'
+  | 'CANCELLED'
+  | 'LINK_LOST'
+
+type FxPhase = 'generating' | 'retrying' | 'preview' | 'saving' | 'done' | 'error'
+
+interface FxPreview {
+  name: string
+  flavor: string
+  rarity: 'common' | 'rare' | 'epic' | 'legendary'
+  adjusted: boolean
+  summary: string
+}
+
+type LinkReason = 'off' | 'approval' | 'unavailable' | 'ok'
+
 interface KernelEvents {
   'game:launch': { gameId: string; roomId: string }
   'game:exit': { gameId: string }
@@ -77,6 +103,26 @@ interface KernelEvents {
   'chat:unread-changed': { total: number }
   'chat:said': { uid: Uid; text: string; at: number }
   't3:activity': { active: boolean; at: number }
+  't3:link-status': { ready: boolean; reason: LinkReason }
+  't3:link-status-request': Record<string, never>
+  'generate:request': {
+    id: string
+    kind: FxKind
+    prompt: string
+    attempt: 1 | 2
+    repairHints?: string[]
+  }
+  'generate:cancel': { id: string }
+  'generate:reply': { id: string; kind: FxKind; payload?: unknown; error?: GenerateError }
+  'fx:command': { id: string; kind: FxKind; prompt: string }
+  'fx:command-cancel': { id: string }
+  'fx:command-status': { id: string; phase: FxPhase; message?: string; preview?: FxPreview }
+  'fx:command-decision': { id: string; decision: 'save' | 'reroll' | 'discard' }
+  'fx:cooldowns': {
+    effect: { reason: 'cooldown' | 'daily'; readyInMs: number } | null
+    skill: { readyInMs: number } | null
+  }
+  'fx:cooldowns-request': Record<string, never>
   'assistant:request': { id: string; target: 't3' | 'agent'; text: string }
   'assistant:cancel': { id: string }
   'assistant:result': { id: string; target: 't3' | 'agent'; text?: string; error?: string }
@@ -93,9 +139,14 @@ export type {
   AvatarSpec,
   Dispose,
   Facing,
+  FxKind,
+  FxPhase,
+  FxPreview,
+  GenerateError,
   GridPosition,
   HexColor,
   KernelEvents,
+  LinkReason,
   MountFn,
   PortalSpec,
   PositionSample,

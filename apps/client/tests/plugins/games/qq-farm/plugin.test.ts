@@ -30,7 +30,7 @@ describe('qq-farm plugin manifest and assets', () => {
     }
   })
 
-  test('validates farm assets and excludes the decorative field background', () => {
+  test('validates all 24 crop assets and excludes the decorative field background', () => {
     expect(validateManifest(FARM_ASSET_MANIFEST)).toEqual([])
     const keys = Object.keys(FARM_ASSET_URLS)
     expect(keys).not.toContain('background')

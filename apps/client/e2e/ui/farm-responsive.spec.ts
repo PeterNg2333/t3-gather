@@ -22,6 +22,8 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
     { width: 360, height: 800 },
     { width: 844, height: 390 },
     { width: 1366, height: 768 },
+    { width: 1280, height: 720 },
+    { width: 900, height: 500 },
   ]) {
     await page.setViewportSize(viewport)
     await page.screenshot({ path: `../../output/playwright/farm-responsive-${viewport.width}.png` })

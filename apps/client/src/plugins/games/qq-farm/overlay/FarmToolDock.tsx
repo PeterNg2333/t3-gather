@@ -1,136 +1,95 @@
-import { Wrench } from 'lucide-react'
-import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
-import { toolName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import type { CropId, FarmTool, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
+import { farmBatchCounts } from '../model/production-view.helper.ts'
+import type { FarmTool } from '../model/types.ts'
+import { FarmSceneTool } from './FarmProductionToolbar.tsx'
 import { useFarmLocale } from './locale.context.ts'
-interface FarmToolDockProps {
-  myFarm: PlayerFarm | undefined
-  isOwnFarm: boolean
-  selectedTool: FarmTool
-  selectedSeed: CropId
-  onSelectTool(tool: FarmTool): void
-  onOpenSeeds(): void
-  onOpenTools(): void
-  onOpenFriends(): void
-  onReturnHome(): void
-  onOpenShop(): void
-  onOpenWorkshop(): void
-}
-const FarmToolHint = ({
-  automatic,
-  selectedTool,
-  isOwnFarm,
-}: { automatic: boolean } & Pick<FarmToolDockProps, 'selectedTool' | 'isOwnFarm'>) => {
-  const { locale, t } = useFarmLocale()
-  const hint = automatic
-    ? t(isOwnFarm ? 'tapHint' : 'visitHint')
-    : selectedTool === 'plant'
-      ? t('seedHint')
-      : t('toolHint', { tool: toolName(locale, selectedTool) })
-  return <p className={automatic ? 'sr-only' : 'farm-hint'}>{hint}</p>
-}
+import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
-const FarmToolDock = (props: FarmToolDockProps) => {
+const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { t } = useFarmLocale()
-  const automatic = props.selectedTool === 'smart' || props.selectedTool === 'steal'
+  const counts = farmBatchCounts(overlay.viewedFarm, overlay.now)
+  const busy = overlay.snapshot.busy || !overlay.myFarm || !overlay.viewedFarm
+  const tool = (name: FarmTool) => overlay.selectTool(name)
   return (
-    <div className="farm-dock-wrap">
-      <FarmToolHint
-        automatic={automatic}
-        selectedTool={props.selectedTool}
-        isOwnFarm={props.isOwnFarm}
+    <nav className="farm-bottom-tools" aria-label={t('tools')}>
+      {overlay.own && (
+        <FarmSceneTool
+          label={t('plow')}
+          asset="tool-shovel"
+          pressed={overlay.snapshot.selectedTool === 'shovel'}
+          onClick={() => tool('shovel')}
+        />
+      )}
+      <FarmSceneTool
+        label={t('water')}
+        asset="tool-water"
+        pressed={overlay.snapshot.selectedTool === 'water'}
+        onClick={() => tool('water')}
       />
-      <nav className="farm-dock" aria-label={t('tools')}>
-        {props.isOwnFarm && (
-          <button
-            type="button"
-            className="farm-dock-button"
-            title={t('plow')}
-            aria-label={t('plow')}
-            aria-pressed={props.selectedTool === 'shovel'}
-            onClick={() => props.onSelectTool('shovel')}
-          >
-            <img src={FARM_ASSET_URLS['tool-shovel']} alt="" />
-          </button>
-        )}
-        <button
-          type="button"
-          className="farm-dock-button"
-          title={t('water')}
-          aria-label={t('water')}
-          aria-pressed={props.selectedTool === 'water'}
-          onClick={() => props.onSelectTool('water')}
-        >
-          <img src={FARM_ASSET_URLS['tool-water']} alt="" />
-        </button>
-        <button
-          type="button"
-          className="farm-dock-button"
-          aria-pressed={automatic}
-          aria-label={t(props.isOwnFarm ? 'smart' : 'steal')}
-          title={t(props.isOwnFarm ? 'smart' : 'steal')}
-          onClick={() => props.onSelectTool(props.isOwnFarm ? 'smart' : 'steal')}
-        >
-          <img src={FARM_ASSET_URLS['tool-harvest']} alt="" />
-          <span>{t(props.isOwnFarm ? 'smart' : 'steal')}</span>
-        </button>
-        {props.isOwnFarm ? (
-          <button
-            type="button"
-            className="farm-dock-button"
-            aria-pressed={props.selectedTool === 'plant'}
-            onClick={props.onOpenSeeds}
-            title={t('seeds')}
-          >
-            <img src={FARM_ASSET_URLS['tool-seeds']} alt="" />
-            <span>{t('seeds')}</span>
-            <small>{props.myFarm?.seeds[props.selectedSeed] ?? 0}</small>
-          </button>
-        ) : (
-          <button type="button" className="farm-dock-button" onClick={props.onReturnHome}>
-            <img src={FARM_ASSET_URLS['tool-home']} alt="" />
-            <span>{t('home')}</span>
-          </button>
-        )}
-        <button
-          type="button"
-          className="farm-dock-button"
-          aria-pressed={!automatic && props.selectedTool !== 'plant'}
-          onClick={props.onOpenTools}
-          title={t('tools')}
-        >
-          <Wrench size={27} />
-          <span>{t('tools')}</span>
-        </button>
-        <button
-          type="button"
-          className="farm-dock-button"
-          aria-label={t('market')}
-          title={t('market')}
-          onClick={props.onOpenShop}
-        >
-          <img src={FARM_ASSET_URLS['tool-shop']} alt="" />
-        </button>
-        <button
-          type="button"
-          className="farm-dock-button"
-          aria-label={t('workshop')}
-          title={t('workshop')}
-          onClick={props.onOpenWorkshop}
-        >
-          <img src={FARM_ASSET_URLS['tool-workshop']} alt="" />
-        </button>
-        <button
-          type="button"
-          className="farm-dock-button"
-          onClick={props.onOpenFriends}
-          title={t('friends')}
-        >
-          <img src={FARM_ASSET_URLS['tool-friends']} alt="" />
-          <span>{t('friends')}</span>
-        </button>
-      </nav>
-    </div>
+      <FarmSceneTool
+        label={t('weed')}
+        asset="icon-weed"
+        pressed={overlay.snapshot.selectedTool === 'weed'}
+        onClick={() => tool('weed')}
+      />
+      <FarmSceneTool
+        label={t('spray')}
+        asset="icon-spray"
+        pressed={overlay.snapshot.selectedTool === 'spray'}
+        onClick={() => tool('spray')}
+      />
+      <FarmSceneTool
+        label={t(overlay.own ? 'smart' : 'steal')}
+        asset="tool-harvest"
+        pressed={overlay.snapshot.selectedTool === (overlay.own ? 'smart' : 'steal')}
+        onClick={() => tool(overlay.own ? 'smart' : 'steal')}
+      />
+      {overlay.own && (
+        <>
+          <FarmSceneTool
+            label={t('harvestAll')}
+            asset="tool-harvest-all"
+            disabled={busy || counts.harvest === 0}
+            onClick={() => overlay.dispatch({ type: 'harvest-all' })}
+          />
+          <FarmSceneTool
+            label={t('plowAll')}
+            asset="tool-plow-all"
+            disabled={busy || counts.plow === 0}
+            onClick={() => overlay.dispatch({ type: 'plow-all' })}
+          />
+        </>
+      )}
+      <FarmSceneTool
+        label={t('careAll')}
+        asset="tool-care-all"
+        disabled={busy || counts.care === 0}
+        onClick={() => overlay.dispatch({ type: 'care-all', ownerId: overlay.snapshot.ownerId })}
+      />
+      {overlay.own ? (
+        <FarmSceneTool label={t('seeds')} asset="tool-seeds" onClick={() => overlay.open('seeds')}>
+          <small>{overlay.myFarm?.seeds[overlay.snapshot.selectedSeed] ?? 0}</small>
+        </FarmSceneTool>
+      ) : (
+        <FarmSceneTool
+          label={t('home')}
+          asset="tool-home"
+          onClick={() => {
+            if (overlay.myFarm) overlay.visit(overlay.myFarm.uid)
+          }}
+        />
+      )}
+      <FarmSceneTool
+        label={t('tools')}
+        asset="icon-fertilizer"
+        onClick={() => overlay.open('tools')}
+      />
+      <FarmSceneTool label={t('market')} asset="tool-shop" onClick={() => overlay.open('shop')} />
+      <FarmSceneTool
+        label={t('friends')}
+        asset="tool-friends"
+        onClick={() => overlay.open('friends')}
+      />
+    </nav>
   )
 }
 export { FarmToolDock }

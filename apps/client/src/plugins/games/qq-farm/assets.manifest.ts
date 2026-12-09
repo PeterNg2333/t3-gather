@@ -97,8 +97,10 @@ import toolHomeUrl from '@/plugins/games/qq-farm/assets/tool-home.webp?url'
 import toolDecorUrl from '@/plugins/games/qq-farm/assets/tool-decor.webp?url'
 import cowUrl from '@/plugins/games/qq-farm/assets/actor-cow.webp?url'
 import catUrl from '@/plugins/games/qq-farm/assets/actor-cat.webp?url'
+import { OVERHAUL_ASSET_URLS } from './assets-overhaul.catalog.ts'
 
 const FARM_ASSET_URLS = {
+  ...OVERHAUL_ASSET_URLS,
   'actor-cow': cowUrl,
   'actor-cat': catUrl,
   'tool-water': toolWaterUrl,
@@ -224,12 +226,12 @@ const cropAssetKey = (cropId: CropId | null, stage: GrowthStage): FarmAssetKey |
     return null
   }
   if (stage === 'sprout') {
-    return `${cropId}-seedling` as FarmAssetKey
+    return `${cropId}-seedling`
   }
   if (stage === 'growing') {
-    return `${cropId}-growing` as FarmAssetKey
+    return `${cropId}-growing`
   }
-  return `${cropId}-mature` as FarmAssetKey
+  return `${cropId}-mature`
 }
 
 const matureCropUrl = (cropId: CropId): string => FARM_ASSET_URLS[`${cropId}-mature`]

@@ -3,6 +3,7 @@ import {
   Throttler,
   canonicalDmId,
   clamp,
+  formatCountdown,
   formatShortTime,
   isHexColor,
   isPluginId,
@@ -73,6 +74,14 @@ describe('Throttler', () => {
 
     vi.advanceTimersByTime(200)
     expect(callback.mock.calls).toEqual([[1], [3], [4]])
+  })
+})
+
+describe('formatCountdown', () => {
+  test('rounds up to whole seconds and pads the seconds', () => {
+    expect(formatCountdown(61_001)).toBe('1:02')
+    expect(formatCountdown(9_000)).toBe('0:09')
+    expect(formatCountdown(-5)).toBe('0:00')
   })
 })
 

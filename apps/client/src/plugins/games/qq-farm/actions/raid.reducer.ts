@@ -1,4 +1,8 @@
-import { HAZARD_LIMITS, STEAL_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
+import {
+  HAZARD_LIMITS,
+  STEAL_CONFIG,
+  GUARD_DOG_CATALOG,
+} from '@/plugins/games/qq-farm/model/constants.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { canVisitorStealPlot, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { isDogActive, rollsDogCatch } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
@@ -104,7 +108,11 @@ const RAID_HANDLERS: FarmActionHandlers<PrankType | 'steal'> = {
       isDogActive(owner.dog, now) && rollsDogCatch(action.ownerId, player.uid, plot, owner.dog, now)
     plot.stolenBySeats = withSeat(plot.stolenBySeats, self.seat)
     if (caught) {
-      const penalty = Math.min(self.coins, STEAL_CONFIG.dogBiteCoinPenalty)
+      const guard = GUARD_DOG_CATALOG[owner.dog.breed === 'none' ? 'shiba' : owner.dog.breed]
+      const penalty = Math.min(
+        self.coins,
+        Math.max(guard.minimumBite, crop.sellPrice * guard.biteMultiplier),
+      )
       const dogName = owner.dog.breed === 'spotted' ? 'Spotted Guard Dog' : 'Guard Dog'
       self.coins -= penalty
       owner.coins += penalty

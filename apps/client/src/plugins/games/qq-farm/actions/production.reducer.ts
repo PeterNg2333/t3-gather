@@ -1,15 +1,13 @@
-import {
-  ANIMALS,
-  DECORATIONS,
-  FISH,
-  PRODUCTION_LIMITS,
-  RECIPES,
-  WORKSHOPS,
-  createProduction,
-  fishForCast,
-} from '@/plugins/games/qq-farm/model/production.catalog.ts'
-import type { CropId, FarmProduction, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
-import { appendLog, spend } from './ledger.helper.ts'
+import { CAT_SPEC } from '../model/pasture.catalog.ts'
+import { WORKSHOP_RECIPES, RECIPE_IDS } from '../model/workshop.catalog.ts'
+import { DECORATION_CATALOG } from '../model/decorations.catalog.ts'
+import { POND_CATALOG } from '../model/pond.catalog.ts'
+import { productionFor, addStock } from '../model/production.helper.ts'
+import { progressDaily } from '../model/daily.helper.ts'
+import { PASTURE_HANDLERS, pastureFor } from './pasture.reducer.ts'
+import { WORKSHOP_HANDLERS } from './workshop.reducer.ts'
+import { POND_HANDLERS } from './pond.reducer.ts'
+import { grantXp, spend, appendLog } from './ledger.helper.ts'
 import type { FarmActionHandlers } from './types.ts'
 
 type ProductionAction =
@@ -17,143 +15,134 @@ type ProductionAction =
   | 'feed-cow'
   | 'collect-milk'
   | 'pet-cat'
-  | 'upgrade-workshop'
   | 'start-processing'
   | 'collect-product'
   | 'sell-product'
   | 'fish'
-  | 'sell-fish'
   | 'buy-decoration'
-const production = (farm: PlayerFarm): FarmProduction => (farm.production ??= createProduction())
-const requireLevel = (farm: PlayerFarm, level: number): void => {
-  if (farm.level < level) throw new Error(`Unlocks at Farm Lv.${level}.`)
-}
-const addStock = (amount: number, extra = 1): number => {
-  if (amount + extra > PRODUCTION_LIMITS.stock)
-    throw new Error('Storage is full. Sell some stock first.')
-  return amount + extra
-}
 const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
-  'adopt-animal': ({ self }, { animal }) => {
-    const stock = production(self)
-    if (stock[animal]) throw new Error(`You already have a ${animal}.`)
-    const offer = ANIMALS[animal]
-    requireLevel(self, offer.level)
-    spend(self, 'coins', offer.cost, 'Not enough coins to adopt this animal.')
-    stock[animal] = true
-    return { message: `A ${animal} joined your pasture!`, tone: 'success' }
+  'adopt-animal': (context, { animal }) => {
+    const stock = productionFor(context.self, context.now)
+    if (animal === 'cow') {
+      if (stock.cow) throw new Error('You already have a cow.')
+      const result = PASTURE_HANDLERS['buy-animal'](context, { type: 'buy-animal', species: 'cow' })
+      stock.milkReadyAt = context.now + 35 * 60_000
+      return result
+    }
+    if (stock.cat) throw new Error('You already have a cat.')
+    if (context.self.level < CAT_SPEC.level)
+      throw new Error('Unlocks at Farm Lv.' + CAT_SPEC.level + '.')
+    spend(context.self, 'coins', CAT_SPEC.cost, 'Not enough coins to adopt this animal.')
+    stock.cat = true
+    return { message: 'A cat joined your pasture!', tone: 'success' }
   },
-  'feed-cow': ({ self, now }) => {
-    const stock = production(self)
+  'feed-cow': (context) => {
+    const stock = productionFor(context.self, context.now)
     if (!stock.cow) throw new Error('Adopt a cow first.')
-    if (stock.fedUntil > now) throw new Error('Your cow already has feed.')
-    spend(self, 'coins', PRODUCTION_LIMITS.feedCost, 'Not enough coins for feed.')
-    stock.fedUntil = now + PRODUCTION_LIMITS.feedDurationMs
-    stock.milkReadyAt = now + PRODUCTION_LIMITS.milkCycleMs
-    return { message: 'Cow fed. Milk will be ready in 15 minutes.', tone: 'success' }
+    if (stock.fedUntil > context.now) throw new Error('Your cow already has feed.')
+    const result = PASTURE_HANDLERS['add-fodder'](context, {
+      type: 'add-fodder',
+      quantity: 10,
+      source: 'coins',
+    })
+    stock.fedUntil = context.now + 60 * 60_000
+    return result
   },
-  'collect-milk': ({ self, now, player }) => {
-    const stock = production(self)
-    if (
-      !stock.cow ||
-      stock.milkReadyAt === 0 ||
-      now < stock.milkReadyAt ||
-      stock.milkReadyAt > stock.fedUntil
-    )
-      throw new Error('No milk is ready yet.')
-    stock.milk = addStock(stock.milk)
-    stock.milkReadyAt = Math.max(now, stock.milkReadyAt) + PRODUCTION_LIMITS.milkCycleMs
-    appendLog(self, now, 'animal', player, 'Collected fresh milk.')
-    return { message: '+1 fresh milk', tone: 'success' }
+  'collect-milk': (context) => {
+    const { stock } = pastureFor(context)
+    const cow = stock.animals.find((animal) => animal.species === 'cow' && animal.readyBatches > 0)
+    if (!cow) throw new Error('No milk is ready yet.')
+    const result = PASTURE_HANDLERS['collect-pasture'](context, {
+      type: 'collect-pasture',
+      animalId: cow.id,
+    })
+    stock.milkReadyAt = context.now + 15 * 60_000
+    return result
   },
-  'pet-cat': ({ self, now, player }) => {
-    const stock = production(self)
+  'pet-cat': (context) => {
+    const stock = productionFor(context.self, context.now)
     if (!stock.cat) throw new Error('Adopt a cat first.')
-    if (stock.catPettedAt && now - stock.catPettedAt < PRODUCTION_LIMITS.petCooldownMs)
+    if (stock.catPettedAt && context.now - stock.catPettedAt < CAT_SPEC.petCooldownMs)
       throw new Error('Your cat is still purring. Come back in a moment.')
-    stock.catPettedAt = now
-    appendLog(self, now, 'animal', player, 'The farm cat purred happily. ♥')
+    stock.catPettedAt = context.now
+    grantXp(context.self, CAT_SPEC.petXp, context.now, context.player)
     return { message: '♥ Purr! Your cat loves the attention.', tone: 'success' }
   },
-  'upgrade-workshop': ({ self }) => {
-    const stock = production(self)
-    const offer = WORKSHOPS[stock.workshop]
-    if (!offer) throw new Error('Your workshop is fully upgraded.')
-    requireLevel(self, offer.level)
-    spend(self, 'coins', offer.cost, 'Not enough coins for this workshop.')
-    stock.workshop += 1
-    return { message: `Workshop level ${stock.workshop} unlocked.`, tone: 'success' }
-  },
-  'start-processing': ({ self, now }, { recipeId }) => {
-    const stock = production(self)
-    const recipe = RECIPES[recipeId]
-    requireLevel(self, recipe.level)
+  'start-processing': (context, { recipeId }) => {
+    const stock = productionFor(context.self, context.now)
+    const recipe = WORKSHOP_RECIPES[recipeId]
+    if (context.self.level < recipe.level)
+      throw new Error('Unlocks at Farm Lv.' + recipe.level + '.')
     if (stock.workshop < recipe.workshop) throw new Error('Upgrade your workshop first.')
-    if (stock.job) throw new Error('Collect your current product first.')
-    if (stock.products[recipeId] >= PRODUCTION_LIMITS.stock)
-      throw new Error('Product storage is full.')
-    if (stock.milk < recipe.milk) throw new Error('Not enough milk.')
-    for (const [id, count] of Object.entries(recipe.crops))
-      if (self.barn[id as CropId] < count) throw new Error('Not enough crops in your barn.')
-    stock.milk -= recipe.milk
-    for (const [id, count] of Object.entries(recipe.crops)) self.barn[id as CropId] -= count
-    stock.job = { recipeId, readyAt: now + recipe.durationMs }
-    return { message: `${recipe.name} is being prepared.`, tone: 'success' }
+    const slot = Array.from({ length: stock.workshop }, (_, index) => index).find(
+      (index) => !stock.machines.some((machine) => machine.slot === index),
+    )
+    if (slot === undefined || stock.job) throw new Error('Collect your current product first.')
+    return WORKSHOP_HANDLERS['start-machine'](context, { type: 'start-machine', slot, recipeId })
   },
-  'collect-product': ({ self, now, player }) => {
-    const stock = production(self)
-    if (!stock.job || stock.job.readyAt > now) throw new Error('Your product is not ready yet.')
-    const id = stock.job.recipeId
-    stock.products[id] = addStock(stock.products[id])
-    stock.job = null
-    appendLog(self, now, 'process', player, `Prepared ${RECIPES[id].name}.`)
-    return { message: `+1 ${RECIPES[id].name}`, tone: 'success' }
+  'collect-product': (context) => {
+    const stock = productionFor(context.self, context.now)
+    if (stock.job) {
+      const job = stock.job
+      if (job.readyAt > context.now) throw new Error('Your product is not ready yet.')
+      stock.products[job.recipeId] = addStock(stock.products[job.recipeId], 1)
+      stock.recipeBook |= 2 ** RECIPE_IDS.indexOf(job.recipeId)
+      stock.job = null
+      progressDaily(context.self, context.now, 'crafted')
+      grantXp(context.self, WORKSHOP_RECIPES[job.recipeId].craftXp, context.now, context.player)
+      return { message: '+1 ' + WORKSHOP_RECIPES[job.recipeId].name, tone: 'success' }
+    }
+    const machine = stock.machines.find((entry) => entry.readyAt <= context.now)
+    if (!machine) throw new Error('Your product is not ready yet.')
+    return WORKSHOP_HANDLERS['collect-machine'](context, {
+      type: 'collect-machine',
+      slot: machine.slot,
+    })
   },
-  'sell-product': ({ self }, { productId }) => {
-    const stock = production(self)
-    const count = productId === 'milk' ? stock.milk : stock.products[productId]
-    if (count === 0) throw new Error('Nothing to sell.')
-    const coins =
-      count * (productId === 'milk' ? PRODUCTION_LIMITS.milkPrice : RECIPES[productId].sellPrice)
-    if (productId === 'milk') stock.milk = 0
-    else stock.products[productId] = 0
-    self.coins += coins
-    return { message: `Sold produce for ${coins} coins.`, tone: 'success' }
+  'sell-product': (context, { productId }) => {
+    const stock = productionFor(context.self, context.now)
+    const count = productId === 'milk' ? stock.milk : (stock.products[productId] ?? 0)
+    if (!count) throw new Error('Nothing to sell.')
+    if (productId === 'milk')
+      return PASTURE_HANDLERS['sell-byproduct'](context, {
+        type: 'sell-byproduct',
+        byproductId: 'milk',
+      })
+    const coins = count * WORKSHOP_RECIPES[productId].value
+    stock.products[productId] = 0
+    context.self.coins += coins
+    return { message: 'Sold produce for ' + coins + ' coins.', tone: 'success' }
   },
-  fish: ({ self, now, player }) => {
-    const stock = production(self)
-    if (stock.nextFishingAt > now)
-      throw new Error('The pond needs a rest. Try again in a few minutes.')
-    if (stock.casts >= PRODUCTION_LIMITS.casts)
-      throw new Error('Your fishing collection is complete.')
-    const id = fishForCast(self.uid, stock.casts, self.level)
-    stock.fish[id] = addStock(stock.fish[id])
-    spend(self, 'coins', PRODUCTION_LIMITS.baitCost, 'Not enough coins for bait.')
-    stock.casts += 1
-    stock.fishBook |= { carp: 1, trout: 2, koi: 4 }[id]
-    stock.nextFishingAt = now + PRODUCTION_LIMITS.fishingCooldownMs
-    appendLog(self, now, 'fish', player, `Caught a ${FISH[id].name}.`)
-    return { message: `${FISH[id].icon} Caught a ${FISH[id].name}!`, tone: 'success' }
+  fish: (context) => {
+    const stock = productionFor(context.self, context.now)
+    const ready = stock.pondSlots.find(
+      (fish) => fish.placedAt + POND_CATALOG[fish.fishId].growMs <= context.now,
+    )
+    if (ready)
+      return POND_HANDLERS['harvest-fish'](context, { type: 'harvest-fish', slot: ready.slot })
+    const slot = Array.from({ length: stock.pondLevel * 2 }, (_, index) => index).find(
+      (index) => !stock.pondSlots.some((fish) => fish.slot === index),
+    )
+    if (slot === undefined) throw new Error('The pond needs a rest. Try again in a few minutes.')
+    return POND_HANDLERS['plant-fry'](context, { type: 'plant-fry', slot, fishId: 'carp' })
   },
-  'sell-fish': ({ self }, { fishId }) => {
-    const stock = production(self)
-    const count = stock.fish[fishId]
-    if (count === 0) throw new Error('No fish of this kind to sell.')
-    const coins = count * FISH[fishId].price
-    stock.fish[fishId] = 0
-    self.coins += coins
-    return { message: `Sold fish for ${coins} coins.`, tone: 'success' }
-  },
-  'buy-decoration': ({ self, now, player }, { decorationId }) => {
-    const stock = production(self)
-    const offer = DECORATIONS[decorationId]
+  'buy-decoration': (context, { decorationId }) => {
+    const stock = productionFor(context.self, context.now)
+    const offer = DECORATION_CATALOG[decorationId]
     if (stock.decorations.includes(decorationId))
       throw new Error('This decoration is already on your farm.')
-    requireLevel(self, offer.level)
-    spend(self, 'coins', offer.cost, 'Not enough coins for this decoration.')
+    if (context.self.level < offer.level) throw new Error('Unlocks at Farm Lv.' + offer.level + '.')
+    spend(context.self, 'coins', offer.cost, 'Not enough coins for this decoration.')
     stock.decorations.push(decorationId)
-    appendLog(self, now, 'decoration', player, `Added ${offer.name} to the farm.`)
-    return { message: `${offer.name} added to your farm.`, tone: 'success' }
+    grantXp(context.self, offer.buyXp, context.now, context.player)
+    appendLog(
+      context.self,
+      context.now,
+      'decoration',
+      context.player,
+      'Added ' + offer.name + ' to the farm.',
+    )
+    return { message: offer.name + ' added to your farm.', tone: 'success' }
   },
 }
 export { PRODUCTION_HANDLERS }

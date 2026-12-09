@@ -1,6 +1,7 @@
 import type Phaser from 'phaser'
 import type { MoveDirection } from './movement.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
+import type { SkillShape } from '@/shared/lobby/skill/skill.types.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
   LobbyLayout,
@@ -167,6 +168,25 @@ interface ProjectileLaunch {
   angleDeg: number
 }
 
+interface SkillAreaMark {
+  shape: Exclude<SkillShape, 'self'>
+  angleDeg: number
+  reachTiles: number
+  radiusTiles: number
+  durationMs: number
+}
+
+interface FxAim {
+  target: TilePoint
+  area: SkillAreaMark | null
+}
+
+interface FxPlayOptions {
+  reduced?: boolean
+  skipMs?: number
+  aim?: FxAim
+}
+
 interface LobbySceneConfig {
   world: WorldMap
   theme: LobbyTheme
@@ -189,6 +209,8 @@ export type {
   AvatarImageMetadata,
   AvatarVisual,
   DirectionInputContract,
+  FxAim,
+  FxPlayOptions,
   LoadManifestOptions,
   LobbyEntity,
   LobbySceneConfig,
@@ -205,6 +227,7 @@ export type {
   RemoteMotionOptions,
   ResolvedAssetRef,
   ResolvedAvatarVisual,
+  SkillAreaMark,
   StepListener,
   TileKind,
   TileMapSpec,

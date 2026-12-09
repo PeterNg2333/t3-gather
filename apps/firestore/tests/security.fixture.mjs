@@ -20,12 +20,22 @@ const {
   serverTimestamp,
   setDoc,
   updateDoc,
+  deleteDoc,
   writeBatch,
   terminate,
   setLogLevel,
 } = requireClient('firebase/firestore')
-const { connectDatabaseEmulator, get, getDatabase, goOffline, ref, remove, set } =
-  requireClient('firebase/database')
+const {
+  connectDatabaseEmulator,
+  get,
+  getDatabase,
+  goOffline,
+  ref,
+  remove,
+  set,
+  update,
+  serverTimestamp: databaseTimestamp,
+} = requireClient('firebase/database')
 
 const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-t3-gather'
 const runId = randomUUID().replaceAll('-', '')
@@ -97,6 +107,8 @@ const profile = (changes = {}) => ({
 })
 
 export {
+  update,
+  databaseTimestamp,
   profile,
   clientFor,
   clients,
@@ -106,6 +118,7 @@ export {
   serverTimestamp,
   setDoc,
   updateDoc,
+  deleteDoc,
   writeBatch,
   terminate,
   setLogLevel,

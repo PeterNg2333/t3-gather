@@ -19,11 +19,11 @@ Every path in this repository falls into either a **Safe Contribution Zone** or 
 
 Contributors never need production Firebase credentials, allowlists, or cloud access:
 
-1. Create a feature branch from `main` (never commit directly to `main`):
+1. Create a feature branch from `dev` (never commit directly to `dev` or `main`):
 
    ```powershell
-   git checkout main
-   git pull origin main
+   git checkout dev
+   git pull origin dev
    git checkout -b feat/<short-description>
    ```
 
@@ -66,10 +66,11 @@ Never skip, disable, or weaken ESLint rules, `dependency-cruiser` rules, TypeScr
 
 ## 4. Pull Request & Review Process
 
-1. Push your feature branch and open a Pull Request against `main` using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+1. Push your feature branch and open a Pull Request against `dev` using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 2. Fill out every section honestly:
    - **Requirements & Verification Evidence**: Show how each requested behavior was verified (automated test or real emulator run), not just assumed from reading code.
    - **Edge Cases Checked**: List boundary values, empty/legacy save compatibility, concurrency/reload behavior, and compact viewport checks.
    - **Dangerous Behavior Self-Audit**: Confirm no secrets, no XSS/unsafe DOM/SVG patterns, no weakened checks, and no unbounded Firebase reads/writes.
-3. Wait for the `verify` GitHub Actions workflow to pass and inspect the **PR Safety & Scope Summary** in the workflow summary.
-4. A maintainer reviews and merges into `main`. Merging to `main` automatically deploys to Firebase Hosting and updates Firestore/RTDB rules.
+3. Wait for the `verify` GitHub Actions workflow to pass and inspect the **PR Safety & Scope Summary** and feature screenshots.
+4. Any contributor can review and approve Tier 1 Pull Requests into `dev`. Merging to `dev` deploys to the isolated `dev` Firebase project (`staging` environment) when configured.
+5. A maintainer (`@PeterNg2333`) reviews and merges `dev` into `main` to release to production Firebase.

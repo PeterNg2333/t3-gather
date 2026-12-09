@@ -64,6 +64,77 @@ Configure optional Q&A targets in `apps/t3-link/.env.local`, then restart the he
 
 `GET /qa/config` returns `{ "t3": boolean, "agent": boolean }`. `POST /qa/ask` accepts `{ "id", "target": "t3" | "agent", "text" }` with a 2,000-character question cap and 16 KB body limit. Concurrent requests to the same target return `BUSY`, the latest 100 request IDs are deduplicated in memory, replies are capped at 64,000 characters, and sign-out/cancellation aborts the helper request (terminating any active ACP child process).
 
+## Effects from the Unified Input (`/ai`)
+
+Type `/ai` and a short description in the input to play a visual effect. Example: `/ai fireworks over the cafe`. Your own T3 Code designs the effect. You must link T3 to create an effect.
+
+Everyone in the lobby sees your effect at your position. Teammates do not need Link to T3 to watch effects.
+
+### Limits and Settings
+
+- You can cast one effect every 60 seconds and 20 effects each UTC day. Firebase rules enforce both limits with the server time. The chat card shows the time to the next effect.
+- An effect lasts at most 10 seconds. A teammate who joins in the middle sees the rest of it.
+- Open **Effects** in the dock to select **Reduce flashing and shaking** or **Hide effects from others**. Gather keeps these choices on this device for your account. The first value of **Reduce flashing and shaking** follows your system setting.
+- Effects share one particle limit. Gather uses fewer particles when the frame rate is low, and it shows at most one screen flash every 400 ms.
+- Firebase stores only the finished effect data. It does not store your description.
+
+### Set Up Effect Generation
+
+1. Create an empty folder on your computer. Add it to T3 as a project.
+2. Set `GATHER_T3_GEN_PROJECT` in `apps/t3-link/.env.local` to that folder.
+3. Restart the helper with `pnpm t3-link`.
+4. Connect and approve Link to T3 as described above.
+
+The helper starts a new T3 thread in that project for each request. This keeps generation requests out of your normal threads. Do not use the `@T3` question thread for this.
+
+| Setting                   | Purpose                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `GATHER_T3_GEN_PROJECT`   | Folder of the empty generation project. Recommended.                                       |
+| `GATHER_T3_GEN_THREAD_ID` | One idle T3 thread for generation. Use it only if you cannot set a project. Context grows. |
+| `GATHER_T3_GEN_PROVIDER`  | Optional provider ID. Set it together with `GATHER_T3_GEN_MODEL`.                          |
+| `GATHER_T3_GEN_MODEL`     | Optional model name. A fast model gives quicker results.                                   |
+
+### How a Request Works
+
+- Gather sends your description to the local helper. The helper sends it to T3 with the instruction file `apps/t3-link/prompts/fx-generator.v1.md` and the JSON Schema `apps/t3-link/schemas/effect-spec.v1.json`.
+- T3 returns data only. Gather checks every field, limits every number, and draws the effect with built-in drawing pieces. Gather never runs code from the reply.
+- If the reply is not valid, Gather asks once more. If the second reply is not valid, Gather shows an error.
+- Each attempt waits at most 95 seconds. Select **Cancel** to stop waiting. Cancel does not stop a T3 run that already started.
+- Gather does not store your description or the T3 conversation in Firebase.
+
+`GET /gen/config` returns `{ "protocol": 1, "effect": boolean, "skill": boolean }`. `POST /gen/ask` accepts `{ "id", "kind", "prompt", "attempt", "repairHints" }` with a 280-character prompt cap and a 4 KB body limit. The helper runs one generation at a time and returns `BUSY` for a second request.
+
+If you reduce motion in your system settings, Gather skips screen shake and screen flash, and lowers the glow of effects.
+
+## Skills from the Unified Input (`/skill`)
+
+Type `/skill` and a short description. Example: `/skill a ring of frost that slows nearby players`. Your own T3 Code designs the skill. You must link T3 to make a skill. Use the same setup as for `/ai`.
+
+1. Gather shows a preview and plays it on your avatar. The card shows the name, the rarity, the numbers, and the flavour text.
+2. Select **Save** to keep the skill. Select **Reroll** to ask T3 again with the same description. Select **Discard** to stop.
+3. Press **4** in the lobby to cast your saved skill. Teammates see the cast. In the Arena, a cast from an Arena player can hit other Arena players (see below). Outside the Arena a cast is only a visual show.
+
+| Rule                | Value                                                             |
+| ------------------- | ----------------------------------------------------------------- |
+| Save cooldown       | 10 minutes after each save. Firebase rules check the server time. |
+| Reroll and Discard  | They do not start the cooldown.                                   |
+| Cast cooldown       | 4 to 20 seconds. The skill sets it.                               |
+| Skills you can keep | One. A new save replaces the old one.                             |
+
+Gather limits every skill with a power budget. Power is `damage x hits x area / 4`, plus the cost of the status effect. A skill must have power of 120 or less. It must also have power of at most 8 for each second of its cooldown. Total damage (`damage x hits`) is at most 60. The cooldown must be at least two times the status duration, so a status cannot stay on a player all the time. If T3 makes a stronger skill, Gather tones it down to fit and shows "Toned down to fit the Arena power limit". A request such as "instant kill" becomes the strongest skill that fits, with a longer cooldown.
+
+### Skills in the Arena
+
+- The player who is hit does the maths on their own computer. Only Arena players with HP can hit, and only Arena players can be hit. The skill must start inside the Arena.
+- Shapes: `single` is a thin line of sight. `line` is one tile wide. `cone` is 30 degrees to each side. `circle` is centred at the end of the range. Walls stop the reach.
+- A skill hits `hits` times, `tickMs` apart, after `castMs`. Each hit removes `damage` HP. HP never goes below 0. The status effect applies once for each cast, on the first hit that lands.
+- The caster and the viewers see a ground marker for the hit area (circle, cone, line or single). The effect flies or lands where the hit area is. A knockback pushes the target up to `magnitude` tiles.
+- A defence or buff skill acts on you when you cast it. **Shield** absorbs damage. **Guard** cuts damage by a percentage. **Haste** and **Slow** change your speed. **Freeze** stops you like a snowball. **Silence** blocks your skill casts. **Knockback** pushes you away from the caster. Active effects show in the **Arena** panel.
+- A player who sends casts faster than the skill cooldown is ignored. A cast with a time from the future is ignored.
+- Hide effects from others (in the Effects panel) hides the show, but it does not stop the damage.
+
+Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Firestore rules let any allowlisted teammate read `skills/{uid}` so viewers can render casts. The Gather client fetches a teammate's skill document only when it sees their cast, and keeps the result in a local cache (`gather:fx-skills`, last 64 skills) for each skill revision. A new revision causes one new read.
+
 ## Verification
 
 Unit tests (included in `pnpm test`):

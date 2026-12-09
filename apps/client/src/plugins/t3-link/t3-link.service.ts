@@ -33,6 +33,10 @@ class T3LinkService implements Readable<LinkSnapshot> {
   readonly subscribe = (listener: (value: LinkSnapshot) => void): Dispose =>
     this.store.subscribe(listener)
 
+  refresh = (): void => {
+    if (this.get().enabled) void this.poll()
+  }
+
   connect = (): void => {
     if (!this.uid) return
     this.savePreference(true)

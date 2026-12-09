@@ -3,6 +3,7 @@ import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
+import type { SkillDoc, StoredSkillDoc } from '@/shared/lobby/skill/skill.types.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
@@ -18,6 +19,7 @@ interface CollectionDocs {
   userState: UserStateDoc
   gameRooms: GameRoomDoc
   invitations: InvitationDoc
+  skills: SkillDoc
 }
 
 type CollectionName = keyof CollectionDocs
@@ -39,7 +41,11 @@ type Writable<TValue> = TValue extends number
       ? { [TKey in keyof TValue]: Writable<TValue[TKey]> }
       : TValue
 
-type WriteDoc<TName extends CollectionName> = Writable<CollectionDocs[TName]>
+interface CollectionWrites extends Omit<CollectionDocs, 'skills'> {
+  skills: StoredSkillDoc
+}
+
+type WriteDoc<TName extends CollectionName> = Writable<CollectionWrites[TName]>
 
 type WhereOperator = '==' | '!=' | '<' | '<=' | '>' | '>=' | 'array-contains' | 'in'
 

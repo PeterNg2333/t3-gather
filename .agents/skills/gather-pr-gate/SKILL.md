@@ -25,6 +25,8 @@ Read this skill before committing, pushing, or opening a Pull Request. Every Pul
 | **Personal Base ownership**         | Owners edit within 12x8 grid, 24 items, and 500-coin budget. Visitors can only view.                                                                                                                                                                                                          | `apps/client/tests/kernel/firebase/asset-base.emulator.test.ts`, `apps/client/e2e/ui/personal-base.spec.ts`              |
 | **16:9 viewport & Preview mode**    | Map, chat row, and dialogs stay inside the centered 16:9 frame at desktop and compact viewports (`390x320`, `640x480`, `900x500`) and above the Preview bottom border (`?display=preview`).                                                                                                   | `apps/client/e2e/ui/lobby-responsive.spec.ts`, `display-mode.spec.ts`, `panel-dialog.spec.ts`, `farm-responsive.spec.ts` |
 | **No secrets or personal files**    | Never commit `.env.local`, `allowlist.local.json`, `.generated/`, `.state/`, `.docs/`, `.scripts/`, or hardcoded API keys/tokens.                                                                                                                                                             | `scripts/checks/safety-check.mjs` (`pnpm check:safety`)                                                         |
+| **Code smells & readability**       | Extract repeated inline constants to `constants.ts` or `*.catalog.ts`, keep layer boundaries clean (no `window.__*`, no deep cross-boundary `../../`), and keep functions readable (`max-depth`, `complexity`, `max-function-lines`, `long-condition`, `long-jsx-class-name`). | `scripts/checks/code-smells.mjs` (`pnpm check:smells`)                                                                   |
+| **Real-surface verification**       | Every Tier 1 plugin directory has a valid `apps/client/e2e/verification/<slug>.verify.json` contract, a real Playwright spec with controlled failure coverage, and fresh proof (`pnpm verify:feature <slug>`). | `scripts/checks/verification-gate.mjs` (`pnpm check:verification`)                                                       |
 | **No bypassed checks**              | Never commit `.skip`, `.only`, `.fixme`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, or unapproved `eslint-disable`.                                                                                                                                                                     | `scripts/checks/safety-check.mjs`                                                                                        |
 
 ## 2. Fixed Pre-Push / Pre-PR Procedure
@@ -37,19 +39,47 @@ Stop any manually running emulators before running the full suite.
    pnpm verify:pr:fast
    ```
 
-2. If acting as a Tier 1 contributor, verify no Tier 3 protected file changed:
+2. Run targeted real-surface verification against the seeded emulator (see `.agents/skills/mc-verify-gather/SKILL.md`):
+
+   ```powershell
+   pnpm verify:feature <feature-slug>
+   ```
+
+   If Java is not installed locally, run `pnpm verify:feature <feature-slug> --allow-draft-ci`, open a **Draft PR**, and confirm the CI E2E run and screenshots before marking the PR ready.
+
+3. If acting as a Tier 1 contributor, verify no Tier 3 protected file changed:
 
    ```powershell
    node scripts/checks/safety-check.mjs --base origin/main --strict-contributor
    ```
 
-3. Run the full verification suite before marking a PR ready for review:
+4. Run the full verification suite before marking a PR ready for review:
 
    ```powershell
    pnpm verify:pr
    ```
 
-## 3. Mandatory Self-Audit Before Hand-Off
+### Test Evidence Reuse
+
+`scripts/checks/test-inputs.ts` lists every suite and its input files. A suite fingerprint covers these input files, the global inputs (lockfile, root manifests, workflow, evidence scripts), the commands, and the toolchain.
+
+- **Local:** `verify:pr` records passed fast suites in `.state/test-evidence.local.json`. If the fingerprint of a suite has not changed, the next run (including the pre-push hook) prints `[reuse]` and does not run that suite again. Run `node scripts/checks/verify-pr.mjs --fast --no-reuse` to run every suite.
+- **CI:** The `plan` job reuses a suite only when a successful run of the same workflow has evidence with the same fingerprint. The source run must belong to this repository. Its workflow and evidence scripts must match the current files. The `plan` job summary shows each suite as `run` or `reused`, with the fingerprint, source run, and reason.
+- **Each new HEAD gets a new `verify` run.** Reuse removes only duplicate runs of identical inputs. It never copies a result from an older commit to a newer commit.
+- If evidence is missing, expired, untrusted, or the API fails, the suite runs again.
+- If you add an import that reads a file outside the suite root, add that path to the suite inputs. The `scripts-fast` suite fails when a cross-package import is not declared.
+- Do not add `.skip`. Do not weaken assertions. Do not use `--no-verify`. Do not mark a suite as passed without a real run.
+
+## 3. Merge Procedure
+
+1. Get the PR HEAD SHA: `gh pr view <number> --json headRefOid,statusCheckRollup`.
+2. Confirm that `verify` is `SUCCESS` for that exact SHA. If it is pending, failed, or missing, do not merge.
+3. Merge with the verified SHA: `gh pr merge <number> --merge --match-head-commit <sha>`.
+4. If GitHub rejects the merge because HEAD changed, stop. Run the required checks again on the new HEAD.
+5. Never use `gh pr merge --admin`. Never change rulesets or branch protection to merge.
+6. Bypass only when the user approves this specific PR and HEAD SHA. Record the approver, the reason, the PR number, and the HEAD SHA in a PR comment before the merge.
+
+## 4. Mandatory Self-Audit Before Hand-Off
 
 Complete all four audits and record the results in `.github/PULL_REQUEST_TEMPLATE.md`:
 

@@ -1,0 +1,112 @@
+{
+  "job": "workshop-floor",
+  "provider": "UCloud through the existing Setsail gateway",
+  "model": "gemini-3.1-flash-image",
+  "returnedModel": "gemini-3.1-flash-image",
+  "route": "https://projteam-openrouter-proxy-790311698684.asia-east1.run.app/v1/chat/completions/ucloud",
+  "prompt": "Create original production background artwork for the same cozy hand-painted storybook farm game as the first attached workshop painting. Match its warm honey-brown plank floor, creamy plaster walls, timber beams, arched sunny window, copper cookware, softly painted shadows and three-quarter top-down camera. Use the second attached reference ONLY to understand the SIX parallel machine layout. This must be a full opaque 16:9 wooden workshop room intended for 1280x720 coordinates, not a UI or card. On its large clear central floor, show exactly SIX empty low wooden machine floor platforms arranged in two staggered rows of three, roughly centered at (330,330),(640,330),(950,330) and (270,520),(580,520),(890,520). These are low subtle physical wood floor pads, not labeled cards, and must remain empty because game machine sprites are separate. Leave calm painted space in the upper-right for an orders panel and at least 90 pixels of uncluttered floor along the bottom. Keep shelves, produce baskets and cozy rustic accessories against outer walls only. Do NOT include any existing cream, jam or flower workstations, any machine, animal, character, product, text, numbers, labels, icons, UI bands, borders, clock, logo or watermark. Every pixel is fully opaque painted room scenery with natural light, no transparent or washed-out overlay.",
+  "referenceImages": [
+    {
+      "file": "apps/client/src/plugins/games/qq-farm/assets/workshop-scene.webp",
+      "sha256": "d8f8fa0ced9642858851e289918f8e8f816f4e7f9f6a991b5ccb53add77c227a",
+      "role": "Actual uploaded style or composition reference"
+    },
+    {
+      "file": ".docs/qq-farm-overhaul/refs/07-qq-workshop-6-machines-and-orders-reference.png",
+      "sha256": "e14364723abf2fb7c371eb7b7bc3d4bac7870bd44d609a2e46a767e26a713e6f",
+      "role": "Actual uploaded style or composition reference"
+    }
+  ],
+  "requestedImageConfig": {
+    "aspect_ratio": "16:9",
+    "image_size": "2K"
+  },
+  "requestedAt": "2026-12-08T10:52:02.665Z",
+  "generatedAt": "2026-12-08T10:52:16.273Z",
+  "usage": {
+    "billing_usage": {
+      "gemini_usage_metadata": {
+        "cachedContentTokenCount": 0,
+        "candidatesTokenCount": 1120,
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "promptTokenCount": 2549,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 309
+          }
+        ],
+        "thoughtsTokenCount": 0,
+        "toolUsePromptTokenCount": 0,
+        "toolUsePromptTokensDetails": [],
+        "totalTokenCount": 3669
+      },
+      "semantic": "gemini",
+      "source": "gemini_chat"
+    },
+    "claude_cache_creation_1_h_tokens": 0,
+    "claude_cache_creation_5_m_tokens": 0,
+    "completion_tokens": 1120,
+    "completion_tokens_details": {
+      "audio_tokens": 0,
+      "image_tokens": 1120,
+      "reasoning_tokens": 0,
+      "text_tokens": 0
+    },
+    "input_tokens": 0,
+    "input_tokens_details": null,
+    "output_tokens": 0,
+    "prompt_tokens": 2549,
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cached_tokens": 0,
+      "image_tokens": 2240,
+      "text_tokens": 309
+    },
+    "total_tokens": 3669
+  },
+  "sourceImage": {
+    "file": ".scripts/qq-farm-overhaul/runs/workshop-floor-1/source.png",
+    "sha256": "4ce175922c8f0ac1683b6a3b330dbe9cf1a687ab9971c7549974cc93c032b0eb",
+    "bytes": 1815875,
+    "width": 1376,
+    "height": 768
+  },
+  "subject": "six-pad workshop interior",
+  "extraction": {
+    "background": true,
+    "dimensions": [1280, 720],
+    "encoding": "WebP quality 90, compression 6"
+  },
+  "output": {
+    "file": "workshop-scene-v2.webp",
+    "bytes": 177286,
+    "sha256": "ae36eb52c78f0def7f774d02cb8f35577687c11a4a9a23dac5e47a9f315d3991",
+    "dimensions": [1280, 720],
+    "alpha": {
+      "min": 255,
+      "max": 255,
+      "transparentPixels": 0,
+      "opaquePixels": 921600
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "reviewedAt": "2026-12-08T10:53:25.838Z",
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": ".scripts/qq-farm-overhaul/runs/workshop-floor-1/review-light-dark.png",
+      "sha256": "58d319fbba9fe527e11ca6b3e2de2ef50fd92223e34fed212abd9ce46301c142"
+    },
+    "notes": "Inspected the final 1280x720 WebP at full size. Warm wooden room and matching perspective; six separate empty physical machine pads with clear floor around them. No baked-in UI or labels. Actual pads form a staggered diamond layout rather than the requested two straight rows; CP-4 must place interactions on the observed pads."
+  }
+}

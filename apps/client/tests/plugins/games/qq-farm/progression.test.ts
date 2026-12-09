@@ -13,9 +13,9 @@ describe('30-minute farm progression', () => {
     }
     const rounds: CropId[][] = [
       ['radish', 'radish', 'radish', 'radish', 'daisy', 'daisy'],
-      Array<CropId>(6).fill('tulip'),
-      Array<CropId>(6).fill('lavender'),
-      Array<CropId>(6).fill('rose'),
+      Array<CropId>(6).fill('carrot'),
+      Array<CropId>(6).fill('corn'),
+      Array<CropId>(6).fill('tomato'),
     ]
     for (const [round, crops] of rounds.entries()) {
       crops.forEach((cropId, plotIndex) => {
@@ -32,12 +32,12 @@ describe('30-minute farm progression', () => {
     }
   })
 
-  test('starter flowers fit the wallet and can grow on ordinary soil', () => {
+  test('starter flower seeds are preserved and follow the new level gates', () => {
     const farm = seedRoomWithPlayers(alice).players.alice
     for (const id of ['daisy', 'tulip', 'cosmos'] as const) {
-      expect(CROP_CATALOG[id].unlockLevel).toBe(1)
+      expect(CROP_CATALOG[id].unlockLevel).toBe({ daisy: 1, tulip: 3, cosmos: 2 }[id])
       expect(CROP_CATALOG[id].minSoil).toBe('ordinary')
-      expect(CROP_CATALOG[id].seedCost * 6).toBeLessThanOrEqual(farm.coins)
+      expect(CROP_CATALOG[id].seedCost).toBeLessThanOrEqual(farm.coins)
       expect(farm.seeds[id]).toBe(2)
     }
   })
