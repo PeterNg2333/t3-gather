@@ -36,6 +36,7 @@ import {
   writeSkill,
   backdateSkill,
   saveAgain,
+  picture,
 } from './security.setup.mjs'
 
 describe('verified Google allowlist and profile boundaries', () => {
@@ -422,12 +423,17 @@ describe('presence and projectile payload boundaries', () => {
 describe('lobby effect broadcast and quota boundaries', () => {
   it('lets a teammate cast once, lets others read it, and keeps the quota private', async () => {
     const { alice, bob } = clients
-    await castEffect(alice, effectSpec())
+    const impactPieces = ['groundCrack', 'slash', 'vortex', 'swirl', 'orb', 'eruption']
+    await castEffect(alice, effectSpec({ layers: impactPieces.map((piece) => layer({ piece })) }))
     const pointer = (await get(ref(bob.database, `aifx/${alice.uid}`))).val()
     const body = (await get(ref(bob.database, `aifxBody/${alice.uid}`))).val()
     assert.equal(pointer.spec, undefined)
     assert.equal(body.t, pointer.t)
     assert.equal(body.spec.name, 'Golden Rain')
+    assert.deepEqual(
+      body.spec.layers.map((entry) => entry.piece),
+      impactPieces,
+    )
     await denied(get(ref(bob.database, `aifxQuota/${alice.uid}`)))
     assert.equal((await get(ref(alice.database, `aifxQuota/${alice.uid}`))).val().c, 1)
   })
@@ -522,7 +528,7 @@ describe('lobby effect broadcast and quota boundaries', () => {
     ],
     ['no layers', effectSpec({ layers: [] })],
     ['a seventh layer', effectSpec({ layers: Array.from({ length: 7 }, () => layer()) })],
-    ['an unknown piece', effectSpec({ layers: [layer({ piece: 'meteor' })] })],
+    ['an unknown piece', effectSpec({ layers: [layer({ piece: 'hologram' })] })],
     ['a count of 25', effectSpec({ layers: [layer({ count: 25 })] })],
     ['a count of 0', effectSpec({ layers: [layer({ count: 0 })] })],
     ['a scale of 5', effectSpec({ layers: [layer({ scale: 5 })] })],
@@ -534,6 +540,32 @@ describe('lobby effect broadcast and quota boundaries', () => {
     ],
     ['a layer shorter than 100 ms', effectSpec({ layers: [layer({ durationMs: 99 })] })],
     ['an extra layer key', effectSpec({ layers: [layer({ src: 'https://evil.example/a.png' })] })],
+    ['an unknown sprite', effectSpec({ layers: [layer({ sprite: 'custom3' })] })],
+    ['a third picture', effectSpec({ pictures: [picture(), picture(), picture()] })],
+    ['a picture size of 17', effectSpec({ pictures: [picture({ size: 17 })] })],
+    ['a picture size of 7', effectSpec({ pictures: [picture({ size: 7 })] })],
+    ['a fractional picture size', effectSpec({ pictures: [picture({ size: 8.5 })] })],
+    [
+      'a seventh picture colour',
+      effectSpec({ pictures: [picture({ colors: Array.from({ length: 7 }, () => '#ffffff') })] }),
+    ],
+    ['a named picture colour', effectSpec({ pictures: [picture({ colors: ['red'] })] })],
+    [
+      'a picture row longer than the size',
+      effectSpec({ pictures: [picture({ rows: ['111111111', ...picture().rows.slice(1)] })] }),
+    ],
+    [
+      'a picture row with markup',
+      effectSpec({ pictures: [picture({ rows: ['<img>...', ...picture().rows.slice(1)] })] }),
+    ],
+    [
+      'a seventeenth picture row',
+      effectSpec({
+        pictures: [picture({ rows: Array.from({ length: 17 }, () => '11111111') })],
+      }),
+    ],
+    ['an extra picture key', effectSpec({ pictures: [picture({ src: 'https://evil.example' })] })],
+    ['a picture without rows', effectSpec({ pictures: [{ size: 8, colors: ['#ffffff'] }] })],
   ]
   for (const [label, spec] of hostile)
     it(`rejects ${label}`, () => denied(castEffect(clients.bob, spec)))
@@ -557,6 +589,25 @@ describe('lobby effect broadcast and quota boundaries', () => {
       ),
     })
     await castEffect(bob, spec)
+  })
+
+  it('accepts an effect with two drawn pictures and lets teammates read them', async () => {
+    const { carol, alice } = clients
+    const largest = picture({
+      size: 16,
+      colors: Array.from({ length: 6 }, () => '#abcdef'),
+      rows: Array.from({ length: 16 }, () => '123456.123456.12'),
+    })
+    await castEffect(
+      carol,
+      effectSpec({
+        layers: [layer({ piece: 'rain', sprite: 'custom1' }), layer({ sprite: 'custom2' })],
+        pictures: [picture(), largest],
+      }),
+    )
+    const body = (await get(ref(alice.database, `aifxBody/${carol.uid}`))).val()
+    assert.deepEqual(body.spec.pictures, [picture(), largest])
+    assert.equal(body.spec.layers[0].sprite, 'custom1')
   })
 })
 
@@ -670,6 +721,8 @@ describe('skill document boundaries', () => {
       { ...skillSpec(), phases: { windup: [layer()], impact: [], linger: [] } },
     ],
     ['phases longer than 2400 characters', skillSpec({ phases: 'x'.repeat(2401) })],
+    ['pictures longer than 900 characters', skillSpec({ pictures: 'x'.repeat(901) })],
+    ['pictures stored as a list', skillSpec({ pictures: [picture()] })],
   ]
   for (const [label, spec] of hostile)
     it(`rejects ${label}`, () => denied(writeSkill(clients.corporate, spec)))
@@ -813,5 +866,18 @@ describe('skill document boundaries', () => {
       })
     await denied(writeSkill(clients.alice, uptime(5999)))
     await writeSkill(clients.alice, uptime(6000))
+  })
+
+  it('accepts a resaved skill that carries drawn pictures', async () => {
+    const { dave } = clients
+    await backdateSkill(dave, TEN_MINUTES + 2000)
+    const pictures = JSON.stringify([picture(), picture({ colors: ['#000000'] })])
+    await setDoc(skillRef(dave), {
+      revision: 2,
+      generatedAt: serverTimestamp(),
+      spec: skillSpec({ name: 'Coffee Lob', pictures }),
+    })
+    const seen = await getDoc(skillRef(clients.alice, dave.uid))
+    assert.equal(seen.data().spec.pictures, pictures)
   })
 })

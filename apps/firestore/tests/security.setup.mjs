@@ -142,6 +142,21 @@ const effectSpec = (changes = {}) => ({
   layers: [layer()],
   ...changes,
 })
+const picture = (changes = {}) => ({
+  size: 8,
+  colors: ['#3b2314', '#ffffff'],
+  rows: [
+    '11111111',
+    '12222221',
+    '12222221',
+    '12222221',
+    '12222221',
+    '12222221',
+    '.122221.',
+    '..1111..',
+  ],
+  ...changes,
+})
 const quotaWrite = (client, changes = {}, stamp = databaseTimestamp()) => ({
   [`aifxQuota/${client.uid}`]: {
     t: stamp,
@@ -218,6 +233,7 @@ const saveAgain = (client, name) =>
   })
 
 export {
+  picture,
   backdateSkill,
   saveAgain,
   denied,

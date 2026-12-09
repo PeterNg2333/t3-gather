@@ -199,7 +199,7 @@
             "$i": {
               ".validate": "$i.matches(/^[0-5]$/) && newData.hasChildren(['piece', 'anchor', 'depth', 'motion', 'motif', 'sprite', 'color', 'blend', 'scale', 'count', 'startMs', 'durationMs', 'spin']) && newData.child('startMs').val() + newData.child('durationMs').val() <= newData.parent().parent().child('durationMs').val()",
               "piece": {
-                ".validate": "newData.isString() && newData.val().matches(/^(pillar|ringHalo|magicCircle|burst|projectile|orbit|rain|drop|flyAcross|aura|summon|wings|crest|sparkle)$/)"
+                ".validate": "newData.isString() && newData.val().matches(/^(pillar|ringHalo|magicCircle|burst|projectile|orbit|rain|drop|flyAcross|aura|summon|wings|crest|sparkle|groundCrack|slash|vortex|swirl|orb|eruption|lightning|shockwave|beam|meteor|spikes|cross|cone|claw|blades|fissure|explosion|puddle|chains|barrier|implode|vines|smoke|rays|portal|wave|wisps|confetti|rainbow|cloud|speedLines|heal|spotlight|glitch|bubbles|notes|coins)$/)"
               },
               "anchor": {
                 ".validate": "newData.isString() && newData.val().matches(/^(caster|target|screen)$/)"
@@ -214,7 +214,7 @@
                 ".validate": "newData.isString() && newData.val().matches(/^(none|runes|rings|cardSuits|stars|snowflakes|petals|hearts|leaves|flames|bubbles|feathers|notes|gifts)$/)"
               },
               "sprite": {
-                ".validate": "newData.isString() && newData.val().matches(/^(none|card|gift|tree|sleigh|star|snowflake|petal|lantern|firework|feather|crystal|heart|balloon|bird|snowman)$/)"
+                ".validate": "newData.isString() && newData.val().matches(/^(none|card|gift|tree|sleigh|star|snowflake|petal|lantern|firework|feather|crystal|heart|balloon|bird|snowman|custom1|custom2)$/)"
               },
               "color": {
                 ".validate": "newData.isString() && newData.val().matches(/^(primary|secondary|glow)$/)"
@@ -236,6 +236,27 @@
               },
               "spin": {
                 ".validate": "newData.isNumber() && newData.val() >= -2 && newData.val() <= 2"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "pictures": {
+            "$p": {
+              ".validate": "$p.matches(/^[0-1]$/) && newData.hasChildren(['size', 'colors', 'rows'])",
+              "size": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 8 && newData.val() <= 16"
+              },
+              "colors": {
+                "$c": {
+                  ".validate": "$c.matches(/^[0-5]$/) && newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+                }
+              },
+              "rows": {
+                "$r": {
+                  ".validate": "$r.matches(/^([0-9]|1[0-5])$/) && newData.isString() && newData.val().matches(/^[.1-6]{8,16}$/) && newData.val().length === newData.parent().parent().child('size').val()"
+                }
               },
               "$other": {
                 ".validate": false

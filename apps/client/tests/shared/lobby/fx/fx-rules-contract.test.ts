@@ -13,6 +13,7 @@ import {
   FX_SPRITES,
 } from '@/shared/lobby/fx/fx.constants.ts'
 import { FX_QUOTA } from '@/shared/lobby/fx/fx-quota.helper.ts'
+import { FX_PICTURE_LIMITS, PICTURE_SPRITES } from '@/shared/lobby/fx/fx-picture.dto.ts'
 
 interface Node {
   '.validate'?: string
@@ -90,6 +91,20 @@ describe('RTDB rules match the effect constants', () => {
     expect(validate(rules.aifxBody.$uid)).toContain(
       "child('aifx').child($uid).child('t').val() === now",
     )
+  })
+
+  test('picture limits match', () => {
+    const picture = (spec.pictures as unknown as Record<string, Record<string, Node>>).$p
+    const colors = picture?.colors as unknown as Record<string, Node>
+    const rows = picture?.rows as unknown as Record<string, Node>
+    expect(validate(picture as Node)).toContain(`/^[0-${FX_PICTURE_LIMITS.max - 1}]$/`)
+    expect(bounds(picture?.size)).toEqual([FX_PICTURE_LIMITS.size.min, FX_PICTURE_LIMITS.size.max])
+    expect(validate(colors.$c)).toContain(`/^[0-${FX_PICTURE_LIMITS.colorsMax - 1}]$/`)
+    expect(validate(rows.$r)).toContain(`[.1-${FX_PICTURE_LIMITS.colorsMax}]`)
+    expect(validate(rows.$r)).toContain(
+      `{${FX_PICTURE_LIMITS.size.min},${FX_PICTURE_LIMITS.size.max}}`,
+    )
+    for (const sprite of PICTURE_SPRITES) expect(enumOf(layer.sprite)).toContain(sprite)
   })
 
   test('quota limits match', () => {

@@ -1,12 +1,13 @@
 import type Phaser from 'phaser'
 import type { FxBudget } from './fx-timeline.helper.ts'
-import type { FxLayer } from '@/shared/lobby/fx/fx.types.ts'
+import type { FxLayer, FxPicture } from '@/shared/lobby/fx/fx.types.ts'
 
 const REDUCED_ALPHA_CAP = 0.6
 
 interface PieceContext {
   scene: Phaser.Scene
   layer: FxLayer
+  pictures: readonly FxPicture[]
   budget: FxBudget
   artScale: number
   tileSize: number

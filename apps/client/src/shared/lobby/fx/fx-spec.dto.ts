@@ -13,6 +13,12 @@ import {
   FX_PIECES,
   FX_SPRITES,
 } from './fx.constants.ts'
+import {
+  cleanPictures,
+  FxPictureSchema,
+  withDefaultPictures,
+  withPictureSprites,
+} from './fx-picture.dto.ts'
 import type { EffectSpec, FxIntensity, FxLayer, FxPalette, HexColor } from './fx.types.ts'
 
 const FxLayerSchema = z.object({
@@ -47,6 +53,7 @@ const EffectSpecSchema = z.object({
   shake: z.number(),
   flash: z.number(),
   layers: z.array(FxLayerSchema),
+  pictures: z.array(FxPictureSchema),
 })
 
 type RawEffect = z.infer<typeof EffectSpecSchema>
@@ -133,11 +140,12 @@ const hintFor = (issue: z.core.$ZodIssue): string => {
 }
 
 const parseEffectSpec = (payload: unknown): EffectParse => {
-  const parsed = EffectSpecSchema.safeParse(payload)
+  const parsed = EffectSpecSchema.safeParse(withDefaultPictures(payload))
   if (!parsed.success)
     return { ok: false, hints: parsed.error.issues.slice(0, FX_LIMITS.hintsMax).map(hintFor) }
   const raw = parsed.data
   if (raw.layers.length === 0) return { ok: false, hints: ['layers: too small'] }
+  const pictures = cleanPictures(raw.pictures)
   const durationMs = toInt(
     raw.durationMs,
     FX_LIMITS.effectDurationMs.min,
@@ -155,7 +163,8 @@ const parseEffectSpec = (payload: unknown): EffectParse => {
       flash: toIntensity(raw.flash),
       layers: raw.layers
         .slice(0, FX_LIMITS.effectLayersMax)
-        .map((layer) => cleanLayer(layer, durationMs)),
+        .map((layer) => withPictureSprites(cleanLayer(layer, durationMs), pictures)),
+      ...(pictures.length > 0 ? { pictures } : {}),
     },
   }
 }

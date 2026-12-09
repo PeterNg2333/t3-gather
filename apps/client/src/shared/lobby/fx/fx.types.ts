@@ -15,6 +15,43 @@ type FxPiece =
   | 'wings'
   | 'crest'
   | 'sparkle'
+  | 'groundCrack'
+  | 'slash'
+  | 'vortex'
+  | 'swirl'
+  | 'orb'
+  | 'eruption'
+  | 'lightning'
+  | 'shockwave'
+  | 'beam'
+  | 'meteor'
+  | 'spikes'
+  | 'cross'
+  | 'cone'
+  | 'claw'
+  | 'blades'
+  | 'fissure'
+  | 'explosion'
+  | 'puddle'
+  | 'chains'
+  | 'barrier'
+  | 'implode'
+  | 'vines'
+  | 'smoke'
+  | 'rays'
+  | 'portal'
+  | 'wave'
+  | 'wisps'
+  | 'confetti'
+  | 'rainbow'
+  | 'cloud'
+  | 'speedLines'
+  | 'heal'
+  | 'spotlight'
+  | 'glitch'
+  | 'bubbles'
+  | 'notes'
+  | 'coins'
 
 type FxMotif =
   | 'none'
@@ -49,6 +86,8 @@ type FxSprite =
   | 'balloon'
   | 'bird'
   | 'snowman'
+  | 'custom1'
+  | 'custom2'
 
 type FxElement = 'fire' | 'water' | 'snow' | 'light' | 'shadow' | 'nature' | 'arcane' | 'neutral'
 
@@ -89,6 +128,12 @@ interface FxLayer {
   spin: number
 }
 
+interface FxPicture {
+  size: number
+  colors: HexColor[]
+  rows: string[]
+}
+
 interface EffectSpec {
   v: 1
   kind: 'effect'
@@ -98,6 +143,7 @@ interface EffectSpec {
   shake: FxIntensity
   flash: FxIntensity
   layers: FxLayer[]
+  pictures?: FxPicture[]
 }
 
 export type {
@@ -115,5 +161,6 @@ export type {
   FxIntensity,
   FxPalette,
   FxLayer,
+  FxPicture,
   EffectSpec,
 }

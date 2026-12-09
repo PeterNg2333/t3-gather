@@ -167,6 +167,8 @@ const GLYPHS: Readonly<Record<Exclude<FxSprite, 'none'>, Glyph>> = {
   balloon: { draw: balloon, tinted: false },
   bird: { draw: bird, tinted: false },
   snowman: { draw: snowman, tinted: false },
+  custom1: { draw: star, tinted: true },
+  custom2: { draw: star, tinted: true },
 }
 
 interface GlyphTexture {

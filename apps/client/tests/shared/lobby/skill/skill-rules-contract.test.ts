@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import rulesRaw from '@repo/apps/firestore/firestore.rules.tmpl?raw'
 import databaseRulesRaw from '@repo/apps/firestore/database.rules.tmpl.json?raw'
 import { FX_ELEMENTS, FX_GRADIENTS, FX_LIMITS, FX_MOTIFS } from '@/shared/lobby/fx/fx.constants.ts'
+import { FX_PICTURE_LIMITS } from '@/shared/lobby/fx/fx-picture.dto.ts'
 import {
   SKILL_DAMAGE_TEXTS,
   SKILL_DELIVERIES,
@@ -39,6 +40,9 @@ describe('Firestore skills rules match the shared constants', () => {
       "spec.skillKind + ' ' + spec.element + ' ' + spec.shape + ' ' + spec.delivery + ' ' + spec.stacking + ' ' + spec.damageText + ' ' + spec.statusIcon",
     )
     expect(skill).toContain('spec.size() == 23')
+    expect(skill).toContain(
+      `spec.size() == 24 && spec.pictures is string && spec.pictures.size() <= ${FX_PICTURE_LIMITS.jsonMax}`,
+    )
   })
 
   test('palette gradient lists exactly the shared values', () => {

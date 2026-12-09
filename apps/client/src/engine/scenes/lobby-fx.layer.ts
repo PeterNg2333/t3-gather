@@ -140,6 +140,7 @@ class LobbyFxLayer {
     const context: PieceContext = {
       scene: this.scene,
       layer,
+      pictures: spec.pictures ?? [],
       budget: handle.budget,
       artScale: artScale(this.tileSize),
       tileSize: this.tileSize,

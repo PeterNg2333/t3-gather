@@ -249,7 +249,7 @@ service cloud.firestore {
 
     function validSkill(spec) {
       return spec is map
-        && spec.size() == 23
+        && (spec.size() == 23 || (spec.size() == 24 && spec.pictures is string && spec.pictures.size() <= 900))
         && spec.v == 1 && spec.kind == 'skill'
         && spec.name is string && spec.name.matches('^[^<>{}\\\\]{1,32}$')
         && spec.flavor is string && spec.flavor.matches('^[^<>{}\\\\]{0,120}$')

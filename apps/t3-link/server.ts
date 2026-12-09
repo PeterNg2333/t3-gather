@@ -4,6 +4,7 @@ import { LINK_ADDRESS } from './constants.ts'
 import { readMcpEndpoint } from './endpoint.helper.ts'
 import { GenerationService, generationConfig } from './generation.service.ts'
 import { createLinkServer } from './http.host.ts'
+import { loadPieceGuide } from './piece-guide.helper.ts'
 import { createQuestionService, questionConfig } from './qa.service.ts'
 import { createT3Connection } from './t3.connection.ts'
 
@@ -12,6 +13,7 @@ const baseUrl = `http://${LINK_ADDRESS.hostname}:${LINK_ADDRESS.port}`
 const connection = createT3Connection(endpoint, new URL('/oauth/callback', baseUrl))
 const generation = new GenerationService(generationConfig(), {
   template: readFileSync(new URL('./prompts/fx-generator.v1.md', import.meta.url), 'utf8'),
+  pieceGuide: loadPieceGuide(),
   schemas: {
     effect: fileURLToPath(new URL('./schemas/effect-spec.v1.json', import.meta.url)),
     skill: fileURLToPath(new URL('./schemas/skill-spec.v1.json', import.meta.url)),
