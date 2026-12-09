@@ -300,6 +300,32 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     })
   })
 
+  test('partial barn sales write through the real rules and reject oversized quantities', async () => {
+    const room = createRoom()
+    await room.turn('alice', { type: 'join' })
+    await room.turn('bob', { type: 'join' })
+    let state = await room.read()
+    const uid = players.alice.user.uid
+    state.players[uid].barn.radish = 20
+    const coins = state.players[uid].coins
+    await seedRoom(room, state)
+    await room.turn('alice', { type: 'sell-crop', cropId: 'radish', quantity: 7 })
+    state = await room.read()
+    expect(state.players[uid].barn.radish).toBe(13)
+    const afterPartial = state.players[uid].coins
+    expect(afterPartial).toBeGreaterThan(coins)
+    await expect(
+      room.turn('alice', { type: 'sell-crop', cropId: 'radish', quantity: 14 }),
+    ).rejects.toThrow(/Choose 1 to 13/)
+    state = await room.read()
+    expect(state.players[uid].barn.radish).toBe(13)
+    expect(state.players[uid].coins).toBe(afterPartial)
+    await room.turn('alice', { type: 'sell-crop', cropId: 'radish' })
+    state = await room.read()
+    expect(state.players[uid].barn.radish).toBe(0)
+    expect(state.players[players.bob.user.uid].coins).toBe(500)
+  })
+
   test('social stealing, dog penalties and care remain atomic across players', async () => {
     const room = createRoom()
     const now = Date.now()
