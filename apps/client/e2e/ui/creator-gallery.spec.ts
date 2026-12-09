@@ -2,8 +2,9 @@ import { fileURLToPath } from 'node:url'
 import type { Locator, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { captureVerificationViews } from '#e2e/support/verification.ts'
 
-type Action = 'idle' | 'walk'
+type Action = 'idle' | 'walk' | 'sit'
 type Facing = 'down' | 'right' | 'up'
 
 const sheets = {
@@ -43,18 +44,9 @@ const assignClip = async (wizard: Locator, action: Action, facing: Facing): Prom
 }
 
 const assignRequiredClips = async (wizard: Locator): Promise<void> => {
-  for (const action of ['idle', 'walk'] as const) {
-    for (const facing of ['down', 'right', 'up'] as const) {
-      await assignClip(wizard, action, facing)
-    }
-    await selectDirection(wizard, 'left')
-    await wizard.getByRole('button', { name: 'Mirror right frames' }).click()
-    await expect(
-      wizard.getByRole('group', { name: 'Direction' }).getByRole('button', {
-        name: 'left direction, assigned',
-      }),
-    ).toBeVisible()
-  }
+  await assignClip(wizard, 'idle', 'down')
+  await assignClip(wizard, 'walk', 'right')
+  await assignClip(wizard, 'sit', 'down')
 }
 
 const openGallery = async (page: Page): Promise<Locator> => {
@@ -63,7 +55,8 @@ const openGallery = async (page: Page): Promise<Locator> => {
   await expect(gallery).toBeVisible()
   await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toBeVisible()
   await gallery.getByRole('button', { name: 'Preview my appearance' }).click()
-  await expect(gallery.getByLabel('Appearance details')).toContainText('e2e-dave-avatar · v1')
+  await expect(gallery.getByLabel('Appearance details')).toContainText('e2e-dave-avatar · v-')
+  await expect(gallery.getByLabel('Appearance details')).toContainText('Dave renamed appearance')
   await expect
     .poll(() =>
       gallery.getByLabel('idle facing down preview').evaluate((element) => {
@@ -89,9 +82,7 @@ test('Creator upload publishes a personal appearance to Gallery and survives rel
   await page.getByRole('button', { name: 'Open Creator wizard' }).click()
   const wizard = page.getByRole('dialog', { name: 'Creator wizard' })
   await expect(wizard).toBeVisible()
-  await wizard.getByLabel('Name', { exact: true }).fill('Dave browser appearance')
-  await wizard.getByLabel('Package ID', { exact: true }).fill('e2e-dave-avatar')
-  await wizard.getByLabel('Version', { exact: true }).fill('v1')
+  await expect(wizard.getByRole('button', { name: 'Add source images' })).toBeEnabled()
   await wizard.getByLabel('Choose source images').setInputFiles(sourcePaths)
   for (const name of Object.values(sheets)) {
     await wizard.getByRole('button', { name, exact: true }).click()
@@ -103,27 +94,61 @@ test('Creator upload publishes a personal appearance to Gallery and survives rel
   }
 
   const steps = wizard.getByRole('navigation', { name: 'Creator steps' })
-  await steps.getByRole('button', { name: 'Check and export' }).click()
-  await expect(wizard.getByText('Fix before export')).toBeVisible()
+  await steps.getByRole('button', { name: 'Preview and use' }).click()
+  await wizard.getByLabel('Name', { exact: true }).fill('')
+  await expect(wizard.getByText('Fix before use')).toBeVisible()
+  await wizard.getByText('Export ZIP / official Gallery', { exact: true }).click()
   await expect(wizard.getByRole('button', { name: 'Check package' })).toBeDisabled()
-  await expect(wizard.getByRole('button', { name: 'Use as my personal appearance' })).toHaveCount(0)
+  await expect(wizard.getByRole('button', { name: 'Use as my personal appearance' })).toBeDisabled()
+  await expect(wizard.getByText('Add at least one Stand frame.', { exact: true })).toBeVisible()
+  await expect(wizard.getByText('Enter a name.', { exact: true })).toBeVisible()
+  await expect(wizard.getByLabel('Name', { exact: true })).toHaveValue('')
+  await wizard.getByLabel('Name', { exact: true }).fill('Dave browser appearance')
+  await wizard.getByText('Advanced export settings', { exact: true }).click()
+  await wizard.getByLabel('Package ID', { exact: true }).fill('e2e-dave-avatar')
+  await expect(wizard.getByText('Enter a name.', { exact: true })).toHaveCount(0)
 
-  await steps.getByRole('button', { name: 'Assign' }).click()
+  await steps.getByRole('button', { name: 'Actions', exact: true }).click()
   await assignRequiredClips(wizard)
   await wizard.getByRole('button', { name: 'Save draft' }).click()
   await expect(wizard.getByText('Draft saved on this device.')).toBeVisible()
-  await steps.getByRole('button', { name: 'Check and export' }).click()
-  await expect(wizard.getByText('Fix before export')).toHaveCount(0)
+  await steps.getByRole('button', { name: 'Preview and use' }).click()
+  await expect(wizard.getByText('Fix before use')).toHaveCount(0)
+  await captureVerificationViews(page, 'Creator preview and use')
+  await page.setViewportSize({ width: 390, height: 320 })
+  await expect(wizard.getByLabel('Name', { exact: true })).toBeInViewport()
+  await expect(
+    wizard.getByRole('button', { name: 'Use as my personal appearance' }),
+  ).toBeInViewport()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await wizard.getByText('Export ZIP / official Gallery', { exact: true }).click()
   await wizard.getByRole('button', { name: 'Check package' }).click()
   await expect(wizard.getByRole('button', { name: 'Download ZIP' })).toBeVisible({
     timeout: 60_000,
   })
+  await page.setViewportSize({ width: 640, height: 480 })
+  await wizard.getByLabel('Name', { exact: true }).fill('Dave renamed appearance')
+  await expect(wizard.getByLabel('Name', { exact: true })).toBeInViewport()
+  await expect(wizard.getByRole('button', { name: 'Download ZIP' })).toHaveCount(0)
+  await expect(wizard.getByRole('button', { name: 'Use as my personal appearance' })).toBeEnabled()
+  await expect(wizard.getByRole('button', { name: 'Check package' })).toBeEnabled()
+  await wizard.getByRole('button', { name: 'Save draft' }).click()
+  await expect(wizard.getByText('Draft saved on this device.')).toBeVisible()
   await wizard.getByRole('button', { name: 'Use as my personal appearance' }).click()
   await expect(wizard.getByText('Personal appearance applied.')).toBeVisible({
     timeout: 60_000,
   })
   await wizard.getByRole('button', { name: 'Close wizard' }).click()
   await expect(wizard).not.toBeVisible()
+
+  await page.getByRole('button', { name: 'Open Creator wizard' }).click()
+  await wizard.getByRole('button', { name: 'Resume', exact: true }).click()
+  await steps.getByRole('button', { name: 'Preview and use' }).click()
+  await expect(wizard.getByLabel('Name', { exact: true })).toHaveValue('Dave renamed appearance')
+  await wizard.getByText('Advanced export settings', { exact: true }).click()
+  await expect(wizard.getByLabel('Package ID', { exact: true })).toHaveValue('e2e-dave-avatar')
+  await expect(wizard.getByText('Fix before use')).toHaveCount(0)
+  await wizard.getByRole('button', { name: 'Close wizard' }).click()
 
   let gallery = await openGallery(page)
   const thumbnail = gallery.getByRole('button', { name: 'Preview my appearance' }).locator('img')

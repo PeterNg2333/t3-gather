@@ -245,10 +245,15 @@ class CreatorAtlas {
   }
 
   private async addThumbnail(): Promise<Blob> {
-    const front = directClip(this.draft.clips, 'idle', 'down')?.frames[0]
+    const front =
+      directClip(this.draft.clips, 'idle', 'down')?.frames[0] ??
+      APPEARANCE_FACINGS.map(
+        (facing) => directClip(this.draft.clips, 'idle', facing)?.frames[0],
+      ).find(Boolean)
     const frontCell = front && sourceCell(this.draft.sources, front.sourceId, front.cellIndex)
     const frontBitmap = frontCell && this.bitmaps.get(frontCell.source.id)
-    if (!frontCell || !frontBitmap) throw new Error('Assign a front idle frame for the thumbnail.')
+    if (!frontCell || !frontBitmap)
+      throw new Error('Add at least one Stand frame for the thumbnail.')
     const thumbnail = document.createElement('canvas')
     thumbnail.width = 128
     thumbnail.height = 128

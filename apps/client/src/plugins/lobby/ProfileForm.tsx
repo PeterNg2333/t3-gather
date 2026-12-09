@@ -1,8 +1,7 @@
 import type { SessionPort, User } from '@/kernel/sdk.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { ActionPatternHelp, ArtworkPreview, MountPicker } from './ProfileArtwork.tsx'
-import { ProfileAppearanceUpload } from './ProfileAppearanceUpload.tsx'
+import { ArtworkPreview, MountPicker } from './ProfileArtwork.tsx'
 import { useProfileDraft } from './profile.hooks.ts'
 
 const ProfileForm = ({
@@ -49,14 +48,12 @@ const ProfileForm = ({
           {statusText.length}/{DATA_VALUES.statusTextMaxLength} · Leave empty to clear
         </span>
       </label>
-      <ProfileAppearanceUpload session={session} />
       <MountPicker
         assets={draft.assets}
         state={draft.assetState}
         busy={saving}
         onSelect={draft.selectMount}
       />
-      <ActionPatternHelp onCopyFailed={draft.setError} />
       {mountUrl && (
         <ArtworkPreview
           url={mountUrl}

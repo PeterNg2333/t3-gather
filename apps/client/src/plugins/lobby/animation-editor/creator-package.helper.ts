@@ -23,6 +23,7 @@ import {
 } from './creator-atlas.helper.ts'
 import { detectImageMime } from './source-image.helper.ts'
 import { zipEntries } from './creator-zip.helper.ts'
+import { completeAppearanceDirections } from './creator-direction.helper.ts'
 
 interface CreatorPackage {
   blob: Blob
@@ -127,12 +128,10 @@ const exportProblems = (draft: LiveDraft): string[] => {
     )
   )
     problems.push('Fix a source grid that does not fit its image.')
-  for (const action of ['idle', 'walk'] as const) {
-    for (const facing of APPEARANCE_FACINGS) {
-      if (!resolvedClip(draft.clips, action, facing)?.frames.length)
-        problems.push(`Assign ${action} · ${facing}.`)
-    }
-  }
+  if (
+    !APPEARANCE_FACINGS.some((facing) => resolvedClip(draft.clips, 'idle', facing)?.frames.length)
+  )
+    problems.push('Add at least one Stand frame.')
   problems.push(...clipProblems(draft))
   return [...new Set(problems)]
 }
@@ -211,7 +210,7 @@ const buildCreatorPackage = async (draft: LiveDraft): Promise<CreatorPackage> =>
     displayHeightTiles: draft.displayHeightTiles,
     thumbnailId: 'thumbnail',
     payloads: atlas.payloads,
-    clips: atlas.clips,
+    clips: completeAppearanceDirections(atlas.clips),
   }
   const errors = validateAppearanceManifest(manifest)
   if (errors.length) throw new Error(errors[0])

@@ -34,7 +34,6 @@ class CreatorOfficeScene extends LobbyScene {
   private readonly pendingImages = new Map<string, HTMLImageElement>()
   private readonly failedImages = new Set<string>()
   private active = false
-  private showingFallback = false
 
   constructor(
     config: LobbySceneConfig,
@@ -88,12 +87,12 @@ class CreatorOfficeScene extends LobbyScene {
         ? gridCell(source.image.width, source.image.height, source.grid, frame.cellIndex)
         : null
     if (!source || !frame || !crop) {
-      this.showFallback(placement.actor)
+      this.sprite?.setVisible(false)
       return
     }
     const key = `creator-source-${source.id}`
     if (!this.textures.exists(key)) {
-      this.showFallback(placement.actor)
+      this.sprite?.setVisible(false)
       this.loadSource(source, key)
       return
     }
@@ -113,28 +112,6 @@ class CreatorOfficeScene extends LobbyScene {
       .setDisplaySize(crop.w * scale, crop.h * scale)
       .setFlipX(state.mirrored)
       .setVisible(true)
-    if (this.showingFallback) {
-      this.setEntities([])
-      this.showingFallback = false
-    }
-  }
-
-  private showFallback(actor: { x: number; y: number }): void {
-    this.sprite?.setVisible(false)
-    this.setEntities([
-      {
-        id: 'creator-preview-avatar',
-        spec: { presetId: 'default' },
-        motion: {
-          px: actor.x,
-          py: actor.y,
-          facing: this.inputState.facing,
-          moving: false,
-          frame: 0,
-        },
-      },
-    ])
-    this.showingFallback = true
   }
 
   private loadSource(source: LiveSource, key: string): void {

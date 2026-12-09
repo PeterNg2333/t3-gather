@@ -205,14 +205,26 @@ describe('Creator multi-source draft', () => {
     expect(resolvedClip(after, 'walk', 'left')?.mirrored).toBe(true)
   })
 
-  test('scene preview uses same-direction idle fallback then placeholder', () => {
+  test('scene preview reuses assigned artwork and mirrors side views', () => {
     const clips = setClip({}, 'idle', 'right', { frames: [side] })
     expect(sceneClip(clips, 'typing', 'right')).toMatchObject({
       action: 'idle',
       fallback: true,
       frames: [side],
     })
-    expect(sceneClip(clips, 'typing', 'up')).toBeNull()
+    expect(sceneClip(clips, 'typing', 'up')).toMatchObject({
+      action: 'idle',
+      fallback: true,
+      frames: [side],
+    })
+    expect(sceneClip(clips, 'walk', 'left')).toMatchObject({ mirrored: true, frames: [side] })
+    expect(sceneClip({}, 'idle', 'down')).toBeNull()
     expect(sceneClip(clips, 'idle', 'right')).toMatchObject({ fallback: false })
+    const leftOnly = setClip({}, 'idle', 'left', { frames: [side] })
+    const mirroredRight = setClip(leftOnly, 'idle', 'right', { mirrorOf: 'left' })
+    expect(sceneClip(mirroredRight, 'idle', 'down')).toMatchObject({
+      frames: [side],
+      mirrored: false,
+    })
   })
 })

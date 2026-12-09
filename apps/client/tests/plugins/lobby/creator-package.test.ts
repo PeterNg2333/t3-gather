@@ -90,13 +90,15 @@ describe('Creator package export', () => {
     )
   })
 
-  test('blocks missing essential directions and accepts a valid side mirror', () => {
+  test('allows reused directions but still rejects an invalid mirror and missing Stand', () => {
     const current = draft()
     expect(exportProblems(current)).toEqual([])
     delete current.clips.walk?.up
-    expect(exportProblems(current)).toContain('Assign walk · up.')
+    expect(exportProblems(current)).toEqual([])
     current.clips.walk = { ...current.clips.walk, up: { mirrorOf: 'right' } }
     expect(exportProblems(current)).toContain('walk · up has an invalid mirror.')
+    current.clips = { walk: draft().clips.walk }
+    expect(exportProblems(current)).toContain('Add at least one Stand frame.')
   })
 
   test('exports a contract-valid manifest, separate PNG assets, thumbnail and original source', async () => {
@@ -170,6 +172,21 @@ describe('Creator package export', () => {
     expect(compareCreatorVersion(result.manifest, previous).sameVersionConflict).toBe(true)
     previous.versionId = 'older'
     expect(compareCreatorVersion(result.manifest, previous).sameVersionConflict).toBe(false)
+
+    const front = current.clips.idle?.down
+    const side = current.clips.walk?.right
+    if (!front || !side) throw new Error('Missing fixture clips')
+    current.clips = { idle: { down: front }, sit: { down: front } }
+    const minimal = await buildCreatorPackage(current)
+    expect(validateAppearanceManifest(minimal.manifest)).toEqual([])
+    expect(minimal.manifest.payloads).toHaveLength(3)
+    expect(minimal.manifest.clips.walk).toEqual(minimal.manifest.clips.idle)
+    expect(minimal.manifest.clips.sit?.up).toEqual(minimal.manifest.clips.sit?.down)
+    current.clips.walk = { right: side }
+    const walking = await buildCreatorPackage(current)
+    expect(validateAppearanceManifest(walking.manifest)).toEqual([])
+    expect(walking.manifest.clips.walk.left).toEqual({ mirrorOf: 'right' })
+    expect(walking.manifest.payloads).toHaveLength(4)
   })
 
   test('rejects a payload over 256 KiB and releases decoded source images', async () => {

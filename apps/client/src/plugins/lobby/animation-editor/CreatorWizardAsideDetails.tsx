@@ -1,61 +1,32 @@
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Check,
-  Copy,
-  RotateCcw,
-  Scissors,
-} from 'lucide-react'
-import { CREATOR_FACINGS, resolvedClip } from './creator-draft.helper.ts'
+import { Check, Copy, RotateCcw, Scissors } from 'lucide-react'
 import { suggestGrid } from './sprite-sheet.helper.ts'
+import { WizardDirectionControls } from './CreatorWizardAsideActions.tsx'
 
 import type { WizardModel } from './creator-wizard.controller.ts'
 
-const facingIcons = { down: ArrowDown, up: ArrowUp, right: ArrowRight, left: ArrowLeft }
 const iconButton =
   'inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-sky-300 disabled:opacity-35'
 const field =
   'w-full min-w-0 rounded-lg border border-white/10 bg-black/25 px-2 py-1 text-sm text-white'
 
 const WizardAsideReview = ({ model }: { model: WizardModel }) => {
-  const { editor, step } = model
+  const { step, playing, setPlaying } = model
   return (
     <>
       {step === 'review' && (
-        <section className="space-y-2" aria-label="Direction coverage">
-          <h3 className="text-sm font-medium">Required directions</h3>
-          {(['idle', 'walk'] as const).map((requiredAction) => (
-            <div key={requiredAction} className="space-y-1">
-              <p className="text-xs font-medium">{requiredAction}</p>
-              <div className="flex gap-1">
-                {CREATOR_FACINGS.map((direction) => {
-                  const Icon = facingIcons[direction]
-                  const assigned = Boolean(
-                    resolvedClip(editor.draft.clips, requiredAction, direction)?.frames.length,
-                  )
-                  const isMirror = Boolean(
-                    editor.draft.clips[requiredAction]?.[direction] &&
-                    'mirrorOf' in editor.draft.clips[requiredAction][direction],
-                  )
-                  return (
-                    <span
-                      key={direction}
-                      title={`${requiredAction} · ${direction}: ${assigned ? (isMirror ? 'mirrored' : 'assigned') : 'missing'}`}
-                      aria-label={`${requiredAction} ${direction} ${assigned ? (isMirror ? 'mirrored' : 'assigned') : 'missing'}`}
-                      className={`flex size-9 items-center justify-center rounded-lg border ${assigned ? 'border-emerald-400/40 text-emerald-300' : 'border-rose-400/40 text-rose-300'}`}
-                    >
-                      <Icon size={16} aria-hidden />
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-          <p className="text-xs">
-            Check generates lossless PNG assets and validates the actual encoded sizes. It keeps the
-            draft and original images.
+        <section className="space-y-3" aria-label="Appearance preview controls">
+          <h3 className="text-sm font-medium">Preview</h3>
+          <WizardDirectionControls model={model} />
+          <button
+            type="button"
+            className="rounded-lg bg-white/10 px-3 py-2 text-sm"
+            onClick={() => setPlaying(!playing)}
+          >
+            {playing ? 'Pause preview' : 'Play preview'}
+          </button>
+          <p className="text-xs opacity-75">
+            One Stand frame is enough to start. Walk, Sit and other actions are optional. Missing
+            views reuse your artwork; side views can mirror each other.
           </p>
         </section>
       )}
@@ -63,59 +34,55 @@ const WizardAsideReview = ({ model }: { model: WizardModel }) => {
   )
 }
 
-const WizardAsideImport = ({ model }: { model: WizardModel }) => {
+const WizardAsideDraft = ({ model }: { model: WizardModel }) => {
   const { editor, step, promptCopied, setPromptCopied, copyPrompt } = model
   return (
     <>
-      {step === 'import' && (
+      {(step === 'import' || step === 'review') && (
         <section className="space-y-2" aria-label="Draft details">
-          <label className="block text-xs">
-            Name
-            <input
-              className={field}
-              maxLength={80}
-              value={editor.draft.name}
-              onChange={(event) => {
-                editor.setName(event.target.value)
-                setPromptCopied(false)
-              }}
-            />
-          </label>
-          <label className="block text-xs">
-            Package ID
-            <input
-              className={field}
-              maxLength={64}
-              placeholder="e.g. studio-avatar"
-              value={editor.draft.packageId}
-              onChange={(event) => editor.setPackageId(event.target.value)}
-            />
-          </label>
-          <label className="block text-xs">
-            Version
-            <input
-              className={field}
-              maxLength={64}
-              value={editor.draft.versionId}
-              onChange={(event) => editor.setVersionId(event.target.value)}
-            />
-          </label>
-          <label className="block text-xs">
-            Style
-            <select
-              className={field}
-              value={editor.draft.style}
-              onChange={(event) => {
-                editor.setStyle(event.target.value === 'smooth' ? 'smooth' : 'pixel')
-                setPromptCopied(false)
-              }}
-            >
-              <option value="pixel">Pixel</option>
-              <option value="smooth">Smooth</option>
-            </select>
-          </label>
-          <p className="text-xs">PNG, JPEG, WebP · up to 8 sources / 32 MiB</p>
-          <details className="rounded-lg border border-white/10 p-2 text-xs">
+          <details className="space-y-2 rounded-lg border border-white/10 p-2 text-xs">
+            <summary className="cursor-pointer">Advanced export settings</summary>
+            <label className="block text-xs">
+              Package ID
+              <input
+                className={field}
+                maxLength={64}
+                placeholder="e.g. studio-avatar"
+                value={editor.draft.packageId}
+                onChange={(event) => editor.setPackageId(event.target.value)}
+              />
+            </label>
+            <label className="block text-xs">
+              Version
+              <input
+                className={field}
+                maxLength={64}
+                value={editor.draft.versionId}
+                onChange={(event) => editor.setVersionId(event.target.value)}
+              />
+            </label>
+            <label className="block text-xs">
+              Style
+              <select
+                className={field}
+                value={editor.draft.style}
+                onChange={(event) => {
+                  editor.setStyle(event.target.value === 'smooth' ? 'smooth' : 'pixel')
+                  setPromptCopied(false)
+                }}
+              >
+                <option value="pixel">Pixel</option>
+                <option value="smooth">Smooth</option>
+              </select>
+            </label>
+          </details>
+          {step === 'import' && (
+            <p className="text-xs">PNG, JPEG, WebP · up to 8 sources / 32 MiB</p>
+          )}
+          <details
+            hidden={step !== 'import'}
+            className="rounded-lg border border-white/10 p-2 text-xs"
+          >
             <summary className="cursor-pointer">Prompt helper</summary>
             <label className="mt-2 block">
               Your style or character details
@@ -262,4 +229,4 @@ const WizardAsideSlice = ({ model }: { model: WizardModel }) => {
   )
 }
 
-export { WizardAsideReview, WizardAsideImport, WizardAsideSlice }
+export { WizardAsideReview, WizardAsideDraft, WizardAsideSlice }

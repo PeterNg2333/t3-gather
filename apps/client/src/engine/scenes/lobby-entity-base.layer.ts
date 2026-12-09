@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { personalKey } from './personal-appearance-key.helper.ts'
+import { personalKey, personalAssetKey } from './personal-appearance-key.helper.ts'
 import type { AssetLoader } from '@/engine/asset-loader.ts'
 import { type AvatarService } from '@/engine/avatar.ts'
 import { PHASER_CONSTANTS } from '@/engine/constants.ts'
@@ -47,6 +47,8 @@ export interface EntityNode {
   animationAction: string | null
   animationStartedAt: number
   appearanceFrameKey: string | null
+  appearanceIdentity: string | null
+  appearanceReady: boolean
 }
 
 abstract class LobbyEntityBaseLayer {
@@ -207,11 +209,30 @@ abstract class LobbyEntityBaseLayer {
     this.lastPersonalPruneAt = now
     for (const [key, record] of this.personalTextureBytes) {
       if (now - record.usedAt < 5_000 || this.pendingAppearanceAssets.has(key)) continue
+      if (this.personalTextureInView(key)) continue
       if ([...this.nodes.values()].some((node) => node.sprite.texture.key === key)) continue
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
       this.personalTextureBytes.delete(key)
       this.personalTextureKeys.delete(key)
     }
+  }
+
+  protected personalTextureInView(textureKey: string): boolean {
+    return [...this.nodes.values()].some((node) => {
+      const ref = node.entity.appearanceRef
+      if (ref?.source !== 'personal' || !this.personalInView(node)) return false
+      const manifest = this.personalManifests.get(personalKey(ref))
+      return (
+        manifest?.payloads.some(
+          (payload) =>
+            payload.layer !== 'thumbnail' &&
+            this.avatarService.textureForAsset(
+              personalAssetKey(ref, payload.id),
+              this.activeNamespace,
+            ) === textureKey,
+        ) ?? false
+      )
+    })
   }
 
   spriteOf(entityId: string): Phaser.GameObjects.Sprite | null {
@@ -300,6 +321,8 @@ abstract class LobbyEntityBaseLayer {
         animationAction: null,
         animationStartedAt: this.scene.time.now,
         appearanceFrameKey: null,
+        appearanceIdentity: null,
+        appearanceReady: false,
       }
       this.nodes.set(entity.id, node)
     }
@@ -314,7 +337,7 @@ abstract class LobbyEntityBaseLayer {
     node.baseScaleY = node.sprite.scaleY * (action?.scaleY ?? 1)
     this.chrome.sync(entity)
     this.place(node)
-    if (entity.action !== node.effectAction) {
+    if (node.appearanceReady && entity.action !== node.effectAction) {
       node.effectAction = entity.action
       playActionEffect(this.scene, this.effects, entity.action, {
         x: node.sprite.x,
@@ -356,6 +379,12 @@ abstract class LobbyEntityBaseLayer {
           actionName(node.entity.action, motion.moving && !motion.mount),
           this.scene.time.now,
         )
+    this.chrome.setVisible(id, node.appearanceReady)
+    if (!node.appearanceReady) {
+      this.mounts.remove(id)
+      node.overlay?.setVisible(false)
+      return
+    }
     const riderLift = this.mounts.place(
       node.entity,
       placement.x,
@@ -378,7 +407,8 @@ abstract class LobbyEntityBaseLayer {
     node.sprite.setTintMode(fill ? PHASER_CONSTANTS.tintFill : PHASER_CONSTANTS.tintMultiply)
 
     node.overlay
-      ?.setPosition(node.sprite.x, node.sprite.y)
+      ?.setVisible(true)
+      .setPosition(node.sprite.x, node.sprite.y)
       .setDepth(placement.depth + LOBBY_LAYOUT.depth.overlayBias)
     this.chrome.place(id, placement.x, node.sprite.y - node.sprite.displayHeight, motion.py)
   }

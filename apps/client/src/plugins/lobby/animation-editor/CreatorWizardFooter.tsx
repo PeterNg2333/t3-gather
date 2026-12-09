@@ -2,9 +2,6 @@ import { Download, PackageCheck, Save, UserRoundCheck } from 'lucide-react'
 
 import type { WizardModel } from './creator-wizard.controller.ts'
 
-const iconButton =
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-sky-300 disabled:opacity-35'
-
 const confirmationMessage = (confirmation: NonNullable<WizardModel['confirmation']>): string => {
   switch (confirmation.kind) {
     case 'grid':
@@ -94,42 +91,19 @@ const WizardStatus = ({ model }: { model: WizardModel }) => {
 }
 
 const WizardFooter = ({ model }: { model: WizardModel }) => {
-  const {
-    ctx,
-    editor,
-    step,
-    confirmation,
-    exporting,
-    personalBusy,
-    personalStatus,
-    verified,
-    sameVersionConflict,
-    previousStep,
-    applyPrivateAppearance,
-  } = model
+  const { editor, step, confirmation, exporting, personalStatus, appliedDraft, previousStep } =
+    model
   return (
     <>
-      <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-white/10 px-3 py-2">
-        {personalStatus && (
+      <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/10 px-3 py-2">
+        {personalStatus && appliedDraft === editor.draft && (
           <output role="status" className="mr-auto text-xs text-emerald-300">
             {personalStatus}
           </output>
         )}
-        {step === 'review' && verified && ctx.session.get()?.personalAppearance && (
-          <button
-            type="button"
-            className={iconButton}
-            aria-label="Use as my personal appearance"
-            title="Use as my personal appearance"
-            disabled={personalBusy || exporting || sameVersionConflict}
-            onClick={() => void applyPrivateAppearance()}
-          >
-            <UserRoundCheck size={17} aria-hidden />
-          </button>
-        )}
         <button
           type="button"
-          className={iconButton}
+          className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-2 py-2 text-xs disabled:opacity-40"
           aria-label="Save draft"
           title="Save draft"
           disabled={
@@ -143,6 +117,7 @@ const WizardFooter = ({ model }: { model: WizardModel }) => {
           onClick={() => void editor.save()}
         >
           <Save size={17} aria-hidden />
+          Save draft
         </button>
         <button
           type="button"
@@ -152,13 +127,40 @@ const WizardFooter = ({ model }: { model: WizardModel }) => {
         >
           Back
         </button>
-        {step === 'review' ? (
-          <WizardReviewAction model={model} />
-        ) : (
-          <WizardNextAction model={model} />
-        )}
+        {step !== 'review' && <WizardNextAction model={model} />}
+        <WizardApplyAction model={model} />
       </footer>
     </>
+  )
+}
+
+const WizardApplyAction = ({ model }: { model: WizardModel }) => {
+  const {
+    ctx,
+    editor,
+    step,
+    personalBusy,
+    exporting,
+    blockers,
+    appliedDraft,
+    applyPrivateAppearance,
+  } = model
+  if (step !== 'review' || !ctx.session.get()?.personalAppearance) return null
+  const applied = appliedDraft === editor.draft
+  const editorBusy =
+    editor.saving || editor.importing || editor.loading || Boolean(model.confirmation)
+  return (
+    <button
+      type="button"
+      className="inline-flex items-center gap-2 rounded-lg bg-sky-400 px-3 py-2 text-sm font-medium text-slate-950 disabled:opacity-40"
+      aria-label="Use as my personal appearance"
+      title="Use as my personal appearance"
+      disabled={personalBusy || exporting || blockers.length > 0 || applied || editorBusy}
+      onClick={() => void applyPrivateAppearance()}
+    >
+      <UserRoundCheck size={17} aria-hidden />
+      {personalBusy ? 'Applying…' : applied ? 'In use' : 'Use appearance'}
+    </button>
   )
 }
 
@@ -204,4 +206,4 @@ const WizardNextAction = ({ model }: { model: WizardModel }) => {
   )
 }
 
-export { WizardStatus, WizardFooter }
+export { WizardStatus, WizardFooter, WizardReviewAction }

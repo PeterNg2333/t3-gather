@@ -1,4 +1,4 @@
-import { personalKey, personalAssetKey } from './personal-appearance-key.helper.ts'
+import { personalKey, personalAssetKey, appearanceKey } from './personal-appearance-key.helper.ts'
 import { normalizeAvatarSpec } from '@/engine/avatar.ts'
 import type { LobbyEntity } from '@/engine/types.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
@@ -19,13 +19,25 @@ import {
 export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
   protected applyAppearance(node: EntityNode, activeNamespace: string): void {
     const ref = node.entity.appearanceRef
+    const identity = appearanceKey(ref)
+    if (node.appearanceIdentity !== identity) {
+      node.appearanceIdentity = identity
+      node.appearanceFrameKey = null
+      node.animationAction = null
+    }
     const spec = normalizeAvatarSpec(ref ? { presetId: 'default' } : node.entity.spec)
+    node.appearanceReady = !ref || ref.source === 'default'
+    node.sprite.setVisible(node.appearanceReady)
     const { facing, moving, frame, mount } = node.entity.motion
     node.renderedActionSheet = false
     this.resetLegacySources(node, spec)
     node.baseTint = spec.tint ? hexToNumber(spec.tint) : null
     if (!ref || ref.source === 'default') node.animationAction = null
     if (this.applyReferencedAppearance(node, spec, ref, activeNamespace)) return
+    if (ref && ref.source !== 'default') {
+      node.overlay?.setVisible(false)
+      return
+    }
     node.sprite.setOrigin(0.5, 1)
     node.appearanceFrameKey = null
     if (this.applyLegacyVisual(node, spec, activeNamespace, facing)) return
@@ -67,7 +79,9 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     namespace: string,
     facing: LobbyEntity['motion']['facing'],
   ): boolean {
-    if (spec.customActionImageUrl && this.applyCustomActions(node, spec.customActionImageUrl)) {
+    if (spec.customActionImageUrl) {
+      node.appearanceReady = this.applyCustomActions(node, spec.customActionImageUrl)
+      node.sprite.setVisible(node.appearanceReady)
       this.syncOverlay(node, spec, false)
       return true
     }
@@ -75,6 +89,9 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     if (spec.customImageUrl) {
       if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
       this.applyCustomImage(node, spec.customImageUrl)
+      node.appearanceReady =
+        node.customTextureKey !== null && this.scene.textures.exists(node.customTextureKey)
+      node.sprite.setVisible(node.appearanceReady)
       this.syncOverlay(node, spec, true)
       return true
     }
@@ -135,14 +152,20 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     ref: AppearanceRef,
     namespace: string,
   ): boolean {
+    node.appearanceReady = false
+    node.sprite.setVisible(false)
     if (ref.source === 'personal' && !this.personalInView(node)) return false
+    const textures = manifest.payloads
+      .filter((payload) => payload.layer !== 'thumbnail')
+      .map((payload) => this.appearanceTexture(node, manifest, ref, payload.id, namespace))
+    if (!textures.length || !textures.every(Boolean)) return false
     const event = node.entity.motion.moving ? 'walk' : (node.entity.action ?? 'idle')
     if (node.animationAction !== event) {
       node.animationAction = event
       node.animationStartedAt = this.scene.time.now
     }
     const elapsed = this.scene.time.now - node.animationStartedAt
-    let selected = selectAppearanceFrame(
+    const selected = selectAppearanceFrame(
       manifest,
       event,
       node.entity.motion.facing,
@@ -150,13 +173,6 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       this.personalService?.useExtraFrames() ?? false,
     )
     if (!selected) return false
-    if (
-      selected.layer === 'extra' &&
-      !this.appearanceTexture(node, manifest, ref, selected.frame.payloadId, namespace)
-    ) {
-      selected = selectAppearanceFrame(manifest, event, node.entity.motion.facing, elapsed, false)
-      if (!selected) return false
-    }
     const textureKey = this.appearanceTexture(
       node,
       manifest,
@@ -166,6 +182,8 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     )
     if (!textureKey) return false
     this.renderAppearanceFrame(node, manifest, selected, textureKey)
+    node.appearanceReady = true
+    node.sprite.setVisible(true)
     return true
   }
 
@@ -255,9 +273,11 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     )) {
       if (used() + bytes <= limit) break
       if (this.pendingAppearanceAssets.has(oldKey)) continue
+      if (this.personalTextureInView(oldKey)) continue
       const users = [...this.nodes.values()].filter((node) => node.sprite.texture.key === oldKey)
-      if (users.some((node) => this.personalInView(node))) continue
       for (const node of users) {
+        node.sprite.setVisible(false)
+        node.appearanceReady = false
         node.sprite.setTexture(this.ensurePlaceholder())
         node.appearanceFrameKey = null
       }

@@ -88,7 +88,11 @@ const createImportFiles = (ctx: DraftContext) => {
       )
       if (rgbaBytes > MAX_DRAFT_RGBA_BYTES)
         throw new Error('Decoded source images exceed the 64 MiB editor limit.')
-      edit((current) => ({ ...current, sources: [...current.sources, ...added] }))
+      edit((current) => ({
+        ...current,
+        name: current.name || added[0].image.name.replace(/\.[^.]+$/, '').slice(0, 80),
+        sources: [...current.sources, ...added],
+      }))
       setStatus(importStatus(added))
       return added[0].id
     } catch (cause) {

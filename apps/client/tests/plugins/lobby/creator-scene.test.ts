@@ -102,10 +102,12 @@ describe('Creator Phaser scene placement', () => {
     const runtime = attachFakePhaserRuntime(scene)
     const addImage = vi.fn((key: string) => runtime.registerTexture(key))
     Object.assign(scene.textures, { addImage })
+    const setEntities = vi.spyOn(scene, 'setEntities')
 
     scene.create()
     expect(ready).toHaveBeenCalledOnce()
     expect(images).toHaveLength(1)
+    expect(setEntities).not.toHaveBeenCalled()
     expect(fn(runtime.camera, 'centerOn')).toHaveBeenCalled()
     images[0].onload?.()
     expect(addImage).toHaveBeenCalledOnce()

@@ -97,10 +97,24 @@ const importEightCells = (
 }
 
 const sceneClip = (clips: CreatorClips, action: CreatorAction, facing: CreatorFacing) => {
-  const requested = resolvedClip(clips, action, facing)
-  if (requested?.frames.length) return { ...requested, action, fallback: false }
-  const idle = resolvedClip(clips, 'idle', facing)
-  return idle?.frames.length ? { ...idle, action: 'idle' as const, fallback: true } : null
+  for (const candidateAction of action === 'idle' ? [action] : [action, 'idle' as const]) {
+    const opposite: CreatorFacing | null =
+      facing === 'left' ? 'right' : facing === 'right' ? 'left' : null
+    const candidates: CreatorFacing[] = [facing, ...CREATOR_FACINGS]
+    if (opposite) candidates.splice(1, 0, opposite)
+    for (const direction of candidates) {
+      const candidate = resolvedClip(clips, candidateAction, direction)
+      if (!candidate?.frames.length) continue
+      if (candidate.mirrored && direction !== facing && direction !== opposite) continue
+      return {
+        ...candidate,
+        mirrored: direction === opposite ? !candidate.mirrored : candidate.mirrored,
+        action: candidateAction,
+        fallback: candidateAction !== action || direction !== facing,
+      }
+    }
+  }
+  return null
 }
 
 const setClip = (

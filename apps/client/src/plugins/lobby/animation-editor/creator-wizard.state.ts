@@ -84,6 +84,7 @@ const useWizardBaseState = ({
   const [exporting, setExporting] = useState(false)
   const [personalBusy, setPersonalBusy] = useState(false)
   const [personalStatus, setPersonalStatus] = useState('')
+  const [appliedDraft, setAppliedDraft] = useState<LiveDraft | null>(null)
   const [promptCopied, setPromptCopied] = useState(false)
   const [legacyBusy, setLegacyBusy] = useState(false)
   const [legacyStatus, setLegacyStatus] = useState('')
@@ -134,6 +135,8 @@ const useWizardBaseState = ({
     setPersonalBusy,
     personalStatus,
     setPersonalStatus,
+    appliedDraft,
+    setAppliedDraft,
     promptCopied,
     setPromptCopied,
     legacyBusy,
@@ -184,7 +187,7 @@ const useWizardDerivedState = (base: ReturnType<typeof useWizardBaseState>) => {
     setGridDraft(source && grid ? { sourceId: source.id, grid } : null)
 
   const clip =
-    step === 'scene'
+    step === 'scene' || step === 'review'
       ? sceneClip(editor.draft.clips, action, facing)
       : resolvedClip(editor.draft.clips, action, facing)
   const frames = clip?.frames ?? EMPTY_FRAMES

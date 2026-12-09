@@ -1,26 +1,12 @@
-import type { Page } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { openArtWorkshop } from '#e2e/support/lobby.ts'
 
-const svg = Buffer.from(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="12" fill="#fc374a"/><circle cx="24" cy="26" r="5" fill="white"/><circle cx="42" cy="26" r="5" fill="white"/></svg>',
-)
 const avatarPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWL6n8bwHwAAAP//t07F4gAAAAZJREFUAwAGPAJnX5i+PwAAAABJRU5ErkJggg==',
   'base64',
 )
-
-const applyAppearance = async (page: Page): Promise<void> => {
-  const upload = page.getByRole('region', { name: 'Replace appearance', exact: true })
-  await upload.getByRole('button', { name: 'Use this image', exact: true }).click()
-  await expect(upload.getByRole('button', { name: 'Replacing…', exact: true })).toBeHidden({
-    timeout: 45_000,
-  })
-  await expect(upload.getByRole('alert')).toHaveText([])
-  await expect(upload.getByRole('status')).toHaveText('Appearance applied. Preview it in Gallery.')
-  await expect(upload.getByRole('status')).toBeVisible()
-}
 
 test('uploaded avatars and scene replacements reach another player and can be restored', async ({
   page,
@@ -36,7 +22,11 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await page.getByRole('button', { name: 'Profile', exact: true }).click()
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
-    const upload = page.getByLabel('Choose appearance image', { exact: true })
+    await expect(page.getByLabel('Choose appearance image', { exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Open Creator wizard' }).click()
+    const wizard = page.getByRole('dialog', { name: 'Creator wizard' })
+    await expect(wizard.getByRole('button', { name: 'Add source images' })).toBeEnabled()
+    const upload = wizard.getByLabel('Choose source images')
     await upload.setInputFiles({
       name: 'unsafe.svg',
       mimeType: 'image/svg+xml',
@@ -44,19 +34,33 @@ test('uploaded avatars and scene replacements reach another player and can be re
         '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
       ),
     })
-    await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByRole('alert')).toContainText('SVG must contain static shapes')
-    await upload.setInputFiles({ name: 'avatar.svg', mimeType: 'image/svg+xml', buffer: svg })
-    await applyAppearance(page)
-    await upload.setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: avatarPng })
-    await applyAppearance(page)
+    await expect(wizard.getByRole('alert')).toContainText('PNG, JPEG, or WebP')
+    await upload.setInputFiles(
+      fileURLToPath(
+        new URL(
+          '../../src/plugins/skins/default/assets/appearance-avatar-one-down.png',
+          import.meta.url,
+        ),
+      ),
+    )
+    await wizard.getByLabel('Name', { exact: true }).fill('Alice Creator appearance')
+    const steps = wizard.getByRole('navigation', { name: 'Creator steps' })
+    await steps.getByRole('button', { name: 'Actions', exact: true }).click()
+    await wizard.getByRole('button', { name: 'Add cell 1 to timeline' }).click()
+    await steps.getByRole('button', { name: 'Preview and use' }).click()
+    await wizard.getByRole('button', { name: 'Use as my personal appearance' }).click()
+    await expect(wizard.getByText('Personal appearance applied.')).toBeVisible({ timeout: 60_000 })
+    await wizard.getByRole('button', { name: 'Close wizard' }).click()
+    await expect(page.getByRole('form', { name: 'Edit profile', exact: true })).toHaveCount(1)
     const normalized = `data:image/png;base64,${avatarPng.toString('base64')}`
     await page.getByRole('button', { name: 'Save profile' }).click()
+    await expect(page.getByRole('alert')).toHaveText([])
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
     const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
     await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toBeVisible()
     await gallery.getByRole('button', { name: 'Preview my appearance' }).click()
-    await expect(gallery.getByLabel('Appearance details')).toContainText('My image')
+    await expect(gallery.getByLabel('Appearance details')).toContainText('Alice Creator appearance')
+    await expect(gallery.getByRole('button', { name: 'Apply my appearance' })).toHaveCount(0)
     await gallery.getByRole('button', { name: 'Close gallery' }).click()
     await remote.getByRole('button', { name: 'Settings', exact: true }).click()
     await remote.getByRole('button', { name: 'People', exact: true }).click()
@@ -65,41 +69,13 @@ test('uploaded avatars and scene replacements reach another player and can be re
       'data-scene-ready',
       'true',
     )
-    await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
-    await page.getByRole('combobox', { name: 'Avatar', exact: true }).selectOption('avatar-2')
-    await page.getByRole('button', { name: 'Save profile' }).click()
-    await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
-    await page.getByRole('combobox', { name: 'Appearance type' }).selectOption('actions')
-    const actions = page.getByLabel('Choose action sheet', { exact: true })
-    await actions.setInputFiles({
-      name: 'wrong-pattern.svg',
-      mimeType: 'image/svg+xml',
-      buffer: svg,
-    })
-    await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByRole('alert')).toContainText('256 × 320')
-    await actions.setInputFiles({
-      name: 'actions.svg',
-      mimeType: 'image/svg+xml',
-      buffer: Buffer.from(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320">' +
-          Array.from(
-            { length: 20 },
-            (_, i) =>
-              `<rect x="${(i % 4) * 64 + 16}" y="${Math.floor(i / 4) * 64 + 8}" width="32" height="48" rx="8" fill="${i % 2 ? '#66b8a0' : '#78cbb0'}"/>`,
-          ).join('') +
-          '</svg>',
-      ),
-    })
-    await applyAppearance(page)
-    await page.getByRole('button', { name: 'Save profile' }).click()
     await expect(remote.getByRole('img', { name: "Alice's avatar" })).toHaveCount(0)
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
     const actionGallery = page.getByRole('dialog', { name: 'Appearance gallery' })
     await expect(
       actionGallery.getByRole('button', { name: 'Preview my appearance' }),
-    ).toContainText('My action sheet')
-    await actionGallery.getByRole('button', { name: 'Use default' }).click()
+    ).toContainText('Alice Creator appearance')
+    await actionGallery.getByRole('button', { name: /^Use (default|original avatar)$/ }).click()
     await page.getByRole('button', { name: 'Close Profile' }).click()
     await remote.getByRole('button', { name: 'Close People' }).click()
 
