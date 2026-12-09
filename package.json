@@ -16,6 +16,7 @@
     "test:scripts": "node --test \"scripts/checks/*.test.mjs\" \"scripts/checks/*.test.ts\"",
     "test:e2e": "pnpm --filter @t3-gather/firestore test:e2e",
     "test:e2e:cloud": "pnpm --filter @t3-gather/client test:e2e:cloud",
+    "measure:budget": "pnpm --filter @t3-gather/firestore test:budget",
     "e2e:cloud:login": "pnpm --filter @t3-gather/client e2e:cloud:login",
     "t3-link": "pnpm --filter @t3-gather/t3-link start",
     "test:emulator": "pnpm --filter @t3-gather/firestore test:emulator",
