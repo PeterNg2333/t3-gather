@@ -11,6 +11,7 @@
     "#qa": "./qa.service.ts",
     "#acp-question": "./acp-question.service.ts",
     "#gen": "./generation.service.ts",
+    "#piece-guide": "./piece-guide.helper.ts",
     "#t3-cli": "./t3-cli.runner.ts",
     "#types": "./types.ts",
     "#json": "./json.helper.ts",

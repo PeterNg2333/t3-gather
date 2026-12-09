@@ -22,6 +22,31 @@ const SAFE_NAME = /^[A-Za-z0-9:_./\\ -]{1,260}$/
 const SAFE_SLUG = /^[A-Za-z0-9._:/-]{1,128}$/
 const LIMITS = { promptMax: 280, hintsMax: 8, payloadMax: 16000, timeoutMs: 85000 }
 
+const SIGNATURES: readonly string[] = [
+  'groundCrack or fissure with a burst on the target',
+  'slash or claw marks across the target',
+  'a vortex or wave that reaches the target',
+  'a swirl, puddle or shockwave on the floor',
+  'an orb, barrier or chains around the target',
+  'an eruption or spikes running toward the target',
+  'lightning, meteor or blades from the sky',
+  'a beam or cone from the caster to the target',
+  'an implode that ends in an explosion',
+  'rays, a portal or wisps for a mystic mood',
+  'vines and smoke for a nature or poison mood',
+  'pillars of light with ringHalo rings',
+  'projectiles, rain or a summon built from the theme sprite',
+  'confetti, coins or a spotlight for a celebration',
+  'a cloud, rainbow or bubbles that show a mood',
+  'notes, heal or speedLines that show what the player is doing',
+]
+
+const signatureFor = (id: string): string => {
+  let hash = 0
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 1_000_003
+  return SIGNATURES[hash % SIGNATURES.length] ?? ''
+}
+
 class GenerationError extends Error {
   readonly status: number
 
@@ -93,6 +118,7 @@ const parseRequest = (value: unknown): GenerationRequest => {
 interface GenerationDeps {
   template: string
   schemas: Partial<Record<GenerationKind, string>>
+  pieceGuide?: string
   run?: RunT3
 }
 
@@ -110,15 +136,17 @@ class GenerationService implements Generator {
   private readonly template: string
   private readonly schemas: Partial<Record<GenerationKind, string>>
   private readonly run: RunT3
+  private readonly pieceGuide: string
 
   constructor(
     config: Partial<GenerationConfig>,
-    { template, schemas, run = runT3 }: GenerationDeps,
+    { template, schemas, pieceGuide = '', run = runT3 }: GenerationDeps,
   ) {
     this.config = config
     this.template = template
     this.schemas = schemas
     this.run = run
+    this.pieceGuide = pieceGuide
   }
 
   available(): GenerationAvailability {
@@ -166,6 +194,8 @@ class GenerationService implements Generator {
     const values: Readonly<Record<string, string>> = {
       KIND: kind,
       KIND_RULES: KIND_RULES[kind],
+      PIECES: this.pieceGuide,
+      STYLE: `   If it suits the request, try this signature: ${signatureFor(id)}.`,
       ID: id,
       PROMPT: cleaned,
       REPAIR: repair,

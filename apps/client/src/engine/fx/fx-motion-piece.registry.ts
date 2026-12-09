@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { scaledCount } from './fx-timeline.helper.ts'
 import type { FxLayer } from '@/shared/lobby/fx/fx.types.ts'
-import { ensureGlyphTexture } from './fx-glyph.helper.ts'
+import { ensureSpriteTexture } from './fx-picture-texture.helper.ts'
 import { alphaCap, blendOf, type PieceContext, type PieceDrawer } from './fx-piece.types.ts'
 import { ensureGlowTexture } from './fx-sprite.helper.ts'
 
@@ -19,7 +19,7 @@ const MOTION_CONFIG = {
 
 const spriteOf = (context: PieceContext, x: number, y: number): Phaser.GameObjects.Image => {
   const { scene, layer, artScale } = context
-  const glyph = ensureGlyphTexture(scene, layer.sprite)
+  const glyph = ensureSpriteTexture(scene, layer.sprite, context.pictures)
   const image = context.track(
     scene.add
       .image(x, y, glyph.key)
@@ -215,7 +215,11 @@ const drawWings: PieceDrawer = (context) => {
   const { scene, layer, tileSize, artScale } = context
   const config = MOTION_CONFIG.wings
   if (context.budget.take('sprites', 2) < 2) return
-  const glyph = ensureGlyphTexture(scene, layer.sprite === 'none' ? 'feather' : layer.sprite)
+  const glyph = ensureSpriteTexture(
+    scene,
+    layer.sprite === 'none' ? 'feather' : layer.sprite,
+    context.pictures,
+  )
   const size = (config.sizeTiles * tileSize * layer.scale) / 32
   const y = context.anchor.y - config.liftPx * artScale
   const flaps = Math.max(1, Math.floor(layer.durationMs / (config.flapMs * 2)))

@@ -4,6 +4,7 @@ import type {
   FxIntensity,
   FxPalette,
   FxLayer,
+  FxPicture,
 } from '@/shared/lobby/fx/fx.types.ts'
 
 type SkillKind = 'attack' | 'defence' | 'buff' | 'debuff'
@@ -57,6 +58,7 @@ interface SkillSpec {
   shake: FxIntensity
   flash: FxIntensity
   phases: SkillPhases
+  pictures?: FxPicture[]
 }
 
 interface SkillDoc {
@@ -65,7 +67,10 @@ interface SkillDoc {
   spec: SkillSpec
 }
 
-type StoredSkillSpec = Omit<SkillSpec, 'phases'> & { phases: string }
+type StoredSkillSpec = Omit<SkillSpec, 'phases' | 'pictures'> & {
+  phases: string
+  pictures?: string
+}
 
 interface StoredSkillDoc extends Omit<SkillDoc, 'spec'> {
   spec: StoredSkillSpec

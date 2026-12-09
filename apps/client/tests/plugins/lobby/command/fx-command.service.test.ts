@@ -153,11 +153,11 @@ describe('FxCommandService', () => {
   test('an invalid first reply retries once with repair hints, then plays', async () => {
     const { requests, statuses, reply, start, play } = setup()
     start()
-    reply('cmd-0001-aaaa', { payload: { ...valid, layers: [{ ...layer, piece: 'meteor' }] } })
+    reply('cmd-0001-aaaa', { payload: { ...valid, layers: [{ ...layer, piece: 'hologram' }] } })
     await vi.waitFor(() => expect(requests).toHaveLength(2))
     expect(requests[1]).toMatchObject({ id: 'cmd-0001-aaaa-2', attempt: 2 })
     expect(requests[1]!.repairHints).toEqual(['layers.0.piece: not an allowed value'])
-    for (const hint of requests[1]!.repairHints!) expect(hint).not.toContain('meteor')
+    for (const hint of requests[1]!.repairHints!) expect(hint).not.toContain('hologram')
     reply('cmd-0001-aaaa-2', { payload: valid })
     await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'retrying', 'done']))
     expect(play).toHaveBeenCalledTimes(1)

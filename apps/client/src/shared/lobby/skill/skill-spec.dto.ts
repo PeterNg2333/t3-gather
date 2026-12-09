@@ -11,6 +11,13 @@ import {
   toInt,
   toIntensity,
 } from '@/shared/lobby/fx/fx-spec.dto.ts'
+import {
+  cleanPictures,
+  FX_PICTURE_LIMITS,
+  FxPictureSchema,
+  withDefaultPictures,
+  withPictureSprites,
+} from '@/shared/lobby/fx/fx-picture.dto.ts'
 import { FX_ELEMENTS, FX_LIMITS, FX_MOTIFS } from '@/shared/lobby/fx/fx.constants.ts'
 import {
   SKILL_DAMAGE_TEXTS,
@@ -24,7 +31,7 @@ import {
   SKILL_STATUS_LIMITS,
   SKILL_STATUSES,
 } from './skill.constants.ts'
-import type { EffectSpec, FxLayer } from '@/shared/lobby/fx/fx.types.ts'
+import type { EffectSpec, FxLayer, FxPicture } from '@/shared/lobby/fx/fx.types.ts'
 import type { SkillSpec, StoredSkillSpec } from './skill.types.ts'
 
 const SkillSpecSchema = z.object({
@@ -59,27 +66,34 @@ const SkillSpecSchema = z.object({
     impact: z.array(FxLayerSchema),
     linger: z.array(FxLayerSchema),
   }),
+  pictures: z.array(FxPictureSchema),
 })
 
 type SkillParse = { ok: true; spec: SkillSpec; adjusted: boolean } | { ok: false; hints: string[] }
 
 const FLEXIBLE_SHAPES = ['single', 'line', 'cone', 'circle'] as const
 
-const cleanPhase = (layers: readonly z.infer<typeof FxLayerSchema>[], room: number): FxLayer[] =>
+const cleanPhase = (
+  layers: readonly z.infer<typeof FxLayerSchema>[],
+  room: number,
+  pictures: readonly FxPicture[],
+): FxLayer[] =>
   layers
     .slice(0, Math.min(SKILL_LIMITS.phaseLayersMax, Math.max(0, room)))
-    .map((layer) => cleanLayer(layer, SKILL_LIMITS.phaseMs))
+    .map((layer) => withPictureSprites(cleanLayer(layer, SKILL_LIMITS.phaseMs), pictures))
 
 const parseSkillSpec = (payload: unknown): SkillParse => {
-  const parsed = SkillSpecSchema.safeParse(payload)
+  const parsed = SkillSpecSchema.safeParse(withDefaultPictures(payload))
   if (!parsed.success)
     return { ok: false, hints: parsed.error.issues.slice(0, FX_LIMITS.hintsMax).map(hintFor) }
   const raw = parsed.data
-  const windup = cleanPhase(raw.phases.windup, SKILL_LIMITS.layersMax)
-  const impact = cleanPhase(raw.phases.impact, SKILL_LIMITS.layersMax - windup.length)
+  const pictures = cleanPictures(raw.pictures)
+  const windup = cleanPhase(raw.phases.windup, SKILL_LIMITS.layersMax, pictures)
+  const impact = cleanPhase(raw.phases.impact, SKILL_LIMITS.layersMax - windup.length, pictures)
   const linger = cleanPhase(
     raw.phases.linger,
     SKILL_LIMITS.layersMax - windup.length - impact.length,
+    pictures,
   )
   if (windup.length + impact.length + linger.length === 0)
     return { ok: false, hints: ['phases: too small'] }
@@ -132,6 +146,7 @@ const parseSkillSpec = (payload: unknown): SkillParse => {
     shake: toIntensity(raw.shake),
     flash: toIntensity(raw.flash),
     phases: { windup, impact, linger },
+    ...(pictures.length > 0 ? { pictures } : {}),
   }
   const fitted = fitToBudget(base)
   return { ok: true, spec: fitted.spec, adjusted: fitted.adjusted }
@@ -147,19 +162,29 @@ const isValidSkill = (spec: SkillSpec): boolean => {
   return again.ok && JSON.stringify(again.spec) === JSON.stringify(spec) && withinBudget(spec)
 }
 
-const storedSkill = (spec: SkillSpec): StoredSkillSpec => ({
+const storedSkill = ({ pictures, ...spec }: SkillSpec): StoredSkillSpec => ({
   ...spec,
   phases: JSON.stringify(spec.phases),
+  ...(pictures && pictures.length > 0 ? { pictures: JSON.stringify(pictures) } : {}),
 })
+
+const unpackJson = (value: unknown, max: number): unknown => {
+  if (typeof value !== 'string' || value.length > max) return value
+  try {
+    return JSON.parse(value) as unknown
+  } catch {
+    return value
+  }
+}
 
 const unpackStoredSkill = (value: unknown): unknown => {
   if (typeof value !== 'object' || value === null || !('phases' in value)) return value
-  if (typeof value.phases !== 'string' || value.phases.length > SKILL_LIMITS.phasesJsonMax)
-    return value
-  try {
-    return { ...value, phases: JSON.parse(value.phases) as unknown }
-  } catch {
-    return value
+  return {
+    ...value,
+    phases: unpackJson(value.phases, SKILL_LIMITS.phasesJsonMax),
+    ...('pictures' in value
+      ? { pictures: unpackJson(value.pictures, FX_PICTURE_LIMITS.jsonMax) }
+      : {}),
   }
 }
 
@@ -204,6 +229,7 @@ const skillToEffect = (spec: SkillSpec): EffectSpec => {
     shake: spec.shake,
     flash: spec.flash,
     layers,
+    ...(spec.pictures ? { pictures: spec.pictures } : {}),
   }
 }
 

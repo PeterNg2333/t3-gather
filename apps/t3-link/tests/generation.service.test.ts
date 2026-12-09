@@ -231,3 +231,53 @@ test('configuration rejects unsafe or half-set values', () => {
   ])
     assert.throws(() => generationConfig(env), /Invalid|Set both/)
 })
+
+test('each request gets a stable signature hint and ids spread over several signatures', () => {
+  const styled = new GenerationService(
+    { project: '/tmp/gen' },
+    { template: '{{STYLE}}', schemas, run: async () => completed({ v: 1 }) },
+  )
+  const hintOf = (id: string) => styled.buildInput({ ...request, id })
+  assert.equal(hintOf('effect-1234'), hintOf('effect-1234'))
+  assert.match(hintOf('effect-1234'), /^ {3}If it suits the request, try this signature: .+\.$/)
+  const hints = new Set(
+    Array.from({ length: 40 }, (_, index) => hintOf(`effect-${String(index).padStart(4, '0')}`)),
+  )
+  assert.ok(hints.size >= 6)
+})
+
+test('the shipped prompt no longer asks for a magic circle by default', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const prompt = await readFile(new URL('../prompts/fx-generator.v1.md', import.meta.url), 'utf8')
+  assert.match(prompt, /\{\{STYLE\}\}/)
+  assert.match(prompt, /Do NOT start every effect with a\s+magicCircle/)
+  assert.doesNotMatch(prompt, /ground \(magic circle \/ ring\)/)
+})
+
+test('the shipped prompt asks T3 to draw missing objects and to show direction', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const prompt = await readFile(new URL('../prompts/fx-generator.v1.md', import.meta.url), 'utf8')
+  assert.match(prompt, /draw it yourself as pixel art in "pictures"/)
+  assert.match(prompt, /sprite "custom1"/)
+  assert.match(prompt, /"pictures": \[\]/)
+  assert.match(prompt, /where it comes from and where it lands/)
+  assert.match(prompt, /anchor "target"/)
+})
+
+test('the piece guide lists every catalog piece by group and fills the prompt', async () => {
+  const { formatPieceGuide, loadPieceGuide } = await import('#piece-guide')
+  const { readFile } = await import('node:fs/promises')
+  const catalog = JSON.parse(
+    await readFile(new URL('../schemas/fx-piece-catalog.v1.json', import.meta.url), 'utf8'),
+  ) as { pieces: { piece: string }[] }
+  const guide = loadPieceGuide()
+  for (const { piece } of catalog.pieces) assert.match(guide, new RegExp(`^ {3}- ${piece}: `, 'm'))
+  assert.match(guide, /^ {3}Theme words: fire, water/m)
+  const filled = new GenerationService(
+    { project: '/tmp/gen' },
+    { template: 'A\n{{PIECES}}\nB', schemas, pieceGuide: guide },
+  ).buildInput(request)
+  assert.ok(filled.includes('- groundCrack: '))
+  assert.throws(() => formatPieceGuide({ themes: [], pieces: [{ piece: 'x', group: 'moon' }] }))
+  assert.throws(() => formatPieceGuide(null))
+})
