@@ -13,9 +13,10 @@ const layout = {
 const ORIGIN = { x: 15, y: 18 }
 const LEFT = 180
 
-const arenaSetup = (bobInArena = true) => {
+const arenaSetup = (bobInArena = true, maxHp?: number) => {
   const context = setup(layout)
   const { lobby, fake, position } = context
+  if (maxHp !== undefined) lobby.setMaxHp(maxHp)
   fake.setMembers([{ id: 'bob', data: member('Bob') }])
   fake.setRoster({
     bob: { uid: 'bob', online: true, sessionCount: 1, location: { area: 'lobby' }, lastSeen: 1000 },
@@ -118,6 +119,48 @@ describe('arena skills (victim side)', () => {
     expect(lobby.get().arena.hp).toBe(0)
   })
 
+  test('every attack cast deals the same 15 damage, even when its saved numbers claim more', () => {
+    const { lobby } = arenaSetup()
+    const cast = { ...ORIGIN, a: LEFT }
+    const edited = skill({ damage: 30, hits: 2 })
+    for (let tick = 0; tick < 2; tick += 1) lobby.skillTick('bob', edited, cast, true)
+    expect(lobby.get().arena.hp).toBe(100 - 15)
+    lobby.skillTick('bob', edited, { ...cast }, true)
+    expect(lobby.get().arena.hp).toBe(100 - 30)
+  })
+
+  test('a debuff cast deals the smaller standard 5 damage', () => {
+    const { lobby } = arenaSetup()
+    const cast = { ...ORIGIN, a: LEFT }
+    const slow = debuff({ type: 'slow', magnitude: 10, durationMs: 1000 }, { damage: 30, hits: 3 })
+    for (let tick = 0; tick < 3; tick += 1) lobby.skillTick('bob', slow, cast, tick === 0)
+    expect(lobby.get().arena.hp).toBe(100 - 5)
+  })
+
+  test('haste makes the caster take more damage while it lasts', () => {
+    const { lobby } = arenaSetup()
+    lobby.applySelfStatus(
+      skill({
+        skillKind: 'buff',
+        shape: 'self',
+        damage: 0,
+        status: { type: 'haste', magnitude: 20, durationMs: 4000 },
+      }),
+    )
+    hit(lobby, 'bob', skill({ damage: 10, hits: 1 }), ORIGIN, LEFT)
+    expect(lobby.get().arena.hp).toBe(100 - 12)
+    lobby.update(16, null)
+    expect(lobby.get().effects).toEqual(['Haste +20%', 'Exposed +20%'])
+  })
+
+  test('a full-health player with the lowest HP survives the strongest single cast', () => {
+    const { lobby } = arenaSetup(true, 10)
+    const cast = { ...ORIGIN, a: LEFT }
+    for (let tick = 0; tick < 2; tick += 1)
+      lobby.skillTick('bob', skill({ damage: 30, hits: 2 }), cast, true)
+    expect(lobby.get().arena).toMatchObject({ hp: 6, maxHp: 10 })
+  })
+
   test('a shield and a guard reduce the damage a skill deals', () => {
     const { lobby } = arenaSetup()
     lobby.applySelfStatus(
@@ -129,7 +172,7 @@ describe('arena skills (victim side)', () => {
       }),
     )
     lobby.update(16, null)
-    expect(lobby.get().effects).toEqual(['Shield 5'])
+    expect(lobby.get().effects).toEqual(['Shield 5', 'Heavy -4%'])
     hit(lobby, 'bob', skill({ damage: 12 }), ORIGIN, LEFT)
     expect(lobby.get().arena.hp).toBe(100 - 7)
     lobby.update(16, null)

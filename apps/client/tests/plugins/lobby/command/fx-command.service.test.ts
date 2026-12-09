@@ -246,7 +246,7 @@ describe('FxCommandService', () => {
 })
 
 describe('FxCommandService skills', () => {
-  const skillPayload = skillOf()
+  const skillPayload = skillOf({ damage: 8, cooldownMs: 6725 })
   const skillSetup = (readyInMs = 0, save = vi.fn(async () => {})) => {
     const skills = { readyInMs: () => readyInMs, save, subscribe: () => () => {} }
     const base = setup(undefined, null, skills)

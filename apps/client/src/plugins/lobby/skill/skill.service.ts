@@ -40,6 +40,12 @@ class SkillService {
     return Math.max(0, this.doc.generatedAt + SKILL_LIMITS.saveCooldownMs - session.presence.now())
   }
 
+  castReadyInMs(): number {
+    const session = this.session
+    if (!this.doc || !session) return 0
+    return Math.max(0, this.lastOwnCastAt + this.doc.spec.cooldownMs - session.presence.now())
+  }
+
   async save(spec: SkillSpec): Promise<void> {
     const session = this.session
     if (!session) throw new Error('Not signed in.')

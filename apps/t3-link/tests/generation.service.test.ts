@@ -137,7 +137,9 @@ test('a skill request uses the skill schema and the skill rules in the instructi
   assert.deepEqual(result.payload, reply)
   assert.equal(result.kind, 'skill')
   assert.ok(JSON.stringify(seen).includes('skill-schema.json'))
-  assert.ok(JSON.stringify(seen).includes('damage * hits is at most 60'))
+  assert.ok(
+    JSON.stringify(seen).includes('every attack deals 15 damage per cast and every debuff 5'),
+  )
 })
 
 test('requests are deduplicated, conflicts are rejected and only one runs at a time', async () => {

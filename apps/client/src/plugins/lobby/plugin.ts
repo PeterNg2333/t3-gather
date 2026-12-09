@@ -49,7 +49,7 @@ const lobbyPlugin = defineFeature({
     ctx.slots.register('topbar', {
       id: 'office-controls',
       order: 0,
-      Component: () => createElement(LobbyControls, { lobby }),
+      Component: () => createElement(LobbyControls, { lobby, skills }),
     })
     ctx.slots.register('sidebar', {
       id: LOBBY_CONFIG.peopleId,

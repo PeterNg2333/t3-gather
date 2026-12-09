@@ -45,6 +45,19 @@ describe('SkillService', () => {
     expect(castSkill).toHaveBeenCalledTimes(1)
   })
 
+  test('the cast countdown starts at the skill cooldown and runs down to zero', () => {
+    const clock = { now: 1_700_000_000_000 }
+    const { service } = setupSkills(doc(), {}, clock)
+    expect(service.castReadyInMs()).toBe(0)
+    expect(service.castMine(0)).toBe('cast')
+    expect(service.castReadyInMs()).toBe(6000)
+    clock.now += 5000
+    expect(service.castReadyInMs()).toBe(1000)
+    clock.now += 2000
+    expect(service.castReadyInMs()).toBe(0)
+    expect(setupSkills(null).service.castReadyInMs()).toBe(0)
+  })
+
   test('a closed gate (hidden tab or in a game) does not play anything', () => {
     const { service, castSkill, viewer } = setupSkills(doc())
     castSkill.mockReturnValueOnce(false)

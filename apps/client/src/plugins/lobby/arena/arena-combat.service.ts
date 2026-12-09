@@ -2,6 +2,8 @@ import { inSkillArea } from '@/engine/skill/skill-area.helper.ts'
 import type { ProjectileLaunch, TilePoint } from '@/engine/types.ts'
 import { ARENA, canFight, inArena } from '@/shared/lobby/arena/arena.helper.ts'
 import { damageLabel } from '@/shared/lobby/skill/combat-text.helper.ts'
+import { SKILL_LIMITS } from '@/shared/lobby/skill/skill.constants.ts'
+import { castDamageOf } from '@/shared/lobby/skill/skill-balance.helper.ts'
 import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import {
   applyStatus,
@@ -39,6 +41,7 @@ class ArenaCombat {
   private freezeBadge: FreezeBadge | null = null
   private effectsKey = ''
   private badgesKey = ''
+  private castDamage = new WeakMap<SkillCastView, { raw: number; taken: number }>()
 
   reset(): void {
     this.statuses = emptyStatuses()
@@ -146,7 +149,7 @@ class ArenaCombat {
   }): SkillHitOutcome | null {
     if (!this.canHitTarget(params)) return null
     const { arena, spec, cast, here, withStatus, now } = params
-    const damage = this.absorb(spec.damage, now)
+    const damage = this.capPerCast(spec, cast, arena.maxHp, now)
     const label = damageLabel(spec, damage, spec.damage)
     const nextArena = this.hurt(arena, damage, now)
     let knockback: SkillHitOutcome['knockback']
@@ -174,6 +177,15 @@ class ArenaCombat {
     if (!targetInside) return true
     if (launch?.ownerId === uid || !canFight(attackerArena)) return false
     return !(self && knockedOut)
+  }
+
+  private capPerCast(spec: SkillSpec, cast: SkillCastView, maxHp: number, now: number): number {
+    const dealt = this.castDamage.get(cast) ?? { raw: 0, taken: 0 }
+    const raw = Math.min(spec.damage, Math.max(0, castDamageOf(spec.skillKind) - dealt.raw))
+    const hpCap = Math.max(1, Math.floor(maxHp * SKILL_LIMITS.castHpShareMax))
+    const taken = Math.min(this.absorb(raw, now), Math.max(0, hpCap - dealt.taken))
+    this.castDamage.set(cast, { raw: dealt.raw + raw, taken: dealt.taken + taken })
+    return taken
   }
 
   forgetView(): void {

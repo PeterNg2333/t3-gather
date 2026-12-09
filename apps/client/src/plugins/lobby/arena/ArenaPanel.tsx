@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { formatCountdown } from '@/shared/helpers/index.ts'
 import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
+import { castDamageOf } from '@/shared/lobby/skill/skill-balance.helper.ts'
 import { powerOf, rarityOf } from '@/shared/lobby/skill/skill-budget.helper.ts'
 import { parseSkillSpec } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import type { ArenaControls } from '@/plugins/lobby/types.ts'
@@ -29,9 +30,9 @@ const SkillCard = ({ skills }: { skills: SkillService }) => {
       </h3>
       <p className="text-sm opacity-80">{spec.flavor}</p>
       <p className="text-sm opacity-80">
-        {spec.skillKind} · {spec.element} · {spec.shape} · {spec.damage} damage x {spec.hits} ·
-        status {spec.status.type} · cooldown {Math.round(spec.cooldownMs / 100) / 10} s · power{' '}
-        {Math.round(powerOf(spec))}
+        {spec.skillKind} · {spec.element} · {spec.shape} · {castDamageOf(spec.skillKind)} damage
+        over {spec.hits} hits · status {spec.status.type} · cooldown{' '}
+        {Math.round(spec.cooldownMs / 100) / 10} s · power {Math.round(powerOf(spec))}
       </p>
       <p className="text-sm opacity-80">Press 4 to cast it.</p>
       {wait > 0 && (

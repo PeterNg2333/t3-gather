@@ -1,5 +1,6 @@
 import * as z from 'zod/mini'
 import { clamp } from '@/shared/helpers/index.ts'
+import { balanceSkill, hitDamageOf } from './skill-balance.helper.ts'
 import { fitToBudget, withinBudget } from './skill-budget.helper.ts'
 import {
   cleanLayer,
@@ -148,8 +149,9 @@ const parseSkillSpec = (payload: unknown): SkillParse => {
     phases: { windup, impact, linger },
     ...(pictures.length > 0 ? { pictures } : {}),
   }
-  const fitted = fitToBudget(base)
-  return { ok: true, spec: fitted.spec, adjusted: fitted.adjusted }
+  const fitted = fitToBudget(balanceSkill(base))
+  const toned = base.damage > hitDamageOf(base)
+  return { ok: true, spec: fitted.spec, adjusted: fitted.adjusted || toned }
 }
 
 const readSkillSpec = (payload: unknown): SkillSpec | null => {
