@@ -1,5 +1,11 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
-import { AssetLibraryService, SERVER_TIME, type SessionPort, type User } from '@/kernel/sdk.ts'
+import {
+  AssetLibraryService,
+  DELETE_FIELD,
+  SERVER_TIME,
+  type SessionPort,
+  type User,
+} from '@/kernel/sdk.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import { AssetLibraryPanel } from '@/shared/components/AssetLibraryPanel.tsx'
@@ -32,6 +38,7 @@ const ProfileForm = ({
   )
   const [uploadKind, setUploadKind] = useState<'avatar' | 'actions'>('avatar')
   const [copied, setCopied] = useState(false)
+  const [avatarChanged, setAvatarChanged] = useState(false)
   const imageUrl = resolveAsset(assetState.library, assetId)?.imageUrl ?? legacyImage
   const [error, setError] = useState<string | null>(null)
   const save = async (event: FormEvent) => {
@@ -53,6 +60,7 @@ const ProfileForm = ({
               : {}),
             ...(!assetId && legacyImage ? { customImageUrl: legacyImage } : {}),
           },
+          ...(avatarChanged && user.appearanceRef ? { appearanceRef: DELETE_FIELD } : {}),
           updatedAt: SERVER_TIME,
         },
       )
@@ -110,8 +118,12 @@ const ProfileForm = ({
         loading={assetState.loading || saving}
         kind={uploadKind}
         onUpload={(file, kind) => assets.upload(file, kind)}
-        onRemove={(id, assetId) => assets.remove(id, assetId)}
+        onRemove={(id, removedAssetId) => {
+          if (removedAssetId === assetId || removedAssetId === actionAssetId) setAvatarChanged(true)
+          return assets.remove(id, removedAssetId)
+        }}
         onSelect={(id) => {
+          setAvatarChanged(true)
           if (uploadKind === 'actions') setActionAssetId(id)
           else {
             setAssetId(id)
@@ -133,7 +145,10 @@ const ProfileForm = ({
         <button
           type="button"
           className="mt-2 rounded-lg bg-white/10 px-3 py-2"
-          onClick={() => setActionAssetId('')}
+          onClick={() => {
+            setActionAssetId('')
+            setAvatarChanged(true)
+          }}
         >
           Use built-in actions
         </button>
@@ -171,6 +186,7 @@ const ProfileForm = ({
             onClick={() => {
               setAssetId('')
               setLegacyImage('')
+              setAvatarChanged(true)
             }}
           >
             Use preset
@@ -181,7 +197,10 @@ const ProfileForm = ({
         Avatar
         <select
           value={presetId}
-          onChange={(event) => setPresetId(event.target.value)}
+          onChange={(event) => {
+            setPresetId(event.target.value)
+            setAvatarChanged(true)
+          }}
           className="rounded-lg bg-slate-800 px-3 py-2 text-white"
         >
           {LOBBY_CONFIG.avatarIds.map((id, index) => (

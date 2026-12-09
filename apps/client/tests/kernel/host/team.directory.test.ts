@@ -63,4 +63,21 @@ describe('TeamDirectory', () => {
     expect(fake.stopMembers).not.toHaveBeenCalled()
     team.dispose()
   })
+
+  test('carries a member appearance reference without changing legacy members', () => {
+    const fake = createFakeSession('alice')
+    const team = new TeamDirectory(fake.readable)
+    const appearanceRef = {
+      source: 'official' as const,
+      packageId: 'studio-avatar-one',
+      versionId: 'v1',
+    }
+    fake.setMembers([
+      { id: 'alice', data: member('Alice') },
+      { id: 'bob', data: { ...member('Bob'), appearanceRef } },
+    ])
+    expect(team.get().find(({ uid }) => uid === 'bob')?.appearanceRef).toEqual(appearanceRef)
+    expect(team.get().find(({ uid }) => uid === 'alice')?.appearanceRef).toBeUndefined()
+    team.dispose()
+  })
 })

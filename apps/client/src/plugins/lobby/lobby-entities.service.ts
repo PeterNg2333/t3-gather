@@ -79,6 +79,7 @@ class LobbyEntities {
       {
         id: self.uid,
         spec: self.avatar,
+        appearanceRef: self.appearanceRef,
         motion,
         label: self.displayName,
         isSelf: true,
@@ -98,6 +99,7 @@ class LobbyEntities {
           entities.push({
             id: member.uid,
             spec: member.avatar,
+            appearanceRef: member.appearanceRef,
             label: member.displayName,
             motion: {
               px: 25 + (slot % 3),
@@ -119,6 +121,7 @@ class LobbyEntities {
       entities.push({
         id: member.uid,
         spec: member.avatar,
+        appearanceRef: member.appearanceRef,
         label: member.displayName,
         motion: remote.update(deltaMs),
         online: true,

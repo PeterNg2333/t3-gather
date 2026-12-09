@@ -10,6 +10,7 @@ import { MemberDocSchema } from '@/shared/data/member.dto.ts'
 import { SceneObjectDocSchema } from '@/shared/data/scene-object.dto.ts'
 import { SkillDocSchema } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import { AssetLibraryDocSchema } from '@/shared/data/asset-library.dto.ts'
+import { ObjectPresetBindingSchema } from '@/shared/lobby/object-interaction.dto.ts'
 
 type CollectionSchemas = { [TName in CollectionName]: z.ZodMiniType<CollectionDocs[TName]> }
 
@@ -17,6 +18,7 @@ const COLLECTION_SCHEMAS: CollectionSchemas = {
   members: MemberDocSchema,
   assetLibraries: AssetLibraryDocSchema,
   sceneObjects: SceneObjectDocSchema,
+  objectPresetBindings: ObjectPresetBindingSchema,
   conversations: ConversationDocSchema,
   messages: MessageDocSchema,
   userState: UserStateDocSchema,

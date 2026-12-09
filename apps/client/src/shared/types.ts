@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { AVATAR_PATTERNS, DATA_VALUES, PROJECTILE_KINDS } from './constants.ts'
+import type { AppearanceRef } from './assets/appearance-package.dto.ts'
 
 type Uid = string
 
@@ -57,6 +58,7 @@ interface User {
   displayName: string
   statusText?: string
   avatar: AvatarSpec
+  appearanceRef?: AppearanceRef
 }
 
 interface ToastRequest {

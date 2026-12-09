@@ -101,7 +101,14 @@ class LobbyScene extends Phaser.Scene {
       tiles: new LobbyTileLayer(this, world, this.tileSize, this.assetLoader),
       decor: new LobbyDecorLayer(this, world, this.tileSize, this.assetLoader),
       reactions,
-      entities: new LobbyEntityLayer(this, this.tileSize, this.avatarService, reactions),
+      entities: new LobbyEntityLayer(
+        this,
+        this.tileSize,
+        this.avatarService,
+        reactions,
+        this.assetLoader,
+        this.config.getPersonalAppearance,
+      ),
       projectiles: new LobbyProjectileLayer(this, world, this.tileSize, this.assetLoader),
       fx: new LobbyFxLayer(this, this.tileSize),
       combat: new LobbyCombatLayer(this, this.tileSize),
@@ -112,6 +119,7 @@ class LobbyScene extends Phaser.Scene {
 
     this.input.on(LOBBY_SCENE_CONFIG.events.pointerDown, this.handlePointerDown)
     this.scale.on(LOBBY_SCENE_CONFIG.events.resize, this.fitCamera)
+    this.game.renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, this.redrawTilesAfterRestore)
     this.events.once(LOBBY_SCENE_CONFIG.events.shutdown, () => this.handleShutdown())
   }
 
@@ -133,7 +141,7 @@ class LobbyScene extends Phaser.Scene {
       layers.projectiles.update(clampedDelta, targets, this.config.onProjectileHit)
     }
     layers.reactions.update()
-    layers.entities.layout()
+    layers.entities.layout(this.activeNamespace)
     layers.combat.update((entityId) => layers.entities.spriteOf(entityId))
   }
 
@@ -226,7 +234,10 @@ class LobbyScene extends Phaser.Scene {
       { ...this.config.avatarPresets, ...theme.avatars },
       theme.nameTag,
       zoom,
+      this.activeNamespace,
       theme.avatarActions,
+      theme.appearancePackages,
+      theme.appearanceAssets,
     )
     this.fitCamera()
   }
@@ -261,8 +272,14 @@ class LobbyScene extends Phaser.Scene {
     this.config.onPointerDown?.(worldToTile(worldPoint, this.tileSize))
   }
 
+  private readonly redrawTilesAfterRestore = (): void => {
+    if (this.isShutdown || !this.layers) return
+    this.layers.tiles.render(this.activeTheme, this.activeNamespace)
+  }
+
   private handleShutdown(): void {
     this.isShutdown = true
+    this.game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, this.redrawTilesAfterRestore)
     this.input.off(LOBBY_SCENE_CONFIG.events.pointerDown, this.handlePointerDown)
     this.scale.off(LOBBY_SCENE_CONFIG.events.resize, this.fitCamera)
 

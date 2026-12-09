@@ -6,6 +6,7 @@ import { SCENE_TEMPLATES, type SceneObjectDoc } from '@/shared/data/scene-object
 import type { LobbyService } from './lobby.service.ts'
 import { objectId } from './scene-objects.helper.ts'
 import { validateObjectPlacement, validateObjectLimit } from './scene-placement.helper.ts'
+import { ObjectPresetPicker } from './ObjectPresetPicker.tsx'
 
 const SceneObjectsPanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
   const session = useSyncExternalStore(ctx.session.subscribe, ctx.session.get)
@@ -201,6 +202,7 @@ const SceneObjectsEditor = ({
             </div>
           ))}
       </div>
+      {import.meta.env.DEV && <ObjectPresetPicker ctx={ctx} lobby={lobby} session={session} />}
     </section>
   )
 }

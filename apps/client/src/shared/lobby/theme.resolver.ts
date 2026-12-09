@@ -1,11 +1,12 @@
-import type * as z from 'zod/mini'
+import * as z from 'zod/mini'
 import { mergeFallbackManifest } from './fallback-manifest.helper.ts'
-import { ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
+import { AssetSourceSchema, ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
 import type { AssetManifest } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
 import { LobbyLayoutSchema } from './layout.dto.ts'
 import { CharacterActionsSchema } from './actions.catalog.ts'
+import { AppearanceManifestSchema } from '@/shared/assets/appearance-package.dto.ts'
 import {
   AVATAR_SLOT,
   collectArtProblems,
@@ -156,6 +157,20 @@ class ThemeResolver {
         AVATAR_SLOT,
         rawTheme.avatars,
         fallbackTheme.avatars,
+        collector,
+      ),
+      appearancePackages: this.resolveOptionalField(
+        'appearancePackages',
+        rawTheme.appearancePackages,
+        z.record(z.string(), AppearanceManifestSchema),
+        fallbackTheme.appearancePackages,
+        collector,
+      ),
+      appearanceAssets: this.resolveOptionalField(
+        'appearanceAssets',
+        rawTheme.appearanceAssets,
+        z.record(ArtKeySchema, AssetSourceSchema),
+        fallbackTheme.appearanceAssets,
         collector,
       ),
       zoom: this.resolveOptionalField(

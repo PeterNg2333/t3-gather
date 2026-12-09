@@ -1,6 +1,6 @@
-import { serverTimestamp, Timestamp, type DocumentData } from 'firebase/firestore'
+import { deleteField, serverTimestamp, Timestamp, type DocumentData } from 'firebase/firestore'
 import type * as z from 'zod/mini'
-import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
+import { DELETE_FIELD, SERVER_TIME } from '@/kernel/ports/data.port.ts'
 
 const mapLeaves = (value: unknown, mapLeaf: (leaf: unknown) => unknown): unknown => {
   if (Array.isArray(value)) {
@@ -19,7 +19,9 @@ const mapLeaves = (value: unknown, mapLeaf: (leaf: unknown) => unknown): unknown
 }
 
 const encodeDoc = (data: object): DocumentData =>
-  mapLeaves(data, (leaf) => (leaf === SERVER_TIME ? serverTimestamp() : leaf)) as DocumentData
+  mapLeaves(data, (leaf) =>
+    leaf === SERVER_TIME ? serverTimestamp() : leaf === DELETE_FIELD ? deleteField() : leaf,
+  ) as DocumentData
 
 const decodeDoc = <TValue>(
   schema: z.ZodMiniType<TValue>,

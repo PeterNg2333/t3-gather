@@ -197,14 +197,53 @@ service cloud.firestore {
         && (!('pattern' in avatar) || avatar.pattern in ['none', 'stripes', 'dots', 'check']);
     }
 
+    function isValidAppearanceRef(ref) {
+      return ref is map
+        && (ref.source == 'default'
+          ? ref.keys().hasOnly(['source'])
+          : ref.source == 'official'
+            && ref.keys().hasOnly(['source', 'packageId', 'versionId'])
+            && ref.packageId == 'studio-avatar-one'
+            && ref.versionId == 'v1'
+            || ref.source == 'personal'
+              && ref.keys().hasOnly(['source', 'ownerUid', 'packageId', 'versionId'])
+              && ref.ownerUid == request.auth.uid
+              && existsAfter(personalIndex(ref.ownerUid))
+              && getAfter(personalIndex(ref.ownerUid)).data.activeSlot in ['s0', 's1', 's2']
+              && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.state == 'ready'
+              && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.packageId == ref.packageId
+              && getAfter(personalVersion(ref.ownerUid, getAfter(personalIndex(ref.ownerUid)).data.activeSlot)).data.versionId == ref.versionId);
+    }
+
+    function personalIndex(uid) {
+      return /databases/$(database)/documents/personalAppearances/$(uid);
+    }
+
+    function personalVersion(uid, slotId) {
+      return /databases/$(database)/documents/personalAppearances/$(uid)/versions/$(slotId);
+    }
+
+    function personalPayload(uid, slotId, payloadId) {
+      return /databases/$(database)/documents/personalAppearances/$(uid)/versions/$(slotId)/payloads/$(payloadId);
+    }
+
+    function memberUsesPersonalVersion(uid, versionId) {
+      let memberPath = /databases/$(database)/documents/members/$(uid);
+      let appearance = exists(memberPath) ? get(memberPath).data.get('appearanceRef', null) : null;
+      return appearance is map
+        && appearance.get('source', '') == 'personal'
+        && appearance.get('versionId', '') == versionId;
+    }
+
     function isValidProfile() {
-      return hasOnlyKeys(['displayName', 'avatar', 'statusText', 'createdAt', 'updatedAt'])
+      return hasOnlyKeys(['displayName', 'avatar', 'appearanceRef', 'statusText', 'createdAt', 'updatedAt'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 80
         && (!('statusText' in request.resource.data) || (request.resource.data.statusText is string
           && request.resource.data.statusText.size() <= 80))
         && isValidAvatar(request.resource.data.avatar)
+        && (!('appearanceRef' in request.resource.data) || isValidAppearanceRef(request.resource.data.appearanceRef))
         && request.resource.data.updatedAt == request.time;
     }
 
@@ -320,6 +359,202 @@ service cloud.firestore {
         && request.resource.data.template in ['decoration', 'plant', 'seat', 'computer']
         && request.resource.data.enabled is bool
         && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
+    }
+
+    function validBindingRect(rect, allowEmpty) {
+      return rect is map
+        && rect.keys().hasOnly(['x', 'y', 'w', 'h'])
+        && rect.keys().hasAll(['x', 'y', 'w', 'h'])
+        && rect.x is number && rect.y is number && rect.w is number && rect.h is number
+        && rect.x >= 0 && rect.y >= 0 && rect.w >= 0 && rect.h >= 0
+        && rect.x + rect.w <= 1 && rect.y + rect.h <= 1
+        && (allowEmpty ? (rect.w == 0) == (rect.h == 0) : rect.w > 0 && rect.h > 0);
+    }
+
+    function validBindingGeometry(geometry) {
+      return geometry is map
+        && geometry.keys().hasOnly(['hitArea', 'collisionArea', 'approachTile', 'posePoint', 'facing'])
+        && geometry.keys().hasAll(['hitArea', 'collisionArea', 'approachTile', 'posePoint', 'facing'])
+        && validBindingRect(geometry.hitArea, false)
+        && validBindingRect(geometry.collisionArea, true)
+        && geometry.approachTile is map
+        && geometry.approachTile.keys().hasOnly(['x', 'y'])
+        && geometry.approachTile.keys().hasAll(['x', 'y'])
+        && geometry.approachTile.x is int && geometry.approachTile.y is int
+        && geometry.approachTile.x >= -1 && geometry.approachTile.x <= 1
+        && geometry.approachTile.y >= -1 && geometry.approachTile.y <= 1
+        && geometry.posePoint is map
+        && geometry.posePoint.keys().hasOnly(['x', 'y'])
+        && geometry.posePoint.keys().hasAll(['x', 'y'])
+        && geometry.posePoint.x is number && geometry.posePoint.y is number
+        && geometry.posePoint.x >= 0 && geometry.posePoint.x <= 1
+        && geometry.posePoint.y >= 0 && geometry.posePoint.y <= 1
+        && geometry.facing in ['up', 'down', 'left', 'right'];
+    }
+
+    match /objectPresetBindings/{bindingId} {
+      allow read: if isAllowed();
+      allow delete: if isAllowed();
+      allow create, update: if isAllowed()
+        && request.resource.data.keys().hasOnly(['skinId', 'objectId', 'presetId', 'versionId', 'expectedTemplate', 'footprint', 'geometry'])
+        && request.resource.data.keys().hasAll(['skinId', 'objectId', 'presetId', 'versionId', 'expectedTemplate', 'footprint'])
+        && request.resource.data.skinId is string
+        && request.resource.data.skinId.matches('^[a-z][a-z0-9-]{0,63}$')
+        && request.resource.data.objectId is string
+        && request.resource.data.objectId.matches('^[A-Za-z0-9-]{1,100}$')
+        && bindingId == request.resource.data.skinId + '--' + request.resource.data.objectId
+        && request.resource.data.presetId in ['seat', 'computer']
+        && request.resource.data.versionId == 'v1'
+        && request.resource.data.expectedTemplate in ['seat', 'computer']
+        && request.resource.data.footprint is map
+        && request.resource.data.footprint.keys().hasOnly(['w', 'h'])
+        && request.resource.data.footprint.keys().hasAll(['w', 'h'])
+        && request.resource.data.footprint.w == 1
+        && request.resource.data.footprint.h == 1
+        && (!('geometry' in request.resource.data) || validBindingGeometry(request.resource.data.geometry));
+    }
+
+    match /personalAppearances/{uid} {
+      allow get: if isAllowed();
+      allow list, delete: if false;
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['activeSlot', 'previousSlot', 'candidateSlot', 'revision'])
+        && request.resource.data.keys().hasAll(['activeSlot', 'previousSlot', 'candidateSlot', 'revision'])
+        && request.resource.data.activeSlot == null
+        && request.resource.data.previousSlot == null
+        && request.resource.data.candidateSlot in ['s0', 's1', 's2']
+        && request.resource.data.revision == 0;
+      allow update: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['activeSlot', 'previousSlot', 'candidateSlot', 'revision'])
+        && request.resource.data.keys().hasAll(['activeSlot', 'previousSlot', 'candidateSlot', 'revision'])
+        && request.resource.data.revision == resource.data.revision + 1
+        && (request.resource.data.activeSlot == null || request.resource.data.activeSlot in ['s0', 's1', 's2'])
+        && (request.resource.data.previousSlot == null || request.resource.data.previousSlot in ['s0', 's1', 's2'])
+        && (request.resource.data.candidateSlot == null || request.resource.data.candidateSlot in ['s0', 's1', 's2'])
+        && (request.resource.data.activeSlot == null || request.resource.data.activeSlot != request.resource.data.previousSlot)
+        && (request.resource.data.activeSlot == null || request.resource.data.activeSlot != request.resource.data.candidateSlot)
+        && (request.resource.data.previousSlot == null || request.resource.data.previousSlot != request.resource.data.candidateSlot)
+        && (
+          (resource.data.candidateSlot == null
+            && request.resource.data.candidateSlot in ['s0', 's1', 's2']
+            && request.resource.data.activeSlot == resource.data.activeSlot
+            && request.resource.data.previousSlot == resource.data.previousSlot
+            && !exists(personalVersion(uid, request.resource.data.candidateSlot)))
+          || (resource.data.candidateSlot in ['s0', 's1', 's2']
+            && request.resource.data.activeSlot == resource.data.candidateSlot
+            && request.resource.data.previousSlot == resource.data.activeSlot
+            && request.resource.data.candidateSlot == null
+            && resource.data.previousSlot == null
+            && getAfter(personalVersion(uid, resource.data.candidateSlot)).data.state == 'ready')
+          || (resource.data.candidateSlot in ['s0', 's1', 's2']
+            && request.resource.data.candidateSlot == null
+            && request.resource.data.activeSlot == resource.data.activeSlot
+            && request.resource.data.previousSlot == resource.data.previousSlot
+            && !existsAfter(personalVersion(uid, resource.data.candidateSlot)))
+          || (resource.data.previousSlot in ['s0', 's1', 's2']
+            && request.resource.data.previousSlot == null
+            && request.resource.data.activeSlot == resource.data.activeSlot
+            && request.resource.data.candidateSlot == resource.data.candidateSlot
+            && !existsAfter(personalVersion(uid, resource.data.previousSlot)))
+        );
+
+      match /versions/{slotId} {
+        allow get: if isAllowed() && (
+          isSelf(uid)
+          || (resource.data.state == 'ready'
+            && (slotId == get(personalIndex(uid)).data.activeSlot
+              || slotId == get(personalIndex(uid)).data.previousSlot)));
+        allow list: if false;
+        allow create: if isSelf(uid) && slotId in ['s0', 's1', 's2']
+          && getAfter(personalIndex(uid)).data.candidateSlot == slotId
+          && request.resource.data.keys().hasOnly(['packageId', 'versionId', 'ownerUid', 'state', 'payloadCount', 'totalBytes', 'changedPayloadId'])
+          && request.resource.data.keys().hasAll(['packageId', 'versionId', 'ownerUid', 'state', 'payloadCount', 'totalBytes', 'changedPayloadId'])
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.packageId is string
+          && request.resource.data.packageId.matches('^[A-Za-z0-9-]{1,64}$')
+          && request.resource.data.versionId is string
+          && request.resource.data.versionId.matches('^[A-Za-z0-9-]{1,64}$')
+          && request.resource.data.state == 'candidate'
+          && request.resource.data.payloadCount == 0
+          && request.resource.data.totalBytes == 0
+          && request.resource.data.changedPayloadId == '';
+        allow update: if isSelf(uid) && slotId in ['s0', 's1', 's2']
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.packageId == resource.data.packageId
+          && request.resource.data.versionId == resource.data.versionId
+          && (
+            (resource.data.state in ['candidate', 'retiring']
+              && request.resource.data.state == resource.data.state
+              && changesOnly(['payloadCount', 'totalBytes', 'changedPayloadId'])
+              && request.resource.data.changedPayloadId.matches('^[A-Za-z0-9-]{1,64}$')
+              && request.resource.data.payloadCount is int
+              && request.resource.data.payloadCount >= 0
+              && request.resource.data.payloadCount <= 48
+              && request.resource.data.totalBytes is int
+              && request.resource.data.totalBytes >= 0
+              && request.resource.data.totalBytes <= 4194304
+              && ((
+                !exists(personalPayload(uid, slotId, request.resource.data.changedPayloadId))
+                && existsAfter(personalPayload(uid, slotId, request.resource.data.changedPayloadId))
+                && request.resource.data.payloadCount == resource.data.payloadCount + 1
+                && request.resource.data.totalBytes == resource.data.totalBytes + getAfter(personalPayload(uid, slotId, request.resource.data.changedPayloadId)).data.bytes.size()
+              ) || (
+                exists(personalPayload(uid, slotId, request.resource.data.changedPayloadId))
+                && !existsAfter(personalPayload(uid, slotId, request.resource.data.changedPayloadId))
+                && request.resource.data.payloadCount == resource.data.payloadCount - 1
+                && request.resource.data.totalBytes == resource.data.totalBytes - get(personalPayload(uid, slotId, request.resource.data.changedPayloadId)).data.bytes.size()
+              )))
+            || (resource.data.state == 'candidate'
+              && request.resource.data.state == 'ready'
+              && changesOnly(['state', 'manifestJson'])
+              && request.resource.data.manifestJson is string
+              && request.resource.data.manifestJson.size() <= 65536
+              && request.resource.data.payloadCount == resource.data.payloadCount
+              && request.resource.data.totalBytes == resource.data.totalBytes)
+            || (resource.data.state == 'ready'
+              && request.resource.data.state == 'retiring'
+              && changesOnly(['state'])
+              && (slotId == get(personalIndex(uid)).data.previousSlot
+                || slotId == get(personalIndex(uid)).data.candidateSlot)
+              && !memberUsesPersonalVersion(uid, resource.data.versionId))
+          );
+        allow delete: if isSelf(uid)
+          && resource.data.payloadCount == 0
+          && getAfter(personalIndex(uid)).data.activeSlot != slotId
+          && getAfter(personalIndex(uid)).data.previousSlot != slotId
+          && getAfter(personalIndex(uid)).data.candidateSlot != slotId;
+
+        match /payloads/{payloadId} {
+          allow get: if isAllowed() && (
+            isSelf(uid)
+            || (get(personalVersion(uid, slotId)).data.state == 'ready'
+              && (slotId == get(personalIndex(uid)).data.activeSlot
+                || slotId == get(personalIndex(uid)).data.previousSlot)));
+          allow list: if isSelf(uid)
+            && get(personalVersion(uid, slotId)).data.state in ['candidate', 'retiring'];
+          allow update: if false;
+          allow create: if isSelf(uid)
+            && payloadId.matches('^[A-Za-z0-9-]{1,64}$')
+            && get(personalVersion(uid, slotId)).data.state == 'candidate'
+            && request.resource.data.keys().hasOnly(['id', 'bytes', 'sha256', 'mime'])
+            && request.resource.data.keys().hasAll(['id', 'bytes', 'sha256', 'mime'])
+            && request.resource.data.id == payloadId
+            && request.resource.data.bytes is bytes
+            && request.resource.data.bytes.size() > 0
+            && request.resource.data.bytes.size() <= 262144
+            && request.resource.data.sha256 is string
+            && request.resource.data.sha256.matches('^[a-f0-9]{64}$')
+            && request.resource.data.mime in ['image/png', 'image/webp']
+            && getAfter(personalVersion(uid, slotId)).data.changedPayloadId == payloadId
+            && getAfter(personalVersion(uid, slotId)).data.payloadCount == get(personalVersion(uid, slotId)).data.payloadCount + 1
+            && getAfter(personalVersion(uid, slotId)).data.totalBytes == get(personalVersion(uid, slotId)).data.totalBytes + request.resource.data.bytes.size();
+          allow delete: if isSelf(uid)
+            && get(personalVersion(uid, slotId)).data.state in ['candidate', 'retiring']
+            && getAfter(personalVersion(uid, slotId)).data.changedPayloadId == payloadId
+            && getAfter(personalVersion(uid, slotId)).data.payloadCount == get(personalVersion(uid, slotId)).data.payloadCount - 1
+            && getAfter(personalVersion(uid, slotId)).data.totalBytes == get(personalVersion(uid, slotId)).data.totalBytes - resource.data.bytes.size();
+        }
+      }
     }
 
     function validUpdateLogRead() {

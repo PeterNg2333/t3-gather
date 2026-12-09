@@ -24,6 +24,7 @@
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs"
   },
   "dependencies": {
+    "@jsquash/oxipng": "2.3.0",
     "clsx": "^2.1.1",
     "firebase": "^13.4.0",
     "immer": "^11.2.14",

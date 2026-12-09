@@ -26,6 +26,8 @@ interface AssetLoadFailure {
 }
 
 class AssetLoader {
+  private readonly pendingLoads = new WeakMap<Phaser.Scene, Promise<void>>()
+
   queueManifest(
     scene: Phaser.Scene,
     manifest: AssetManifest,
@@ -57,6 +59,19 @@ class AssetLoader {
   }
 
   loadManifestNow(
+    scene: Phaser.Scene,
+    manifest: AssetManifest,
+    options: LoadManifestOptions,
+  ): Promise<void> {
+    const previous = this.pendingLoads.get(scene) ?? Promise.resolve()
+    const pending = previous
+      .catch(() => {})
+      .then(() => this.loadManifestOnce(scene, manifest, options))
+    this.pendingLoads.set(scene, pending)
+    return pending
+  }
+
+  private loadManifestOnce(
     scene: Phaser.Scene,
     manifest: AssetManifest,
     options: LoadManifestOptions,

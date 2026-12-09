@@ -10,6 +10,7 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
   const arenaPlayers = useRef<HTMLOutputElement>(null)
   const farmingPlayers = useRef<HTMLOutputElement>(null)
   const layoutRevision = useSyncExternalStore(lobby.subscribe, () => lobby.get().layoutRevision)
+  const interfaceId = useSyncExternalStore(lobby.subscribe, () => lobby.get().interfaceId)
   useEffect(() => {
     let disposed = false
     let unmount: Dispose | null = null
@@ -76,6 +77,21 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
         </output>
         <p ref={waypoint} aria-label="Located teammate" />
       </div>
+      {interfaceId === 'computer' && (
+        <section
+          aria-label="Computer interaction"
+          className="absolute right-3 bottom-3 flex max-w-[min(18rem,calc(100%-1.5rem))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl"
+        >
+          <span>Computer</span>
+          <button
+            type="button"
+            className="rounded-lg bg-white/10 px-2 py-1"
+            onClick={() => lobby.leaveInteraction()}
+          >
+            Leave
+          </button>
+        </section>
+      )}
     </div>
   )
 }

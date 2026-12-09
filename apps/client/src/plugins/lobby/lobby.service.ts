@@ -55,6 +55,28 @@ import { inArena, validArenaHp } from '@/shared/lobby/arena/arena.helper.ts'
 import { skillToEffect } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import { ArenaCombat } from '@/plugins/lobby/arena/arena-combat.service.ts'
 import { skillAim } from '@/plugins/lobby/skill/skill-view.helper.ts'
+import {
+  bindingGeometry,
+  bindingMatchesObject,
+  collisionBlocksTile,
+  registeredPreset,
+} from '@/shared/lobby/object-presets.catalog.ts'
+import type {
+  InteractionSession,
+  ObjectPreset,
+  ObjectPresetBinding,
+} from '@/shared/lobby/object-interaction.dto.ts'
+import { findPath } from '@/engine/pathfinding.helper.ts'
+
+interface ActiveObjectInteraction {
+  skinId: string
+  binding: ObjectPresetBinding
+  preset: ObjectPreset
+  anchor: ObjectPreset['anchors'][number]
+  lease: InteractionSession
+  busy: boolean
+  pose: GridPosition
+}
 
 const DEFAULT_LAYOUT = officeMap()
 
@@ -75,6 +97,18 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
   private reducedFx: () => boolean = () => false
   private locateUntil = 0
   private action: LobbyEntity['action']
+  private readonly presetBindings = new Map<string, ObjectPresetBinding>()
+  private stopBindings: Dispose = () => {}
+  private stopInteractions: Dispose = () => {}
+  private bindingSkinId: string | null = null
+  private interactions: Readonly<Record<string, InteractionSession>> = {}
+  private activeInteraction: ActiveObjectInteraction | null = null
+  private pendingInteraction = false
+  private phaseTimer: ReturnType<typeof setTimeout> | null = null
+  private renewTimer: ReturnType<typeof setInterval> | null = null
+  private interactionGeneration = 0
+  private worldBindingsRevision = 0
+  private invalidBindings = new Set<string>()
 
   private skills: { castMine(angleDeg: number): 'cast' | 'none' | 'cooldown' | 'closed' } | null =
     null
@@ -91,7 +125,17 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
       ctx.session.subscribe((session) => this.follow(session)),
       ctx.host.subscribe(() => {
         this.followLayout()
-        if (this.inputBlocked) this.navigation?.cancel()
+        if (this.inputBlocked) {
+          if (
+            this.pendingInteraction ||
+            (this.activeInteraction &&
+              this.activeInteraction.lease.phaseId ===
+                this.activeInteraction.preset.phases[0].phaseId)
+          )
+            this.leaveInteraction()
+          else this.navigation?.cancel()
+        }
+        if (this.paused) this.leaveInteraction()
         if (this.paused && this.navigation?.state.mount) {
           this.navigation.setMount(undefined)
           this.store.setState({ motion: this.navigation.state })
@@ -103,6 +147,13 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
         }
       }),
     ]
+    const visibility = () => {
+      if (document.visibilityState !== 'visible') this.leaveInteraction()
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', visibility)
+      this.stops.push(() => document.removeEventListener('visibilitychange', visibility))
+    }
     this.follow(ctx.session.get())
   }
 
@@ -204,12 +255,30 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
     frozen: boolean,
   ): MotionState {
     const navigation = this.navigation!
-    if (frozen || this.inputBlocked) return { ...navigation.state, moving: false, frame: 0 }
-    if (direction) {
+    const blocked = frozen || this.inputBlocked
+    if (!blocked && direction) {
+      if (this.activeInteraction || this.pendingInteraction) this.leaveInteraction()
       this.action = undefined
-      this.store.setState({ interaction: null })
+      this.store.setState({ interaction: null, interfaceId: null })
     }
-    return navigation.update(deltaMs, direction)
+    const motion: MotionState = blocked
+      ? { ...navigation.state, moving: false, frame: 0 }
+      : navigation.update(deltaMs, direction)
+    const active = this.activeInteraction
+    if (
+      active &&
+      active.lease.phaseId !== active.preset.phases[0].phaseId &&
+      (blocked || !direction)
+    )
+      return {
+        ...motion,
+        px: active.pose.x,
+        py: active.pose.y,
+        facing: active.anchor.facing,
+        moving: false,
+        frame: 0,
+      }
+    return motion
   }
 
   useReducedFx = (reduced: () => boolean) => {
@@ -295,14 +364,57 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
   click(point: TilePoint): void {
     if (!this.navigation || this.inputBlocked || this.get().frozen) return
     if (this.get().projectile) return this.throwProjectile(point)
+    this.leaveInteraction()
+    this.navigation.cancel()
+    this.store.setState({ routeTarget: null })
     const tile = { x: Math.round(point.x), y: Math.round(point.y) }
     const object = this.world.objectAt(tile.x, tile.y)
-    this.navigation.walkTo(tile, object?.interaction ? object : null)
+    const bound = object ? this.boundInteraction(object) : null
+    if (bound && object && !this.hitsBinding(bound.binding, object, point)) {
+      this.store.setState({ interaction: 'Outside the interaction area.' })
+      return
+    }
+    if (bound && !findPath(this.world, this.navigation.tile, bound.approach)) {
+      this.store.setState({ interaction: 'Cannot reach this interaction point.' })
+      return
+    }
+    if (bound && object) {
+      const generation = this.interactionGeneration + 1
+      void this.startRegistered(bound, object, tile).catch(() => {
+        if (generation !== this.interactionGeneration) return
+        this.leaveInteraction()
+        this.store.setState({ interaction: 'Interaction could not start.' })
+      })
+      return
+    }
+    this.navigation.walkTo(tile, object?.interaction || bound ? object : null, bound?.approach)
     this.action = undefined
-    this.store.setState({ routeTarget: this.navigation.target, interaction: null })
+    this.store.setState({
+      routeTarget: this.navigation.target,
+      interaction: null,
+      interfaceId: null,
+    })
   }
 
   private interact(object: MapObject): void {
+    const bound = this.boundInteraction(object)
+    if (bound) {
+      if (
+        this.navigation?.tile.x !== bound.approach.x ||
+        this.navigation.tile.y !== bound.approach.y ||
+        this.world.objects.find((item) => item.id === object.id) !== object
+      ) {
+        this.store.setState({ interaction: 'Interaction point changed. Try again.' })
+        return
+      }
+      const active = this.activeInteraction
+      if (!active || active.binding.objectId !== bound.binding.objectId) {
+        this.store.setState({ interaction: 'Interaction point changed. Try again.' })
+        return
+      }
+      void this.advancePhase(active)
+      return
+    }
     const session = this.session
     if (!session) return
     runObjectInteraction(object, {
@@ -317,6 +429,231 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
         this.actionUntil = until
       },
     })
+  }
+
+  private boundInteraction(object: MapObject): {
+    binding: ObjectPresetBinding
+    preset: ObjectPreset
+    anchor: ObjectPreset['anchors'][number]
+    approach: GridPosition
+  } | null {
+    const skinId = this.ctx.host.getState().skinId
+    const binding = object.id ? this.presetBindings.get(object.id) : null
+    if (
+      !binding ||
+      this.invalidBindings.has(binding.objectId) ||
+      !bindingMatchesObject(binding, object, skinId)
+    )
+      return null
+    const preset = registeredPreset(binding)
+    const templateAnchor = preset?.anchors[0]
+    const geometry = bindingGeometry(binding)
+    if (!preset || !templateAnchor || !geometry) return null
+    const anchor = {
+      ...templateAnchor,
+      approachTile: geometry.approachTile,
+      posePoint: geometry.posePoint,
+      facing: geometry.facing,
+    }
+    const approach = {
+      x: object.x + anchor.approachTile.x,
+      y: object.y + anchor.approachTile.y,
+    }
+    return this.world.isWalkable(approach.x, approach.y)
+      ? { binding, preset, anchor, approach }
+      : null
+  }
+
+  getPresetBinding(objectId: string): ObjectPresetBinding | null {
+    return this.presetBindings.get(objectId) ?? null
+  }
+
+  validateBindingDraft(binding: ObjectPresetBinding): string[] {
+    const object = this.readLayout().objects?.find((item) => item.id === binding.objectId)
+    if (!object || !bindingMatchesObject(binding, object, binding.skinId))
+      return ['This preset does not fit the selected object.']
+    const bindings = new Map(this.presetBindings)
+    bindings.set(binding.objectId, binding)
+    const { world, invalid } = this.buildWorld(this.readLayout(), bindings)
+    if (invalid.has(binding.objectId))
+      return ['Collision blocks a spawn point, portal, or required path.']
+    const geometry = bindingGeometry(binding)
+    if (!geometry) return ['This preset is unavailable.']
+    const approach = {
+      x: object.x + geometry.approachTile.x,
+      y: object.y + geometry.approachTile.y,
+    }
+    if (!world.isWalkable(approach.x, approach.y))
+      return ['Approach tile is blocked or outside the scene.']
+    if (!findPath(world, world.spawn, approach))
+      return ['No path reaches the approach tile from the scene spawn.']
+    return []
+  }
+
+  private hitsBinding(binding: ObjectPresetBinding, object: MapObject, point: TilePoint): boolean {
+    const area = bindingGeometry(binding)?.hitArea
+    if (!area) return false
+    const x = point.x - object.x + 0.5
+    const y = point.y - object.y + 0.5
+    return x >= area.x && x <= area.x + area.w && y >= area.y && y <= area.y + area.h
+  }
+
+  private async startRegistered(
+    bound: NonNullable<ReturnType<LobbyService['boundInteraction']>>,
+    object: MapObject,
+    tile: GridPosition,
+  ): Promise<void> {
+    const session = this.session
+    if (!session) return
+    const skinId = bound.binding.skinId
+    const generation = ++this.interactionGeneration
+    this.pendingInteraction = true
+    const key = `${bound.binding.objectId}/${bound.anchor.anchorId}`
+    if (this.interactions[key]?.leaseExpiresAt > session.presence.now()) {
+      this.pendingInteraction = false
+      this.store.setState({ interaction: 'Already in use.' })
+      return
+    }
+    const lease = await session.presence.claimInteraction(
+      bound.binding,
+      bound.anchor.anchorId,
+      bound.preset.phases[0].phaseId,
+    )
+    if (!lease) {
+      if (generation === this.interactionGeneration) {
+        this.pendingInteraction = false
+        this.store.setState({ interaction: 'Already in use.' })
+      }
+      return
+    }
+    if (
+      generation !== this.interactionGeneration ||
+      this.session !== session ||
+      this.ctx.host.getState().skinId !== skinId
+    ) {
+      await session.presence.releaseInteraction(skinId, lease)
+      return
+    }
+    if (
+      this.world.objects.find((item) => item.id === object.id) !== object ||
+      JSON.stringify(this.presetBindings.get(bound.binding.objectId)) !==
+        JSON.stringify(bound.binding) ||
+      !findPath(this.world, this.navigation?.tile ?? bound.approach, bound.approach)
+    ) {
+      this.pendingInteraction = false
+      await session.presence.releaseInteraction(skinId, lease)
+      this.store.setState({ interaction: 'Interaction point changed. Try again.' })
+      return
+    }
+    this.pendingInteraction = false
+    const active: ActiveObjectInteraction = {
+      ...bound,
+      skinId,
+      lease,
+      busy: false,
+      pose: {
+        x: object.x + bound.anchor.posePoint.x - 0.5,
+        y: object.y + bound.anchor.posePoint.y - 0.5,
+      },
+    }
+    this.activeInteraction = active
+    this.renewTimer = setInterval(() => void this.renewInteraction(active), 4_000)
+    this.store.setState({ interaction: 'Approaching…' })
+    this.navigation?.walkTo(tile, object, bound.approach)
+    this.store.setState({ routeTarget: this.navigation?.target ?? null })
+  }
+
+  private async advancePhase(active: ActiveObjectInteraction): Promise<void> {
+    if (this.activeInteraction !== active) return
+    if (active.busy) {
+      this.phaseTimer = setTimeout(() => void this.advancePhase(active), 50)
+      return
+    }
+    const index = active.preset.phases.findIndex((phase) => phase.phaseId === active.lease.phaseId)
+    const next = active.preset.phases[index + 1]
+    if (!next || next.kind === 'exit') return
+    active.busy = true
+    const previous = active.lease
+    try {
+      const updated = await this.session?.presence.advanceInteraction(
+        active.skinId,
+        previous,
+        next.phaseId,
+        true,
+      )
+      if (this.activeInteraction !== active || active.lease !== previous) return
+      if (!updated) return this.leaveInteraction()
+      active.lease = updated
+      this.showPhase(active)
+    } catch {
+      if (this.activeInteraction === active) this.leaveInteraction()
+    } finally {
+      active.busy = false
+    }
+  }
+
+  private showPhase(active: ActiveObjectInteraction): void {
+    if (this.activeInteraction !== active) return
+    const phase = active.preset.phases.find((item) => item.phaseId === active.lease.phaseId)
+    if (!phase) return this.leaveInteraction()
+    this.action = 'actionId' in phase ? phase.actionId : undefined
+    this.actionUntil = Infinity
+    this.navigation?.face(active.anchor.facing)
+    this.store.setState({
+      interaction:
+        phase.kind === 'timed'
+          ? 'Sitting down…'
+          : phase.phaseId === 'typing'
+            ? 'Using computer'
+            : 'Seated',
+      interfaceId: phase.kind === 'held' ? (phase.interfaceId ?? null) : null,
+    })
+    if (this.phaseTimer) clearTimeout(this.phaseTimer)
+    if (phase.kind === 'timed') {
+      const remaining = Math.max(
+        0,
+        active.lease.phaseStartedAt + phase.durationMs - (this.session?.presence.now() ?? 0),
+      )
+      this.phaseTimer = setTimeout(() => void this.advancePhase(active), remaining + 100)
+    }
+  }
+
+  private async renewInteraction(active: ActiveObjectInteraction): Promise<void> {
+    if (this.activeInteraction !== active || active.busy || !this.session) return
+    active.busy = true
+    const previous = active.lease
+    try {
+      const updated = await this.session.presence.advanceInteraction(
+        active.skinId,
+        previous,
+        previous.phaseId,
+        false,
+      )
+      if (this.activeInteraction !== active || active.lease !== previous) return
+      if (!updated) this.leaveInteraction()
+      else active.lease = updated
+    } catch {
+      if (this.activeInteraction === active) this.leaveInteraction()
+    } finally {
+      active.busy = false
+    }
+  }
+
+  leaveInteraction(): void {
+    this.interactionGeneration += 1
+    if (this.phaseTimer) clearTimeout(this.phaseTimer)
+    if (this.renewTimer) clearInterval(this.renewTimer)
+    this.phaseTimer = null
+    this.renewTimer = null
+    const active = this.activeInteraction
+    this.activeInteraction = null
+    if (active || this.pendingInteraction) this.navigation?.cancel()
+    this.pendingInteraction = false
+    this.action = undefined
+    this.store.setState({ interaction: null, interfaceId: null })
+    const presence = this.session?.presence
+    if (active && presence)
+      void presence.releaseInteraction(active.skinId, active.lease).catch(() => undefined)
   }
 
   hit(
@@ -357,12 +694,17 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
 
   private followLayout(): void {
     if (this.artwork.follow(this.session, this.ctx.host.getState().skinId)) this.baseLayout = null
+    this.followBindings()
     const layout = this.readLayout()
-    if (layout === this.layout) return
+    const bindingsRevision = this.get().bindingsRevision
+    if (layout === this.layout && bindingsRevision === this.worldBindingsRevision) return
+    this.leaveInteraction()
     const previous = this.navigation?.tile
-    const world = new World(layout)
+    const { world, invalid } = this.buildWorld(layout, this.presetBindings)
     this.world = world
+    this.invalidBindings = invalid
     this.layout = layout
+    this.worldBindingsRevision = bindingsRevision
     this.action = undefined
     const spawn =
       previous && world.isWalkable(previous.x, previous.y)
@@ -379,10 +721,43 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
     }))
   }
 
+  private buildWorld(
+    layout: LobbyLayout,
+    bindings: ReadonlyMap<string, ObjectPresetBinding>,
+  ): { world: World; invalid: Set<string> } {
+    let objects = [...(layout.objects ?? [])]
+    let world = new World(layout)
+    const invalid = new Set<string>()
+    for (const [index, object] of objects.entries()) {
+      if (!object.id) continue
+      const binding = bindings.get(object.id)
+      if (
+        !binding?.geometry ||
+        !bindingMatchesObject(binding, object, this.ctx.host.getState().skinId)
+      )
+        continue
+      const solid = collisionBlocksTile(binding.geometry.collisionArea)
+      if (solid === Boolean(object.solid)) continue
+      const candidate = [...objects]
+      candidate[index] = { ...object, solid }
+      try {
+        const next = new World({ ...layout, objects: candidate })
+        objects = candidate
+        world = next
+      } catch {
+        invalid.add(object.id)
+      }
+    }
+    return { world, invalid }
+  }
+
   dispose(): void {
+    this.leaveInteraction()
     this.stops.forEach((stop) => stop())
     this.stopPresence()
     this.artwork.dispose()
+    this.stopBindings()
+    this.stopInteractions()
     this.renderer = null
   }
 
@@ -394,10 +769,12 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
       this.session = session
       return
     }
+    this.leaveInteraction()
     this.stopPresence()
     this.stopPresence = () => {}
     this.session = session
     this.artwork.reset()
+    this.bindingSkinId = null
     this.followLayout()
     this.entities.clear()
     this.combat.reset()
@@ -413,6 +790,48 @@ class LobbyService implements LobbyState, ArenaControls, SkillViewer, SkillArena
       this.stopPresence = this.entities.follow(session, (shot) => {
         if (!this.paused) this.renderer?.projectile(shot)
       })
+  }
+
+  private followBindings(): void {
+    const skinId = this.ctx.host.getState().skinId
+    if (skinId === this.bindingSkinId) return
+    this.stopBindings()
+    this.stopInteractions()
+    this.presetBindings.clear()
+    this.interactions = {}
+    this.bindingSkinId = skinId
+    const session = this.session
+    if (!session) return
+    this.stopBindings = session.data.watchQuery(
+      {
+        collection: 'objectPresetBindings',
+        where: [{ field: 'skinId', op: '==', value: skinId }],
+        limit: 64,
+      },
+      (documents) => {
+        if (this.session !== session || this.bindingSkinId !== skinId) return
+        this.presetBindings.clear()
+        for (const { data } of documents) this.presetBindings.set(data.objectId, data)
+        const active = this.activeInteraction
+        if (
+          active &&
+          JSON.stringify(this.presetBindings.get(active.binding.objectId)) !==
+            JSON.stringify(active.binding)
+        )
+          this.leaveInteraction()
+        this.store.setState((state) => ({ bindingsRevision: state.bindingsRevision + 1 }))
+        this.followLayout()
+      },
+      () => this.ctx.host.toast('Object interactions could not be loaded.', { tone: 'error' }),
+    )
+    this.stopInteractions = session.presence.watchInteractions(skinId, (sessions) => {
+      if (this.session !== session || this.bindingSkinId !== skinId) return
+      this.interactions = sessions
+      const active = this.activeInteraction
+      if (!active) return
+      const occupant = sessions[`${active.binding.objectId}/${active.anchor.anchorId}`]
+      if (occupant && occupant.sessionId !== active.lease.sessionId) this.leaveInteraction()
+    })
   }
 }
 

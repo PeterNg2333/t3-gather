@@ -6,6 +6,10 @@ import type {
 } from '@/shared/data/presence.dto.ts'
 import type { EffectQuota } from '@/shared/lobby/fx/fx-quota.helper.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
+import type {
+  InteractionSession,
+  ObjectPresetBinding,
+} from '@/shared/lobby/object-interaction.dto.ts'
 
 interface RosterEntry {
   uid: Uid
@@ -61,6 +65,22 @@ interface PresencePort {
   castSkill(cast: SkillCastInput): boolean
   watchSkillCasts(receive: ReceiveSkillCast): Dispose
   setInGame(inGame: boolean): void
+  watchInteractions(
+    skinId: string,
+    receive: (sessions: Readonly<Record<string, InteractionSession>>) => void,
+  ): Dispose
+  claimInteraction(
+    binding: ObjectPresetBinding,
+    anchorId: string,
+    phaseId: string,
+  ): Promise<InteractionSession | null>
+  advanceInteraction(
+    skinId: string,
+    current: InteractionSession,
+    phaseId: string,
+    restartClock: boolean,
+  ): Promise<InteractionSession | null>
+  releaseInteraction(skinId: string, current: InteractionSession): Promise<void>
 }
 
 export type {
