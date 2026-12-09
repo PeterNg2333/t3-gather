@@ -62,6 +62,7 @@ abstract class LobbyEntityBaseLayer {
 
   protected presets: Readonly<Record<string, AvatarVisual>> = {}
   protected followedEntityId: string | null = null
+  protected readonly followTarget = { x: 0, y: 0 }
   protected isDestroyed = false
   protected actions: CharacterActions = {}
   protected appearancePackages: Readonly<Record<string, AppearanceManifest>> = {}
@@ -325,8 +326,8 @@ abstract class LobbyEntityBaseLayer {
     if (entity.isSelf && this.followedEntityId !== entity.id) {
       const { followLerp } = ENTITY_LAYER_CONFIG
       const camera = this.scene.cameras.main
-      camera.startFollow(node.sprite, true, followLerp, followLerp)
-      camera.centerOn(node.sprite.x, node.sprite.y)
+      camera.startFollow(this.followTarget, true, followLerp, followLerp)
+      camera.centerOn(this.followTarget.x, this.followTarget.y)
       this.followedEntityId = entity.id
     }
   }
@@ -334,6 +335,10 @@ abstract class LobbyEntityBaseLayer {
   protected place(node: EntityNode): void {
     const { id, motion } = node.entity
     const placement = entityPlacement({ x: motion.px, y: motion.py }, this.tileSize)
+    if (node.entity.isSelf) {
+      this.followTarget.x = placement.x
+      this.followTarget.y = placement.y
+    }
     const { tint = node.baseTint, lift = 0, fill = false } = this.reactions.styleOf(id) ?? {}
     const {
       periodMs = 500,

@@ -49,7 +49,7 @@ test('old Replace image becomes a personal package and remains selectable after 
   await page.reload()
   await expect(page.getByRole('main', { name: 'Office', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByRole('button', { name: 'Open appearance gallery' }).click()
   const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
   const card = gallery.getByRole('button', { name: 'Preview my appearance' })
@@ -79,7 +79,7 @@ test('old Replace image becomes a personal package and remains selectable after 
   await gallery.getByRole('button', { name: 'Close gallery' }).click()
   await page.reload()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByRole('button', { name: 'Open appearance gallery' }).click()
   await expect(page.getByRole('button', { name: 'Preview my appearance' })).toContainText(
     'Original avatar',
@@ -164,7 +164,7 @@ test('old image and action sheet join Gallery without replacing Studio selection
   expect(patch.ok()).toBe(true)
   await page.reload()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByRole('button', { name: 'Open appearance gallery' }).click()
   const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
   await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toContainText(
@@ -203,7 +203,7 @@ test('old image and action sheet join Gallery without replacing Studio selection
   )
   await page.reload()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByRole('button', { name: 'Open appearance gallery' }).click()
   await expect(page.getByRole('button', { name: 'Preview my appearance' })).toContainText(
     'Original actions',

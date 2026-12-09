@@ -2,9 +2,9 @@ import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
-const openPeople = async (page: Page): Promise<void> => {
+const openPanel = async (page: Page, label: 'People' | 'Profile'): Promise<void> => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: label, exact: true }).click()
 }
 
 test('personal status persists, reaches teammates and can be cleared without changing online state', async ({
@@ -17,8 +17,8 @@ test('personal status persists, reaches teammates and can be cleared without cha
   try {
     await signInAs(page, 'alice')
     await signInAs(observer, 'bob')
-    await openPeople(observer)
-    await openPeople(page)
+    await openPanel(observer, 'People')
+    await openPanel(page, 'Profile')
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
     const status = page.getByRole('textbox', { name: 'Personal status', exact: true })
     await expect(status).toHaveAttribute('maxlength', '80')
@@ -40,7 +40,7 @@ test('personal status persists, reaches teammates and can be cleared without cha
     await expect(page.getByLabel('Your personal status', { exact: true })).toHaveText(
       'Planting in my garden',
     )
-    await page.getByRole('button', { name: 'People', exact: true }).click()
+    await page.getByRole('button', { name: 'Profile', exact: true }).click()
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
     await expect(status).toHaveValue('Planting in my garden')
     await status.fill('   ')
@@ -48,7 +48,7 @@ test('personal status persists, reaches teammates and can be cleared without cha
     await expect(remoteStatus).toHaveCount(0)
     await expect(remoteRow.getByRole('img', { name: 'In the office', exact: true })).toBeVisible()
     await page.reload()
-    await openPeople(page)
+    await openPanel(page, 'Profile')
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
     await expect(status).toHaveValue('')
   } finally {

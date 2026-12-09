@@ -34,7 +34,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await signInAs(page, 'alice')
     await signInAs(remote, 'bob')
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    await page.getByRole('button', { name: 'People', exact: true }).click()
+    await page.getByRole('button', { name: 'Profile', exact: true }).click()
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
     const upload = page.getByLabel('Choose appearance image', { exact: true })
     await upload.setInputFiles({
@@ -100,7 +100,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
       actionGallery.getByRole('button', { name: 'Preview my appearance' }),
     ).toContainText('My action sheet')
     await actionGallery.getByRole('button', { name: 'Use default' }).click()
-    await page.getByRole('button', { name: 'Close People' }).click()
+    await page.getByRole('button', { name: 'Close Profile' }).click()
     await remote.getByRole('button', { name: 'Close People' }).click()
 
     await openArtWorkshop(page)
