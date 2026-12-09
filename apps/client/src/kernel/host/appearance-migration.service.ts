@@ -3,6 +3,7 @@ import type { PersonalAppearancePort } from '@/kernel/ports/personal-appearance.
 import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
 import { actionSheetPackage } from '@/shared/assets/action-sheet-package.helper.ts'
 import { staticAppearancePackage } from '@/shared/assets/static-appearance.helper.ts'
+import { prepareAppearanceUpload } from '@/shared/assets/appearance-upload.helper.ts'
 
 type MigrationResult = 'migrated' | 'skipped'
 type LegacySource = { kind: 'original-avatar' | 'original-actions'; url: string }
@@ -10,7 +11,7 @@ type LegacySource = { kind: 'original-avatar' | 'original-actions'; url: string 
 const pending = new WeakMap<PersonalAppearancePort, Promise<MigrationResult>>()
 
 const readOriginal = async (url: string): Promise<Blob> => {
-  if (!url.startsWith('data:image/png;base64,') && !url.startsWith('https://'))
+  if (!/^(data:image\/(png|webp|jpeg|svg\+xml);base64,|https:\/\/|\/(?!\/)|\.\/)/i.test(url))
     throw new Error('Download this image and import it manually.')
   const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
   if (!response.ok) throw new Error('The image could not be read.')
@@ -19,7 +20,9 @@ const readOriginal = async (url: string): Promise<Blob> => {
   const image = await response.blob()
   if (!image.size || image.size > 8 * 1024 * 1024)
     throw new Error('The image exceeds the 8 MiB source limit.')
-  return image
+  return image.type === 'image/svg+xml'
+    ? prepareAppearanceUpload(new File([image], 'original.svg', { type: image.type }))
+    : image
 }
 
 const migrate = async (session: SessionPort): Promise<MigrationResult> => {
@@ -51,7 +54,8 @@ const migrate = async (session: SessionPort): Promise<MigrationResult> => {
     customImageUrl: current.avatar.customImageUrl,
   }
   const sources = [...current.sources].sort(
-    (left, right) => Number(right.kind === 'original-actions') - Number(left.kind === 'original-actions'),
+    (left, right) =>
+      Number(right.kind === 'original-actions') - Number(left.kind === 'original-actions'),
   )
   const failures: string[] = []
   let migrated = false
@@ -62,7 +66,7 @@ const migrate = async (session: SessionPort): Promise<MigrationResult> => {
         source.kind === 'original-actions'
           ? await actionSheetPackage(uid, image)
           : await staticAppearancePackage(uid, image)
-      await service.archive(built.manifest, built.payloads, expected, !migrated)
+      await service.archive(built.manifest, built.payloads, expected, true)
       migrated = true
     } catch (cause) {
       failures.push(

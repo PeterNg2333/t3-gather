@@ -43,7 +43,7 @@ const actionSheetPackage = async (
   const base = await staticAppearancePackage(ownerUid, image, identity)
   const imagePayload = base.payloads[0]?.blob
   if (!imagePayload || base.manifest.canvasSize.w !== 256 || base.manifest.canvasSize.h !== 320)
-    throw new Error('The original action sheet must be 256 × 320 pixels.')
+    throw new Error('The action sheet must be 256 × 320 pixels.')
   const thumbnail = await thumbnailFrom(imagePayload)
   const thumbnailHash = await hash(thumbnail)
   const clips: AppearanceManifest['clips'] = {}
