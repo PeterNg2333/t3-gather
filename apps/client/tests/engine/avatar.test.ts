@@ -96,17 +96,23 @@ describe('normalizeAvatarSpec', () => {
         presetId: 'avatar-3',
         assetId: 'outfit-1',
         actionAssetId: 'actions-2',
+        mountAssetId: 'mount-3',
         customActionImageUrl: 'data:image/png;base64,aGVsbG8=',
+        customMountImageUrl: 'data:image/png;base64,aGVsbG8=',
       }),
     ).toMatchObject({
       assetId: 'outfit-1',
       actionAssetId: 'actions-2',
+      mountAssetId: 'mount-3',
       customActionImageUrl: 'data:image/png;base64,aGVsbG8=',
+      customMountImageUrl: 'data:image/png;base64,aGVsbG8=',
     })
     expect(
       normalizeAvatarSpec({
         actionAssetId: '../escape',
+        mountAssetId: '../escape',
         customActionImageUrl: 'javascript:alert(1)',
+        customMountImageUrl: 'javascript:alert(1)',
       }),
     ).toEqual({ presetId: 'default', pattern: 'none' })
   })

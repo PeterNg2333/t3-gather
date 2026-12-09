@@ -10,6 +10,7 @@ const AvatarSpecSchema: z.ZodMiniType<AvatarSpec> = z.object({
   customImageUrl: z.optional(z.string()),
   assetId: z.optional(z.string().check(z.regex(/^[A-Za-z0-9-]{1,64}$/))),
   actionAssetId: z.optional(z.string().check(z.regex(/^[A-Za-z0-9-]{1,64}$/))),
+  mountAssetId: z.optional(z.string().check(z.regex(/^[A-Za-z0-9-]{1,64}$/))),
   tint: z.optional(ColorSchema),
   pattern: z.optional(z.enum(AVATAR_PATTERNS)),
 })

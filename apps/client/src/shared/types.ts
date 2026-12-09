@@ -47,7 +47,9 @@ interface AvatarSpec {
   presetId: string
   assetId?: string
   actionAssetId?: string
+  mountAssetId?: string
   customActionImageUrl?: string
+  customMountImageUrl?: string
   customImageUrl?: string
   tint?: HexColor
   pattern?: AvatarPattern

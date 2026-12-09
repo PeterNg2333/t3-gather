@@ -17,7 +17,8 @@ import {
 } from '@/shared/assets/official-appearance.catalog.ts'
 import type { AssetSource } from '@/shared/assets/manifest.dto.ts'
 import type { LobbyReactionLayer } from './lobby-reaction.layer.ts'
-import { horseTexture, HORSE_SIZE } from './lobby-horse.helper.ts'
+import { LobbyMountLayer } from './lobby-mount.layer.ts'
+import { playActionEffect } from './lobby-effect.helper.ts'
 import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 
@@ -30,7 +31,6 @@ export const ENTITY_LAYER_CONFIG = {
 export interface EntityNode {
   entity: LobbyEntity
   sprite: Phaser.GameObjects.Sprite
-  horse?: Phaser.GameObjects.Image
   overlay: Phaser.GameObjects.Image | null
   patternTextureKey: string | null
   baseTint: number | null
@@ -56,6 +56,7 @@ abstract class LobbyEntityBaseLayer {
   protected readonly assetLoader: AssetLoader
   protected readonly reactions: LobbyReactionLayer
   protected readonly chrome: LobbyChromeLayer
+  protected readonly mounts: LobbyMountLayer
   protected readonly nodes = new Map<string, EntityNode>()
   protected readonly effects = new Set<Phaser.GameObjects.Text>()
 
@@ -151,6 +152,7 @@ abstract class LobbyEntityBaseLayer {
     this.assetLoader = assetLoader
     this.reactions = reactions
     this.chrome = new LobbyChromeLayer(scene)
+    this.mounts = new LobbyMountLayer(scene, tileSize, avatarService)
     if (typeof document !== 'undefined')
       document.addEventListener('visibilitychange', this.refreshPersonalOnReturn)
     if (typeof window !== 'undefined') {
@@ -248,6 +250,7 @@ abstract class LobbyEntityBaseLayer {
       this.remove(entityId)
     }
     this.chrome.destroy()
+    this.mounts.destroy()
     this.effects.forEach((effect) => effect.destroy())
     this.effects.clear()
     this.clearPersonalAssets()
@@ -261,7 +264,7 @@ abstract class LobbyEntityBaseLayer {
     }
 
     node?.sprite.destroy()
-    node?.horse?.destroy()
+    this.mounts.remove(entityId)
     node?.overlay?.destroy()
     if (node) {
       this.releaseCustomImage(node)
@@ -312,32 +315,11 @@ abstract class LobbyEntityBaseLayer {
     this.place(node)
     if (entity.action !== node.effectAction) {
       node.effectAction = entity.action
-      if (
-        entity.action === 'interact' ||
-        entity.action === 'celebrate' ||
-        entity.action === 'waving'
-      ) {
-        const effect = this.scene.add
-          .text(
-            node.sprite.x,
-            node.sprite.y - this.tileSize,
-            entity.action === 'interact' ? '♥' : '✦',
-            { fontSize: '22px', color: '#ff91ad' },
-          )
-          .setOrigin(0.5)
-          .setDepth(LOBBY_LAYOUT.depth.bubbles)
-        this.effects.add(effect)
-        this.scene.tweens.add({
-          targets: effect,
-          y: effect.y - this.tileSize,
-          alpha: 0,
-          duration: 1000,
-          onComplete: () => {
-            effect.destroy()
-            this.effects.delete(effect)
-          },
-        })
-      }
+      playActionEffect(this.scene, this.effects, entity.action, {
+        x: node.sprite.x,
+        y: node.sprite.y - this.tileSize,
+        rise: this.tileSize,
+      })
     }
 
     if (entity.isSelf && this.followedEntityId !== entity.id) {
@@ -369,21 +351,12 @@ abstract class LobbyEntityBaseLayer {
           actionName(node.entity.action, motion.moving && !motion.mount),
           this.scene.time.now,
         )
-    const stride = motion.frame === 1 ? 1 : motion.frame === 2 ? -1 : 0
-    const riderLift = motion.mount ? this.tileSize * (stride === 0 ? 0.41 : 0.44) : 0
-    if (motion.mount) {
-      const texture = horseTexture(this.scene, motion.facing, stride)
-      node.horse ??= this.scene.add.image(0, 0, texture).setOrigin(0.5, 1)
-      node.horse
-        .setTexture(texture)
-        .setFlipX(motion.facing === 'left')
-        .setScale(this.tileSize / HORSE_SIZE)
-        .setPosition(placement.x, placement.y + lift)
-        .setDepth(placement.depth - LOBBY_LAYOUT.depth.overlayBias)
-    } else if (node.horse) {
-      node.horse.destroy()
-      delete node.horse
-    }
+    const riderLift = this.mounts.place(
+      node.entity,
+      placement.x,
+      placement.y + lift,
+      placement.depth,
+    )
     node.sprite
       .setPosition(
         placement.x + workMotion + pose.x,

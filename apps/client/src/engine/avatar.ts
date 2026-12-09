@@ -76,7 +76,9 @@ const normalizeAvatarSpec = (input: unknown): AvatarSpec => {
   }
   if (isSafeAvatarUrl(record.customActionImageUrl))
     normalized.customActionImageUrl = record.customActionImageUrl.trim()
-  for (const key of ['assetId', 'actionAssetId'] as const) {
+  if (isSafeAvatarUrl(record.customMountImageUrl))
+    normalized.customMountImageUrl = record.customMountImageUrl.trim()
+  for (const key of ['assetId', 'actionAssetId', 'mountAssetId'] as const) {
     if (typeof record[key] === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(record[key]))
       normalized[key] = record[key]
   }
