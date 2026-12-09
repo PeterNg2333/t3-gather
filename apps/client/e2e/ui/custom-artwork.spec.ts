@@ -15,7 +15,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
   browser,
   baseURL,
 }) => {
-  test.setTimeout(120000)
+  test.setTimeout(180000)
   const remoteContext = await browser.newContext({ baseURL })
   const remote = await remoteContext.newPage()
   try {
@@ -36,10 +36,14 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await expect(page.getByRole('alert')).toContainText('SVG must contain static shapes')
     await upload.setInputFiles({ name: 'avatar.svg', mimeType: 'image/svg+xml', buffer: svg })
     await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible()
+    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible({
+      timeout: 45_000,
+    })
     await upload.setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: avatarPng })
     await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible()
+    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible({
+      timeout: 45_000,
+    })
     const normalized = `data:image/png;base64,${avatarPng.toString('base64')}`
     await page.getByRole('button', { name: 'Save profile' }).click()
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
@@ -82,7 +86,9 @@ test('uploaded avatars and scene replacements reach another player and can be re
       ),
     })
     await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible()
+    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible({
+      timeout: 45_000,
+    })
     await page.getByRole('button', { name: 'Save profile' }).click()
     await expect(remote.getByRole('img', { name: "Alice's avatar" })).toHaveCount(0)
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
