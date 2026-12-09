@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { ComposerModel } from './composer.hook.ts'
+import { MessageTime } from './MessageTime.tsx'
 
 const ConversationContent = ({ composer }: { composer: ComposerModel }) => {
   const { recipient, team, messages, answer, sidebar, busy } = composer
@@ -16,6 +17,7 @@ const ConversationContent = ({ composer }: { composer: ComposerModel }) => {
         <div ref={history} aria-label="Recent messages" className="gather-recent-messages">
           {messages.map((message) => (
             <p key={message.id} className="break-words">
+              <MessageTime at={message.createdAt} className="gather-message-time" />
               <strong>
                 {team.find((member) => member.uid === message.senderId)?.displayName ?? 'Teammate'}
                 :{' '}
