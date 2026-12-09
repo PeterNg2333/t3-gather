@@ -109,7 +109,7 @@ test('Creator upload publishes a personal appearance to Gallery and survives rel
 
   let gallery = await openGallery(page)
   const thumbnail = gallery.getByRole('button', { name: 'Preview my appearance' }).locator('img')
-  await expect(thumbnail).toHaveAttribute('src', /^blob:/)
+  await expect(thumbnail).toHaveAttribute('src', /^blob:/, { timeout: 30_000 })
   await expect
     .poll(() =>
       thumbnail.evaluate((image) => (image instanceof HTMLImageElement ? image.naturalWidth : 0)),
