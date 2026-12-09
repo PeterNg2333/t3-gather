@@ -12,6 +12,7 @@ const PROTECTED_PREFIXES = [
   'apps/client/src/kernel/',
   'apps/client/src/engine/',
   'apps/client/src/ui/',
+  'apps/client/e2e/budget/',
   'scripts/checks/',
 ]
 
@@ -28,6 +29,8 @@ const PROTECTED_FILES = new Set([
   'apps/client/eslint.config.js',
   'apps/client/.dependency-cruiser.cjs',
   'apps/client/vite.config.ts',
+  'apps/client/playwright.config.ts',
+  'apps/client/playwright.budget.config.ts',
   'apps/client/tsconfig.json',
   'apps/client/tsconfig.node.json',
   'apps/client/src/main.tsx',
