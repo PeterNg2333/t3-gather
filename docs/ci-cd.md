@@ -15,6 +15,8 @@ Based on the change scope, labels, and branch, the workflow runs these jobs in p
 
 Jobs cache three layers to reduce startup time: the `pnpm` store, Firebase emulator binaries (`~/.cache/firebase/emulators`), and Playwright Chromium (`~/.cache/ms-playwright`). Verification uses emulator fixtures only and never receives production secrets.
 
+The cache does not keep the OS packages for Playwright, so every `feature_e2e` and `e2e` job installs them with `apt`. Before the install, the `Check Ubuntu apt sources` step confirms that `apt-get update` loaded the Ubuntu `universe` archive. If a runner has no Ubuntu apt sources, the step stops the job with a clear error. Re-run the failed job to get a new runner.
+
 Only a successful app run on `refs/heads/main` enters the `deploy` job under the GitHub `production` environment. Docs-only and `t3-link`-only merges skip production deployment. Feature branches and pull requests never change the public deployment.
 
 ## Pull Request & Branch Protection Policy
