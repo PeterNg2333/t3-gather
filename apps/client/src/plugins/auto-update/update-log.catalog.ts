@@ -13,6 +13,26 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-skill-button',
+    revision: 7,
+    date: '2026-12-09',
+    title: 'Skill button',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Your saved skill now has a "4 Skill" button in the top bar. Hover over the button to read what the skill does. The button also shows the time until you can cast it again.',
+      },
+      {
+        kind: 'feature',
+        text: 'Skills are now fair by design. Every attack deals 15 damage per cast and every debuff deals 5, however you describe them. A bigger area or a longer range gives a longer cooldown, and a longer wind-up gives a shorter one.',
+      },
+      {
+        kind: 'feature',
+        text: "Defence and speed now have a cost. A shield or a guard makes you move slower while it lasts, and haste makes you take more damage. One skill cast also takes at most 40% of a player's HP.",
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-effect-shapes',
     revision: 6,
     date: '2026-12-09',

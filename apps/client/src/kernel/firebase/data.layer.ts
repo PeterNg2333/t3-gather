@@ -1,5 +1,10 @@
 import type { FirebaseApp } from 'firebase/app'
-import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
+import {
+  connectDatabaseEmulator,
+  forceWebSockets,
+  getDatabase,
+  type Database,
+} from 'firebase/database'
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
 import { FIREBASE_EMULATOR } from '@/kernel/firebase/constants.ts'
 import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
@@ -25,7 +30,13 @@ interface DataServices {
   personalAppearance: PersonalAppearanceAdapter
 }
 
+let webSocketsForced = false
+
 const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHandles => {
+  if (config.kind === 'emulator' && !webSocketsForced) {
+    webSocketsForced = true
+    forceWebSockets()
+  }
   const firestore = initializeFirestore(app, { ignoreUndefinedProperties: true })
   const database = getDatabase(app, config.options.databaseURL)
   if (config.kind === 'emulator') {

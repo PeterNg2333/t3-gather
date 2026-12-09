@@ -235,6 +235,36 @@ describe('LobbyScene', () => {
     expect(assetLoader.unloadNamespace).toHaveBeenCalledWith(scene, 'theme:2')
   })
 
+  test('camera follows ground position without inheriting walking bob or reaction lift', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    const entity = createEntity('me', 1, 1, { isSelf: true })
+    entity.motion.moving = true
+    scene.setEntities([entity])
+    const target = fn(runtime.camera, 'startFollow').mock.calls[0][0] as { x: number; y: number }
+    expect(target).toMatchObject({ x: 48, y: 64 })
+    scene.time.now = (Math.PI / 2) * 130
+    scene.update(scene.time.now, 16)
+    expect(target).toMatchObject({ x: 48, y: 64 })
+    scene.playReaction('me', 'water')
+    scene.time.now += 100
+    scene.update(scene.time.now, 16)
+    expect(target).toMatchObject({ x: 48, y: 64 })
+    entity.motion.px = 2
+    entity.motion.py = 3
+    scene.setEntities([entity])
+    expect(target).toMatchObject({ x: 80, y: 128 })
+    expect(fn(runtime.camera, 'startFollow')).toHaveBeenCalledOnce()
+    scene.setEntities([])
+    expect(fn(runtime.camera, 'stopFollow')).toHaveBeenCalledOnce()
+    runtime.triggerShutdown()
+  })
+
   test('drives sprite-sheet avatars from facing and walk frame', () => {
     const world = createWorld()
     const theme = createTheme('default', '#101820')

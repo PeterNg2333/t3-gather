@@ -85,7 +85,7 @@ describe('SkillCastFeed playback', () => {
     const { cast, viewer } = setupSkills(null, { bob: hostile })
     cast('bob', shot(1))
     await vi.waitFor(() => expect(viewer.playSkill).toHaveBeenCalledTimes(1))
-    expect(viewer.playSkill.mock.calls[0]![0]).toMatchObject({ damage: 12, hits: 5 })
+    expect(viewer.playSkill.mock.calls[0]![0]).toMatchObject({ damage: 3, hits: 5 })
   })
 
   test('signing out while a doc is loading cancels the watcher, plays nothing, and schedules no hits', async () => {
@@ -160,8 +160,8 @@ describe('SkillCastFeed arena hits', () => {
     cast('bob', shot(3, 1, NOW + 1000))
     await settle()
     expect(arena.skillTick).toHaveBeenCalledTimes(1)
-    clock.now = NOW + 6000
-    cast('bob', shot(4, 1, NOW + 6000))
+    clock.now = NOW + 20_000
+    cast('bob', shot(4, 1, NOW + 20_000))
     await vi.waitFor(() => expect(arena.skillTick).toHaveBeenCalledTimes(2))
   })
 

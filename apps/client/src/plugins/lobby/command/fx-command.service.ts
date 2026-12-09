@@ -1,4 +1,5 @@
 import type { Dispose, KernelContext, KernelEvents } from '@/kernel/sdk.ts'
+import { castDamageOf } from '@/shared/lobby/skill/skill-balance.helper.ts'
 import { powerOf, rarityOf } from '@/shared/lobby/skill/skill-budget.helper.ts'
 import { parseEffectSpec, payloadFits } from '@/shared/lobby/fx/fx-spec.dto.ts'
 import { parseSkillSpec } from '@/shared/lobby/skill/skill-spec.dto.ts'
@@ -196,7 +197,7 @@ class FxCommandService {
     }
     run.skill = spec
     const seconds = Math.round(spec.cooldownMs / 100) / 10
-    const summary = `${spec.skillKind} · ${spec.element} · ${spec.shape} · ${spec.damage} damage x ${spec.hits} · cooldown ${seconds} s · power ${Math.round(powerOf(spec))}`
+    const summary = `${spec.skillKind} · ${spec.element} · ${spec.shape} · ${castDamageOf(spec.skillKind)} damage over ${spec.hits} hits · cooldown ${seconds} s · power ${Math.round(powerOf(spec))}`
     this.status(run.id, 'preview', undefined, {
       name: spec.name,
       flavor: spec.flavor,

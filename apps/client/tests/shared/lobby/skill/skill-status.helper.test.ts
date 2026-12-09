@@ -73,6 +73,32 @@ describe('skill statuses', () => {
     expect(speedFactor(crawl, NOW)).toBe(0.6)
   })
 
+  test('a guard slows its owner by the same amount, and a broken shield frees them', () => {
+    const guarded = applyStatus(
+      emptyStatuses(),
+      { type: 'guard', magnitude: 30, durationMs: 2000 },
+      'refresh',
+      NOW,
+    )
+    expect(speedFactor(guarded, NOW)).toBeCloseTo(0.7)
+    expect(speedFactor(guarded, NOW + 2000)).toBe(1)
+    const shielded = applyStatus(emptyStatuses(), shield, 'refresh', NOW)
+    expect(speedFactor(shielded, NOW)).toBeCloseTo(0.85)
+    const broken = mitigate(shielded, 50, NOW).state
+    expect(speedFactor(broken, NOW)).toBe(1)
+  })
+
+  test('haste makes every hit land harder while it lasts', () => {
+    const fast = applyStatus(
+      emptyStatuses(),
+      { type: 'haste', magnitude: 50, durationMs: 2000 },
+      'refresh',
+      NOW,
+    )
+    expect(mitigate(fast, 10, NOW).damage).toBe(15)
+    expect(mitigate(fast, 10, NOW + 2000).damage).toBe(10)
+  })
+
   test('refresh restarts the timer and ignore keeps the active status', () => {
     const first = applyStatus(emptyStatuses(), shield, 'refresh', NOW)
     const refreshed = applyStatus(first, { ...shield, magnitude: 30 }, 'refresh', NOW + 1000)
@@ -107,8 +133,13 @@ describe('skill statuses', () => {
     let state = applyStatus(emptyStatuses(), shield, 'refresh', NOW)
     state = applyStatus(state, { type: 'slow', magnitude: 25, durationMs: 1000 }, 'refresh', NOW)
     state = applyStatus(state, { type: 'silence', magnitude: 0, durationMs: 1000 }, 'refresh', NOW)
-    expect(describeStatuses(state, NOW)).toEqual(['Shield 20', 'Slow -25%', 'Silenced'])
-    expect(describeStatuses(state, NOW + 1000)).toEqual(['Shield 20'])
+    expect(describeStatuses(state, NOW)).toEqual([
+      'Shield 20',
+      'Slow -25%',
+      'Heavy -15%',
+      'Silenced',
+    ])
+    expect(describeStatuses(state, NOW + 1000)).toEqual(['Shield 20', 'Heavy -15%'])
     expect(describeStatuses(emptyStatuses(), NOW)).toEqual([])
   })
 

@@ -47,6 +47,7 @@ const SKILL_LIMITS = {
   powerPerSecond: 8,
   statusUptimeDivisor: 2,
   saveCooldownMs: 600_000,
+  castHpShareMax: 0.4,
 } as const
 
 const SKILL_TRANSFER = { effectJsonMax: 2048, visualJsonMax: 6144 } as const
@@ -87,7 +88,14 @@ const SKILL_ELEMENT_PALETTES: Readonly<Record<FxElement, FxPalette>> = {
   neutral: { primary: '#ffd24a', secondary: '#ff7ab8', glow: '#fff3b0', gradient: 'radial' },
 }
 
+const SKILL_BALANCE = {
+  castDamage: { attack: 15, debuff: 5, defence: 0, buff: 0 },
+  shieldSlowPerPoint: 0.75,
+  cooldown: { baseMs: 4000, areaStepMs: 1000, rangeTileMs: 250, baseArea4: 4 },
+} as const
+
 export {
+  SKILL_BALANCE,
   SKILL_KINDS,
   SKILL_SHAPES,
   SKILL_DELIVERIES,
