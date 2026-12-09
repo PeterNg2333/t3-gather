@@ -97,7 +97,9 @@ const createStubLoader = (loadManifestNow = vi.fn(async () => {})) =>
 const attachFakePhaserRuntime = (scene: LobbyScene) => {
   const created: FakeObject[] = []
   const frameTotals = new Map<string, number>([['theme:1:walker', 13]])
+  const textureMocks = new Map<string, FakeObject>()
   const shutdownHandlers = new Set<() => void>()
+  const rendererRestoreHandlers = new Set<() => void>()
   const make = (kind: string, props?: Record<string, unknown>) => {
     const fake = createFake(kind, props)
     created.push(fake)
@@ -111,8 +113,17 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
   })
   const input = createFake('input')
   const scale = createFake('scale')
+  const renderer = {
+    on: vi.fn((eventName: string, handler: () => void) => {
+      if (eventName === 'restorewebgl') rendererRestoreHandlers.add(handler)
+    }),
+    off: vi.fn((eventName: string, handler: () => void) => {
+      if (eventName === 'restorewebgl') rendererRestoreHandlers.delete(handler)
+    }),
+  }
 
   Object.assign(scene, {
+    game: { renderer },
     cameras: { main: camera },
     input,
     scale,
@@ -120,10 +131,21 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
     tweens: { add: vi.fn(), killTweensOf: vi.fn() },
     textures: {
       exists: vi.fn((key: string) => frameTotals.has(key)),
-      get: vi.fn((key: string) => ({
-        frameTotal: frameTotals.get(key) ?? 1,
-        get: () => ({ width: 32, height: 32 }),
-      })),
+      remove: vi.fn((key: string) => frameTotals.delete(key)),
+      get: vi.fn((key: string) => {
+        let texture = textureMocks.get(key)
+        if (!texture) {
+          const frames = new Set<string>()
+          texture = createFake('texture', {
+            frameTotal: frameTotals.get(key) ?? 1,
+            get: vi.fn(() => ({ width: 32, height: 32 })),
+            has: vi.fn((frame: string) => frames.has(frame)),
+            add: vi.fn((frame: string) => frames.add(frame)),
+          })
+          textureMocks.set(key, texture)
+        }
+        return texture
+      }),
     },
     make: {
       graphics: vi.fn(() =>
@@ -152,16 +174,22 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
   })
 
   return {
+    renderer,
     camera,
     input,
     scale,
     ofKind: (kind: string) => created.filter((item) => item.kind === kind),
+    registerTexture: (key: string) => frameTotals.set(key, 1),
+    textureOf: (key: string) => textureMocks.get(key),
     renderTexture: () => created.find((item) => item.kind === 'renderTexture') as FakeObject,
     triggerShutdown: () => {
       for (const handler of Array.from(shutdownHandlers)) {
         shutdownHandlers.delete(handler)
         handler()
       }
+    },
+    triggerRendererRestore: () => {
+      for (const handler of rendererRestoreHandlers) handler()
     },
   }
 }

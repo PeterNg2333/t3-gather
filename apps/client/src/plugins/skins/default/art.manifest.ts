@@ -51,6 +51,7 @@ const officeManifest: AssetManifest = {
       ),
     ),
     ...Object.fromEntries(AVATAR_KEYS.map((key) => [key, sheet(key, 32, 48, 12)])),
+    'avatar-default': { kind: 'image', url: urls['./assets/avatar-default.png'], filter: 'pixel' },
     'portal-farm': sheet('portal-farm', 64, 64, 4),
     ...Object.fromEntries(
       ['fire', 'water', 'snow'].flatMap((kind) => [
@@ -87,4 +88,15 @@ const officeAvatars: Record<string, AssetRef> = Object.fromEntries(
 )
 officeAvatars.default = officeAvatars['avatar-1']
 
-export { officeAvatars, officeFloors, officeManifest, officeObjects }
+const officeAppearanceAssets: Record<string, AssetSource> = Object.fromEntries(
+  (['down', 'up', 'right'] as const).map((direction) => [
+    `appearance-avatar-one-${direction}`,
+    {
+      kind: 'image',
+      url: urls[`./assets/appearance-avatar-one-${direction}.png`],
+      filter: 'pixel',
+    },
+  ]),
+)
+
+export { officeAppearanceAssets, officeAvatars, officeFloors, officeManifest, officeObjects }

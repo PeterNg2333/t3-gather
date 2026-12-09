@@ -4,6 +4,7 @@ import { isHexColor } from '@/shared/helpers/index.ts'
 import type { AvatarPattern, AvatarSpec, Facing, HexColor } from '@/shared/types.ts'
 import { AssetLoader } from './asset-loader.ts'
 import { PHASER_CONSTANTS } from './constants.ts'
+import { drawPattern, hashAvatarUrl } from './avatar-pattern.helper.ts'
 import {
   ACTION_PATTERN,
   AVATAR_ACTIONS,
@@ -37,6 +38,9 @@ const AVATAR_RULES = {
 } as const
 
 type CanvasFactory = (width: number, height: number) => HTMLCanvasElement
+
+const textureUsers = new WeakMap<Phaser.Textures.TextureManager, Map<string, number>>()
+const pendingImages = new WeakMap<Phaser.Scene, Map<string, Promise<string>>>()
 
 const isSafeAvatarUrl = (candidate: unknown): candidate is string => {
   if (typeof candidate !== 'string') {
@@ -72,7 +76,9 @@ const normalizeAvatarSpec = (input: unknown): AvatarSpec => {
   }
   if (isSafeAvatarUrl(record.customActionImageUrl))
     normalized.customActionImageUrl = record.customActionImageUrl.trim()
-  for (const key of ['assetId', 'actionAssetId'] as const) {
+  if (isSafeAvatarUrl(record.customMountImageUrl))
+    normalized.customMountImageUrl = record.customMountImageUrl.trim()
+  for (const key of ['assetId', 'actionAssetId', 'mountAssetId'] as const) {
     if (typeof record[key] === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(record[key]))
       normalized[key] = record[key]
   }
@@ -97,11 +103,16 @@ const createDefaultCanvas: CanvasFactory = (width, height) => {
 class AvatarService {
   private readonly assetLoader: AssetLoader
   private readonly createCanvas: CanvasFactory
-  private readonly pendingSheets = new WeakMap<Phaser.Scene, Map<string, Promise<string>>>()
 
   constructor(assetLoader = new AssetLoader(), createCanvas: CanvasFactory = createDefaultCanvas) {
     this.assetLoader = assetLoader
     this.createCanvas = createCanvas
+  }
+
+  textureForAsset(assetKey: string, namespace: string): string {
+    const resolved = this.assetLoader.resolveRef({ asset: assetKey }, namespace)
+    if (!('texture' in resolved)) throw new Error('AvatarService: expected image asset')
+    return resolved.texture
   }
 
   validateImage(metadata: AvatarImageMetadata): string[] {
@@ -163,13 +174,66 @@ class AvatarService {
     }
 
     const normalizedUrl = url.trim()
-    const textureKey = `${AVATAR_RULES.customTexturePrefix}${this.hashString(normalizedUrl)}`
+    const textureKey = `${AVATAR_RULES.customTexturePrefix}${hashAvatarUrl(normalizedUrl)}`
+    this.retainTexture(scene, textureKey)
     if (scene.textures.exists(textureKey)) {
       return Promise.resolve(textureKey)
     }
 
+    let pending = pendingImages.get(scene)
+    if (!pending) {
+      pending = new Map()
+      pendingImages.set(scene, pending)
+    }
+    let load = pending.get(textureKey)
+    if (!load) {
+      load = this.loadImage(scene, textureKey, normalizedUrl).finally(() => {
+        pending.delete(textureKey)
+      })
+      pending.set(textureKey, load)
+    }
+    return load.catch((error: unknown) => {
+      this.releaseTexture(scene, textureKey)
+      throw error
+    })
+  }
+
+  retainTexture(scene: Phaser.Scene, key: string): void {
+    let users = textureUsers.get(scene.textures)
+    if (!users) {
+      users = new Map()
+      textureUsers.set(scene.textures, users)
+    }
+    users.set(key, (users.get(key) ?? 0) + 1)
+  }
+
+  releaseTexture(scene: Phaser.Scene, key: string): void {
+    const users = textureUsers.get(scene.textures)
+    const count = users?.get(key)
+    if (!users || count === undefined) return
+    if (count > 1) {
+      users.set(key, count - 1)
+      return
+    }
+    users.delete(key)
+    if (scene.textures.exists(key)) scene.textures.remove(key)
+  }
+
+  private loadImage(scene: Phaser.Scene, textureKey: string, url: string): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       let failed = false
+
+      const cleanup = (): void => {
+        scene.load.off(AVATAR_RULES.events.fileLoadError, onFileError)
+        scene.load.off(AVATAR_RULES.events.complete, onComplete)
+        scene.events.off('shutdown', onShutdown)
+        scene.events.off('destroy', onShutdown)
+      }
+
+      const onShutdown = (): void => {
+        cleanup()
+        reject(new Error('AvatarService: scene closed before image loaded'))
+      }
 
       const onFileError = (file: Phaser.Loader.File): void => {
         if (file.key === textureKey) {
@@ -178,40 +242,37 @@ class AvatarService {
       }
 
       const onComplete = (): void => {
-        scene.load.off(AVATAR_RULES.events.fileLoadError, onFileError)
-        if (failed) {
-          reject(new Error(`AvatarService: failed to load custom image "${normalizedUrl}"`))
+        cleanup()
+        if (failed || !scene.textures.exists(textureKey)) {
+          reject(new Error('AvatarService: failed to load custom image'))
           return
         }
         resolve(textureKey)
       }
 
-      scene.load.image(textureKey, normalizedUrl)
+      scene.load.image(textureKey, url)
       scene.load.on(AVATAR_RULES.events.fileLoadError, onFileError)
-      scene.load.once(AVATAR_RULES.events.complete, onComplete)
+      scene.load.on(AVATAR_RULES.events.complete, onComplete)
+      scene.events.once('shutdown', onShutdown)
+      scene.events.once('destroy', onShutdown)
       scene.load.start()
     })
   }
 
   loadActionSheet(scene: Phaser.Scene, url: string): Promise<string> {
-    let pending = this.pendingSheets.get(scene)
-    if (!pending) {
-      pending = new Map()
-      this.pendingSheets.set(scene, pending)
-    }
-    const existing = pending.get(url)
-    if (existing) return existing
-    const load = this.loadCustomImage(scene, url).then((key) => {
-      const texture = scene.textures.get(key)
-      const image = texture.getSourceImage()
-      if (image.width !== ACTION_PATTERN.width || image.height !== ACTION_PATTERN.height) {
-        throw new Error('Avatar action sheet must be 256 × 320 pixels.')
+    return this.loadCustomImage(scene, url).then((key) => {
+      try {
+        const texture = scene.textures.get(key)
+        const image = texture.getSourceImage()
+        if (image.width !== ACTION_PATTERN.width || image.height !== ACTION_PATTERN.height)
+          throw new Error('Avatar action sheet must be 256 × 320 pixels.')
+        this.addActionFrames(texture)
+        return key
+      } catch (error) {
+        this.releaseTexture(scene, key)
+        throw error
       }
-      this.addActionFrames(texture)
-      return key
     })
-    pending.set(url, load)
-    return load
   }
 
   ensureDefaultActionSheet(
@@ -305,7 +366,7 @@ class AvatarService {
       throw new Error('AvatarService: could not acquire 2D canvas context')
     }
 
-    this.drawPattern(context, size, pattern, normalizedColor)
+    drawPattern(context, size, pattern, normalizedColor)
 
     const texture = scene.textures.addCanvas(textureKey, canvas)
     if (!texture) {
@@ -377,61 +438,6 @@ class AvatarService {
 
   private isDirectionalVisual(visual: AvatarVisual): visual is AvatarDirections {
     return 'down' in visual && 'up' in visual && 'left' in visual && 'right' in visual
-  }
-
-  private drawPattern(
-    context: CanvasRenderingContext2D,
-    size: number,
-    pattern: Exclude<AvatarPattern, 'none'>,
-    color: HexColor,
-  ): void {
-    context.fillStyle = color
-    context.globalAlpha = 0.35
-
-    if (pattern === 'stripes') {
-      this.drawStripesPattern(context, size)
-      return
-    }
-
-    if (pattern === 'dots') {
-      this.drawDotsPattern(context, size)
-      return
-    }
-
-    this.drawCheckPattern(context, size)
-  }
-
-  private drawStripesPattern(context: CanvasRenderingContext2D, size: number): void {
-    for (let y = 0; y < size; y += 4) {
-      context.fillRect(0, y, size, 2)
-    }
-  }
-
-  private drawDotsPattern(context: CanvasRenderingContext2D, size: number): void {
-    for (let y = 2; y < size; y += 4) {
-      for (let x = 2; x < size; x += 4) {
-        context.fillRect(x, y, 2, 2)
-      }
-    }
-  }
-
-  private drawCheckPattern(context: CanvasRenderingContext2D, size: number): void {
-    const cell = 4
-    for (let y = 0; y < size; y += cell) {
-      const startX = (y / cell) % 2 === 0 ? 0 : cell
-      for (let x = startX; x < size; x += cell * 2) {
-        context.fillRect(x, y, cell, cell)
-      }
-    }
-  }
-
-  private hashString(value: string): string {
-    let hash = 2166136261
-    for (let index = 0; index < value.length; index += 1) {
-      hash ^= value.charCodeAt(index)
-      hash = Math.imul(hash, 16777619)
-    }
-    return (hash >>> 0).toString(36)
   }
 }
 

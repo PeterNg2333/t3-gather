@@ -79,7 +79,15 @@ class SessionService implements Readable<SessionPort | null> {
       this.active = services
       services.presence.start()
       auth.setAccess('granted')
-      this.store.setState({ me, data: services.data, presence: services.presence }, true)
+      this.store.setState(
+        {
+          me,
+          data: services.data,
+          presence: services.presence,
+          personalAppearance: services.personalAppearance,
+        },
+        true,
+      )
       this.stopMember = services.data.watchDoc(
         { collection: 'members', id: me.uid },
         (member) => {
@@ -87,7 +95,8 @@ class SessionService implements Readable<SessionPort | null> {
           if (
             member.displayName === me.displayName &&
             (member.statusText ?? '') === (me.statusText ?? '') &&
-            JSON.stringify(member.avatar) === JSON.stringify(me.avatar)
+            JSON.stringify(member.avatar) === JSON.stringify(me.avatar) &&
+            JSON.stringify(member.appearanceRef) === JSON.stringify(me.appearanceRef)
           )
             return
           me = {
@@ -95,8 +104,17 @@ class SessionService implements Readable<SessionPort | null> {
             displayName: member.displayName,
             statusText: member.statusText ?? '',
             avatar: member.avatar,
+            appearanceRef: member.appearanceRef,
           }
-          this.store.setState({ me, data: services.data, presence: services.presence }, true)
+          this.store.setState(
+            {
+              me,
+              data: services.data,
+              presence: services.presence,
+              personalAppearance: services.personalAppearance,
+            },
+            true,
+          )
         },
         (error) => {
           if (this.active !== services) return
@@ -129,6 +147,7 @@ class SessionService implements Readable<SessionPort | null> {
           displayName: existing.displayName,
           statusText: existing.statusText ?? '',
           avatar: existing.avatar,
+          appearanceRef: existing.appearanceRef,
         }
       }
       transaction.set(ref, {
@@ -148,6 +167,11 @@ class SessionService implements Readable<SessionPort | null> {
     const active = this.active
     this.active = null
     this.store.setState(null, true)
+    try {
+      await active?.personalAppearance.clear()
+    } catch (error) {
+      console.warn('Personal appearance cache cleanup failed', error)
+    }
     await active?.presence.stop()
   }
 }

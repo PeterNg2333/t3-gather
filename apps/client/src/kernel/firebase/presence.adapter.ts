@@ -6,6 +6,7 @@ import {
   onValue,
   ref,
   remove,
+  runTransaction,
   serverTimestamp,
   set,
   type Database,
@@ -34,6 +35,11 @@ import type {
 import { PositionSampleSchema, type PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { EffectQuota } from '@/shared/lobby/fx/fx-quota.helper.ts'
 import type { Dispose, PositionSample, Readable, Uid } from '@/shared/types.ts'
+import {
+  InteractionSessionSchema,
+  type InteractionSession,
+  type ObjectPresetBinding,
+} from '@/shared/lobby/object-interaction.dto.ts'
 
 interface PresenceOptions {
   uid: Uid
@@ -198,6 +204,114 @@ class PresenceAdapter implements PresencePort {
 
   private isOpen(): boolean {
     return this.started && !this.inGame && this.tab.isActive()
+  }
+
+  watchInteractions(
+    skinId: string,
+    receive: (sessions: Readonly<Record<string, InteractionSession>>) => void,
+  ): Dispose {
+    return onValue(ref(this.database, `${RTDB_PATHS.interactions}/${skinId}`), (snapshot) => {
+      const value: unknown = snapshot.val()
+      const sessions: Record<string, InteractionSession> = {}
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        for (const [objectId, rawAnchors] of Object.entries(value)) {
+          if (!rawAnchors || typeof rawAnchors !== 'object' || Array.isArray(rawAnchors)) continue
+          for (const [anchorId, rawSession] of Object.entries(rawAnchors)) {
+            const parsed = InteractionSessionSchema.safeParse(rawSession)
+            if (parsed.success && parsed.data.leaseExpiresAt > this.now())
+              sessions[`${objectId}/${anchorId}`] = parsed.data
+          }
+        }
+      }
+      receive(sessions)
+    })
+  }
+
+  async claimInteraction(
+    binding: ObjectPresetBinding,
+    anchorId: string,
+    phaseId: string,
+  ): Promise<InteractionSession | null> {
+    if (!this.started || this.inGame || !this.tab.isActive()) return null
+    const target = this.interactionRef(binding.skinId, binding.objectId, anchorId)
+    const sessionId = crypto.randomUUID()
+    const result = await runTransaction(
+      target,
+      (raw: unknown) => {
+        const parsed = InteractionSessionSchema.safeParse(raw)
+        const now = Math.round(this.now())
+        if (parsed.success && parsed.data.leaseExpiresAt > now) return
+        return {
+          sessionId,
+          actorUid: this.uid,
+          objectId: binding.objectId,
+          anchorId,
+          presetId: binding.presetId,
+          versionId: binding.versionId,
+          phaseId,
+          phaseRevision: 0,
+          phaseStartedAt: serverTimestamp(),
+          leaseExpiresAt: now + 12_000,
+        }
+      },
+      { applyLocally: false },
+    )
+    const parsed = InteractionSessionSchema.safeParse(result.snapshot.val())
+    return result.committed && parsed.success && parsed.data.sessionId === sessionId
+      ? parsed.data
+      : null
+  }
+
+  async advanceInteraction(
+    skinId: string,
+    current: InteractionSession,
+    phaseId: string,
+    restartClock: boolean,
+  ): Promise<InteractionSession | null> {
+    const target = this.interactionRef(skinId, current.objectId, current.anchorId)
+    const result = await runTransaction(
+      target,
+      (raw: unknown) => {
+        const parsed = InteractionSessionSchema.safeParse(raw ?? current)
+        const now = Math.round(this.now())
+        if (
+          !parsed.success ||
+          parsed.data.sessionId !== current.sessionId ||
+          parsed.data.actorUid !== this.uid ||
+          parsed.data.phaseRevision !== current.phaseRevision ||
+          parsed.data.leaseExpiresAt <= now
+        )
+          return
+        return {
+          ...parsed.data,
+          phaseId,
+          phaseRevision: parsed.data.phaseRevision + 1,
+          phaseStartedAt: restartClock ? serverTimestamp() : parsed.data.phaseStartedAt,
+          leaseExpiresAt: now + 12_000,
+        }
+      },
+      { applyLocally: false },
+    )
+    const parsed = InteractionSessionSchema.safeParse(result.snapshot.val())
+    return result.committed && parsed.success && parsed.data.sessionId === current.sessionId
+      ? parsed.data
+      : null
+  }
+
+  async releaseInteraction(skinId: string, current: InteractionSession): Promise<void> {
+    const target = this.interactionRef(skinId, current.objectId, current.anchorId)
+    await runTransaction(
+      target,
+      (raw: unknown) => {
+        const parsed = InteractionSessionSchema.safeParse(raw ?? current)
+        return parsed.success && parsed.data.sessionId === current.sessionId ? null : undefined
+      },
+      { applyLocally: false },
+    )
+  }
+
+  private interactionRef(skinId: string, objectId: string, anchorId: string): DatabaseReference {
+    return ref(this.database, `${RTDB_PATHS.interactions}/${skinId}/${objectId}/${anchorId}`)
   }
 
   private syncGates(): void {

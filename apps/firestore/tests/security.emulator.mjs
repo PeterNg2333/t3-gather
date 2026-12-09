@@ -151,6 +151,23 @@ describe('verified Google allowlist and profile boundaries', () => {
         updateDoc(target, { avatar: { ...avatar, customImageUrl }, updatedAt: serverTimestamp() }),
       )
     }
+    const mounted = { ...avatar, mountAssetId: 'mount-test' }
+    await updateDoc(target, { avatar: mounted, updatedAt: serverTimestamp() })
+    assert.deepEqual(
+      (await getDoc(memberRef(clients.bob, clients.alice.uid))).data().avatar,
+      mounted,
+    )
+    for (const mountAssetId of ['../escape', '', 7]) {
+      await denied(
+        updateDoc(target, { avatar: { ...avatar, mountAssetId }, updatedAt: serverTimestamp() }),
+      )
+    }
+    await denied(
+      updateDoc(target, {
+        avatar: { ...avatar, customMountImageUrl: 'https://example.com/a.png' },
+        updatedAt: serverTimestamp(),
+      }),
+    )
     await updateDoc(target, { avatar: { presetId: 'avatar-1' }, updatedAt: serverTimestamp() })
     assert.equal(
       (await getDoc(memberRef(clients.bob, clients.alice.uid))).data().avatar.customImageUrl,

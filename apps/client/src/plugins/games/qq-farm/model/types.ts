@@ -435,7 +435,7 @@ type FarmAction =
   | { type: 'sabotage-weed'; ownerId: Uid; plotIndex: number }
   | { type: 'sabotage-pest'; ownerId: Uid; plotIndex: number }
   | { type: 'steal'; ownerId: Uid; plotIndex: number }
-  | { type: 'sell-crop'; cropId: CropId }
+  | { type: 'sell-crop'; cropId: CropId; quantity?: number }
   | { type: 'sell-all' }
 
 interface FarmActionFeedback {

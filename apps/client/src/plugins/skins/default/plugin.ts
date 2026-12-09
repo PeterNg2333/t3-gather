@@ -1,5 +1,12 @@
 import { defineSkin } from '@/kernel/sdk.ts'
-import { officeAvatars, officeFloors, officeManifest, officeObjects } from './art.manifest.ts'
+import {
+  officeAppearanceAssets,
+  officeAvatars,
+  officeFloors,
+  officeManifest,
+  officeObjects,
+} from './art.manifest.ts'
+import { officeAppearance } from './appearance.catalog.ts'
 
 const defaultSkin = defineSkin({
   kind: 'skin',
@@ -22,6 +29,8 @@ const defaultSkin = defineSkin({
     portals: { 'qq-farm': { animation: 'portal-spin' } },
     objects: officeObjects,
     avatars: officeAvatars,
+    appearancePackages: { [officeAppearance.packageId]: officeAppearance },
+    appearanceAssets: officeAppearanceAssets,
     projectiles: {
       fire: {
         asset: { animation: 'projectile-fire' },

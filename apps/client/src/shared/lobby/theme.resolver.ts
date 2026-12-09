@@ -1,11 +1,12 @@
-import type * as z from 'zod/mini'
+import * as z from 'zod/mini'
 import { mergeFallbackManifest } from './fallback-manifest.helper.ts'
-import { ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
+import { AssetSourceSchema, ColorSchema, validateManifest } from '@/shared/assets/manifest.dto.ts'
 import type { AssetManifest } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { formatSchemaProblems } from '@/shared/helpers/index.ts'
 import { LobbyLayoutSchema } from './layout.dto.ts'
 import { CharacterActionsSchema } from './actions.catalog.ts'
+import { AppearanceManifestSchema } from '@/shared/assets/appearance-package.dto.ts'
 import {
   AVATAR_SLOT,
   collectArtProblems,
@@ -54,6 +55,27 @@ class ThemeResolver {
     }
 
     const theme: LobbyTheme = {
+      ...this.resolveBasic(rawTheme, fallbackTheme, collector),
+      ...this.resolveArt(rawTheme, fallbackTheme, collector),
+      ...this.resolveAppearance(rawTheme, fallbackTheme, collector),
+    }
+
+    if (collector.borrowedArt) {
+      mergeFallbackManifest(collector.manifest, fallbackTheme.manifest)
+    }
+
+    return { theme, fallbacks: collector.fallbacks, problems: collector.problems }
+  }
+
+  private resolveBasic(
+    rawTheme: Record<string, unknown>,
+    fallbackTheme: LobbyTheme,
+    collector: ResolutionCollector,
+  ): Pick<
+    LobbyTheme,
+    'layout' | 'manifest' | 'tileSize' | 'floor' | 'wall' | 'portal' | 'background' | 'nameTag'
+  > {
+    return {
       layout: this.resolveOptionalField(
         'layout',
         rawTheme.layout,
@@ -104,6 +126,18 @@ class ThemeResolver {
         fallbackTheme.nameTag,
         collector,
       ),
+    }
+  }
+
+  private resolveArt(
+    rawTheme: Record<string, unknown>,
+    fallbackTheme: LobbyTheme,
+    collector: ResolutionCollector,
+  ): Pick<
+    LobbyTheme,
+    'floors' | 'wallFace' | 'wallHeight' | 'objects' | 'portals' | 'projectiles' | 'avatars'
+  > {
+    return {
       floors: this.resolveArtMap(
         'floors',
         ArtKeySchema,
@@ -158,6 +192,29 @@ class ThemeResolver {
         fallbackTheme.avatars,
         collector,
       ),
+    }
+  }
+
+  private resolveAppearance(
+    rawTheme: Record<string, unknown>,
+    fallbackTheme: LobbyTheme,
+    collector: ResolutionCollector,
+  ): Pick<LobbyTheme, 'appearancePackages' | 'appearanceAssets' | 'zoom' | 'avatarActions'> {
+    return {
+      appearancePackages: this.resolveOptionalField(
+        'appearancePackages',
+        rawTheme.appearancePackages,
+        z.record(z.string(), AppearanceManifestSchema),
+        fallbackTheme.appearancePackages,
+        collector,
+      ),
+      appearanceAssets: this.resolveOptionalField(
+        'appearanceAssets',
+        rawTheme.appearanceAssets,
+        z.record(ArtKeySchema, AssetSourceSchema),
+        fallbackTheme.appearanceAssets,
+        collector,
+      ),
       zoom: this.resolveOptionalField(
         'zoom',
         rawTheme.zoom,
@@ -173,12 +230,6 @@ class ThemeResolver {
         collector,
       ),
     }
-
-    if (collector.borrowedArt) {
-      mergeFallbackManifest(collector.manifest, fallbackTheme.manifest)
-    }
-
-    return { theme, fallbacks: collector.fallbacks, problems: collector.problems }
   }
 
   private isRecord(input: unknown): input is Record<string, unknown> {
