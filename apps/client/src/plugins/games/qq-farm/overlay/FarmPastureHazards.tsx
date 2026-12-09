@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import type { pastureHazards } from '../model/pasture.helper.ts'
 import { mosquitoPresentation } from '../scene/farm-world.helper.ts'
+import { POOP_ANCHORS } from '../scene/pasture-hazards.catalog.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 interface FarmPastureHazardsProps {
@@ -46,10 +47,10 @@ const FarmPastureHazards = ({ hazards, busy, poop, onClear }: FarmPastureHazards
       {Array.from({ length: hazards.poop }, (_, index) => (
         <button
           key={`p-${index}`}
-          className="farm-pasture-hazard"
+          className="farm-pasture-hazard farm-pasture-poop"
           data-hazard="poop"
           type="button"
-          style={{ left: 205 + index * 110, top: 535 }}
+          style={{ left: POOP_ANCHORS[index].x, top: POOP_ANCHORS[index].y }}
           aria-label={t('sweepPoop')}
           disabled={busy || poop >= 999}
           onClick={() => onClear('sweep-poop')}

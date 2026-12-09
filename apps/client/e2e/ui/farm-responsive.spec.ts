@@ -2,6 +2,7 @@ import { openFarm } from '#e2e/support/farm.ts'
 import { signInAs } from '#e2e/support/auth.ts'
 import { farmFixture, objects, record } from '#e2e/ui/farm-fixture.helper.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { captureVerificationViews } from '#e2e/support/verification.ts'
 
 interface FireValue {
   integerValue?: string
@@ -115,6 +116,7 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
     await page.reload()
     await openFarm(page)
     await expect(status).toHaveAttribute('data-stage', 'withered')
+    await captureVerificationViews(page, 'farm-responsive')
   } finally {
     await page.close()
     await fixture.restore()

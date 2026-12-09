@@ -5,11 +5,32 @@ import { FarmPondContents } from '@/plugins/games/qq-farm/overlay/FarmPondModal.
 import { FarmHudBar } from '@/plugins/games/qq-farm/overlay/FarmHudBar.tsx'
 import { FarmToolsModal } from '@/plugins/games/qq-farm/overlay/FarmToolsModal.tsx'
 import { FarmPastureShopModal } from '@/plugins/games/qq-farm/overlay/FarmPastureShopModal.tsx'
+import { FarmAnimalCare } from '@/plugins/games/qq-farm/overlay/FarmPastureContext.tsx'
 import { FarmWorkshopRecipe } from '@/plugins/games/qq-farm/overlay/FarmWorkshopRecipe.tsx'
 import { projectProduction } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
-import { overlayFor, renderFarm, stockedRoom } from './farm-ui.fixture.ts'
+import { overlayFor, renderFarm, stockedRoom, populatedRoom } from './farm-ui.fixture.ts'
+import { alice, bob } from './farm.fixture.ts'
 
 describe('Farm controls stay understandable without opening the shop', () => {
+  test('pasture visitors collect produce and see why the owner reserve cannot be taken', () => {
+    const overlay = overlayFor(populatedRoom(), { actorId: bob.uid, ownerId: alice.uid })
+    const stock = projectProduction(overlay.viewedFarm, overlay.now)
+    const animal = stock.animals[0]
+    animal.readyBatches = 1
+    animal.cyclesDone = 1
+    const available = renderFarm('tc', createElement(FarmAnimalCare, { overlay, stock, animal }))
+    expect(available.text).toContain('收取產物')
+    expect(available.text).not.toContain('偷菜')
+    expect(available.html).not.toContain('disabled=""')
+    animal.stolenCount = 1
+    animal.stolenBySeats = 1
+    const reserved = renderFarm('tc', createElement(FarmAnimalCare, { overlay, stock, animal }))
+    expect(reserved.html).toContain('disabled=""')
+    expect(reserved.text).toContain('餘下產物留給主人')
+    animal.readyBatches = 0
+    const empty = renderFarm('en', createElement(FarmAnimalCare, { overlay, stock, animal }))
+    expect(empty.text).not.toContain('already been shared')
+  })
   test('keeps the nine original tools in order without Auto or More substitutes', () => {
     const { html, text } = renderFarm(
       'en',
