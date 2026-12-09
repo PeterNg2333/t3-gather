@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { openArtWorkshop } from '#e2e/support/lobby.ts'
@@ -9,6 +10,17 @@ const avatarPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWL6n8bwHwAAAP//t07F4gAAAAZJREFUAwAGPAJnX5i+PwAAAABJRU5ErkJggg==',
   'base64',
 )
+
+const applyAppearance = async (page: Page): Promise<void> => {
+  const upload = page.getByRole('region', { name: 'Replace appearance', exact: true })
+  await upload.getByRole('button', { name: 'Use this image', exact: true }).click()
+  await expect(upload.getByRole('button', { name: 'Replacing…', exact: true })).toBeHidden({
+    timeout: 30_000,
+  })
+  await expect(upload.getByRole('alert')).toHaveText([])
+  await expect(upload.getByRole('status')).toHaveText('Appearance applied. Preview it in Gallery.')
+  await expect(upload.getByRole('status')).toBeVisible()
+}
 
 test('uploaded avatars and scene replacements reach another player and can be restored', async ({
   page,
@@ -35,11 +47,9 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await page.getByRole('button', { name: 'Use this image' }).click()
     await expect(page.getByRole('alert')).toContainText('SVG must contain static shapes')
     await upload.setInputFiles({ name: 'avatar.svg', mimeType: 'image/svg+xml', buffer: svg })
-    await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible()
+    await applyAppearance(page)
     await upload.setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: avatarPng })
-    await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible()
+    await applyAppearance(page)
     const normalized = `data:image/png;base64,${avatarPng.toString('base64')}`
     await page.getByRole('button', { name: 'Save profile' }).click()
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
@@ -81,8 +91,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
           '</svg>',
       ),
     })
-    await page.getByRole('button', { name: 'Use this image' }).click()
-    await expect(page.getByText('Appearance applied. Preview it in Gallery.')).toBeVisible()
+    await applyAppearance(page)
     await page.getByRole('button', { name: 'Save profile' }).click()
     await expect(remote.getByRole('img', { name: "Alice's avatar" })).toHaveCount(0)
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
