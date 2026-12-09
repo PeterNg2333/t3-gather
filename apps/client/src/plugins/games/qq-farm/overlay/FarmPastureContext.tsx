@@ -84,9 +84,11 @@ const FarmAnimalActions = ({
             })
           }
         >
-          {t('steal')}
+          {t('collectFriendProduce')}
         </button>
-        {!canStealPasture(animal) && <small>{t('reserved')}</small>}
+        {!canStealPasture(animal) && (
+          <small>{t(animal.readyBatches > 0 ? 'pastureReserved' : 'noPastureReady')}</small>
+        )}
       </>
     )
   if (harvestable)

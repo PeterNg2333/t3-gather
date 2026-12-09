@@ -1,5 +1,6 @@
 import type { AnimalId, DecorationId } from '../model/types.ts'
 import type { WorldPoint } from './production-layout.helper.ts'
+import { MOSQUITO_ANCHORS } from './pasture-hazards.catalog.ts'
 
 const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
   chicken: 58,
@@ -34,17 +35,13 @@ const animalPresentation = (species: AnimalId, id: string, point: WorldPoint) =>
 }
 
 const mosquitoPresentation = (index: number) => {
-  const anchors = [
-    { x: 630, y: 340 },
-    { x: 700, y: 380 },
-    { x: 640, y: 420 },
-  ]
+  const anchors = MOSQUITO_ANCHORS
   const slot = Math.max(0, Math.min(anchors.length - 1, Math.floor(index)))
   const seed = motionSeed(`mosquito-${slot}`)
   return {
     ...anchors[slot],
-    travelX: 76 + (seed % 15),
-    travelY: 18 + (seed % 5),
+    travelX: 36 + (seed % 9),
+    travelY: 10 + (seed % 5),
     duration: 4 + (seed % 6) / 4,
     delay: -(seed % 50) / 10,
   }
