@@ -1,5 +1,6 @@
 import { clamp } from '@/shared/helpers/index.ts'
 import type { FxMotif } from '@/shared/lobby/fx/fx.types.ts'
+import { tradeOffOf } from './skill-balance.helper.ts'
 import type { SkillStacking, SkillStatus } from './skill.types.ts'
 
 interface TimedStatus {
@@ -19,6 +20,8 @@ interface SkillStatuses {
   guard: TimedStatus | null
   haste: TimedStatus | null
   slow: TimedStatus | null
+  burden: TimedStatus | null
+  exposed: TimedStatus | null
   silenceUntil: number
   meta: Partial<Record<BadgeType, StatusMeta>>
 }
@@ -30,6 +33,8 @@ const emptyStatuses = (): SkillStatuses => ({
   guard: null,
   haste: null,
   slow: null,
+  burden: null,
+  exposed: null,
   silenceUntil: 0,
   meta: {},
 })
@@ -51,8 +56,12 @@ const applyStatus = (
     case 'haste':
     case 'slow': {
       if (stacking === 'ignore' && active(state[status.type], now)) return state
-      const next = { amount: status.magnitude, until: now + status.durationMs }
-      return { ...state, [status.type]: next, meta }
+      const until = now + status.durationMs
+      const next = { ...state, [status.type]: { amount: status.magnitude, until }, meta }
+      const cost = tradeOffOf(status)
+      if (cost.slowPct > 0) next.burden = { amount: cost.slowPct, until }
+      if (cost.exposedPct > 0) next.exposed = { amount: cost.exposedPct, until }
+      return next
     }
     case 'silence':
       return stacking === 'ignore' && state.silenceUntil > now
@@ -69,6 +78,8 @@ const mitigate = (
   now: number,
 ): { damage: number; state: SkillStatuses } => {
   let remaining = Math.max(0, damage)
+  if (active(state.exposed, now))
+    remaining = Math.round((remaining * (100 + state.exposed.amount)) / 100)
   if (active(state.guard, now))
     remaining = Math.round((remaining * (100 - state.guard.amount)) / 100)
   let shield = state.shield
@@ -77,14 +88,16 @@ const mitigate = (
     remaining -= absorbed
     shield = shield.amount - absorbed > 0 ? { ...shield, amount: shield.amount - absorbed } : null
   }
-  return { damage: remaining, state: { ...state, shield } }
+  const burden = shield || active(state.guard, now) ? state.burden : null
+  return { damage: remaining, state: { ...state, shield, burden } }
 }
 
 const speedFactor = (state: SkillStatuses, now: number): number =>
   clamp(
     1 +
       (active(state.haste, now) ? state.haste.amount : 0) / 100 -
-      (active(state.slow, now) ? state.slow.amount : 0) / 100,
+      (active(state.slow, now) ? state.slow.amount : 0) / 100 -
+      (active(state.burden, now) ? state.burden.amount : 0) / 100,
     STATUS_SPEED.min,
     STATUS_SPEED.max,
   )
@@ -97,6 +110,8 @@ const describeStatuses = (state: SkillStatuses, now: number): string[] => {
   if (active(state.guard, now)) labels.push(`Guard ${state.guard.amount}%`)
   if (active(state.haste, now)) labels.push(`Haste +${state.haste.amount}%`)
   if (active(state.slow, now)) labels.push(`Slow -${state.slow.amount}%`)
+  if (active(state.burden, now)) labels.push(`Heavy -${state.burden.amount}%`)
+  if (active(state.exposed, now)) labels.push(`Exposed +${state.exposed.amount}%`)
   if (isSilenced(state, now)) labels.push('Silenced')
   return labels
 }

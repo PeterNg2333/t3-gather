@@ -2,7 +2,13 @@ import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { emulatorUid } from '#e2e/support/fx.ts'
 import { officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
-import { castSkill, muteSkills, seedSkill, skillNetwork } from '#e2e/support/skill.ts'
+import {
+  castSkill,
+  muteSkills,
+  seedSkill,
+  skillNetwork,
+  waitForSkillReady,
+} from '#e2e/support/skill.ts'
 
 test('skill effects and visuals use local revision caches without teammate Firestore reads', async ({
   page,
@@ -81,13 +87,13 @@ test('skill effects and visuals use local revision caches without teammate Fires
     const visualPath = `/skillVisuals/${casterUid}`
     const count = (path: string) => network.reads.filter((read) => read.path === path).length
     await castSkill(page)
-    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '92')
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '85')
     expect(count(effectPath)).toBe(1)
     expect(count(visualPath)).toBe(0)
     await muteSkills(remote, false)
-    await page.waitForTimeout(4100)
+    await waitForSkillReady(page)
     await castSkill(page)
-    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '84')
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '70')
     await expect.poll(() => count(visualPath)).toBe(1)
     expect(count(effectPath)).toBe(1)
     await remote.screenshot({ path: testInfo.outputPath('picture-skill-cache.png') })
@@ -96,16 +102,17 @@ test('skill effects and visuals use local revision caches without teammate Fires
     await walkLobbyTo(remote, 'x', 20)
     await walkLobbyTo(remote, 'y', 19)
     await walkLobbyTo(remote, 'x', 18)
+    await waitForSkillReady(page)
     await castSkill(page)
-    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '92')
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '85')
     expect(count(effectPath)).toBe(1)
     expect(count(visualPath)).toBe(1)
     await muteSkills(remote, true)
     await seedSkill(request, casterUid, { ...skill, name: 'New Ember' }, 2)
-    await page.waitForTimeout(4100)
+    await waitForSkillReady(page)
     await castSkill(page)
     await expect.poll(() => count(effectPath)).toBe(2)
-    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '84')
+    await expect(officeFloor(remote)).toHaveAttribute('data-hp', '70')
     expect(count(visualPath)).toBe(1)
     expect(
       network.reads.filter(

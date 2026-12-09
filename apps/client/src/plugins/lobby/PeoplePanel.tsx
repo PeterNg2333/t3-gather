@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Crosshair, Images, MessageSquare, Sprout, WandSparkles } from 'lucide-react'
+import { Crosshair, MessageSquare, Sprout } from 'lucide-react'
 import type { KernelContext, Teammate } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { computeVisibleActionCount, formatMemberStatus } from './people-row.helper.ts'
 import { PeopleRowActions, type TeammateAction } from './PeopleRowActions.tsx'
-import { ProfileForm } from './ProfileForm.tsx'
-import { CreatorWizard } from './animation-editor/CreatorWizard.tsx'
-import { AppearanceGallery } from './AppearanceGallery.tsx'
 
 interface PeopleProps {
   ctx: KernelContext
@@ -119,75 +116,16 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
   )
 }
 
-const CreatorLauncher = ({ uid, ctx, lobby }: { uid: string } & PeopleProps) => {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button
-        type="button"
-        aria-label="Open Creator wizard"
-        title="Open Creator wizard"
-        className="rounded-lg bg-white/10 p-2 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-sky-300"
-        onClick={() => setOpen(true)}
-      >
-        <WandSparkles size={18} aria-hidden />
-      </button>
-      {open && <CreatorWizard uid={uid} ctx={ctx} lobby={lobby} onClose={() => setOpen(false)} />}
-    </>
-  )
-}
-
 const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
   const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
-  const session = useSyncExternalStore(ctx.session.subscribe, ctx.session.get)
-  const [editing, setEditing] = useState(false)
-  const [galleryOpen, setGalleryOpen] = useState(false)
-  const self = team.find((member) => member.isSelf) ?? session?.me
   return (
     <section
       aria-label="People"
       className="flex h-full flex-col gap-3 overflow-y-auto bg-(--surface) p-4 text-(--text)"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">
-          People · {team.filter((member) => member.online).length} online
-        </h2>
-        <div className="flex items-center gap-2">
-          {session && (
-            <button
-              type="button"
-              aria-label="Open appearance gallery"
-              title="Open appearance gallery"
-              className="rounded-lg bg-white/10 p-2 hover:bg-white/15"
-              onClick={() => setGalleryOpen(true)}
-            >
-              <Images size={18} aria-hidden />
-            </button>
-          )}
-          {import.meta.env.DEV && session && (
-            <CreatorLauncher key={session.me.uid} uid={session.me.uid} ctx={ctx} lobby={lobby} />
-          )}
-        </div>
-      </div>
-      {self &&
-        session &&
-        (editing ? (
-          <ProfileForm
-            key={self.uid}
-            user={self}
-            session={session}
-            onSaved={() => setEditing(false)}
-            onCancel={() => setEditing(false)}
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/15"
-          >
-            Edit profile
-          </button>
-        ))}
+      <h2 className="text-sm font-semibold">
+        People · {team.filter((member) => member.online).length} online
+      </h2>
       <ul className="flex flex-col gap-2">
         {team.map((member) => (
           <li key={member.uid}>
@@ -195,14 +133,6 @@ const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
           </li>
         ))}
       </ul>
-      {galleryOpen && session && (
-        <AppearanceGallery
-          key={session.me.uid}
-          ctx={ctx}
-          session={session}
-          onClose={() => setGalleryOpen(false)}
-        />
-      )}
     </section>
   )
 }

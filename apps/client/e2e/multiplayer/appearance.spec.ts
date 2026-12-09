@@ -119,7 +119,7 @@ test('two players see the same official appearance while directions load on dema
     await expect.poll(() => legacyLoaded.bob).toBe(true)
 
     await bob.getByRole('button', { name: 'Settings', exact: true }).click()
-    await bob.getByRole('button', { name: 'People', exact: true }).click()
+    await bob.getByRole('button', { name: 'Profile', exact: true }).click()
     await bob.getByRole('button', { name: 'Open appearance gallery' }).click()
     const gallery = bob.getByRole('dialog', { name: 'Appearance gallery' })
     await expect(gallery).toBeVisible()
@@ -146,7 +146,7 @@ test('two players see the same official appearance while directions load on dema
     expect(originalFields.fields?.avatar?.mapValue?.fields?.customImageUrl?.stringValue).toBe(
       legacyUrl,
     )
-    await bob.getByRole('button', { name: 'Close People' }).click()
+    await bob.getByRole('button', { name: 'Close Profile' }).click()
 
     await walkLobbyTo(alice, 'x', 14)
     await walkLobbyTo(alice, 'x', 15)

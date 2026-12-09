@@ -71,6 +71,11 @@ const castSkill = async (page: Page) => {
   await page.keyboard.press('4')
 }
 
+const waitForSkillReady = (page: Page) =>
+  expect(page.getByRole('button', { name: '4 Skill', exact: true })).toBeEnabled({
+    timeout: 25_000,
+  })
+
 const muteSkills = async (page: Page, muted: boolean) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Effects', exact: true }).click()
@@ -78,4 +83,4 @@ const muteSkills = async (page: Page, muted: boolean) => {
   await page.getByRole('button', { name: 'Close Effects', exact: true }).click()
 }
 
-export { castSkill, muteSkills, seedSkill, skillNetwork }
+export { castSkill, muteSkills, seedSkill, skillNetwork, waitForSkillReady }
