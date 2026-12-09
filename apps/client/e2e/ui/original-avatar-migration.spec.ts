@@ -91,7 +91,7 @@ test('old image and action sheet join Gallery without replacing Studio selection
   request,
 }) => {
   test.setTimeout(120_000)
-  const account = `all-old-${crypto.randomUUID().slice(0, 8)}`
+  const account = `legacy-pair-${crypto.randomUUID().slice(0, 8)}`
   const email = `${account}@team.example.com`
   await signInAs(page, account, { email })
   const accountsResponse = await request.get(
