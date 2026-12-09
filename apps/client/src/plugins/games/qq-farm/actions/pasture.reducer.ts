@@ -10,6 +10,7 @@ import {
   settlePasture,
   pastureHazards,
   clearPastureHazard,
+  enclosureCapacity,
 } from '../model/pasture.helper.ts'
 import {
   productionFor,
@@ -85,7 +86,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     const spec = ANIMAL_CATALOG[species]
     if (!spec || getProgress(farm, 'pasture').level < spec.level)
       throw new Error('This animal is not unlocked.')
-    const capacity = (spec.enclosure === 'nest' ? stock.nestLevel : stock.penLevel) * 2
+    const capacity = enclosureCapacity(farm, stock, spec.enclosure)
     if (stock.animals.filter((animal) => animal.enclosure === spec.enclosure).length >= capacity)
       throw new Error('This enclosure is full.')
     spend(farm, 'coins', spec.cost, 'Not enough coins for this animal.')

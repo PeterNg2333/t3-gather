@@ -1,8 +1,20 @@
-import { ANIMAL_CATALOG, PASTURE_LIMITS } from './pasture.catalog.ts'
-import type { PastureAnimalSlot, FarmProduction } from './types.ts'
+import { ANIMAL_CATALOG, ENCLOSURE_UPGRADES, PASTURE_LIMITS } from './pasture.catalog.ts'
+import { getProgress } from './progression.helper.ts'
+import type { PastureAnimalSlot, FarmProduction, PlayerFarm, Enclosure } from './types.ts'
 import type { ReadyProduction } from './production.helper.ts'
 
 const FODDER_UNIT = 18_000_000
+const enclosureCapacity = (
+  farm: PlayerFarm | null | undefined,
+  stock: FarmProduction,
+  enclosure: Enclosure,
+): number => {
+  const tier = (enclosure === 'nest' ? stock.nestLevel : stock.penLevel) ?? 1
+  const level = getProgress(farm, 'pasture').level
+  return ENCLOSURE_UPGRADES[enclosure]
+    .slice(0, tier)
+    .reduce((capacity, upgrade) => (level >= upgrade.level ? upgrade.slots : capacity), 2)
+}
 const pastureStage = (
   animal: PastureAnimalSlot,
   now: number,
@@ -102,4 +114,11 @@ const clearPastureHazard = (
   if (!count) throw new Error('No pasture hazard is ready.')
   stock[key] += (raw - count + 1) * interval
 }
-export { FODDER_UNIT, pastureStage, settlePasture, pastureHazards, clearPastureHazard }
+export {
+  FODDER_UNIT,
+  enclosureCapacity,
+  pastureStage,
+  settlePasture,
+  pastureHazards,
+  clearPastureHazard,
+}

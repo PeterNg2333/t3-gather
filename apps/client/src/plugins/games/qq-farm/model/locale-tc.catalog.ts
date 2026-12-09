@@ -299,6 +299,8 @@ const TC: Record<keyof typeof EN, string> = {
   plow: '翻土',
   smart: '自動',
   steal: '偷菜',
+  collectFriendProduce: '收取產物',
+  pastureReserved: '本批可收取份額已取完，餘下產物留給主人。',
   normal: '普通肥料',
   fast: '高速肥料',
   instant: '立即成熟',
