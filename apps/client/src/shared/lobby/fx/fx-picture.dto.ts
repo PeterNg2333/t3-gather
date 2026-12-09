@@ -20,6 +20,11 @@ const FxPictureSchema = z.object({
 
 type RawPicture = z.infer<typeof FxPictureSchema>
 
+interface CleanPictures {
+  pictures: FxPicture[]
+  spritesBySlot: FxSprite[]
+}
+
 const HEX = /^#[0-9a-f]{6}$/
 
 const cleanRow = (row: string | undefined, size: number, colorCount: number): string =>
@@ -48,11 +53,19 @@ const cleanPicture = (raw: RawPicture): FxPicture | null => {
   return painted ? { size, colors, rows } : null
 }
 
-const cleanPictures = (raw: readonly RawPicture[]): FxPicture[] =>
-  raw
+const cleanPictures = (raw: readonly RawPicture[]): CleanPictures => {
+  const pictures: FxPicture[] = []
+  const spritesBySlot = raw
     .slice(0, FX_PICTURE_LIMITS.max)
     .map(cleanPicture)
-    .filter((picture): picture is FxPicture => picture !== null)
+    .map((picture) => {
+      if (!picture) return FX_PICTURE_LIMITS.fallbackSprite
+      const sprite = PICTURE_SPRITES[pictures.length] ?? FX_PICTURE_LIMITS.fallbackSprite
+      pictures.push(picture)
+      return sprite
+    })
+  return { pictures, spritesBySlot }
+}
 
 const pictureSlot = (sprite: FxSprite): number => PICTURE_SPRITES.indexOf(sprite as never)
 
@@ -64,11 +77,11 @@ const pictureFor = (
   return slot < 0 ? null : (pictures?.[slot] ?? null)
 }
 
-const withPictureSprites = (layer: FxLayer, pictures: readonly FxPicture[]): FxLayer => {
+const withPictureSprites = (layer: FxLayer, cleaned: CleanPictures): FxLayer => {
   const slot = pictureSlot(layer.sprite)
-  return slot < 0 || slot < pictures.length
-    ? layer
-    : { ...layer, sprite: FX_PICTURE_LIMITS.fallbackSprite }
+  if (slot < 0) return layer
+  const sprite = cleaned.spritesBySlot[slot] ?? FX_PICTURE_LIMITS.fallbackSprite
+  return sprite === layer.sprite ? layer : { ...layer, sprite }
 }
 
 const withDefaultPictures = (payload: unknown): unknown =>
@@ -92,3 +105,4 @@ export {
   withDefaultPictures,
   withPictureSprites,
 }
+export type { CleanPictures }

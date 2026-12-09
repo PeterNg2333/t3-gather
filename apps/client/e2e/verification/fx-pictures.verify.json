@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "featureId": "fx-pictures",
+  "ownerPaths": [
+    "apps/client/src/plugins/lobby/fx/",
+    "apps/client/src/plugins/lobby/skill/",
+    "apps/client/src/plugins/lobby/command/"
+  ],
+  "userJourney": {
+    "entryPoint": "Sign in, link the local helper, and use /ai or /skill in the unified input.",
+    "action": "Generate a drawn cup with an empty first picture, broadcast the effect to another browser, then Save and reload a drawn skill.",
+    "expectedObservation": "The surviving cup uses the correct remapped sprite. Only the lazy RTDB body contains pictures. The saved skill keeps its picture after reload."
+  },
+  "guardrails": {
+    "maxBounds": "At most two pictures, 8-16 cells per side, at most six colours, exactly size contiguous rows, and at most 900 characters for stored skill pictures.",
+    "legacySaveBehavior": "Effects and skills without pictures remain valid. Missing pictures use the star fallback without replacing a surviving picture.",
+    "otherPlayersView": "Another browser receives the effect without a local T3 link. Pictures stay out of the global pointer feed.",
+    "viewportCheck": "The drawn skill can be saved and reloaded at 390x320. Screenshots capture both browsers and the compact skill state."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/fx-pictures.spec.ts",
+    "controlledFailureCase": "An empty first picture cannot take the second picture's sprite slot. The skill cooldown still blocks another generation after reload. The emulator harness separately rejects oversized and sparse picture containers.",
+    "snapshotAccounts": ["erin@example.com", "grace@example.com", "heidi@example.com"],
+    "status": "updated",
+    "changeNote": "Added the browser picture journey and mc-verify-fx-pictures harness. New regression cases failed against the old product behavior before the fixes."
+  }
+}

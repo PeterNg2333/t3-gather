@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "featureId": "skill-local-cache",
+  "ownerPaths": ["apps/client/src/plugins/lobby/skill/", "apps/client/src/plugins/lobby/arena/"],
+  "userJourney": {
+    "entryPoint": "Sign in on two browsers and press 4 to cast a saved skill.",
+    "action": "Receive a cold revision while visuals are hidden, enable visuals, repeat the cast, reload, and receive a new revision.",
+    "expectedObservation": "Damage works without visuals. Each missing part loads once from RTDB. Reload reuses local entries. Teammate casts never read a Firestore skill document."
+  },
+  "guardrails": {
+    "maxBounds": "Effect JSON is at most 2048 characters and visual JSON is at most 6144. Each local cache holds at most 64 revisions. Save keeps the existing ten-minute cooldown.",
+    "legacySaveBehavior": "Existing skills without pictures remain valid. Casting publishes their separate effect and visual parts without a save migration.",
+    "otherPlayersView": "The global cast pointer contains only revision, time, sequence, position, and direction. Muted players still receive combat effects without downloading visuals.",
+    "viewportCheck": "The existing fx-pictures contract retains the 390x320 Save and reload journey. This journey captures the real two-player Arena."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/skill-local-cache.spec.ts",
+    "controlledFailureCase": "The pre-fix cold-revision unit case observed a teammate Firestore read and failed. Emulator cases reject oversized bodies, broad reads, foreign writes, and mismatched revisions. A missing visual cannot block damage.",
+    "snapshotAccounts": ["frank@example.com", "carol@example.com"],
+    "status": "updated",
+    "changeNote": "Replaced teammate Firestore watchers with independent RTDB reads and persistent local caches. Browser evidence records actual skill targets and RTDB requests.",
+    "driftReason": "Shared skill bodies now retain one latest cache pair per account. Only cast pointers are cleared on disconnect, so one tab cannot invalidate another tab's publication. A real two-connection emulator regression failed under connection-owned cleanup."
+  }
+}

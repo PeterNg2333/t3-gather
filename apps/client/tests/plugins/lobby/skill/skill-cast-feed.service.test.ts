@@ -10,7 +10,14 @@ afterEach(() => {
 })
 
 describe('SkillCastFeed playback', () => {
-  test('a teammate cast fetches their doc once per revision and plays it aimed at their position', async () => {
+  test('a cold teammate revision plays without reading their Firestore document', async () => {
+    const { cast, viewer, data } = setupSkills(null, { bob: doc(2) })
+    cast('bob', shot(1, 2))
+    await vi.waitFor(() => expect(viewer.playSkill).toHaveBeenCalledTimes(1))
+    expect(data.watchDoc.mock.calls.map(([ref]) => ref.id)).toEqual(['alice'])
+  })
+
+  test('a teammate cast fetches each part once per revision and plays it aimed at their position', async () => {
     const { cast, viewer, fetches } = setupSkills(null, { bob: doc(2) })
     cast('bob', shot(1, 2))
     await vi.waitFor(() => expect(viewer.playSkill).toHaveBeenCalledTimes(1))
@@ -31,7 +38,7 @@ describe('SkillCastFeed playback', () => {
     expect(viewer.playSkill).not.toHaveBeenCalled()
   })
 
-  test('a stale cached doc is skipped until the cast revision arrives', async () => {
+  test('an atomic body supplies the cast revision without listening to stale Firestore snapshots', async () => {
     const { cast, viewer } = setupSkills(null, { bob: [doc(1), doc(2, { name: 'Frost Fan' })] })
     cast('bob', shot(1, 2))
     await vi.waitFor(() => expect(viewer.playSkill).toHaveBeenCalledTimes(1))
@@ -166,13 +173,39 @@ describe('SkillCastFeed arena hits', () => {
   })
 
   test('a muted viewer still takes the hits but sees no effect', async () => {
-    const { cast, arena, viewer, prefs } = setupSkills(null, {
+    const { cast, arena, viewer, prefs, readSkillPart, data } = setupSkills(null, {
       bob: tickDoc({ hits: 1, castMs: 0 }),
     })
     prefs.set({ muted: true })
     cast('bob', shot(1))
     await vi.waitFor(() => expect(arena.skillTick).toHaveBeenCalledTimes(1))
     expect(viewer.playSkill).not.toHaveBeenCalled()
+    expect(readSkillPart).toHaveBeenCalledExactlyOnceWith('bob', 1, 'effect')
+    expect(data.watchDoc.mock.calls.map(([ref]) => ref.id)).toEqual(['alice'])
+  })
+
+  test('missing visuals do not block damage and never fall back to Firestore', async () => {
+    const { cast, arena, viewer, readSkillPart, data } = setupSkills(null, {
+      bob: tickDoc({ hits: 1, castMs: 0 }),
+    })
+    const read = readSkillPart.getMockImplementation()!
+    readSkillPart.mockImplementation((uid, revision, part) =>
+      part === 'visual' ? Promise.resolve(null) : read(uid, revision, part),
+    )
+    cast('bob', shot(1))
+    await vi.waitFor(() => expect(arena.skillTick).toHaveBeenCalledTimes(1))
+    expect(viewer.playSkill).not.toHaveBeenCalled()
+    expect(data.watchDoc.mock.calls.map(([ref]) => ref.id)).toEqual(['alice'])
+  })
+
+  test('30 cold teammate revisions produce zero teammate Firestore reads', async () => {
+    const others = Object.fromEntries(
+      Array.from({ length: 30 }, (_, index) => [`peer-${index}`, doc(index + 1)]),
+    )
+    const { cast, viewer, data } = setupSkills(null, others)
+    Object.entries(others).forEach(([uid, skill]) => cast(uid, shot(1, skill.revision)))
+    await vi.waitFor(() => expect(viewer.playSkill).toHaveBeenCalledTimes(30))
+    expect(data.watchDoc.mock.calls.map(([ref]) => ref.id)).toEqual(['alice'])
   })
 
   test('dispose cancels ticks that have not fired yet', async () => {

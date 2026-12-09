@@ -2,7 +2,7 @@ import { inSkillArea } from '@/engine/skill/skill-area.helper.ts'
 import type { ProjectileLaunch, TilePoint } from '@/engine/types.ts'
 import { ARENA, canFight, inArena } from '@/shared/lobby/arena/arena.helper.ts'
 import { damageLabel } from '@/shared/lobby/skill/combat-text.helper.ts'
-import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
+import type { SkillEffect } from '@/shared/lobby/skill/skill.types.ts'
 import {
   applyStatus,
   describeBadges,
@@ -17,7 +17,7 @@ import {
 } from '@/shared/lobby/skill/skill-status.helper.ts'
 import type { LobbySnapshot, SkillCastView } from '@/plugins/lobby/types.ts'
 
-const HITTING_KINDS: ReadonlySet<SkillSpec['skillKind']> = new Set(['attack', 'debuff'])
+const HITTING_KINDS: ReadonlySet<SkillEffect['skillKind']> = new Set(['attack', 'debuff'])
 
 type ArenaState = LobbySnapshot['arena']
 
@@ -58,14 +58,14 @@ class ArenaCombat {
     return speedFactor(this.statuses, now)
   }
 
-  freeze(now: number, durationMs: number, spec?: Pick<SkillSpec, 'stacking' | 'statusIcon'>) {
+  freeze(now: number, durationMs: number, spec?: Pick<SkillEffect, 'stacking' | 'statusIcon'>) {
     if (spec?.stacking === 'ignore' && this.isFrozen(now)) return
     this.frozenUntil = Math.max(this.frozenUntil, now + durationMs)
     if (spec)
       this.freezeBadge = { until: this.frozenUntil, total: durationMs, icon: spec.statusIcon }
   }
 
-  applySelf(spec: SkillSpec, now: number): void {
+  applySelf(spec: SkillEffect, now: number): void {
     if (spec.skillKind !== 'defence' && spec.skillKind !== 'buff') return
     this.statuses = applyStatus(this.statuses, spec.status, spec.stacking, now, spec.statusIcon)
   }
@@ -88,7 +88,7 @@ class ArenaCombat {
     return { ...arena, active, hp: arena.maxHp, respawnAt: 0 }
   }
 
-  afflict(spec: SkillSpec, now: number): void {
+  afflict(spec: SkillEffect, now: number): void {
     if (spec.status.type === 'freeze') return this.freeze(now, spec.status.durationMs, spec)
     this.statuses = applyStatus(this.statuses, spec.status, spec.stacking, now, spec.statusIcon)
   }
@@ -117,7 +117,7 @@ class ArenaCombat {
     selfUid: string
     attackerArena: { hp: number; maxHp: number } | undefined
     arena: ArenaState
-    spec: SkillSpec
+    spec: SkillEffect
     cast: SkillCastView
     here: TilePoint
     isWalkable: (x: number, y: number) => boolean
@@ -128,7 +128,7 @@ class ArenaCombat {
     return inSkillArea(spec, cast, cast.a, here, params.isWalkable)
   }
 
-  private reactionOf(element: SkillSpec['element']): SkillHitOutcome['reaction'] {
+  private reactionOf(element: SkillEffect['element']): SkillHitOutcome['reaction'] {
     return element === 'fire' || element === 'water' || element === 'snow' ? element : undefined
   }
 
@@ -137,7 +137,7 @@ class ArenaCombat {
     selfUid: string
     attackerArena: { hp: number; maxHp: number } | undefined
     arena: ArenaState
-    spec: SkillSpec
+    spec: SkillEffect
     cast: SkillCastView
     here: TilePoint
     withStatus: boolean

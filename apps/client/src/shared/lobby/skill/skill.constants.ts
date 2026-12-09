@@ -49,6 +49,8 @@ const SKILL_LIMITS = {
   saveCooldownMs: 600_000,
 } as const
 
+const SKILL_TRANSFER = { effectJsonMax: 2048, visualJsonMax: 6144 } as const
+
 const SKILL_STATUS_LIMITS: Readonly<
   Record<
     (typeof SKILL_STATUSES)[number],
@@ -93,6 +95,7 @@ export {
   SKILL_STACKING,
   SKILL_DAMAGE_TEXTS,
   SKILL_LIMITS,
+  SKILL_TRANSFER,
   SKILL_STATUS_LIMITS,
   SKILL_STATUS_BY_KIND,
   SKILL_ELEMENT_PALETTES,
