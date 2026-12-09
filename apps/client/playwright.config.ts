@@ -5,7 +5,7 @@ const port = Number(process.env.E2E_PORT ?? 5174)
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results/emulator',
-  testIgnore: ['**/cloud/**', '**/live/**'],
+  testIgnore: ['**/cloud/**', '**/live/**', '**/budget/**'],
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

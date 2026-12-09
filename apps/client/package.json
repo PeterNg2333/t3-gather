@@ -16,6 +16,7 @@
     "test:watch": "vitest --project unit",
     "test:e2e": "playwright test",
     "test:e2e:cloud": "playwright test --config playwright-cloud.config.ts",
+    "test:budget": "playwright test --config playwright.budget.config.ts",
     "e2e:cloud:login": "node scripts/e2e-cloud-login.mjs",
     "test:emulator": "vitest run --project emulator",
     "format": "prettier --write .",

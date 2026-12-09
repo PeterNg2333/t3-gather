@@ -1,14 +1,32 @@
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { BUDGET_PROBE } from '#e2e/budget/budget.constants.ts'
 
 const phaserDir = dirname(createRequire(import.meta.url).resolve('phaser/package.json'))
 const buildId = `${process.env.GITHUB_SHA?.slice(0, 12) ?? 'local'}-${Date.now().toString(36)}`
+const budgetProbe = resolve(BUDGET_PROBE.probeFile)
+
+const budgetPlugins: Plugin[] =
+  process.env.T3_BUDGET === 'true'
+    ? [
+        {
+          name: 'budget-firestore-probe',
+          enforce: 'pre',
+          resolveId: (source, importer) =>
+            source === 'firebase/firestore' && importer && resolve(importer) !== budgetProbe
+              ? budgetProbe
+              : null,
+        },
+      ]
+    : []
 
 export default defineConfig({
   plugins: [
+    ...budgetPlugins,
     react(),
     tailwindcss(),
     {
