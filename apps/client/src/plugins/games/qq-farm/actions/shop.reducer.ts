@@ -119,13 +119,17 @@ const SHOP_HANDLERS: FarmActionHandlers<
   },
   'sell-crop': ({ self }, action) => {
     const crop = CROP_CATALOG[action.cropId]
-    const amount = self.barn[action.cropId]
-    if (amount <= 0) {
+    const held = self.barn[action.cropId]
+    if (held <= 0) {
       throw new Error(`No ${crop.name} in your barn to sell.`)
+    }
+    const amount = action.quantity === undefined ? held : Math.floor(action.quantity)
+    if (!(amount > 0 && amount <= held)) {
+      throw new Error(`Choose 1 to ${held} ${crop.name} to sell.`)
     }
     const earnings = amount * crop.sellPrice
     self.coins += earnings
-    self.barn[action.cropId] = 0
+    self.barn[action.cropId] = held - amount
     return { message: `Sold ${amount}× ${crop.name} for +${earnings} coins!`, tone: 'success' }
   },
   'sell-all': ({ self }) => {
