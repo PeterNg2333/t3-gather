@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { APP_ORIGINS } from '#constants'
 import { GenerationService, generationConfig } from '#gen'
 import { createLinkServer } from '#http'
+import { loadPieceGuide } from '#piece-guide'
 import { isRecord } from '#json'
 import { runT3 } from '#t3-cli'
 import type { GenerationKind, JsonObject } from '#types'
@@ -106,6 +107,7 @@ const runVerification = async (live: boolean): Promise<void> => {
   const config = live ? generationConfig() : { project: '/simulated/gather-fx' }
   const generation = new GenerationService(config, {
     template: readFileSync(TEMPLATE_PATH, 'utf8'),
+    pieceGuide: loadPieceGuide(),
     schemas: { effect: EFFECT_SCHEMA_PATH, skill: SKILL_SCHEMA_PATH },
     run: live ? runT3 : simulator.run,
   })

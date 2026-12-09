@@ -192,10 +192,10 @@ describe('parseSkillSpec', () => {
     expect(parsed).toEqual({ ok: false, hints: ['element: not an allowed value'] })
     const nested = parseSkillSpec({
       ...skillOf(),
-      phases: { windup: [layerOf({ piece: 'meteor' as never })], impact: [], linger: [] },
+      phases: { windup: [layerOf({ piece: 'hologram' as never })], impact: [], linger: [] },
     })
     expect(nested.ok).toBe(false)
-    if (!nested.ok) for (const hint of nested.hints) expect(hint).not.toContain('meteor')
+    if (!nested.ok) for (const hint of nested.hints) expect(hint).not.toContain('hologram')
   })
 
   test('hostile payloads never throw and drop unknown or prototype keys', () => {

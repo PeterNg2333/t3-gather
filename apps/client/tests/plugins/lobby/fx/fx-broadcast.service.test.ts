@@ -116,7 +116,7 @@ describe('FxBroadcastService', () => {
       t: NOW,
       x: 1,
       y: 1,
-      spec: { ...spec, layers: [{ ...layer, piece: 'meteor' }] },
+      spec: { ...spec, layers: [{ ...layer, piece: 'hologram' }] },
     })
     await send('eve', { t: NOW, x: 1, y: 1, spec: 'nope' })
     await send('mal', { t: NOW, x: 1, y: 1, spec: { ...spec, name: 'x'.repeat(20_000) } })

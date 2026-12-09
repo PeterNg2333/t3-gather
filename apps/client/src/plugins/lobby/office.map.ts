@@ -39,35 +39,38 @@ const buildDeskObjects = (): LobbyObject[] => {
     ['product', [2, 6, 10]],
     ['cx', [18, 22, 26]],
   ] as const) {
-    columns.forEach((x, index) => {
-      objects.push(
-        {
-          id: `${team}-desk-${index}`,
-          asset: 'desk-pc',
-          x,
-          y: 3,
-          w: 2,
-          h: 2,
-          solid: true,
-          interaction: {
-            kind: 'seat',
-            label: `${team === 'product' ? 'Product' : 'CX'} desk`,
-            facing: 'up',
-            action: 'working',
+    for (const [rowIndex, deskY] of [1, 3].entries()) {
+      columns.forEach((x, index) => {
+        const suffix = rowIndex === 0 ? `${index}` : `front-${index}`
+        objects.push(
+          {
+            id: `${team}-desk-${suffix}`,
+            asset: 'desk-pc',
+            x,
+            y: deskY,
+            w: 2,
+            h: 1,
+            solid: true,
+            interaction: {
+              kind: 'seat',
+              label: `${team === 'product' ? 'Product' : 'CX'} desk`,
+              facing: 'up',
+              action: 'working',
+            },
           },
-        },
-        {
-          id: `${team}-chair-${index}`,
-          asset: 'chair',
-          layer: 'world',
-          x,
-          y: 5,
-          w: 1,
-          h: 1,
-          interaction: { kind: 'seat', label: 'Desk chair', facing: 'up', action: 'working' },
-        },
-      )
-    })
+          {
+            id: `${team}-chair-${suffix}`,
+            asset: 'chair',
+            layer: 'world',
+            x,
+            y: deskY + 1,
+            w: 1,
+            h: 1,
+            interaction: { kind: 'seat', label: 'Desk chair', facing: 'up', action: 'working' },
+          },
+        )
+      })
+    }
   }
   return objects
 }
@@ -157,10 +160,20 @@ const buildSharedObjects = (): LobbyObject[] => [
     interaction: { kind: 'seat', label: 'Cafe chair', facing: 'left' },
   },
   { asset: 'tree', x: 23, y: 12, w: 2, h: 1, solid: true },
-  { asset: 'bookshelf', x: 13, y: 4, w: 2, h: 1, solid: true },
+  { asset: 'bookshelf', x: 13, y: 3, w: 2, h: 1, solid: true },
+  { asset: 'whiteboard', x: 13, y: 1, w: 2, h: 1, solid: true },
+  { asset: 'whiteboard', x: 28, y: 1, w: 2, h: 1, solid: true },
+  { asset: 'aquarium', x: 8, y: 11, w: 2, h: 1, solid: true },
+  { asset: 'water-cooler', x: 15, y: 11, w: 1, h: 1, solid: true },
+  { asset: 'desk-plain', x: 7, y: 18, w: 2, h: 2, solid: true },
+  { asset: 'plant-small', x: 1, y: 1, w: 1, h: 1, solid: true },
+  { asset: 'plant-tall', x: 29, y: 3, w: 1, h: 1, solid: true },
   { asset: 'plant-tall', x: 28, y: 9, w: 1, h: 1, solid: true },
-  { asset: 'window', x: 5, y: 0, w: 2, h: 1, layer: 'world' },
-  { asset: 'window', x: 22, y: 0, w: 2, h: 1, layer: 'world' },
+  { asset: 'plant-small', x: 1, y: 21, w: 1, h: 1, solid: true },
+  { asset: 'plant-tall', x: 23, y: 18, w: 1, h: 1, solid: true },
+  { asset: 'plant-small', x: 29, y: 18, w: 1, h: 1, solid: true },
+  { asset: 'window', x: 4, y: 0, w: 2, h: 1, layer: 'world' },
+  { asset: 'window', x: 20, y: 0, w: 2, h: 1, layer: 'world' },
   { asset: 'plant-small', x: 29, y: 14, w: 1, h: 1, solid: true },
   {
     id: 'farm-entry',

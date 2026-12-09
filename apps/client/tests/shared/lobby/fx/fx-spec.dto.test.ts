@@ -123,7 +123,7 @@ describe('parseEffectSpec', () => {
     ['number', 7],
     ['wrong version', effect({ v: 2 })],
     ['wrong kind', effect({ kind: 'skill' })],
-    ['unknown piece', effect({ layers: [layer({ piece: 'meteor' })] })],
+    ['unknown piece', effect({ layers: [layer({ piece: 'hologram' })] })],
     ['unknown motif', effect({ layers: [layer({ motif: 'skulls' })] })],
     ['string number', effect({ durationMs: '4000' })],
     ['NaN-like', effect({ durationMs: Number.NaN })],

@@ -63,7 +63,44 @@
               "summon",
               "wings",
               "crest",
-              "sparkle"
+              "sparkle",
+              "groundCrack",
+              "slash",
+              "vortex",
+              "swirl",
+              "orb",
+              "eruption",
+              "lightning",
+              "shockwave",
+              "beam",
+              "meteor",
+              "spikes",
+              "cross",
+              "cone",
+              "claw",
+              "blades",
+              "fissure",
+              "explosion",
+              "puddle",
+              "chains",
+              "barrier",
+              "implode",
+              "vines",
+              "smoke",
+              "rays",
+              "portal",
+              "wave",
+              "wisps",
+              "confetti",
+              "rainbow",
+              "cloud",
+              "speedLines",
+              "heal",
+              "spotlight",
+              "glitch",
+              "bubbles",
+              "notes",
+              "coins"
             ]
           },
           "anchor": {
@@ -115,7 +152,9 @@
               "heart",
               "balloon",
               "bird",
-              "snowman"
+              "snowman",
+              "custom1",
+              "custom2"
             ]
           },
           "color": {
@@ -159,8 +198,43 @@
         ],
         "additionalProperties": false
       }
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "number"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["size", "colors", "rows"],
+        "additionalProperties": false
+      }
     }
   },
-  "required": ["v", "kind", "name", "palette", "durationMs", "shake", "flash", "layers"],
+  "required": [
+    "v",
+    "kind",
+    "name",
+    "palette",
+    "durationMs",
+    "shake",
+    "flash",
+    "layers",
+    "pictures"
+  ],
   "additionalProperties": false
 }

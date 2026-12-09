@@ -1,7 +1,8 @@
 import type Phaser from 'phaser'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { LobbyFxLayer } from '@/engine/scenes/lobby-fx.layer.ts'
-import { FX_RUNTIME } from '@/shared/lobby/fx/fx.constants.ts'
+import { PIECE_DRAWERS } from '@/engine/fx/fx-piece.registry.ts'
+import { FX_LIMITS, FX_PIECES, FX_RUNTIME } from '@/shared/lobby/fx/fx.constants.ts'
 import type { EffectSpec, FxLayer } from '@/shared/lobby/fx/fx.types.ts'
 
 interface FakeObject {
@@ -186,6 +187,46 @@ describe('LobbyFxLayer', () => {
     expect(alive()).toBeGreaterThan(0)
     advance(5000)
     expect(alive()).toBe(0)
+  })
+
+  test.each(['static', 'sweep', 'orbit', 'rise'] as const)(
+    'draws every piece with %s motion, aimed or not, and cleans up completely',
+    (motion) => {
+      const { layer, advance, alive, scene } = createScene()
+      for (let start = 0; start < FX_PIECES.length; start += FX_LIMITS.effectLayersMax) {
+        const group = FX_PIECES.slice(start, start + FX_LIMITS.effectLayersMax)
+        layer.play(
+          effectOf({
+            layers: group.map((piece, index) =>
+              layerOf({ piece, motion, count: 24, scale: 4, spin: index % 2 === 0 ? 2 : -2 }),
+            ),
+          }),
+          AT,
+          start % 2 === 0 ? { aim: { target: { x: AT.x + 4, y: AT.y }, area: null } } : {},
+        )
+        advance(1)
+        expect(scene.add.image).toHaveBeenCalled()
+        expect(alive()).toBeGreaterThan(0)
+        advance(5000)
+        expect(alive()).toBe(0)
+      }
+    },
+  )
+
+  test('every shared piece has its own drawer instead of the sparkle fallback', () => {
+    expect(FX_PIECES.filter((piece) => !(piece in PIECE_DRAWERS))).toEqual([])
+  })
+
+  test('impact pieces respect the per-effect sprite budget', () => {
+    const { layer, advance, scene } = createScene()
+    layer.play(
+      effectOf({
+        layers: Array.from({ length: 6 }, () => layerOf({ piece: 'eruption', count: 24 })),
+      }),
+      AT,
+    )
+    advance(1)
+    expect(scene.add.image.mock.calls.length).toBeLessThanOrEqual(FX_RUNTIME.maxSpritesPerEffect)
   })
 
   test('a late joiner skips the elapsed part: finished layers are dropped and the end is earlier', () => {

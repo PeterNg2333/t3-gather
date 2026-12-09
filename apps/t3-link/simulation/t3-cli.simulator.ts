@@ -16,6 +16,43 @@ type PieceKind =
   | 'wings'
   | 'crest'
   | 'sparkle'
+  | 'groundCrack'
+  | 'slash'
+  | 'vortex'
+  | 'swirl'
+  | 'orb'
+  | 'eruption'
+  | 'lightning'
+  | 'shockwave'
+  | 'beam'
+  | 'meteor'
+  | 'spikes'
+  | 'cross'
+  | 'cone'
+  | 'claw'
+  | 'blades'
+  | 'fissure'
+  | 'explosion'
+  | 'puddle'
+  | 'chains'
+  | 'barrier'
+  | 'implode'
+  | 'vines'
+  | 'smoke'
+  | 'rays'
+  | 'portal'
+  | 'wave'
+  | 'wisps'
+  | 'confetti'
+  | 'rainbow'
+  | 'cloud'
+  | 'speedLines'
+  | 'heal'
+  | 'spotlight'
+  | 'glitch'
+  | 'bubbles'
+  | 'notes'
+  | 'coins'
 type AnchorKind = 'caster' | 'target' | 'screen'
 type DepthKind = 'ground' | 'body' | 'overhead' | 'sky'
 type MotionKind =
@@ -52,6 +89,8 @@ type SpriteKind =
   | 'balloon'
   | 'bird'
   | 'snowman'
+  | 'custom1'
+  | 'custom2'
 type ColorRole = 'primary' | 'secondary' | 'glow'
 type BlendKind = 'add' | 'normal'
 type SkillKind = 'attack' | 'defence' | 'buff' | 'debuff'
@@ -86,6 +125,12 @@ interface LayerPayload extends JsonObject {
   readonly spin: number
 }
 
+interface PicturePayload extends JsonObject {
+  readonly size: number
+  readonly colors: readonly string[]
+  readonly rows: readonly string[]
+}
+
 interface EffectSpecPayload extends JsonObject {
   readonly v: 1
   readonly kind: 'effect'
@@ -95,6 +140,7 @@ interface EffectSpecPayload extends JsonObject {
   readonly shake: number
   readonly flash: number
   readonly layers: readonly LayerPayload[]
+  readonly pictures: readonly PicturePayload[]
 }
 
 interface SkillStatusPayload extends JsonObject {
@@ -133,6 +179,7 @@ interface SkillSpecPayload extends JsonObject {
   readonly shake: number
   readonly flash: number
   readonly phases: SkillPhasesPayload
+  readonly pictures: readonly PicturePayload[]
 }
 
 type SimulatorScenario =
@@ -187,6 +234,39 @@ const SAMPLE_EFFECT: EffectSpecPayload = {
       startMs: 400,
       durationMs: 2200,
       spin: 0.8,
+    },
+    {
+      piece: 'rain',
+      anchor: 'caster',
+      depth: 'overhead',
+      motion: 'static',
+      motif: 'none',
+      sprite: 'custom1',
+      color: 'primary',
+      blend: 'normal',
+      scale: 1,
+      count: 8,
+      startMs: 800,
+      durationMs: 2000,
+      spin: 0,
+    },
+  ],
+  pictures: [
+    {
+      size: 10,
+      colors: ['#3b2314', '#ffffff', '#8b5a2b', '#d9d9d9'],
+      rows: [
+        '..4..4....',
+        '...4..4...',
+        '11111111..',
+        '13333331..',
+        '122222211.',
+        '12222221.1',
+        '12222221.1',
+        '122222211.',
+        '.1222221..',
+        '..11111...',
+      ],
     },
   ],
 }
@@ -267,6 +347,7 @@ const SAMPLE_SKILL: SkillSpecPayload = {
       },
     ],
   },
+  pictures: [],
 }
 
 class T3CliSimulator {

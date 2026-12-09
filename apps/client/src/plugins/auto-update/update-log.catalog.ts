@@ -13,6 +13,22 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-effect-shapes',
+    revision: 6,
+    date: '2026-12-09',
+    title: 'New effect shapes',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Effects and skills can now use 37 new shapes, such as ground cracks, blade slashes, tornadoes, meteors, lightning, laser beams, ice spikes, shield domes, confetti, rainbows, rain clouds, music notes and coins. Any idea you type now finds a matching shape, and fewer effects start with a magic circle.',
+      },
+      {
+        kind: 'feature',
+        text: 'When you name an object that has no built-in picture, such as a pizza or a cat, your own T3 Code now draws a small pixel-art picture of it for the effect. Effects also show more clearly where they start and where they land.',
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-effects-skills',
     revision: 5,
     date: '2026-12-08',

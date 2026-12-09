@@ -1,5 +1,9 @@
 import { scaledCount } from './fx-timeline.helper.ts'
 import type { FxLayer } from '@/shared/lobby/fx/fx.types.ts'
+import { FIELD_DRAWERS } from './fx-field-piece.registry.ts'
+import { IMPACT_DRAWERS } from './fx-impact-piece.registry.ts'
+import { STRIKE_DRAWERS } from './fx-strike-piece.registry.ts'
+import { WHIMSY_DRAWERS } from './fx-whimsy-piece.registry.ts'
 import { MOTION_DRAWERS } from './fx-motion-piece.registry.ts'
 import { alphaCap, blendOf, type PieceContext, type PieceDrawer } from './fx-piece.types.ts'
 import {
@@ -262,6 +266,10 @@ const PIECE_DRAWERS: Readonly<Partial<Record<FxLayer['piece'], PieceDrawer>>> = 
   sparkle: drawSparkle,
   aura: drawAura,
   ...MOTION_DRAWERS,
+  ...IMPACT_DRAWERS,
+  ...STRIKE_DRAWERS,
+  ...FIELD_DRAWERS,
+  ...WHIMSY_DRAWERS,
 }
 
 const drawerFor = (piece: FxLayer['piece']): PieceDrawer => PIECE_DRAWERS[piece] ?? drawSparkle
