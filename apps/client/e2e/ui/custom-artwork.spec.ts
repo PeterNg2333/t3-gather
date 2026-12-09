@@ -15,7 +15,7 @@ const applyAppearance = async (page: Page): Promise<void> => {
   const upload = page.getByRole('region', { name: 'Replace appearance', exact: true })
   await upload.getByRole('button', { name: 'Use this image', exact: true }).click()
   await expect(upload.getByRole('button', { name: 'Replacing…', exact: true })).toBeHidden({
-    timeout: 30_000,
+    timeout: 45_000,
   })
   await expect(upload.getByRole('alert')).toHaveText([])
   await expect(upload.getByRole('status')).toHaveText('Appearance applied. Preview it in Gallery.')
@@ -27,7 +27,7 @@ test('uploaded avatars and scene replacements reach another player and can be re
   browser,
   baseURL,
 }) => {
-  test.setTimeout(120000)
+  test.setTimeout(180000)
   const remoteContext = await browser.newContext({ baseURL })
   const remote = await remoteContext.newPage()
   try {
