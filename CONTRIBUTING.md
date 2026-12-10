@@ -19,11 +19,11 @@ Every path in this repository falls into either a **Safe Contribution Zone** or 
 
 Contributors never need production Firebase credentials, allowlists, or cloud access:
 
-1. Create a feature branch from `dev` (never commit directly to `dev` or `main`):
+1. Create a feature branch from `main` (never commit directly to `dev` or `main`):
 
    ```powershell
-   git checkout dev
-   git pull origin dev
+   git checkout main
+   git pull --ff-only origin main
    git checkout -b feat/<short-description>
    ```
 
@@ -66,11 +66,20 @@ Never skip, disable, or weaken ESLint rules, `dependency-cruiser` rules, TypeScr
 
 ## 4. Pull Request & Review Process
 
-1. Push your feature branch and open a Pull Request against `dev` using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+1. Push your feature branch and open a Pull Request against `main` using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 2. Fill out every section honestly:
    - **Requirements & Verification Evidence**: Show how each requested behavior was verified (automated test or real emulator run), not just assumed from reading code.
    - **Edge Cases Checked**: List boundary values, empty/legacy save compatibility, concurrency/reload behavior, and compact viewport checks.
    - **Dangerous Behavior Self-Audit**: Confirm no secrets, no XSS/unsafe DOM/SVG patterns, no weakened checks, and no unbounded Firebase reads/writes.
 3. Wait for the `verify` GitHub Actions workflow to pass and inspect the **PR Safety & Scope Summary** and feature screenshots.
-4. Any contributor can review and approve Tier 1 Pull Requests into `dev`. Merging to `dev` deploys to the isolated `dev` Firebase project (`staging` environment) when configured.
-5. A maintainer (`@PeterNg2333`) reviews and merges `dev` into `main` to release to production Firebase.
+4. For dev testing, keep this main PR in Draft. Ask a maintainer to add the `preview` label.
+5. Test the latest preview. If you push more changes, test the updated preview before marking the PR ready.
+6. A maintainer reviews and merges the PR into `main`. Existing review and code-owner requirements still apply.
+7. Main CI reuses successful tests only when their inputs and toolchain match. Missing or changed evidence runs again.
+8. Production deployment and cloud smoke run first. The same main revision then updates the dev baseline when staging is configured.
+
+The dev baseline and PR previews use separate Hosting channels in the staging Firebase project. They share staging databases and rules.
+Production data stays separate. Preview deployment changes Hosting only; test rule changes with local emulators.
+See [Staging and Private Snapshots](docs/staging-and-snapshots.md) for setup and recovery instructions.
+
+Do not merge new features into the legacy `dev` branch. Keep existing unpublished work until its main PR passes verification and review.

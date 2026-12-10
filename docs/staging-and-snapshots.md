@@ -75,15 +75,33 @@ All writes happen inside the local `demo-t3-gather` emulator. Production Firebas
 
 The `deploy_dev` and `preview` jobs in `.github/workflows/deploy.yml` use a separate Firebase project configured under the GitHub `staging` environment:
 
-- **`dev` branch (`deploy_dev` job):** Merging any approved PR into `dev` automatically deploys Firestore rules, RTDB rules, and Hosting to your dedicated `dev` Firebase project. All team contributors can test together against an isolated Firestore and RTDB database without touching production.
-- **PR Preview (`preview` label):** Adding the `preview` label to a same-repo Pull Request deploys a 7-day Firebase Hosting preview channel (`pr-<number>`) on that same `dev` Firebase project.
+- **Dev baseline (`deploy_dev` job):** After production deployment and cloud smoke pass, the same main revision updates staging rules and Hosting.
+- **PR preview (`preview` label):** A same-repo main PR can deploy a 7-day Hosting preview channel (`pr-<number>`) in staging.
+
+Create feature branches from `main`. Open each feature PR against `main`, including changes that need dev testing.
+Keep the PR in Draft while testing its preview. Test the latest version after each push, then mark the PR ready.
+The same PR tracks the change through release. GitHub prevents Draft PRs from merging.
+
+Each app PR runs fast checks, emulator integration, and full browser tests. Main CI reuses only matching successful evidence.
+Changed inputs, missing evidence, or a changed toolchain trigger tests again. Production deployment always runs its own cloud smoke.
+The dev baseline uses the released source revision with staging configuration. Staging and production build outputs can differ.
 
 ### Security Boundaries
 
 - External fork Pull Requests never trigger `preview` and never receive staging secrets.
 - The `dev` Firebase project uses the same Google Auth and team allowlist rules (`ALLOWLIST_EMAILS` / `ALLOWLIST_DOMAINS`) as production. Unauthenticated visitors get 0 database reads.
-- `dev` uses a separate Firebase project so test branches never corrupt production saves.
-- Branch rulesets enforce different review gates: any contributor can review and approve PRs into `dev`, while merging `dev` into `main` requires maintainer (`@PeterNg2333`) code-owner approval.
+- Dev uses a separate Firebase project and RTDB URL. The baseline update rejects production targets.
+- Preview channels share staging Auth, Firestore, RTDB, and rules. They do not have separate databases.
+- A preview updates Hosting only. Use local emulator tests for changes that require new rules before release.
+- Production saves never synchronize into staging. A baseline deployment does not copy or reset player data.
+- Main PRs retain existing review, code-owner, and required-check protections.
+
+### Existing Dev Branch Work
+
+Keep the legacy `dev` branch until its unpublished changes reach main through a verified PR.
+Do not reset, force-push, or delete it during migration. Do not add new features there.
+If main changes first, update the existing release PR and verify the combined changes again.
+New main PRs and staging previews do not require a Git branch named `dev`.
 
 ### One-Time Maintainer Setup
 
@@ -105,4 +123,11 @@ The `deploy_dev` and `preview` jobs in `.github/workflows/deploy.yml` use a sepa
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
 6. For `preview` label builds (isolated `preview_build` job with zero deployment credentials), add matching public client repository variables: `STAGING_FIREBASE_PROJECT_ID`, `STAGING_FIREBASE_API_KEY`, `STAGING_FIREBASE_AUTH_DOMAIN`, `STAGING_FIREBASE_DATABASE_URL`, `STAGING_FIREBASE_STORAGE_BUCKET`, `STAGING_FIREBASE_MESSAGING_SENDER_ID`, and `STAGING_FIREBASE_APP_ID`.
 7. Optional: set repository variable `MAINTAINER_LOGINS` (comma-separated GitHub logins, defaults to `PeterNg2333`) to control who can edit Tier 3 paths without the `allow-tier3` label.
-8. Merge to `dev` to deploy the dedicated `dev` Firestore, RTDB, and Hosting site automatically, or add the `preview` label to any same-repo PR for a 7-day preview URL.
+8. Complete a main release to initialize the dev baseline. Add `preview` to a same-repo Draft PR for a preview URL.
+
+### Missing Configuration and Recovery
+
+If staging configuration is absent, production can still release. The baseline job reports `NOT CONFIGURED` and a warning.
+This warning does not mean dev was updated. Configure staging, then rerun the baseline job from the latest successful main release.
+If baseline deployment or smoke fails, production remains released. Fix staging, then rerun that baseline job.
+Before a retry, confirm its main revision is still the latest successful production release. Never restore an older baseline accidentally.

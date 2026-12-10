@@ -72,6 +72,11 @@ Stop any manually running emulators before running the full suite.
 
 ## 3. Merge Procedure
 
+Open feature PRs against `main`. App PRs run emulator and full browser tests automatically, without a `run-full` label.
+For dev testing, keep the same PR in Draft and request the `preview` label. Review the latest preview before marking it ready.
+Main releases reuse matching test evidence, deploy production, and run cloud smoke before updating the configured dev baseline.
+Do not create new work on the legacy `dev` branch. Preserve unpublished work until its existing main PR passes verification and review.
+
 1. Get the PR HEAD SHA: `gh pr view <number> --json headRefOid,statusCheckRollup`.
 2. Confirm that `verify` is `SUCCESS` for that exact SHA. If it is pending, failed, or missing, do not merge.
 3. Merge with the verified SHA: `gh pr merge <number> --merge --match-head-commit <sha>`.

@@ -95,10 +95,9 @@ const ancestors = (results = successful()): string[] => [
   ...requiredJobs.map((id) => results[id]),
 ]
 
-describe.each([
-  ['deploy', 'main'],
-  ['deploy_dev', 'dev'],
-] as const)('%s deployment gate', (job, branch) => {
+describe('production deployment gate', () => {
+  const job = 'deploy'
+  const branch = 'main'
   test('runs after an optional ancestor is skipped when every required job succeeds', () => {
     expect(deployment(job).needs.sort()).toEqual([...requiredJobs].sort())
     expect(evaluate(job, context(branch, job), ancestors())).toBe(true)
@@ -160,5 +159,91 @@ describe.each([
   test.each(['false', ''])('rejects disabled or absent deployment flag %s', (flag) => {
     const values = { ...context(branch, job), [`needs.plan.outputs.run_${job}`]: flag }
     expect(evaluate(job, values, ancestors())).toBe(false)
+  })
+})
+
+describe('dev baseline follows the released main revision', () => {
+  const values = (): Record<string, string> => ({
+    ...context('main', 'deploy'),
+    'needs.deploy.result': 'success',
+  })
+
+  test('waits for production deployment including smoke, even with skipped optional ancestors', () => {
+    expect(deployment('deploy_dev').needs.sort()).toEqual(['deploy', 'plan'])
+    expect(evaluate('deploy_dev', values(), ['success', 'skipped'])).toBe(true)
+  })
+
+  test('supports a manual main release after production succeeds', () => {
+    expect(
+      evaluate(
+        'deploy_dev',
+        {
+          ...values(),
+          'github.event_name': 'workflow_dispatch',
+        },
+        ['success'],
+      ),
+    ).toBe(true)
+  })
+
+  test.each(['failure', 'cancelled', 'skipped', ''])(
+    'rejects unsuccessful production result %s',
+    (result) => {
+      expect(evaluate('deploy_dev', { ...values(), 'needs.deploy.result': result }, [result])).toBe(
+        false,
+      )
+    },
+  )
+
+  test.each(requiredJobs)('cannot update dev after production rejects required job %s', (id) => {
+    const results = { ...successful(), [id]: 'failure' }
+    const productionPassed = evaluate(
+      'deploy',
+      context('main', 'deploy', results),
+      ancestors(results),
+    )
+    expect(productionPassed).toBe(false)
+    expect(
+      evaluate(
+        'deploy_dev',
+        {
+          ...values(),
+          'needs.deploy.result': productionPassed ? 'success' : 'skipped',
+        },
+        ancestors(results),
+      ),
+    ).toBe(false)
+  })
+
+  test.each(reusableJobs)(
+    'allows production evidence reuse for %s without running tests again',
+    (id) => {
+      const results = { ...successful(), [id]: 'skipped' }
+      const productionValues = {
+        ...context('main', 'deploy', results),
+        [`needs.plan.outputs.reuse_${id}`]: 'true',
+      }
+      expect(evaluate('deploy', productionValues, ancestors(results))).toBe(true)
+      expect(evaluate('deploy_dev', values(), ancestors(results))).toBe(true)
+    },
+  )
+
+  test.each(['dev', 'feature/example'])('rejects branch %s', (branch) => {
+    expect(
+      evaluate('deploy_dev', { ...values(), 'github.ref': `refs/heads/${branch}` }, ['success']),
+    ).toBe(false)
+  })
+
+  test('rejects pull requests and cancelled workflows', () => {
+    expect(
+      evaluate('deploy_dev', { ...values(), 'github.event_name': 'pull_request' }, ['success']),
+    ).toBe(false)
+    expect(evaluate('deploy_dev', values(), ['success'], true)).toBe(false)
+  })
+
+  test.each(['false', ''])('rejects disabled or absent release flag %s', (flag) => {
+    expect(
+      evaluate('deploy_dev', { ...values(), 'needs.plan.outputs.run_deploy': flag }, ['success']),
+    ).toBe(false)
   })
 })

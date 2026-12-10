@@ -23,8 +23,10 @@ const gitOutput = (repoRoot, args) => {
   }
 }
 
-const resolveDefaultBaseRef = (repoRoot, candidates = ['origin/dev', 'origin/main', 'dev', 'main']) => {
-  const available = candidates.filter((ref) => gitOutput(repoRoot, ['rev-parse', '--verify', '--quiet', ref]) !== null)
+const resolveDefaultBaseRef = (repoRoot, candidates = ['origin/main', 'main']) => {
+  const available = candidates.filter(
+    (ref) => gitOutput(repoRoot, ['rev-parse', '--verify', '--quiet', ref]) !== null,
+  )
   if (available.length === 0) {
     return 'origin/main'
   }
