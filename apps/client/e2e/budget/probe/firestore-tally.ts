@@ -38,6 +38,11 @@ const createTally = () => {
     usage[field] += amount
   }
 
+  const recordDocument = (snapshot: unknown): unknown => {
+    usage.docBytes += docBytes(snapshot as DocLike)
+    return snapshot
+  }
+
   const counted = <TRun extends (...args: never[]) => unknown>(field: Field, run: TRun): TRun =>
     ((...args: unknown[]) => {
       add(field)
@@ -47,9 +52,7 @@ const createTally = () => {
   const read = <TRun extends (...args: never[]) => Promise<unknown>>(run: TRun): TRun =>
     (async (...args: unknown[]) => {
       add('reads')
-      const snapshot: unknown = await Reflect.apply(run, undefined, args)
-      usage.docBytes += docBytes(snapshot as DocLike)
-      return snapshot
+      return recordDocument(await Reflect.apply(run, undefined, args))
     }) as unknown as TRun
 
   const sized = <TRun extends (...args: never[]) => Promise<unknown>>(run: TRun): TRun =>
@@ -73,6 +76,7 @@ const createTally = () => {
           const field = OPERATION_FIELDS.get(key)
           if (field) add(field)
           const result: unknown = Reflect.apply(value, object, args)
+          if (key === 'get') return Promise.resolve(result).then(recordDocument)
           return result === object ? proxy : result
         }
       },

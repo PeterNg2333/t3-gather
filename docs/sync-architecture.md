@@ -360,7 +360,9 @@ Global presence reads use `/roster/{uid}`. Each tab publishes coarse location an
 Detailed activity stays under `/status/{uid}`. Visible entities request those details through the shared feed registry.
 Modern clients also write the detailed path for older readers. Activity-only changes do not rewrite the compact roster.
 
-Known teammates without online compact sessions get bounded legacy probes when membership revisions change.
+Known teammates without online compact sessions keep one shared legacy listener per UID.
+These listeners handle delayed registration and reconnects without polling. Their count cannot exceed the known member count.
+Online compact sessions replace the legacy listener. Membership removal and session disposal release it.
 An online compact session is authoritative for that UID. Simultaneous old and modern tabs do not provide an exact combined tab count.
 
 ### Canvas Frame Rate

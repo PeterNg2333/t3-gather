@@ -19,15 +19,21 @@ for (const crowd of BUDGET_RUN.crowdSizes) {
       await signInAs(page, 'alice')
       await openFarm(page)
       await seedFarmCrowd(request, 'Alice', teammates)
+      const read = meterPage(page, baseURL!)
       await page.reload()
       await expect(page.getByLabel('Office status')).toBeVisible({
         timeout: BUDGET_RUN.settleMaxMs,
       })
-      const read = meterPage(page, baseURL!)
       const lobby = await settle(read, Date.now())
       await openFarm(page)
       const entered = await settle(read, lobby.at)
-      await saveUsage(usageBetween({ scenario: 'farm-enter', crowd }, lobby, entered))
+      const entry = usageBetween({ scenario: 'farm-enter', crowd }, lobby, entered)
+      const presenceBytes = ['status', 'roster', 'root'].reduce(
+        (sum, path) => sum + (entry.rtdb.sentByPath[path] ?? 0),
+        0,
+      )
+      expect(presenceBytes).toBeGreaterThan(0)
+      await saveUsage(entry)
       for (let action = 0; action < BUDGET_FARM.foreignActions; action += 1) {
         const uid = teammates[action % teammates.length]!
         await touchFarmer(request, uid, BUDGET_FARM.firstCoins + action)

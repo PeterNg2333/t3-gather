@@ -24,6 +24,72 @@ describe('update log catalog', () => {
 })
 
 describe('update log read marker', () => {
+  test('keeps a newer tab receipt when an older in-flight save completes after that tab closes', async () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value)
+      },
+    }
+    const old = createUpdateLogService(storage)
+    const completion = Promise.withResolvers<{ releaseId: string; revision: number }>()
+    const oldData = {
+      transact: vi.fn(() => completion.promise),
+      watchDoc: () => () => {},
+    } as unknown as DataPort
+    const stop = old.watch(
+      oldData,
+      'alice',
+      () => {},
+      () => {},
+    )
+    old.acknowledge(oldData, 'alice', 'release-11', 11)
+    const fresh = createUpdateLogService(storage)
+    fresh.acknowledge({} as DataPort, 'alice', 'release-12', 12)
+    stop()
+    completion.resolve({ releaseId: 'release-11', revision: 11 })
+    await vi.waitFor(() => expect(old.isUnread('alice', 'release-12', 12)).toBe(false))
+    await Promise.resolve()
+    expect(JSON.parse(values.get('gather:update-log-pending:alice')!)).toEqual({
+      releaseId: 'release-12',
+      revision: 12,
+    })
+    expect(JSON.parse(values.get(updateLogKey('alice'))!)).toEqual({
+      releaseId: 'release-12',
+      revision: 12,
+    })
+    const reloaded = createUpdateLogService(storage)
+    const resumed = {
+      transact: vi.fn(async () => ({ releaseId: 'release-12', revision: 12 })),
+      watchDoc: () => () => {},
+    } as unknown as DataPort
+    const stopResumed = reloaded.watch(
+      resumed,
+      'alice',
+      () => {},
+      () => {},
+    )
+    await vi.waitFor(() => expect(values.get('gather:update-log-pending:alice')).toBe('null'))
+    expect(resumed.transact).toHaveBeenCalledOnce()
+    stopResumed()
+  })
+
+  test('preserves legacy read markers while older builds cannot overwrite a newer local receipt', () => {
+    const values = new Map<string, string>([['gather:update-log:alice', 'legacy-release']])
+    const notes = createUpdateLogService({
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => {
+        values.set(key, value)
+      },
+    })
+    expect(notes.isUnread('alice', 'legacy-release', 0)).toBe(false)
+    notes.markRead('alice', 'release-12', 12)
+    values.set('gather:update-log:alice', JSON.stringify({ releaseId: 'release-11', revision: 11 }))
+    expect(notes.isUnread('alice', 'release-12', 12)).toBe(false)
+    expect(JSON.parse(values.get(updateLogKey('alice'))!).revision).toBe(12)
+  })
+
   test('acknowledges locally while one deduplicated receipt is still pending', async () => {
     const values = new Map<string, string>()
     const notes = createUpdateLogService({

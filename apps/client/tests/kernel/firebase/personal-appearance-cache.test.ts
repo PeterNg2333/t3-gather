@@ -154,6 +154,19 @@ afterEach(() => {
 })
 
 describe('personal appearance content cache', () => {
+  test('retries a cached version location after a transient server failure without a new adapter', async () => {
+    firestore.cache.set(`${root}/versions/s1`, firestore.server.get(`${root}/versions/s1`))
+    const adapter = adapterOn(new IDBFactory())
+    await adapter.manifest(ref)
+    vi.mocked(getDocFromServer).mockClear().mockRejectedValueOnce(new Error('temporary outage'))
+    expect((await adapter.payload(ref, 'base'))?.size).toBe(PNG.byteLength)
+    await adapter.manifest(ref)
+    expect((await adapter.payload(ref, 'thumbnail'))?.size).toBe(PNG.byteLength)
+    expect(
+      vi.mocked(getDocFromServer).mock.calls.filter(([reference]) => reference.path === root),
+    ).toHaveLength(2)
+  })
+
   test('manifest refreshes also preserve a payload still downloading from Firestore', async () => {
     const adapter = adapterOn(new IDBFactory())
     await adapter.manifest(ref)

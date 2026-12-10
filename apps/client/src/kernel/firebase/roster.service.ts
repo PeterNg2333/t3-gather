@@ -3,19 +3,20 @@ import type { Roster, RosterEntry, RosterMember } from '@/kernel/ports/presence.
 import type { Dispose, Uid } from '@/shared/types.ts'
 
 interface LegacyRosterSource {
-  read(uid: Uid): Promise<RosterEntry | null>
   watch(uid: Uid, receive: (entry: RosterEntry | null) => void): Dispose
+}
+
+interface LegacyWatch {
+  stop: Dispose
 }
 
 class RosterDirectory {
   private compact: Roster = {}
   private ready = false
   private disposed = false
-  private members = new Map<Uid, number>()
-  private readonly probed = new Map<Uid, number>()
-  private readonly pending = new Map<Uid, object>()
+  private members = new Set<Uid>()
   private readonly legacy = new Map<Uid, RosterEntry>()
-  private readonly stops = new Map<Uid, Dispose>()
+  private readonly watches = new Map<Uid, LegacyWatch>()
 
   constructor(
     private readonly source: LegacyRosterSource,
@@ -26,69 +27,39 @@ class RosterDirectory {
     if (this.disposed) return
     this.compact = buildCompactRoster(raw)
     this.ready = true
-    for (const [uid, entry] of Object.entries(this.compact)) {
-      if (!entry.online) continue
-      this.release(uid)
-      const revision = this.members.get(uid)
-      if (revision !== undefined) this.probed.set(uid, revision)
-    }
+    this.syncWatches()
     this.emit()
-    this.discover()
   }
 
   follow(members: readonly RosterMember[]): void {
     if (this.disposed) return
-    this.members = new Map(members.map(({ uid, updatedAt }) => [uid, updatedAt]))
-    for (const [uid, revision] of this.members)
-      if (this.compact[uid]?.online) this.probed.set(uid, revision)
-    for (const uid of new Set([...this.probed.keys(), ...this.legacy.keys()])) {
-      if (!this.members.has(uid)) {
-        this.release(uid)
-        this.probed.delete(uid)
-      }
-    }
+    this.members = new Set(members.map(({ uid }) => uid))
+    this.syncWatches()
     this.emit()
-    this.discover()
   }
 
   dispose(): void {
     this.disposed = true
-    for (const stop of this.stops.values()) stop()
-    this.stops.clear()
-    this.pending.clear()
+    const watches = [...this.watches.values()]
+    this.watches.clear()
+    for (const watch of watches) watch.stop()
     this.legacy.clear()
   }
 
-  private discover(): void {
+  private syncWatches(): void {
     if (!this.ready || this.disposed) return
-    for (const [uid, revision] of this.members) {
-      if (this.compact[uid]?.online || this.stops.has(uid) || this.probed.get(uid) === revision)
-        continue
-      this.probed.set(uid, revision)
-      const request = {}
-      this.pending.set(uid, request)
-      void this.source.read(uid).then(
-        (entry) => {
-          if (
-            this.disposed ||
-            this.pending.get(uid) !== request ||
-            !this.members.has(uid) ||
-            this.compact[uid]?.online
-          )
-            return
-          this.pending.delete(uid)
-          this.receiveLegacy(uid, entry)
-          if (!entry?.online) return
-          this.stops.set(
-            uid,
-            this.source.watch(uid, (next) => this.receiveLegacy(uid, next)),
-          )
-        },
-        (error: unknown) => {
-          if (this.pending.get(uid) === request) this.pending.delete(uid)
-          if (!this.disposed) console.warn('Legacy presence probe failed', error)
-        },
-      )
+    for (const uid of this.watches.keys())
+      if (!this.members.has(uid) || this.compact[uid]?.online) this.release(uid)
+    for (const uid of this.members) {
+      if (this.disposed) return
+      if (!this.members.has(uid) || this.compact[uid]?.online || this.watches.has(uid)) continue
+      const watch: LegacyWatch = { stop: () => {} }
+      this.watches.set(uid, watch)
+      const stop = this.source.watch(uid, (entry) => {
+        if (this.watches.get(uid) === watch) this.receiveLegacy(uid, entry)
+      })
+      if (this.watches.get(uid) === watch) watch.stop = stop
+      else stop()
     }
   }
 
@@ -114,9 +85,9 @@ class RosterDirectory {
   }
 
   private release(uid: Uid): void {
-    this.pending.delete(uid)
-    this.stops.get(uid)?.()
-    this.stops.delete(uid)
+    const watch = this.watches.get(uid)
+    this.watches.delete(uid)
+    watch?.stop()
     this.legacy.delete(uid)
   }
 

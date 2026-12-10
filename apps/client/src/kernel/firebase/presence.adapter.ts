@@ -1,5 +1,4 @@
 import {
-  get,
   onChildAdded,
   onChildChanged,
   onChildRemoved,
@@ -112,10 +111,6 @@ class PresenceAdapter implements PresencePort {
     this.session.start(location)
     this.directory = new RosterDirectory(
       {
-        read: async (uid) => {
-          const snapshot = await get(ref(this.database, `${RTDB_PATHS.status}/${uid}`))
-          return buildRoster({ [uid]: snapshot.val() })[uid] ?? null
-        },
         watch: (uid, receive) => this.followStatus(uid, 'focus', receive),
       },
       (roster) => this.rosterStore.setState(roster, true),
