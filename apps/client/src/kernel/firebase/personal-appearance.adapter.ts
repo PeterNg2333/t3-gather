@@ -291,7 +291,12 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
       if (!parsed) continue
       let located: Promise<Location | null> | null = null
       const locate = () =>
-        (located ??= this.serverManifest(ref).then((fresh) => fresh?.locate() ?? null))
+        (located ??= this.serverManifest(ref)
+          .then((fresh) => fresh?.locate() ?? null)
+          .catch((error: unknown) => {
+            located = null
+            throw error
+          }))
       return { manifest: parsed, locate }
     }
     return null

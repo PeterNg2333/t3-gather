@@ -6,37 +6,13 @@ test('feature and fix notes appear once per account and version and remain avail
   page,
   browser,
   baseURL,
-  request,
 }) => {
-  await signInAs(page, 'alice')
   if (!process.env.FIRESTORE_EMULATOR_HOST || process.env.GCLOUD_PROJECT !== 'demo-t3-gather')
-    throw new Error('Resetting update read state requires the local demo emulator.')
-  const documents = 'http://127.0.0.1:8080/v1/projects/demo-t3-gather/databases/(default)/documents'
-  const membersResponse = await request.get(`${documents}/members`, {
-    headers: { Authorization: 'Bearer owner' },
-  })
-  expect(membersResponse.ok()).toBe(true)
-  const members = (await membersResponse.json()) as {
-    documents: { name: string; fields: { displayName: { stringValue: string } } }[]
-  }
-  const uid = members.documents
-    .find((member) => member.fields.displayName.stringValue === 'Alice')
-    ?.name.split('/')
-    .at(-1)
-  expect(uid).toBeTruthy()
-  const reset = await request.patch(
-    `${documents}/userState/${uid}?updateMask.fieldPaths=updateLogRead`,
-    {
-      headers: { Authorization: 'Bearer owner' },
-      data: { fields: {} },
-    },
-  )
-  expect(reset.ok()).toBe(true)
-  await page.evaluate(() => {
-    for (const key of Object.keys(localStorage))
-      if (key.startsWith('gather:update-log:')) localStorage.removeItem(key)
-  })
-  await page.reload()
+    throw new Error('Update log checks require the local demo emulator.')
+  const account = `updates-${crypto.randomUUID().slice(0, 8)}`
+  const options = { readUpdates: false, email: `${account}@team.example.com` }
+  await signInAs(page, account, options)
+  await page.getByRole('main', { name: 'Office', exact: true }).waitFor()
   const log = page.getByRole('dialog', { name: 'Update log', exact: true })
   await expect(log).toBeVisible()
   await expect(log.getByText('Feature', { exact: true }).first()).toBeVisible()
@@ -49,7 +25,7 @@ test('feature and fix notes appear once per account and version and remain avail
   const secondContext = await browser.newContext({ baseURL })
   const second = await secondContext.newPage()
   try {
-    await signInAs(second, 'alice', { readUpdates: false })
+    await signInAs(second, account, options)
     const secondLog = second.getByRole('dialog', { name: 'Update log', exact: true })
     await expect
       .poll(() =>
