@@ -1,6 +1,7 @@
 import * as z from 'zod/mini'
 import { DATA_VALUES, PROJECTILE_KINDS } from '@/shared/constants.ts'
 import type { Facing, GridPosition, PortalSpec, ProjectileKind } from '@/shared/types.ts'
+import { LobbyStatueSchema, type LobbyStatue } from './statue.dto.ts'
 
 interface LobbyTileRect {
   x: number
@@ -22,6 +23,7 @@ interface LobbyObject extends LobbyTileRect {
   solid?: boolean
   layer?: 'floor' | 'world'
   interaction?: LobbyInteraction
+  statue?: LobbyStatue
 }
 
 interface LobbyZone extends LobbyTileRect {
@@ -83,6 +85,7 @@ const LobbyLayoutSchema: z.ZodMiniType<LobbyLayout> = z.object({
         solid: z.optional(z.boolean()),
         layer: z.optional(z.enum(['floor', 'world'])),
         interaction: z.optional(InteractionSchema),
+        statue: z.optional(LobbyStatueSchema),
       }),
     ),
   ),
