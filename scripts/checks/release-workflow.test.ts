@@ -214,3 +214,20 @@ test('baseline waits for successful production smoke and checks its released rev
   assert.doesNotMatch(triggers, /- dev/)
   assert.match(triggers, /branches: \[main\]/)
 })
+
+test('evidence planning and every producer use the same pinned runner family', () => {
+  const runner = (job: string): string => {
+    const block = workflow.split(`\n  ${job}:\n`)[1]?.split(/\n {2}[a-z_]+:\n/)[0]
+    const label = block?.match(/^ {4}runs-on: (.+)$/m)?.[1]
+    assert.ok(label, `Missing runner for ${job}`)
+    return label
+  }
+  assert.equal(runner('plan'), 'ubuntu-24.04')
+  for (const job of ['checks', 'emulator', 'e2e', 'feature_e2e']) {
+    assert.equal(
+      runner(job),
+      runner('plan'),
+      `${job} must record the toolchain used by the planner`,
+    )
+  }
+})
