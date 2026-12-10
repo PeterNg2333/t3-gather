@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+:root:is([data-view-activity='idle'], [data-view-activity='hidden']) {
+  &,
+  *,
+  *::before,
+  *::after {
+    animation-play-state: paused !important;
+  }
+}
+
 :root {
   color-scheme: dark;
   font-family:

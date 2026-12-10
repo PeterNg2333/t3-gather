@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/kit.ts'
 import type { GameRuntimeContext } from '@/kernel/sdk.ts'
-import { FARM_ASSET_MANIFEST } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import { FARM_FIELD_ASSETS } from './field-assets.helper.ts'
 import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import type {
   FarmChannel,
@@ -11,33 +11,29 @@ import type {
 import { FARM_ASSET_NAMESPACE } from '@/plugins/games/qq-farm/model/constants.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import type { FarmTool, GrowthStage, PlotState } from '@/plugins/games/qq-farm/model/types.ts'
-import { FarmSession } from './farm-session.service.ts'
+import type { FarmSession } from './farm-session.service.ts'
+import type { FarmAction, FarmActionFeedback } from '../model/types.ts'
 import { FarmFieldView } from './field-view.ts'
 import { resolvePlotAction } from './plot-action.resolver.ts'
+import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 
 class FarmScene extends Phaser.Scene {
   private readonly loader = new AssetLoader()
-  private readonly session: FarmSession
   private view: FarmFieldView | null = null
   private lastSecond = -1
   private lastDisplayScale = 1
 
   constructor(
     private readonly runtime: GameRuntimeContext<FarmChannel>,
+    private readonly session: FarmSession,
+    private readonly release: () => void,
     private readonly displayScale: () => number = () => 1,
   ) {
     super({ key: 'qq-farm-scene' })
-    this.session = new FarmSession(
-      runtime,
-      () => this.render(),
-      (action, result) => {
-        this.view?.showFeedback(action, result)
-      },
-    )
   }
 
   preload(): void {
-    this.loader.queueManifest(this, FARM_ASSET_MANIFEST, { namespace: FARM_ASSET_NAMESPACE })
+    this.loader.queueManifest(this, FARM_FIELD_ASSETS, { namespace: FARM_ASSET_NAMESPACE })
   }
 
   create(): void {
@@ -49,6 +45,7 @@ class FarmScene extends Phaser.Scene {
       this.displayScale,
     )
     const resize = (): void => this.render()
+    const stopActivity = observeViewActivity(resize)
     const focus = (): void => this.game.canvas.focus()
     const keyDown = (event: KeyboardEvent): void => this.handleKeyDown(event)
     this.scale.on('resize', resize)
@@ -60,10 +57,12 @@ class FarmScene extends Phaser.Scene {
     const offPanel = this.runtime.channel.on('farm:panel-state', ({ open }) => {
       this.input.enabled = !open
     })
+    this.runtime.channel.emit('farm:request-panel-state', {})
     const shutdown = (): void => {
-      this.session.dispose()
       this.view = null
+      this.release()
       this.scale.off('resize', resize)
+      stopActivity()
       offInteract()
       offPanel()
       this.input.off('pointerdown', focus)
@@ -74,7 +73,6 @@ class FarmScene extends Phaser.Scene {
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, shutdown)
     this.events.once(Phaser.Scenes.Events.DESTROY, shutdown)
-    this.session.start()
     this.render()
   }
 
@@ -92,9 +90,14 @@ class FarmScene extends Phaser.Scene {
     return 'texture' in resolved ? resolved.texture : ''
   }
 
-  private render(): void {
+  render(): void {
+    if (readViewActivity() !== 'active') return
     this.lastDisplayScale = this.displayScale()
     this.view?.render(this.session.snapshot, this.runtime.now())
+  }
+
+  showFeedback(action: FarmAction, result: FarmActionFeedback): void {
+    if (readViewActivity() === 'active') this.view?.showFeedback(action, result)
   }
 
   private interact(index: number): void {

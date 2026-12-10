@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/asset-loader.ts'
 import { PhaserHost } from '@/engine/host.ts'
+import { mountBackgroundScene } from '@/engine/background-scene.helper.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import { entityPlacement } from '@/engine/scenes/lobby-layout.helper.ts'
 import type { LobbySceneConfig } from '@/engine/types.ts'
@@ -182,26 +183,34 @@ const mountCreatorScene = (
   const fallbackTheme = state.skins.default?.lobby
   const theme = state.skins[state.skinId]?.lobby ?? fallbackTheme
   if (!theme || !fallbackTheme) throw new Error('The office skin could not be loaded.')
-  const scene = new CreatorOfficeScene(
-    { world: lobby.world, theme, fallbackTheme },
-    input,
-    onReady,
-    onError,
-  )
-  const handle = new PhaserHost(container, {
-    scenes: [scene],
-    label: 'Creator office scene preview',
-    onError: (error) => onError(error.message),
+  let latestInput = input
+  let scene: CreatorOfficeScene | null = null
+  const unmount = mountBackgroundScene(() => {
+    const mounted = new CreatorOfficeScene(
+      { world: lobby.world, theme, fallbackTheme },
+      latestInput,
+      onReady,
+      onError,
+    )
+    scene = mounted
+    const handle = new PhaserHost(container, {
+      scenes: [mounted],
+      label: 'Creator office scene preview',
+      onError: (error) => onError(error.message),
+    })
+    void handle.ready.catch(() => {})
+    return () => {
+      if (scene === mounted) scene = null
+      mounted.disposePreview()
+      handle.destroy()
+    }
   })
-  void handle.ready.catch(() => {})
   return {
     update(nextInput) {
-      scene.updateInput(nextInput)
+      latestInput = nextInput
+      scene?.updateInput(nextInput)
     },
-    destroy() {
-      scene.disposePreview()
-      handle.destroy()
-    },
+    destroy: unmount,
   }
 }
 

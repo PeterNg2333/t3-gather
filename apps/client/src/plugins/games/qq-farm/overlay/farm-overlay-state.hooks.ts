@@ -4,6 +4,9 @@ import { createFarmSnapshot } from '@/plugins/games/qq-farm/farm-snapshot.helper
 import type { FarmChannel, FarmPanel } from '@/plugins/games/qq-farm/channel.types.ts'
 import type { FarmAction, FarmActionFeedback } from '@/plugins/games/qq-farm/model/types.ts'
 import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { FarmUiSnapshot } from '../channel.types.ts'
+import { startVisibleInterval } from '@/shared/helpers/visible-interval.helper.ts'
+import { readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 import { readVisitScene, rememberVisitScene } from './visit-scene.helper.ts'
 
 interface Notice {
@@ -36,14 +39,22 @@ const useFarmOverlayState = (runtime: GameRuntimeContext<FarmChannel>) => {
     )
   }, [runtime])
   useEffect(() => {
+    let pendingSnapshot: FarmUiSnapshot | null = null
+    let pendingTeammates: readonly User[] | null = null
+    const receiveSnapshot = (state: FarmUiSnapshot): void => {
+      if (readViewActivity() !== 'active') {
+        pendingSnapshot = state
+        return
+      }
+      pendingSnapshot = null
+      setSnapshot(state)
+      if (state.entrySummary && !summaryShown.current) {
+        summaryShown.current = true
+        setPanel({ name: 'entry-summary' })
+      }
+    }
     const off = [
-      runtime.channel.on('farm:state', (state) => {
-        setSnapshot(state)
-        if (state.entrySummary && !summaryShown.current) {
-          summaryShown.current = true
-          setPanel({ name: 'entry-summary' })
-        }
-      }),
+      runtime.channel.on('farm:state', receiveSnapshot),
       runtime.channel.on('farm:open-panel', ({ panel: name, plotIndex }) =>
         setPanel({ name, plotIndex }),
       ),
@@ -51,22 +62,33 @@ const useFarmOverlayState = (runtime: GameRuntimeContext<FarmChannel>) => {
         setNotice({ message: result.message, tone: result.tone, action, result }),
       ),
       runtime.channel.on('farm:notice', setNotice),
-      runtime.teammates.subscribe(setTeammates),
+      runtime.teammates.subscribe((users) => {
+        if (readViewActivity() !== 'active') pendingTeammates = users
+        else {
+          pendingTeammates = null
+          setTeammates(users)
+        }
+      }),
     ]
     runtime.channel.emit('farm:request-sync', {})
-    const updateClock = (): void => {
-      if (document.visibilityState !== 'hidden') setNow(runtime.now())
-    }
-    const timer = window.setInterval(updateClock, 1000)
-    document.addEventListener('visibilitychange', updateClock)
+    const stopClock = startVisibleInterval(() => {
+      setNow(runtime.now())
+      if (pendingSnapshot) {
+        receiveSnapshot(pendingSnapshot)
+        pendingSnapshot = null
+      }
+      if (pendingTeammates) {
+        setTeammates(pendingTeammates)
+        pendingTeammates = null
+      }
+    }, 1000)
     const observer = new ResizeObserver(([entry]) =>
       setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
     )
     if (root.current) observer.observe(root.current)
     return () => {
       off.forEach((dispose) => dispose())
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', updateClock)
+      stopClock()
       observer.disconnect()
     }
   }, [runtime])
@@ -74,8 +96,14 @@ const useFarmOverlayState = (runtime: GameRuntimeContext<FarmChannel>) => {
     runtime.channel.emit('farm:set-owner', { ownerId: runtime.location.playerId ?? runtime.me.uid })
   }, [runtime, runtime.location.playerId])
   useEffect(() => {
-    runtime.channel.emit('farm:panel-state', { open: panel.name !== null })
-    return () => runtime.channel.emit('farm:panel-state', { open: false })
+    const publishPanel = (): void =>
+      runtime.channel.emit('farm:panel-state', { open: panel.name !== null })
+    const stop = runtime.channel.on('farm:request-panel-state', publishPanel)
+    publishPanel()
+    return () => {
+      stop()
+      runtime.channel.emit('farm:panel-state', { open: false })
+    }
   }, [runtime, panel.name, snapshot.ready])
   useEffect(() => {
     if (!notice) return
