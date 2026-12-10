@@ -99,6 +99,9 @@ describe('kernel live channels', () => {
     expect(channel.publish({ kind: 'wave' })).toBe(false)
     push('bob', { p: '{"kind":"wave"}', t: 5 })
     expect(receive).not.toHaveBeenCalled()
+    const watch = vi.spyOn(line, 'watch')
+    channel.watch(receive, 'view')()
+    expect(watch).not.toHaveBeenCalled()
   })
 
   it('rejects invalid channel specs before opening a line', () => {

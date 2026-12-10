@@ -3,6 +3,7 @@ import {
   onChildChanged,
   onChildRemoved,
   onDisconnect,
+  onValue,
   ref,
   remove,
   serverTimestamp,
@@ -25,13 +26,21 @@ const warn = (error: unknown) => console.warn('Live channel write failed', error
 
 class RtdbLiveLine implements LiveLine {
   private readonly stops = new Set<Dispose>()
+  private readonly stopConnection: Dispose
   private armed = false
 
   constructor(
     private readonly database: Database,
     private readonly path: string,
     private readonly uid: Uid,
-  ) {}
+  ) {
+    this.stopConnection = onValue(ref(database, '.info/connected'), (snapshot) => {
+      if (snapshot.val() === true && this.armed)
+        onDisconnect(ref(database, `${path}/${uid}`))
+          .remove()
+          .catch(warn)
+    })
+  }
 
   write(payload: string): void {
     const own = ref(this.database, `${this.path}/${this.uid}`)
@@ -61,6 +70,7 @@ class RtdbLiveLine implements LiveLine {
   }
 
   async close(): Promise<void> {
+    this.stopConnection()
     ;[...this.stops].forEach((stop) => stop())
     if (!this.armed) return
     this.armed = false

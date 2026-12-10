@@ -66,7 +66,7 @@ describe('RTDB live channels', () => {
     await watcher.close()
   })
 
-  test('removes the sender value when the sender disconnects', async () => {
+  test('removes the sender value on disconnect and after reconnecting', async () => {
     const address = {
       gameId: 'water-balloon-arena',
       roomId: `drop-${Date.now()}`,
@@ -75,7 +75,8 @@ describe('RTDB live channels', () => {
     const received: unknown[] = []
     const watcher = openLiveChannel(spec, () => bob.live.open(address))
     watcher.watch((_uid, value) => received.push(value), 'view')
-    openLiveChannel(spec, () => alice.live.open(address)).publish({ kind: 'wave' })
+    const sender = openLiveChannel(spec, () => alice.live.open(address))
+    sender.publish({ kind: 'wave' })
     await waitFor(() => received.length === 1)
     goOffline(alice.database)
     try {
@@ -84,6 +85,17 @@ describe('RTDB live channels', () => {
       goOnline(alice.database)
     }
     expect(received).toEqual([{ kind: 'wave' }, null])
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    sender.publish({ kind: 'cheer' })
+    await waitFor(() => received.length === 3)
+    goOffline(alice.database)
+    try {
+      await waitFor(() => received.length === 4)
+    } finally {
+      goOnline(alice.database)
+    }
+    expect(received).toEqual([{ kind: 'wave' }, null, { kind: 'cheer' }, null])
+    await sender.close()
     await watcher.close()
   })
 

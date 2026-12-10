@@ -56,6 +56,7 @@ class KernelLiveChannel<TValue> implements LiveChannel<TValue> {
   }
 
   watch(receive: ReceiveLive<TValue>): Dispose {
+    if (this.closed) return () => undefined
     return this.line.watch((uid, record) => {
       if (this.closed) return
       if (record === null) {

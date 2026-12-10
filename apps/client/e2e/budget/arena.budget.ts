@@ -29,10 +29,10 @@ test('one two-player Arena match from room join to the end of play', async ({
   const other = await browser.newContext({ baseURL })
   try {
     const guest = await other.newPage()
-    await signInAs(page, 'alice')
-    await signInAs(guest, 'bob')
     const readHost = meterPage(page, baseURL!)
     const readGuest = meterPage(guest, baseURL!)
+    await signInAs(page, 'alice')
+    await signInAs(guest, 'bob')
     const [hostStart, guestStart] = await Promise.all([
       settle(readHost, Date.now()),
       settle(readGuest, Date.now()),
