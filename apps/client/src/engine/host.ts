@@ -1,6 +1,9 @@
 import type Phaser from 'phaser'
 import type { MountFn } from '@/shared/types.ts'
 import type { MountPhaserOptions, PhaserHandle, PhaserHostOptions } from './types.ts'
+import { mountBackgroundScene } from './background-scene.helper.ts'
+import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
+import type { Dispose } from '@/shared/types.ts'
 
 const HOST_CONFIG = {
   defaultBackground: '#101820',
@@ -28,7 +31,7 @@ class PhaserHost implements PhaserHandle {
   private startupError: Error | null = null
   private isPaused = false
   private isDestroyed = false
-  private readonly visibilityChanged = (): void => this.syncPauseState()
+  private stopActivity: Dispose | null = null
 
   constructor(
     container: HTMLElement,
@@ -39,7 +42,7 @@ class PhaserHost implements PhaserHandle {
     this.options = options
     this.loadPhaser = loadPhaser
     if (typeof document !== 'undefined')
-      document.addEventListener('visibilitychange', this.visibilityChanged)
+      this.stopActivity = observeViewActivity(() => this.syncPauseState())
     this.ready = this.boot()
   }
 
@@ -65,8 +68,8 @@ class PhaserHost implements PhaserHandle {
       return
     }
     this.isDestroyed = true
-    if (typeof document !== 'undefined')
-      document.removeEventListener('visibilitychange', this.visibilityChanged)
+    this.stopActivity?.()
+    this.stopActivity = null
 
     this.resizeObserver?.disconnect()
     this.resizeObserver = null
@@ -80,10 +83,7 @@ class PhaserHost implements PhaserHandle {
   private syncPauseState(): void {
     const game = this.game
     if (!game?.isRunning || this.isDestroyed) return
-    if (
-      this.isPaused ||
-      (typeof document !== 'undefined' && document.visibilityState === 'hidden')
-    ) {
+    if (this.isPaused || (typeof document !== 'undefined' && readViewActivity() !== 'active')) {
       if (!game.isPaused) game.pause()
       game.loop.sleep()
     } else {
@@ -116,8 +116,8 @@ class PhaserHost implements PhaserHandle {
       const normalizedError =
         caughtError instanceof Error ? caughtError : new Error(String(caughtError))
       this.startupError = normalizedError
-      if (typeof document !== 'undefined')
-        document.removeEventListener('visibilitychange', this.visibilityChanged)
+      this.stopActivity?.()
+      this.stopActivity = null
       this.options.onError?.(normalizedError)
       throw normalizedError
     }
@@ -221,32 +221,35 @@ class PhaserHost implements PhaserHandle {
 
 const mountPhaser =
   <TRuntime>(options: MountPhaserOptions<TRuntime>, loadPhaser?: PhaserLoader): MountFn<TRuntime> =>
-  (container, runtime) => {
-    const handle = new PhaserHost(
-      container,
-      {
-        scenes: options.scenes(runtime),
-        label: options.label,
-        fps: options.fps,
-        background: options.background,
-        dom: options.dom,
-        fixedSize: options.fixedSize,
-        onError: (error) => options.onError?.(error, runtime),
-      },
-      loadPhaser,
-    )
+  (container, runtime) =>
+    mountBackgroundScene(() => {
+      let disposed = false
+      const handle = new PhaserHost(
+        container,
+        {
+          scenes: options.scenes(runtime),
+          label: options.label,
+          fps: options.fps,
+          background: options.background,
+          dom: options.dom,
+          fixedSize: options.fixedSize,
+          onError: (error) => options.onError?.(error, runtime),
+        },
+        loadPhaser,
+      )
 
-    handle.ready.then(
-      () => {
-        options.onReady?.(handle, runtime)
-      },
-      () => {},
-    )
+      handle.ready.then(
+        () => {
+          if (!disposed) options.onReady?.(handle, runtime)
+        },
+        () => {},
+      )
 
-    return () => {
-      handle.destroy()
-    }
-  }
+      return () => {
+        disposed = true
+        handle.destroy()
+      }
+    })
 
 export { PhaserHost, mountPhaser }
 export type { PhaserLoader }

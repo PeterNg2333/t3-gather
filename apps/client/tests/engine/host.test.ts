@@ -245,7 +245,10 @@ describe('PhaserHost', () => {
   })
 
   test('hidden tabs stop the loop and visibility never resumes an explicitly paused host', async () => {
-    const documentState = Object.assign(new EventTarget(), { visibilityState: 'hidden' })
+    const documentState = Object.assign(new EventTarget(), {
+      hidden: true,
+      visibilityState: 'hidden',
+    })
     vi.stubGlobal('document', documentState)
     const remove = vi.spyOn(documentState, 'removeEventListener')
     const fake = createFakePhaserEnvironment()
@@ -261,6 +264,7 @@ describe('PhaserHost', () => {
     host.resume()
     expect(game.resume).not.toHaveBeenCalled()
     documentState.visibilityState = 'visible'
+    documentState.hidden = false
     documentState.dispatchEvent(new Event('visibilitychange'))
     expect(game.resume).toHaveBeenCalledOnce()
     expect(game.loop.wake).toHaveBeenCalledOnce()
@@ -269,6 +273,37 @@ describe('PhaserHost', () => {
     expect(game.resume).toHaveBeenCalledOnce()
     host.destroy()
     expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+  })
+
+  test('visible idle sleeps after 360 seconds and input resumes without rebuilding', async () => {
+    vi.useFakeTimers()
+    const target = Object.assign(new EventTarget(), { hidden: false })
+    vi.stubGlobal('document', target)
+    const fake = createFakePhaserEnvironment()
+    const host = new PhaserHost(
+      createFakeContainer(),
+      { scenes: [], label: 'Idle' },
+      fake.loadPhaser,
+    )
+    await Promise.resolve()
+    vi.runAllTicks()
+    await host.ready
+    const game = fake.createdGames[0].instance
+    vi.advanceTimersByTime(359_999)
+    expect(game.isPaused).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(game.isPaused).toBe(true)
+    expect(game.loop.sleep).toHaveBeenCalledOnce()
+    target.dispatchEvent(new Event('pointermove'))
+    expect(game.isPaused).toBe(false)
+    expect(fake.createdGames).toHaveLength(1)
+    host.pause()
+    vi.advanceTimersByTime(360_000)
+    target.dispatchEvent(new Event('keydown'))
+    expect(game.isPaused).toBe(true)
+    host.destroy()
+    expect(vi.getTimerCount()).toBe(0)
+    vi.useRealTimers()
   })
 
   test('a sleeping game completes Phaser cleanup before releasing its WebGL context', async () => {

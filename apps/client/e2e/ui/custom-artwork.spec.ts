@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { randomUUID } from 'node:crypto'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { openArtWorkshop } from '#e2e/support/lobby.ts'
@@ -8,7 +9,7 @@ const avatarPng = Buffer.from(
   'base64',
 )
 
-test('uploaded avatars and scene replacements reach another player and can be restored', async ({
+test('uploaded personal appearances reach another player and can be restored', async ({
   page,
   browser,
   baseURL,
@@ -52,7 +53,6 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await expect(wizard.getByText('Personal appearance applied.')).toBeVisible({ timeout: 60_000 })
     await wizard.getByRole('button', { name: 'Close wizard' }).click()
     await expect(page.getByRole('form', { name: 'Edit profile', exact: true })).toHaveCount(1)
-    const normalized = `data:image/png;base64,${avatarPng.toString('base64')}`
     await page.getByRole('button', { name: 'Save profile' }).click()
     await expect(page.getByRole('alert')).toHaveText([])
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
@@ -78,21 +78,42 @@ test('uploaded avatars and scene replacements reach another player and can be re
     await actionGallery.getByRole('button', { name: /^Use (default|original avatar)$/ }).click()
     await page.getByRole('button', { name: 'Close Profile' }).click()
     await remote.getByRole('button', { name: 'Close People' }).click()
+  } finally {
+    await remoteContext.close()
+  }
+})
 
+test('uploaded scene artwork reaches another player and can be restored', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180000)
+  const remoteContext = await browser.newContext({ baseURL })
+  const remote = await remoteContext.newPage()
+  const assetName = `scene-artwork-${randomUUID()}`
+  const artworkName = `Shared red artwork ${randomUUID()}`
+  const plantName = `Team plant ${randomUUID()}`
+  try {
+    await signInAs(page, 'alice')
+    await signInAs(remote, 'bob')
     await openArtWorkshop(page)
     await openArtWorkshop(remote)
+    const library = page.getByRole('region', { name: 'Your asset library', exact: true })
+    await expect(page.getByLabel('Upload furniture', { exact: true })).toBeEnabled()
+    const existingAssets = await library.getByRole('listitem').allTextContents()
     const select = page.getByRole('combobox', { name: 'Object', exact: true })
     await select.selectOption({ index: 1 })
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Shared red artwork')
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(artworkName)
     await page.getByLabel('Upload furniture', { exact: true }).setInputFiles({
-      name: 'object.png',
+      name: `${assetName}.png`,
       mimeType: 'image/png',
-      buffer: Buffer.from(normalized.split(',')[1], 'base64'),
+      buffer: avatarPng,
     })
     await expect(page.getByRole('img', { name: 'Scene object preview' })).toBeVisible()
     await page.getByRole('button', { name: 'Save object' }).click()
     await expect(page.getByText('Scene artwork saved.', { exact: true })).toBeVisible()
-    await expect(remote.getByText('Shared red artwork', { exact: true })).toBeVisible()
+    await expect(remote.getByText(artworkName, { exact: true })).toBeVisible()
     await expect(remote.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',
       'true',
@@ -103,25 +124,33 @@ test('uploaded avatars and scene replacements reach another player and can be re
       'true',
     )
     await openArtWorkshop(remote)
-    await expect(remote.getByText('Shared red artwork', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Restore original', exact: true }).click()
-    await expect(remote.getByText('Shared red artwork', { exact: true })).toHaveCount(0)
+    await expect(remote.getByText(artworkName, { exact: true })).toBeVisible()
+    await page
+      .getByText(artworkName, { exact: true })
+      .locator('..')
+      .getByRole('button', { name: 'Restore original', exact: true })
+      .click()
+    await expect(remote.getByText(artworkName, { exact: true })).toHaveCount(0)
     await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',
       'true',
     )
     await expect(page.getByLabel('Office floor', { exact: true }).locator('canvas')).toHaveCount(1)
     await select.selectOption('')
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Team plant')
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(plantName)
     await page.getByRole('combobox', { name: 'Object type' }).selectOption('plant')
     await page.getByRole('button', { name: 'Save object' }).click()
-    await expect(remote.getByText('Team plant', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Remove', exact: true }).click()
-    await expect(page.getByText('Team plant', { exact: true })).toHaveCount(0)
-    const library = page.getByRole('region', { name: 'Your asset library', exact: true })
-    const remove = library.getByRole('button', { name: 'Delete object', exact: true })
+    await expect(remote.getByText(plantName, { exact: true })).toBeVisible()
+    await page
+      .getByText(plantName, { exact: true })
+      .locator('..')
+      .getByRole('button', { name: 'Remove', exact: true })
+      .click()
+    await expect(page.getByText(plantName, { exact: true })).toHaveCount(0)
+    const remove = library.getByRole('button', { name: `Delete ${assetName}`, exact: true })
     await remove.click()
     await expect(remove).toHaveCount(0)
+    expect(await library.getByRole('listitem').allTextContents()).toEqual(existingAssets)
     await page.getByRole('button', { name: 'Close Scene artwork' }).click()
     await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',

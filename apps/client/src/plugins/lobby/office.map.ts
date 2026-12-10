@@ -1,8 +1,11 @@
 import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
+import type { LobbyStatue } from '@/shared/lobby/statue.dto.ts'
+import { lobbyStatues } from './statues.catalog.ts'
+import { statueObjects } from './statue-layout.helper.ts'
 
-const buildOfficeCells = (): string[] => {
+const buildOfficeCells = (hasStatues: boolean): string[] => {
   const { width, height } = LOBBY_CONFIG
   const cells = Array.from({ length: height }, () => Array<string>(width).fill('.'))
   const fill = (x: number, y: number, w: number, h: number, symbol: string) => {
@@ -28,6 +31,7 @@ const buildOfficeCells = (): string[] => {
   fill(14, 8, 1, 1, 'S')
   fill(26, 12, 2, 2, 'F')
   fill(ARENA.x, ARENA.y, ARENA.w, ARENA.h, 'c')
+  if (hasStatues) fill(11, 15, 10, 1, 'c')
   fill(3, 18, 2, 2, 'W')
   fill(26, 18, 2, 2, 'B')
   return cells.map((row) => row.join(''))
@@ -201,29 +205,35 @@ const withDefaultInteraction = (object: LobbyObject): LobbyObject => {
   }
 }
 
-const officeMap = (): LobbyLayout => ({
-  rows: buildOfficeCells(),
-  floors: { c: 'floor-carpet', m: 'floor-meeting', l: 'floor-lounge', g: 'floor-grass' },
-  portals: {
-    F: { id: 'qq-farm', label: 'Farm' },
-    W: { id: 'scene-artwork', label: 'Art workshop' },
-    B: { id: 'personal-base', label: 'My base' },
-  },
-  spawnPoints: Array.from({ length: 15 }, (_, index) => ({
-    x: 12 + (index % 5),
-    y: 7 + Math.floor(index / 5),
-  })),
-  objects: [...buildDeskObjects(), ...buildSharedObjects()].map(withDefaultInteraction),
-  zones: [
-    { label: 'Product team', x: 1, y: 1, w: 14, h: 1 },
-    { label: 'CX team', x: 17, y: 1, w: 13, h: 1 },
-    { label: 'Lounge', x: 1, y: 10, w: 8, h: 1 },
-    { label: 'Cafe', x: 11, y: 10, w: 9, h: 1 },
-    { label: 'Garden', x: 22, y: 10, w: 8, h: 1 },
-    { label: 'Art workshop', x: 1, y: 16, w: 8, h: 1 },
-    { label: 'PvP arena', x: ARENA.x, y: ARENA.y, w: ARENA.w, h: ARENA.h },
-    { label: 'Personal bases', x: 23, y: 16, w: 7, h: 1 },
-  ],
-})
+const officeMap = (entries: readonly LobbyStatue[] = lobbyStatues): LobbyLayout => {
+  const statues = statueObjects(entries)
+  return {
+    rows: buildOfficeCells(statues.length > 0),
+    floors: { c: 'floor-carpet', m: 'floor-meeting', l: 'floor-lounge', g: 'floor-grass' },
+    portals: {
+      F: { id: 'qq-farm', label: 'Farm' },
+      W: { id: 'scene-artwork', label: 'Art workshop' },
+      B: { id: 'personal-base', label: 'My base' },
+    },
+    spawnPoints: Array.from({ length: 15 }, (_, index) => ({
+      x: 12 + (index % 5),
+      y: 7 + Math.floor(index / 5),
+    })),
+    objects: [
+      ...[...buildDeskObjects(), ...buildSharedObjects()].map(withDefaultInteraction),
+      ...statues,
+    ],
+    zones: [
+      { label: 'Product team', x: 1, y: 1, w: 14, h: 1 },
+      { label: 'CX team', x: 17, y: 1, w: 13, h: 1 },
+      { label: 'Lounge', x: 1, y: 10, w: 8, h: 1 },
+      { label: 'Cafe', x: 11, y: 10, w: 9, h: 1 },
+      { label: 'Garden', x: 22, y: 10, w: 8, h: 1 },
+      { label: 'Art workshop', x: 1, y: 16, w: 8, h: 1 },
+      { label: 'PvP arena', x: ARENA.x, y: ARENA.y, w: ARENA.w, h: ARENA.h },
+      { label: 'Personal bases', x: 23, y: 16, w: 7, h: 1 },
+    ],
+  }
+}
 
 export { officeMap }

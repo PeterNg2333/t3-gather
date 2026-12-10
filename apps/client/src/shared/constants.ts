@@ -11,6 +11,12 @@ const AVATAR_PATTERNS = ['none', 'stripes', 'dots', 'check'] as const
 
 const PROJECTILE_KINDS = ['fire', 'water', 'snow'] as const
 
+const VIEW_ACTIVITY_CONFIG = {
+  idleMs: 360_000,
+  backgroundReleaseMs: 180_000,
+  inputEvents: ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input'],
+} as const
+
 const PROJECTILE_RULES = {
   rangeTiles: 8,
   speedTilesPerSec: 10,
@@ -46,4 +52,5 @@ export {
   PROJECTILE_KINDS,
   PROJECTILE_RULES,
   SHARED_PATTERNS,
+  VIEW_ACTIVITY_CONFIG,
 }

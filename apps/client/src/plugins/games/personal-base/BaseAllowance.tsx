@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { BaseState } from './base.dto.ts'
 import { baseAllowance } from './base.reducer.ts'
+import { startVisibleInterval } from '@/shared/helpers/visible-interval.helper.ts'
 
 const BaseAllowance = ({
   base,
@@ -14,10 +15,7 @@ const BaseAllowance = ({
   onClaim(): void
 }) => {
   const [clock, setClock] = useState(() => now())
-  useEffect(() => {
-    const timer = setInterval(() => setClock(now()), 30_000)
-    return () => clearInterval(timer)
-  }, [now])
+  useEffect(() => startVisibleInterval(() => setClock(now()), 30_000), [now])
   const allowance = baseAllowance(base)
   const ready = clock >= allowance.readyAt
   return (

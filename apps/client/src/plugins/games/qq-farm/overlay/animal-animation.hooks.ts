@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 import {
   advanceAnimalTime,
   animalAnimation,
@@ -53,7 +54,7 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
       for (const actor of animalActors.values()) {
         const stopped =
           reduced.matches ||
-          document.hidden ||
+          readViewActivity() !== 'active' ||
           actor.paused ||
           actor.button.matches(':hover') ||
           actor.button.contains(document.activeElement)
@@ -72,23 +73,22 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
       frame = null
       paint(timestamp - previousTime)
       previousTime = timestamp
-      if (!document.hidden && !reduced.matches) frame = requestAnimationFrame(tick)
+      if (readViewActivity() === 'active' && !reduced.matches) frame = requestAnimationFrame(tick)
     }
     const resume = () => {
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
       previousTime = performance.now()
       paint(0)
-      if (!document.hidden && !reduced.matches) frame = requestAnimationFrame(tick)
+      if (readViewActivity() === 'active' && !reduced.matches) frame = requestAnimationFrame(tick)
     }
     refresh.current = () => paint(0)
     reduced.addEventListener('change', resume)
-    document.addEventListener('visibilitychange', resume)
-    resume()
+    const stopActivity = observeViewActivity(resume)
     return () => {
       if (frame !== null) cancelAnimationFrame(frame)
       reduced.removeEventListener('change', resume)
-      document.removeEventListener('visibilitychange', resume)
+      stopActivity()
       refresh.current = null
       animalActors.clear()
     }

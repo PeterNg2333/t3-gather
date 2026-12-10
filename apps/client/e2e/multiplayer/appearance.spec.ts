@@ -127,20 +127,23 @@ test('two players preload the complete official appearance and reuse it while wa
     await bob.getByRole('button', { name: 'Open appearance gallery' }).click()
     await expect(gallery).toBeVisible()
     await gallery.getByRole('button', { name: 'Use default' }).click()
-    const original = await request.get(
-      `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${bobUid}`,
-      { headers: adminHeaders },
-    )
-    expect(original.ok()).toBe(true)
-    const originalFields = (await original.json()) as {
-      fields?: {
-        appearanceRef?: unknown
-        avatar?: { mapValue?: { fields?: { customImageUrl?: { stringValue?: string } } } }
+    const readOriginalFields = async () => {
+      const original = await request.get(
+        `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${bobUid}`,
+        { headers: adminHeaders },
+      )
+      expect(original.ok()).toBe(true)
+      return (await original.json()) as {
+        fields?: {
+          appearanceRef?: unknown
+          avatar?: { mapValue?: { fields?: { customImageUrl?: { stringValue?: string } } } }
+        }
       }
     }
-    expect(originalFields.fields?.appearanceRef).toEqual({
-      mapValue: { fields: { source: { stringValue: 'default' } } },
-    })
+    await expect
+      .poll(async () => (await readOriginalFields()).fields?.appearanceRef)
+      .toEqual({ mapValue: { fields: { source: { stringValue: 'default' } } } })
+    const originalFields = await readOriginalFields()
     expect(originalFields.fields?.avatar?.mapValue?.fields?.customImageUrl?.stringValue).toBe(
       legacyUrl,
     )
