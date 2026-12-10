@@ -265,7 +265,7 @@ const drawAura: PieceDrawer = (context) => {
   scene.tweens.add({
     targets: sphere,
     alpha: { from: config.minAlpha, to: alphaCap(context, config.maxAlpha) },
-    scale: scale * config.breathe,
+    scale: context.reduced ? scale : scale * config.breathe,
     duration: config.pulseMs,
     yoyo: true,
     repeat: pulses - 1,
