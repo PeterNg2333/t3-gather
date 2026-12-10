@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
+import { openFarm } from '#e2e/support/farm.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { farmFixture } from './farm-fixture.helper.ts'
 
@@ -52,6 +53,10 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
     const teammate = await other.newPage()
     await signInAs(page, 'alice')
     await signInAs(teammate, 'bob')
+    for (const player of [page, teammate]) {
+      await openFarm(player)
+      await player.getByRole('button', { name: 'Exit game', exact: true }).click()
+    }
     const aliceFarm = await farmFixture(request, 'Alice')
     const bobFarm = await farmFixture(request, 'Bob')
     await aliceFarm.update((farm) => void (farm.coins = 1000))

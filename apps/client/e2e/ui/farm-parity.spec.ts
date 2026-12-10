@@ -8,6 +8,20 @@ import {
   objects,
 } from '#e2e/ui/farm-fixture.helper.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import type { Locator } from '@playwright/test'
+
+const animalPosition = (animal: Locator) =>
+  animal.evaluate((button) => {
+    const style = getComputedStyle(button)
+    return {
+      left: style.left,
+      top: style.top,
+      width: style.width,
+      height: style.height,
+      translate: style.translate,
+      transform: style.transform,
+    }
+  })
 
 test('farm progress cannot unlock pasture or workshop purchases and production grants its own XP', async ({
   page,
@@ -234,19 +248,28 @@ test.describe('pasture animation', () => {
         const cowArt = await cow.locator('.farm-animal-sprite').boundingBox()
         const henArt = await hen.locator('.farm-animal-sprite').boundingBox()
         expect(henArt!.height).toBeLessThan(cowArt!.height * 0.7)
+        await page.bringToFront()
+        await page.clock.install()
         await page.mouse.move(1, 1)
+        const startingPosition = await animalPosition(cow)
         const start = (await cow.boundingBox())!
         let cowDistance = 0
+        let animationElapsed = 0
         await expect
           .poll(
             async () => {
+              if (animationElapsed < 12_000) {
+                await page.clock.runFor(250)
+                animationElapsed += 250
+              }
               const current = (await cow.boundingBox())!
               cowDistance = Math.hypot(current.x - start.x, current.y - start.y)
               return cowDistance
             },
-            { timeout: 12_000 },
+            { timeout: 12_000, intervals: [0] },
           )
           .toBeGreaterThan(viewport.width < 500 ? 10 : 24)
+        expect(await animalPosition(cow)).not.toEqual(startingPosition)
         const fly = farm.locator('.farm-pasture-mosquito[data-fly]').first()
         await expect(fly).toBeVisible()
         const flyStart = (await fly.boundingBox())!
@@ -312,10 +335,10 @@ test.describe('pasture animation', () => {
         await page.mouse.move(1, 1)
         await expect(cow).toHaveAttribute('data-animation-state', 'paused')
         const selectedFrame = await cow.getAttribute('data-frame')
-        const selectedPosition = await cow.boundingBox()
-        await page.waitForTimeout(350)
+        const selectedPosition = await animalPosition(cow)
+        await page.clock.runFor(350)
         expect(await cow.getAttribute('data-frame')).toBe(selectedFrame)
-        expect(await cow.boundingBox()).toEqual(selectedPosition)
+        expect(await animalPosition(cow)).toEqual(selectedPosition)
         await page.keyboard.press('Escape')
         await expect(care).toBeHidden()
         await expect(cow).toBeFocused()
