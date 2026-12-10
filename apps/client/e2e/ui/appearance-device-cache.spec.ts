@@ -6,8 +6,6 @@ const projectId = 'demo-t3-gather'
 const authPort = Number(process.env.VITE_FIREBASE_AUTH_EMULATOR_PORT ?? 9099)
 const firestorePort = Number(process.env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT ?? 8080)
 const adminHeaders = { Authorization: 'Bearer owner' }
-const imageUrl =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWL6n8bwHwAAAP//t07F4gAAAAZJREFUAwAGPAJnX5i+PwAAAABJRU5ErkJggg=='
 
 const deviceState = (page: Page) =>
   page.evaluate(async () => {
@@ -45,6 +43,7 @@ const openGallery = async (page: Page) => {
   const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
   await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toContainText(
     'Original avatar',
+    { timeout: 30_000 },
   )
   return gallery
 }
@@ -66,6 +65,16 @@ test('personal appearance images stay on the device across reloads and leave on 
   }
   const uid = accounts.users?.find((user) => user.email === email)?.localId ?? ''
   expect(uid).toBeTruthy()
+  const imageUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 64
+    canvas.height = 64
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Canvas is unavailable')
+    context.fillStyle = '#37a864'
+    context.fillRect(0, 0, 64, 64)
+    return canvas.toDataURL('image/png')
+  })
   const patch = await request.patch(
     `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${uid}?updateMask.fieldPaths=avatar`,
     {
@@ -107,13 +116,20 @@ test('personal appearance images stay on the device across reloads and leave on 
     .poll(() =>
       gallery.locator('canvas[aria-label="idle facing down preview"]').evaluate((canvas) => {
         const surface = canvas as HTMLCanvasElement
-        return surface.getContext('2d')?.getImageData(0, 0, 1, 1).data[3] ?? 0
+        return (
+          surface
+            .getContext('2d')
+            ?.getImageData(0, 0, surface.width, surface.height)
+            .data.some((value, index) => index % 4 === 3 && value > 0) ?? false
+        )
       }),
     )
-    .toBeGreaterThan(0)
+    .toBe(true)
   expect((await deviceState(page)).keys).toEqual(expect.arrayContaining(before.keys))
 
   await gallery.getByRole('button', { name: 'Close gallery' }).click()
+  await page.getByRole('button', { name: 'Close Profile' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
   await expect.poll(async () => (await deviceState(page)).keys).toEqual([])

@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
+import type { DataPort } from '@/kernel/sdk.ts'
 import { UPDATE_LOG } from '@/plugins/auto-update/update-log.catalog.ts'
 import { createUpdateLogService, updateLogKey } from '@/plugins/auto-update/update-log.service.ts'
 
@@ -18,6 +19,31 @@ describe('update log catalog', () => {
 })
 
 describe('update log read marker', () => {
+  test('automatic acknowledgement and Got it share one pending save and retry after failure', async () => {
+    const notes = createUpdateLogService({ getItem: () => null, setItem: () => {} })
+    let finish: (marker: { releaseId: string; revision: number }) => void = () => {}
+    const transact = vi.fn(
+      () =>
+        new Promise<{ releaseId: string; revision: number }>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const data = { transact } as unknown as DataPort
+    const first = notes.saveRead(data, 'alice', 'release-1', 1)
+    const second = notes.saveRead(data, 'alice', 'release-1', 1)
+    expect(second).toBe(first)
+    expect(transact).toHaveBeenCalledOnce()
+    finish({ releaseId: 'release-1', revision: 1 })
+    await Promise.all([first, second])
+    expect(notes.isUnread('alice', 'release-1', 1)).toBe(false)
+    transact.mockRejectedValueOnce(new Error('offline'))
+    await expect(notes.saveRead(data, 'alice', 'release-2', 2)).rejects.toThrow('offline')
+    const retry = notes.saveRead(data, 'alice', 'release-2', 2)
+    finish({ releaseId: 'release-2', revision: 2 })
+    await retry
+    expect(transact).toHaveBeenCalledTimes(3)
+  })
+
   test('an older tab cannot make an acknowledged newer release unread again', () => {
     const values = new Map<string, string>()
     const storage = {
