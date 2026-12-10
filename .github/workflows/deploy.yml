@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -247,7 +247,7 @@ jobs:
     if: >-
       needs.plan.outputs.run_checks == 'true' &&
       (needs.plan.outputs.reuse_checks != 'true' || github.event_name == 'pull_request')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -409,7 +409,7 @@ jobs:
   emulator:
     needs: plan
     if: needs.plan.outputs.run_emulator == 'true' && needs.plan.outputs.reuse_emulator != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
