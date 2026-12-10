@@ -78,6 +78,15 @@
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": { "personal-base.css": {} }
               },
+              "texas-holdem": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "holdem.css": {},
+                  "model": { "/": {} },
+                  "session": { "/": {} },
+                  "view": { "/": {} }
+                }
+              },
               "water-balloon-arena": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {

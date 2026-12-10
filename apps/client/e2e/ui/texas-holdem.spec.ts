@@ -1,0 +1,140 @@
+import type { Locator, Page } from '@playwright/test'
+import { signInAs } from '#e2e/support/auth.ts'
+import { openFarm } from '#e2e/support/farm.ts'
+import { expect, test } from '#e2e/support/fixtures.ts'
+import { farmFixture } from './farm-fixture.helper.ts'
+
+const GAME = "Texas Hold'em"
+
+const openHoldem = async (page: Page) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Games', exact: true }).click()
+  await page.getByRole('menuitem', { name: GAME, exact: true }).click()
+  return page.getByRole('region', { name: GAME, exact: true })
+}
+
+const joinFarm = async (page: Page) => {
+  await openFarm(page)
+  await page.getByRole('button', { name: 'Exit game', exact: true }).click()
+}
+
+const seatOf = (game: Locator, name: string) =>
+  game.getByRole('list', { name: 'Seats' }).getByRole('listitem').filter({ hasText: name })
+
+const playOneAction = async (games: Locator[]) => {
+  for (const game of games) {
+    const turn = game.getByRole('region', { name: 'Your turn' })
+    if (await turn.isVisible()) {
+      const check = turn.getByRole('button', { name: 'Check', exact: true })
+      if (await check.isVisible()) await check.click()
+      else await turn.getByRole('button', { name: /^Call / }).click()
+      return true
+    }
+  }
+  return false
+}
+
+test('two teammates buy in with farm coins, play a secret-card hand, and cash out', async ({
+  page,
+  browser,
+  baseURL,
+  request,
+}) => {
+  test.setTimeout(150_000)
+  const other = await browser.newContext({ baseURL })
+  try {
+    const teammate = await other.newPage()
+    await signInAs(page, 'alice')
+    await signInAs(teammate, 'bob')
+
+    const early = await openHoldem(page)
+    await expect(early.getByRole('status').filter({ hasText: 'No farm yet' })).toBeVisible()
+    await early.getByRole('button', { name: 'Open table' }).first().click()
+    await expect(early.getByRole('button', { name: 'Open table and sit' })).toBeDisabled()
+    await early.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Exit game', exact: true }).click()
+
+    await joinFarm(page)
+    await joinFarm(teammate)
+    const aliceFarm = await farmFixture(request, 'Alice')
+    const bobFarm = await farmFixture(request, 'Bob')
+    await aliceFarm.update((farm) => void (farm.coins = 1000))
+    await bobFarm.update((farm) => void (farm.coins = 1000))
+
+    const first = await openHoldem(page)
+    const second = await openHoldem(teammate)
+    await expect(first.getByText('Farm coins: 1000 🪙')).toBeVisible()
+    await first.getByRole('button', { name: 'Open table' }).first().click()
+    await first.getByLabel('Table name').fill('E2E table')
+    await first.getByRole('button', { name: '5/10', exact: true }).click()
+    await first.getByLabel(/Buy-in/).fill('300')
+    await first.getByRole('button', { name: 'Open table and sit' }).click()
+    await expect(first.getByRole('heading', { name: 'E2E table' })).toBeVisible()
+    expect(await aliceFarm.read()).toMatchObject({ coins: 700 })
+
+    await second.getByRole('button', { name: 'Watch or join' }).first().click()
+    await second.getByRole('button', { name: 'Sit here' }).first().click()
+    await second.getByLabel(/Buy-in/).fill('200')
+    await second.getByRole('button', { name: /^Sit in seat/ }).click()
+    await expect(seatOf(first, 'Bob')).toContainText('200 chips')
+    expect(await bobFarm.read()).toMatchObject({ coins: 800 })
+
+    await first.getByRole('button', { name: 'Deal', exact: true }).click()
+    const ownCards = (game: Locator, name: string) =>
+      seatOf(game, name).getByRole('img', { name: / of (clubs|diamonds|hearts|spades)$/ })
+    await expect(ownCards(first, 'Alice')).toHaveCount(2, { timeout: 30_000 })
+    await expect(ownCards(second, 'Bob')).toHaveCount(2, { timeout: 30_000 })
+    await expect(seatOf(second, 'Alice').getByRole('img', { name: 'Hidden card' })).toHaveCount(2)
+    await expect(seatOf(first, 'Bob').getByRole('img', { name: 'Hidden card' })).toHaveCount(2)
+
+    const board = first.getByLabel('Board cards')
+    for (let step = 0; step < 16; step += 1) {
+      if ((await first.getByRole('listitem').filter({ hasText: /wins/ }).count()) > 0) break
+      const acted = await playOneAction([first, second])
+      if (!acted) await page.waitForTimeout(500)
+    }
+    await expect(first.getByRole('list', { name: 'Recent hands' })).toContainText('wins', {
+      timeout: 30_000,
+    })
+    await expect(board.getByRole('img')).toHaveCount(5)
+    await expect(second.getByLabel('Board cards').getByRole('img')).toHaveCount(5)
+
+    await first.getByRole('button', { name: 'Pause after this hand' }).click()
+    const stacks = await Promise.all(
+      ['Alice', 'Bob'].map(async (name) => {
+        const text = await seatOf(first, name).innerText()
+        return Number(/(\d+) chips/.exec(text)?.[1] ?? Number.NaN)
+      }),
+    )
+    expect(stacks[0] + stacks[1]).toBe(500)
+
+    const content = second.locator('.holdem')
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 900, height: 500 },
+      { width: 640, height: 480 },
+      { width: 390, height: 320 },
+    ]) {
+      await teammate.setViewportSize(viewport)
+      expect(await content.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+        await content.evaluate((element) => element.clientWidth),
+      )
+    }
+    await teammate.setViewportSize({ width: 1440, height: 900 })
+
+    await second.getByRole('button', { name: /^Leave and cash out/ }).click()
+    await expect(second.getByRole('list', { name: 'Poker tables' })).toBeVisible()
+    expect(await bobFarm.read()).toMatchObject({ coins: 800 + stacks[1] })
+
+    await page.reload()
+    const reloaded = await openHoldem(page)
+    await reloaded.getByRole('button', { name: `Return (${stacks[0]} chips)` }).click()
+    await reloaded.getByRole('button', { name: /^Leave and cash out/ }).click()
+    await expect(reloaded.getByRole('list', { name: 'Poker tables' })).toBeVisible()
+    expect(await aliceFarm.read()).toMatchObject({ coins: 700 + stacks[0] })
+    await aliceFarm.restore()
+    await bobFarm.restore()
+  } finally {
+    await other.close()
+  }
+})
