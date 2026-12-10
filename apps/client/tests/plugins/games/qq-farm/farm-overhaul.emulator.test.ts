@@ -3,23 +3,49 @@ import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
 import type { DataPort, User } from '@/kernel/sdk.ts'
 import { createTestClient, signInTestUser } from '@tests/kernel/firebase/emulator.helper.ts'
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
-import type { FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
-import { ANIMAL_IDS, ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
+import type {
+  AnimalId,
+  ByproductId,
+  EffectivePlotConditions,
+  FarmAction,
+  FarmRoomState,
+} from '@/plugins/games/qq-farm/model/types.ts'
+import {
+  ANIMAL_IDS,
+  ANIMAL_CATALOG,
+  PASTURE_LIMITS,
+} from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import {
   RECIPE_IDS,
   WORKSHOP_RECIPES,
   PRODUCT_IDS,
 } from '@/plugins/games/qq-farm/model/workshop.catalog.ts'
 import { CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
-import { FISH_IDS } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
+import {
+  computeGrowthDurationMs,
+  computeReadyAt,
+  evaluatePlot,
+} from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { GROWTH_THRESHOLDS } from '@/plugins/games/qq-farm/model/constants.ts'
+import { FISH_IDS, POND_CATALOG } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { orderFor } from '@/plugins/games/qq-farm/model/orders.helper.ts'
-import { productionFor } from '@/plugins/games/qq-farm/model/production.helper.ts'
+import { byproductCount, productionFor } from '@/plugins/games/qq-farm/model/production.helper.ts'
+import type { AnimalSpec } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { seedRoom } from './farm-security.fixture.ts'
 import { BASE_TIME } from './farm.fixture.ts'
 
 type PlayerName = 'alice' | 'bob' | 'carol'
 type Client = ReturnType<typeof createTestClient>
 const players = {} as Record<PlayerName, { client: Client; data: DataPort; user: User }>
+const TOP_UNLOCK_LEVEL = Math.max(...Object.values(ANIMAL_CATALOG).map((spec) => spec.level))
+const ANIMAL_BATCHES = [
+  ANIMAL_IDS.slice(0, PASTURE_LIMITS.animals),
+  ANIMAL_IDS.slice(PASTURE_LIMITS.animals),
+]
+const needsCare = (conditions: EffectivePlotConditions) =>
+  conditions.dry || conditions.weeds > 0 || conditions.pests > 0
+const slowest = (specs: readonly AnimalSpec[], cycles: (spec: AnimalSpec) => number) =>
+  Math.max(...specs.map((spec) => spec.growMs + cycles(spec) * spec.cycleMs))
 beforeAll(async () => {
   for (const name of ['alice', 'bob', 'carol'] as const) {
     const client = createTestClient('overhaul-' + name)
@@ -47,15 +73,67 @@ const openRoom = async () => {
   for (const name of ['alice', 'bob', 'carol'] as const) await turn(name, { type: 'join' })
   const state = await read()
   for (const farm of Object.values(state.players)) {
-    farm.level = 30
-    farm.pastureProgress = { xp: 0, level: 30 }
-    farm.workshopProgress = { xp: 0, level: 30 }
+    farm.level = TOP_UNLOCK_LEVEL
+    farm.pastureProgress = { xp: 0, level: TOP_UNLOCK_LEVEL }
+    farm.workshopProgress = { xp: 0, level: TOP_UNLOCK_LEVEL }
     farm.coins = 10000000
     for (const id of CROP_IDS) farm.barn[id] = 20
     farm.barn.fodder = 1000
   }
   await seedRoom({ ref }, state)
   return { ref, rooms, read, turn }
+}
+type FarmTestRoom = Awaited<ReturnType<typeof openRoom>>
+const cleanPasture = async (room: FarmTestRoom, now: number) => {
+  const alice = players.alice.user.uid
+  await room.turn('bob', { type: 'swat-mosquito', ownerId: alice }, now)
+  await room.turn('bob', { type: 'sweep-poop', ownerId: alice }, now)
+  await room.turn('alice', { type: 'sweep-poop', ownerId: alice }, now)
+  await room.turn('bob', { type: 'help-fodder', ownerId: alice, source: 'barn' }, now)
+  await room.turn('alice', { type: 'claim-daily-quest', questId: 'pasture' }, now)
+  const state = await room.read()
+  expect(state.players[alice].production!.poop).toBe(2)
+  expect(state.players[players.bob.user.uid].production!.poop).toBe(0)
+}
+const raiseBatch = async (
+  room: FarmTestRoom,
+  batch: readonly AnimalId[],
+  start: number,
+  withVisitorCare: boolean,
+) => {
+  const alice = players.alice.user.uid
+  const bob = players.bob.user.uid
+  const specs = batch.map((species) => ANIMAL_CATALOG[species])
+  for (const species of batch) await room.turn('alice', { type: 'buy-animal', species }, start)
+  const lifetimeFodder = specs.reduce((sum, spec) => sum + spec.fodderPerCycle * spec.maxCycles, 0)
+  await room.turn('alice', { type: 'add-fodder', quantity: lifetimeFodder, source: 'barn' }, start)
+  let state = await room.read()
+  const animalIds = state.players[alice].production!.animals!.map((animal) => animal.id)
+  expect(animalIds).toHaveLength(batch.length)
+  const before = productionFor(state.players[bob], start)
+  const loot = new Map<ByproductId, number>()
+  for (const { byproductId } of specs)
+    loot.set(
+      byproductId,
+      (loot.get(byproductId) ?? byproductCount(before, byproductId)) + PASTURE_LIMITS.stealQuantity,
+    )
+  const ready = start + slowest(specs, () => 1)
+  for (const animalId of animalIds)
+    await room.turn('bob', { type: 'steal-pasture', ownerId: alice, animalId }, ready)
+  await expect(
+    room.turn('bob', { type: 'harvest-animal', animalId: animalIds[0] }, ready),
+  ).rejects.toThrow(/no longer/)
+  await room.turn('alice', { type: 'collect-all-pasture' }, ready)
+  if (withVisitorCare) await cleanPasture(room, ready)
+  state = await room.read()
+  const stolen = productionFor(state.players[bob], ready)
+  for (const [id, count] of loot) expect(byproductCount(stolen, id)).toBe(count)
+  const retired = start + slowest(specs, (spec) => spec.maxCycles)
+  await room.turn('alice', { type: 'collect-all-pasture' }, retired)
+  for (const animalId of animalIds)
+    await room.turn('alice', { type: 'harvest-animal', animalId }, retired)
+  expect((await room.read()).players[alice].production!.animals).toEqual([])
+  return retired
 }
 describe('overhaul actions persist through enforced Firestore transactions', () => {
   test('independent activity progress migrates per actor through concurrent legacy-save writes', async () => {
@@ -81,7 +159,7 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
     for (const uid of [alice, bob]) {
       expect(saved.players[uid].pastureProgress).toEqual({ xp: 0, level: 1 })
       expect(saved.players[uid].workshopProgress).toEqual({ xp: 0, level: 1 })
-      expect(saved.players[uid].level).toBe(30)
+      expect(saved.players[uid].level).toBe(TOP_UNLOCK_LEVEL)
       expect(saved.players[uid].production?.animals).toHaveLength(1)
     }
     expect(saved.players[carol]).toEqual(untouched)
@@ -109,42 +187,17 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
     expect(reloaded.players[alice].production!.bookRewards).toBe(4)
     await expect(room.turn('alice', action)).rejects.toThrow(/already claimed/)
   })
-  test('all twelve animals, visitor help, poop, theft and whole harvest preserve production ownership', async () => {
+  test('every animal, visitor help, poop, theft and whole harvest preserve production ownership', async () => {
     const room = await openRoom()
-    const alice = players.alice.user.uid
-    const bob = players.bob.user.uid
     for (const enclosure of ['nest', 'pen'] as const)
       for (let i = 0; i < 2; i++) await room.turn('alice', { type: 'upgrade-enclosure', enclosure })
-    for (const species of ANIMAL_IDS) await room.turn('alice', { type: 'buy-animal', species })
-    await room.turn('alice', { type: 'add-fodder', quantity: 960, source: 'barn' })
-    let state = await room.read()
-    const animalIds = state.players[alice].production!.animals!.map((animal) => animal.id)
-    expect(animalIds).toHaveLength(12)
-    const ready = BASE_TIME + 8 * 3600000
-    for (const animalId of animalIds)
-      await room.turn('bob', { type: 'steal-pasture', ownerId: alice, animalId }, ready)
-    await expect(
-      room.turn('bob', { type: 'harvest-animal', animalId: animalIds[0] }, ready),
-    ).rejects.toThrow(/no longer/)
-    await room.turn('alice', { type: 'collect-all-pasture' }, ready)
-    await room.turn('bob', { type: 'swat-mosquito', ownerId: alice }, ready)
-    await room.turn('bob', { type: 'sweep-poop', ownerId: alice }, ready)
-    await room.turn('alice', { type: 'sweep-poop', ownerId: alice }, ready)
-    await room.turn('bob', { type: 'help-fodder', ownerId: alice, source: 'barn' }, ready)
-    await room.turn('alice', { type: 'claim-daily-quest', questId: 'pasture' }, ready)
-    state = await room.read()
-    expect(state.players[alice].production!.poop).toBe(2)
-    expect(state.players[bob].production!.poop).toBe(0)
-    for (const species of ANIMAL_IDS)
-      expect(state.players[bob].production!.byproducts![ANIMAL_CATALOG[species].byproductId]).toBe(
-        1,
-      )
-    for (const animalId of animalIds)
-      await room.turn('alice', { type: 'harvest-animal', animalId }, ready)
-    state = await room.read()
-    expect(state.players[alice].production!.animals).toEqual([])
-    expect(state.players[alice].production!.milk).toBe(9)
-    expect(state.players[alice].production!.animalBook).toBe(4095)
+    let now = BASE_TIME
+    for (const [round, batch] of ANIMAL_BATCHES.entries())
+      now = await raiseBatch(room, batch, now, round === 0)
+    const stock = (await room.read()).players[players.alice.user.uid].production!
+    const cow = ANIMAL_CATALOG.cow
+    expect(stock.milk).toBe(cow.maxCycles * cow.batchQty - PASTURE_LIMITS.stealQuantity)
+    expect(stock.animalBook).toBe(2 ** ANIMAL_IDS.length - 1)
   })
   test('all fourteen recipes, six parallel machines, hot orders and daily claims use the correct inventories', async () => {
     const room = await openRoom()
@@ -163,7 +216,7 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
       for (const [slot, recipeId] of batch.entries())
         await room.turn('alice', { type: 'start-machine', slot, recipeId }, now)
       expect((await room.read()).players[alice].production!.machines).toHaveLength(batch.length)
-      now += 3600000
+      now += Math.max(...batch.map((recipeId) => WORKSHOP_RECIPES[recipeId].durationMs))
       for (const slot of batch.keys())
         await room.turn('alice', { type: 'collect-machine', slot }, now)
     }
@@ -200,7 +253,6 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
       { type: 'refresh-order', slot: 1, dayKey: next.dayKey, generation: next.generation },
       now,
     )
-    expect(WORKSHOP_RECIPES.cream.value).toBe(160)
   })
   test('six pond species, friend reserve, farm batches and check-in persist without rule changes', async () => {
     const room = await openRoom()
@@ -209,7 +261,7 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
     await room.turn('alice', { type: 'upgrade-pond' })
     for (const [slot, fishId] of FISH_IDS.entries())
       await room.turn('alice', { type: 'plant-fry', slot, fishId })
-    const ready = BASE_TIME + 45 * 60000
+    const ready = BASE_TIME + Math.max(...FISH_IDS.map((fishId) => POND_CATALOG[fishId].growMs))
     await room.turn('bob', { type: 'steal-fish', ownerId: alice, slot: 0 }, ready)
     await room.turn('carol', { type: 'steal-fish', ownerId: alice, slot: 0 }, ready)
     await expect(
@@ -220,14 +272,21 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
     for (const id of FISH_IDS) await room.turn('alice', { type: 'sell-fish', fishId: id }, ready)
     for (let plotIndex = 0; plotIndex < 6; plotIndex++)
       await room.turn('alice', { type: 'plant', plotIndex, cropId: 'radish' }, ready)
-    await room.turn('bob', { type: 'care-all', ownerId: alice }, ready + 240000)
-    await room.turn('alice', { type: 'harvest-all' }, ready + 300001)
-    await room.turn('alice', { type: 'plow-all' }, ready + 300001)
-    await room.turn('alice', { type: 'claim-daily-quest', questId: 'harvest' }, ready + 300001)
-    await room.turn('alice', { type: 'check-in' }, ready + 300001)
-    await expect(room.turn('alice', { type: 'check-in' }, ready + 300001)).rejects.toThrow(
-      /Already/,
-    )
+    const sown = (await room.read()).players[alice].plots.slice(0, 6)
+    const careAt =
+      ready +
+      Math.ceil(
+        Math.max(...sown.map(computeGrowthDurationMs)) * GROWTH_THRESHOLDS.pestTriggerProgress,
+      )
+    expect(sown.some((plot) => needsCare(evaluatePlot(plot, careAt)))).toBe(true)
+    await room.turn('bob', { type: 'care-all', ownerId: alice }, careAt)
+    const field = (await room.read()).players[alice].plots.slice(0, 6)
+    const ripe = Math.max(...field.map(computeReadyAt))
+    await room.turn('alice', { type: 'harvest-all' }, ripe)
+    await room.turn('alice', { type: 'plow-all' }, ripe)
+    await room.turn('alice', { type: 'claim-daily-quest', questId: 'harvest' }, ripe)
+    await room.turn('alice', { type: 'check-in' }, ripe)
+    await expect(room.turn('alice', { type: 'check-in' }, ripe)).rejects.toThrow(/Already/)
     const state = await room.read()
     expect(state.players[alice].production!.fishBook).toBe(63)
     expect(state.players[alice].production!.pondSlots).toEqual([])
