@@ -1,5 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb'
-import { Bytes, type DocumentData, type Firestore } from 'firebase/firestore'
+import { Bytes, getDocFromServer, type DocumentData, type Firestore } from 'firebase/firestore'
 import type * as FirestoreModule from 'firebase/firestore'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { CONTENT_DISK, ContentDisk } from '@/kernel/host/content-disk.service.ts'
@@ -150,6 +150,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('personal appearance content cache', () => {
@@ -188,16 +189,47 @@ describe('personal appearance content cache', () => {
     const content = storeOn(new IDBFactory())
     const adapter = new PersonalAppearanceAdapter({} as Firestore, 'viewer-uid', content)
     await adapter.manifest(ref)
-    let complete: (blob: Blob) => void = () => {}
-    const pending = new Promise<Blob>((resolve) => {
+    let complete: () => void = () => {}
+    firestore.payloadWait = new Promise<void>((resolve) => {
       complete = resolve
     })
-    vi.spyOn(content, 'load').mockReturnValueOnce(pending)
     const downloading = adapter.payload(ref, 'base')
+    await vi.waitFor(() =>
+      expect(firestore.serverReads).toContain(`${root}/versions/s1/payloads/base`),
+    )
     await adapter.clear()
     await adapter.manifest(ref)
-    complete(new Blob([PNG], { type: 'image/png' }))
+    complete()
     expect(await downloading).toBeNull()
+    expect(await content.usageBytes()).toBe(0)
+  })
+
+  test('preserves a transient manifest failure for the caller to retry', async () => {
+    const adapter = adapterOn(new IDBFactory())
+    vi.mocked(getDocFromServer).mockRejectedValueOnce(new Error('network unavailable'))
+    await expect(adapter.manifest(ref)).rejects.toThrow('network unavailable')
+    expect((await adapter.manifest(ref))?.versionId).toBe(ref.versionId)
+  })
+
+  test('does not retry a rejected payload permission as a network failure', async () => {
+    const adapter = adapterOn(new IDBFactory())
+    await adapter.manifest(ref)
+    const read = vi.mocked(getDocFromServer)
+    const count = read.mock.calls.length
+    read.mockRejectedValueOnce(
+      Object.assign(new Error('not allowed'), { code: 'permission-denied' }),
+    )
+    expect(await adapter.payload(ref, 'base')).toBeNull()
+    expect(read.mock.calls).toHaveLength(count + 1)
+  })
+
+  test('refreshes expired authorization without treating valid content as invalid', async () => {
+    const adapter = adapterOn(new IDBFactory())
+    await adapter.manifest(ref)
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 15 * 60_000 + 1)
+    await expect(adapter.payload(ref, 'base')).rejects.toThrow('needs to be refreshed')
+    await adapter.manifest(ref)
+    expect((await adapter.payload(ref, 'base'))?.size).toBe(PNG.byteLength)
   })
 
   test('a second view of the same appearance makes zero Firestore server reads', async () => {

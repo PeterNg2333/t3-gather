@@ -549,6 +549,78 @@ describe('LobbyScene', () => {
       expect(scene.textures.remove).toHaveBeenCalledWith(`theme:1:appearance-avatar-one-${facing}`)
   })
 
+  test('recovers a transient personal payload failure without retrying every frame', async () => {
+    const theme = createTheme('default', '#101820')
+    const loader = createStubLoader()
+    const ref = {
+      source: 'personal' as const,
+      ownerUid: 'owner',
+      packageId: 'recovering',
+      versionId: 'v1',
+    }
+    const manifest: AppearanceManifest = { ...officeAppearance, ...ref }
+    let ready = false
+    const payload = vi.fn(async () => {
+      if (!ready) throw new Error('network unavailable')
+      return new Blob(['validated image'], { type: 'image/png' })
+    })
+    const reader = { manifest: vi.fn(async () => manifest), payload, useExtraFrames: () => false }
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme, getPersonalAppearance: () => reader },
+      loader,
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    loader.loadManifestNow = vi.fn(async (...args: unknown[]) => {
+      const assets = (args[1] as { assets: Record<string, unknown> }).assets
+      runtime.registerTexture(`theme:1:${Object.keys(assets)[0]}`)
+    })
+    scene.create()
+    const entity = createEntity('recovering', 1, 1, { appearanceRef: ref, isSelf: true })
+    scene.setEntities([entity])
+    const count = manifest.payloads.filter((item) => item.layer !== 'thumbnail').length
+    await vi.waitFor(() => expect(payload).toHaveBeenCalledTimes(count))
+    for (let frame = 0; frame < 100; frame += 1) scene.setEntities([entity])
+    expect(payload).toHaveBeenCalledTimes(count)
+    ready = true
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1_100)
+    scene.setEntities([entity])
+    await vi.waitFor(() => expect(payload).toHaveBeenCalledTimes(count * 2))
+    await vi.waitFor(() =>
+      expect(fn(runtime.ofKind('sprite').at(-1)!, 'setVisible')).toHaveBeenLastCalledWith(true),
+    )
+    clock.mockRestore()
+    runtime.triggerShutdown()
+  })
+
+  test('does not retry a verified invalid personal payload', async () => {
+    const theme = createTheme('default', '#101820')
+    const ref = {
+      source: 'personal' as const,
+      ownerUid: 'owner',
+      packageId: 'invalid',
+      versionId: 'v1',
+    }
+    const manifest: AppearanceManifest = { ...officeAppearance, ...ref }
+    const payload = vi.fn(async () => null)
+    const reader = { manifest: vi.fn(async () => manifest), payload, useExtraFrames: () => false }
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme, getPersonalAppearance: () => reader },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    const entity = createEntity('invalid', 1, 1, { appearanceRef: ref, isSelf: true })
+    scene.setEntities([entity])
+    const count = manifest.payloads.filter((item) => item.layer !== 'thumbnail').length
+    await vi.waitFor(() => expect(payload).toHaveBeenCalledTimes(count))
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 30_000)
+    for (let frame = 0; frame < 100; frame += 1) scene.setEntities([entity])
+    expect(payload).toHaveBeenCalledTimes(count)
+    expect(fn(runtime.ofKind('sprite').at(-1)!, 'setVisible')).toHaveBeenLastCalledWith(false)
+    clock.mockRestore()
+    runtime.triggerShutdown()
+  })
+
   test('waits for every personal payload to decode and ignores an old version finishing late', async () => {
     const theme = createTheme('default', '#101820')
     const loader = createStubLoader()

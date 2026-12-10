@@ -6,6 +6,21 @@ import { LobbyEntityAppearanceLayer } from './lobby-entity-appearance.layer.ts'
 import { personalKey, personalAssetKey } from './personal-appearance-key.helper.ts'
 
 export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLayer {
+  private readonly personalRetries = new Map<string, { attempts: number; nextAt: number }>()
+
+  private mayRetry(key: string): boolean {
+    return Date.now() >= (this.personalRetries.get(key)?.nextAt ?? 0)
+  }
+
+  private deferRetry(key: string): void {
+    const attempts = (this.personalRetries.get(key)?.attempts ?? 0) + 1
+    const delay = [1_000, 4_000, 15_000][attempts - 1]
+    this.personalRetries.set(key, {
+      attempts,
+      nextAt: delay === undefined ? Infinity : Date.now() + delay,
+    })
+  }
+
   protected syncPersonalService(): void {
     const current = this.getPersonalAppearance?.()
     if (current === this.personalService) return
@@ -15,6 +30,7 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
 
   protected clearPersonalAssets(): void {
     this.personalGeneration += 1
+    this.personalRetries.clear()
     for (const node of this.nodes.values()) {
       if (node.entity.appearanceRef?.source !== 'personal') continue
       node.sprite.setTexture(this.ensurePlaceholder())
@@ -60,9 +76,12 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
   protected ensurePersonalManifest(ref: AppearanceRef, namespace: string, force = false): void {
     const service = this.personalService
     const key = personalKey(ref)
+    const retryKey = `manifest:${key}`
+    if (force) this.personalRetries.delete(retryKey)
     if (
       !service ||
       this.pendingPersonalManifests.has(key) ||
+      !this.mayRetry(retryKey) ||
       (!force && this.failedPersonalManifests.has(key))
     )
       return
@@ -85,13 +104,18 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
           return
         }
         this.failedPersonalManifests.delete(key)
+        this.personalRetries.delete(retryKey)
+        for (const payload of manifest.payloads)
+          this.personalRetries.delete(
+            `payload:${this.avatarService.textureForAsset(personalAssetKey(ref, payload.id), namespace)}`,
+          )
         this.personalManifests.set(key, manifest)
         for (const node of this.nodes.values())
           if (personalKey(node.entity.appearanceRef ?? { source: 'default' }) === key)
             this.upsert(node.entity, namespace)
       })
       .catch(() => {
-        if (generation === this.personalGeneration) this.failedPersonalManifests.add(key)
+        if (generation === this.personalGeneration) this.deferRetry(retryKey)
       })
       .finally(() => this.pendingPersonalManifests.delete(key))
   }
@@ -106,9 +130,11 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
   ): void {
     const service = this.personalService
     const textureKey = this.avatarService.textureForAsset(assetKey, namespace)
+    const retryKey = `payload:${textureKey}`
     if (
       !service ||
       this.pendingPersonalPayloads.has(assetKey) ||
+      !this.mayRetry(retryKey) ||
       this.failedAppearanceAssets.has(textureKey)
     )
       return
@@ -129,13 +155,15 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
           return
         }
         const payload = manifest.payloads.find((item) => item.id === payloadId)
-        if (
-          !payload ||
-          !this.reservePersonalTexture(textureKey, payload.width * payload.height * 4)
-        ) {
+        if (!payload) {
           this.failedAppearanceAssets.add(textureKey)
           return
         }
+        if (!this.reservePersonalTexture(textureKey, payload.width * payload.height * 4)) {
+          this.deferRetry(retryKey)
+          return
+        }
+        this.personalRetries.delete(retryKey)
         this.personalAssets.set(assetKey, {
           kind: 'image',
           url: URL.createObjectURL(blob),
@@ -144,7 +172,7 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
         this.ensureAppearanceAsset(assetKey, namespace)
       })
       .catch(() => {
-        if (generation === this.personalGeneration) this.failedAppearanceAssets.add(textureKey)
+        if (generation === this.personalGeneration) this.deferRetry(retryKey)
       })
       .finally(() => this.pendingPersonalPayloads.delete(assetKey))
   }
@@ -187,7 +215,10 @@ export abstract class LobbyEntityPersonalLayer extends LobbyEntityAppearanceLaye
         }
       })
       .catch(() => {
-        if (namespace === this.activeNamespace) this.failedAppearanceAssets.add(textureKey)
+        if (namespace === this.activeNamespace) {
+          if (isPersonal) this.deferRetry(`payload:${textureKey}`)
+          else this.failedAppearanceAssets.add(textureKey)
+        }
         if (isPersonal) this.personalTextureBytes.delete(textureKey)
       })
       .finally(() => {

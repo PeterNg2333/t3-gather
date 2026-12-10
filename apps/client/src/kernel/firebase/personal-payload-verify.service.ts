@@ -3,7 +3,7 @@ import {
   type AppearanceManifest,
 } from '@/shared/assets/appearance-package.dto.ts'
 import { ContentQueue } from '@/kernel/host/content-queue.service.ts'
-import type { ContentKind } from '@/kernel/ports/content.port.ts'
+import type { ContentKind, ContentPriority } from '@/kernel/ports/content.port.ts'
 import { runPersonalDecode } from '@/shared/assets/personal-decode-gate.ts'
 
 type DeclaredPayload = AppearanceManifest['payloads'][number]
@@ -13,21 +13,30 @@ const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10]
 class PersonalPayloadVerifier {
   private readonly queue = new ContentQueue<Blob>(1)
 
-  kind(declared: DeclaredPayload, key: string): ContentKind<Blob> {
+  kind(
+    declared: DeclaredPayload,
+    key: string,
+    priority: ContentPriority = 'visible',
+  ): ContentKind<Blob> {
     return {
       name: 'appearance-payload',
       maxBytes: APPEARANCE_LIMITS.payloadBytes,
       encode: (blob) => blob,
       decode: async (blob) => {
         const typed = blob.type === declared.mime ? blob : new Blob([blob], { type: declared.mime })
-        return (await this.verify(typed, declared, key)) ? typed : null
+        return (await this.verify(typed, declared, key, priority)) ? typed : null
       },
     }
   }
 
-  verify(blob: Blob, declared: DeclaredPayload, key: string): Promise<boolean> {
+  verify(
+    blob: Blob,
+    declared: DeclaredPayload,
+    key: string,
+    priority: ContentPriority = 'visible',
+  ): Promise<boolean> {
     return this.queue
-      .load(key, 'visible', async () => {
+      .load(key, priority, async () => {
         if (
           blob.size !== declared.byteLength ||
           blob.type !== declared.mime ||
