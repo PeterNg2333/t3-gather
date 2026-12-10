@@ -20,7 +20,6 @@ const setup = () => {
   const receive = new Map<string, (entry: RosterEntry | null) => void>()
   const stops = new Map<string, ReturnType<typeof vi.fn>>()
   const source = {
-    read: vi.fn<LegacyRosterSource['read']>(async () => null),
     watch: vi.fn<LegacyRosterSource['watch']>((uid, forward) => {
       receive.set(uid, forward)
       const stop = vi.fn()
@@ -73,45 +72,43 @@ describe('compact roster', () => {
     expect(roster.invalid).toBeUndefined()
   })
 
-  test('waits for compact discovery and probes only missing member revisions once', async () => {
-    const { directory, source, publish } = setup()
-    source.read.mockResolvedValue(online('legacy', true))
+  test('waits for compact discovery and shares one listener per missing known member', () => {
+    const { directory, source, publish, receive } = setup()
     directory.follow([
       { uid: 'modern', updatedAt: 1 },
       { uid: 'legacy', updatedAt: 2 },
     ])
-    expect(source.read).not.toHaveBeenCalled()
+    expect(source.watch).not.toHaveBeenCalled()
     directory.receiveCompact({ modern: user() })
-    await vi.waitFor(() => expect(source.watch).toHaveBeenCalledOnce())
-    expect(source.read.mock.calls).toEqual([['legacy']])
+    expect(source.watch.mock.calls.map(([uid]) => uid)).toEqual(['legacy'])
+    receive.get('legacy')?.(online('legacy', true))
     expect(publish.mock.lastCall?.[0].legacy).toMatchObject({ online: true, t3Active: true })
     directory.receiveCompact({ modern: user(20) })
     directory.follow([
       { uid: 'modern', updatedAt: 1 },
       { uid: 'legacy', updatedAt: 2 },
     ])
-    expect(source.read).toHaveBeenCalledOnce()
+    expect(source.watch).toHaveBeenCalledOnce()
     directory.dispose()
   })
 
-  test('discovers an initially offline legacy writer on member revision and retains reconnect', async () => {
+  test('observes delayed legacy registration and reconnects without a new member revision', () => {
     const { directory, source, receive, stops, publish } = setup()
-    source.read.mockResolvedValue({
+    directory.receiveCompact(null)
+    directory.follow([{ uid: 'legacy', updatedAt: 1 }])
+    receive.get('legacy')?.({
       ...online('legacy'),
       online: false,
       sessionCount: 0,
       location: null,
     })
+    expect(publish.mock.lastCall?.[0].legacy?.lastSeen).toBe(10)
+    expect(source.watch).toHaveBeenCalledOnce()
     directory.receiveCompact(null)
     directory.follow([{ uid: 'legacy', updatedAt: 1 }])
-    await vi.waitFor(() => expect(publish.mock.lastCall?.[0].legacy?.lastSeen).toBe(10))
-    expect(source.watch).not.toHaveBeenCalled()
-    directory.receiveCompact(null)
-    directory.follow([{ uid: 'legacy', updatedAt: 1 }])
-    expect(source.read).toHaveBeenCalledOnce()
-    source.read.mockResolvedValue(online('legacy', true))
-    directory.follow([{ uid: 'legacy', updatedAt: 2 }])
-    await vi.waitFor(() => expect(source.watch).toHaveBeenCalledOnce())
+    expect(source.watch).toHaveBeenCalledOnce()
+    receive.get('legacy')?.(online('legacy', true))
+    expect(publish.mock.lastCall?.[0].legacy).toMatchObject({ online: true, t3Active: true })
     receive.get('legacy')?.({
       ...online('legacy'),
       online: false,
@@ -134,39 +131,32 @@ describe('compact roster', () => {
     directory.dispose()
   })
 
-  test('does not revive a stale probe after modern discovery or member removal', async () => {
-    const { directory, source, publish } = setup()
-    let complete: ((entry: RosterEntry) => void) | undefined
-    source.read.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          complete = resolve
-        }),
-    )
+  test('does not revive a released listener after modern takeover or member removal', () => {
+    const { directory, receive, publish, stops } = setup()
     directory.receiveCompact(null)
     directory.follow([{ uid: 'late', updatedAt: 1 }])
+    const complete = receive.get('late')
     directory.receiveCompact({ late: user(25) })
     complete?.(online('late'))
-    await Promise.resolve()
-    expect(source.watch).not.toHaveBeenCalled()
+    expect(stops.get('late')).toHaveBeenCalledOnce()
     expect(publish.mock.lastCall?.[0].late?.lastSeen).toBe(25)
     directory.follow([{ uid: 'removed', updatedAt: 2 }])
+    const removed = receive.get('removed')
     directory.follow([])
-    complete?.(online('removed'))
-    await Promise.resolve()
-    expect(source.watch).not.toHaveBeenCalled()
+    removed?.(online('removed'))
+    expect(stops.get('removed')).toHaveBeenCalledOnce()
+    expect(publish.mock.lastCall?.[0].removed).toBeUndefined()
     directory.dispose()
   })
 
-  test('finds an old-only return after a modern disconnect while retaining the newest offline time', async () => {
+  test('finds an old-only session after modern disconnect without a member revision change', () => {
     const { directory, source, publish, receive } = setup()
     directory.follow([{ uid: 'alice', updatedAt: 1 }])
     directory.receiveCompact({ alice: user(20) })
+    expect(source.watch).not.toHaveBeenCalled()
     directory.receiveCompact({ alice: { lastSeen: 25 } })
-    expect(source.read).not.toHaveBeenCalled()
-    source.read.mockResolvedValue(online('alice', true))
-    directory.follow([{ uid: 'alice', updatedAt: 2 }])
-    await vi.waitFor(() => expect(source.watch).toHaveBeenCalledOnce())
+    expect(source.watch).toHaveBeenCalledOnce()
+    receive.get('alice')?.(online('alice', true))
     expect(publish.mock.lastCall?.[0].alice).toMatchObject({ online: true, t3Active: true })
     receive.get('alice')?.({
       ...online('alice'),
@@ -179,18 +169,51 @@ describe('compact roster', () => {
     directory.dispose()
   })
 
-  test('releases legacy listeners on member removal and on disposal', async () => {
+  test('releases legacy listeners on member removal and on disposal', () => {
     const { directory, source, stops } = setup()
-    source.read.mockImplementation(async (uid) => online(uid))
     directory.receiveCompact(null)
     directory.follow([
       { uid: 'alice', updatedAt: 1 },
       { uid: 'bob', updatedAt: 1 },
     ])
-    await vi.waitFor(() => expect(source.watch).toHaveBeenCalledTimes(2))
+    expect(source.watch).toHaveBeenCalledTimes(2)
     directory.follow([{ uid: 'bob', updatedAt: 1 }])
     expect(stops.get('alice')).toHaveBeenCalledOnce()
     directory.dispose()
     expect(stops.get('bob')).toHaveBeenCalledOnce()
+  })
+
+  test('releases a synchronous initial replay when its observer disposes the directory', () => {
+    const { directory, source, publish } = setup()
+    const stop = vi.fn()
+    source.watch.mockImplementation((uid, receive) => {
+      receive(online(uid))
+      return stop
+    })
+    publish.mockImplementation((roster) => {
+      if (roster.alice?.online) directory.dispose()
+    })
+    directory.follow([
+      { uid: 'alice', updatedAt: 1 },
+      { uid: 'bob', updatedAt: 1 },
+    ])
+    directory.receiveCompact(null)
+    expect(source.watch).toHaveBeenCalledOnce()
+    expect(stop).toHaveBeenCalledOnce()
+  })
+
+  test('releases a synchronous initial listener when compact presence takes over', () => {
+    const { directory, source, publish } = setup()
+    const stop = vi.fn()
+    source.watch.mockImplementation((uid, receive) => {
+      receive(online(uid))
+      directory.receiveCompact({ alice: user(30) })
+      return stop
+    })
+    directory.follow([{ uid: 'alice', updatedAt: 1 }])
+    directory.receiveCompact(null)
+    expect(stop).toHaveBeenCalledOnce()
+    expect(publish.mock.lastCall?.[0].alice?.lastSeen).toBe(30)
+    directory.dispose()
   })
 })
