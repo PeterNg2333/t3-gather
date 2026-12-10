@@ -129,7 +129,8 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
 1. **Unauthenticated Cold Boot (0 DB Reads)**: `main.tsx` boots the kernel, applies cached skin/display-mode settings, and renders `SignInView` with zero Firestore or RTDB reads.
 2. **Authenticated Entry**: Verified company Google sign-in (`sign_in_provider == 'google.com'`, `email_verified == true`) upserts `members/{uid}`. Non-allowlisted accounts receive `permission-denied` and stop on the restricted screen.
 3. **RTDB Bandwidth Control**:
-   - `/status/{uid}/sessions/{tabId}` tracks active tabs with `onDisconnect().remove()`, preserving `/status/{uid}/lastSeen`.
+   - `/roster/{uid}/sessions/{tabId}` tracks coarse locations and T3 flags. Global presence reads use this compact feed.
+   - `/status/{uid}/sessions/{tabId}` keeps detailed activity for visible users and older clients. Both paths use disconnect cleanup and retain `lastSeen`.
    - `/pos/{uid}` publishes quantized coordinates and stationary action IDs from the active tab at most **5 Hz** while moving (0 bytes idle) and unsubscribes while hidden or inside a game.
    - `/fx/{uid}` carries ephemeral lobby projectile shots, paused alongside `/pos`.
    - `/skillFx/{uid}` carries ephemeral saved skill casts `{ k: 'skill', s, x, y, a, t, n }` on its own feed so projectile shots and skill casts never overwrite each other.
@@ -145,6 +146,17 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
      Older browser builds do not publish these bodies. Reload clients after release.
    - `/aifx/{uid}` is a small pointer `{ t, x, y }` for one `/ai` effect. `/aifxBody/{uid}` holds the effect spec `{ t, spec }` (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes all three, and rules require the same server time `t` in each. Rules allow one effect per 60 seconds and 20 per UTC day. Viewers receive only the pointer. A viewer reads the body once, only when it will play the effect, and keeps it in a local cache (`gather:fx-effects`, last 16 effects). The caster removes the pointer and the body when the effect ends. `onDisconnect` also removes them. Viewers skip effects that already ended and skip the elapsed part of a running effect.
    - `/relay/{gameId}~{roomId}~{round}/{to}/{from}` carries game packets when a direct WebRTC connection is not open. Each sender overwrites one string node (at most 16,000 characters) for each recipient. Only the sender can write the node and only the recipient can read its inbox. `onDisconnect` removes the node. Water Balloon Arena sends inputs with a window of the last 8 packets and frames as the latest packet only, and stops using the relay for a player when WebRTC opens.
+
+4. **Device Caches**:
+   - Firestore keeps a persistent multi-tab cache in IndexedDB. If the browser blocks IndexedDB, Firestore uses a memory cache.
+   - The content store (`kernel/host/content-store.service.ts`) keeps immutable personal appearance images in IndexedDB with a 64 MiB LRU limit.
+   - Each content key contains the package version and the SHA-256 hash. The client checks the hash on every device read.
+   - The content store is on by default. If a teammate turns it off in the Gallery, it stays off on that device.
+   - Sign-out deletes the Firestore cache and the content store.
+
+### Sync Tiers and Game Archetypes
+
+Each piece of shared state belongs to one sync tier: `durable`, `live`, `peer`, `content`, or `local`. Before you design a new game or change a sync path, read [Sync Architecture and Game Archetypes](sync-architecture.md).
 
 ### Cloud Firestore Collections
 

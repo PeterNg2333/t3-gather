@@ -10,11 +10,16 @@ import type {
 import { farmActivityText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import { FarmModal } from './FarmModal.tsx'
 import { useFarmLocale } from './locale.context.ts'
+import { useFriendInterest } from './friend-interest.hooks.ts'
+import { friendsFor } from './friend-rail.helper.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
 interface FarmFriendsModalProps {
   initialTab: 'friends' | 'log'
   me: User
   teammates: readonly User[]
   roomState: FarmRoomState | null
+  farmSeats: Readonly<Record<Uid, number>> | null
+  channel: FarmRuntime['channel']
   viewedFarm: PlayerFarm | undefined
   ownerId: Uid
   now: number
@@ -27,13 +32,15 @@ const FarmFriendStatus = ({
   farm,
   seat,
   now,
+  known,
 }: {
   farm: PlayerFarm | undefined
   seat: number | undefined
   now: number
+  known: boolean | null
 }) => {
   const { t } = useFarmLocale()
-  if (!farm) return <p className="farm-muted">{t('noFarm')}</p>
+  if (!farm) return <p className="farm-muted">{t(known === false ? 'noFarm' : 'loading')}</p>
   const counts = friendActionCounts(farm, seat, now)
   return (
     <p className="farm-muted">
@@ -53,11 +60,17 @@ interface FarmFriendRowProps extends FarmFriendsModalProps {
 const FarmFriendRow = ({ friend, seat, ...props }: FarmFriendRowProps) => {
   const { t } = useFarmLocale()
   const farm = props.roomState?.players[friend.uid]
+  const ref = useFriendInterest<HTMLElement>(props.channel, friend.uid, 'friends')
   return (
-    <article className="farm-row">
+    <article ref={ref} className="farm-row">
       <div className="farm-row-main">
         <strong>{friend.displayName}</strong>
-        <FarmFriendStatus farm={farm} seat={seat} now={props.now} />
+        <FarmFriendStatus
+          farm={farm}
+          seat={seat}
+          now={props.now}
+          known={props.farmSeats === null ? null : Object.hasOwn(props.farmSeats, friend.uid)}
+        />
         <div className="farm-actions">
           <button
             type="button"
@@ -144,10 +157,13 @@ const FarmFriendsModal = (props: FarmFriendsModalProps) => {
   const own = props.ownerId === props.me.uid
   const [selectedTab, setTab] = useState(props.initialTab)
   const tab = own ? selectedTab : 'friends'
-  const farms = Object.values(props.roomState?.players ?? {})
-  const friends = [
-    ...new Map([...farms, ...props.teammates].map((mate) => [mate.uid, mate])).values(),
-  ].filter((mate) => mate.uid !== props.me.uid)
+  const friends = friendsFor(
+    props.me.uid,
+    props.teammates,
+    props.roomState,
+    props.now,
+    props.farmSeats,
+  )
   return (
     <FarmModal title={t(tab === 'log' ? 'log' : 'friends')} onClose={props.onClose}>
       <div className="farm-tabs">

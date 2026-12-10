@@ -349,7 +349,7 @@ test.describe('pasture animation', () => {
         expect(await cow.getAttribute('data-frame')).toBe(selectedFrame)
         expect(await animalPosition(cow)).toEqual(selectedPosition)
         expect(await fixture.read()).toEqual(savedBeforeSelection)
-        expect(await fixture.revision()).toBe(revisionBeforeSelection)
+        expect(await fixture.revision()).toEqual(revisionBeforeSelection)
         await page.keyboard.press('Escape')
         await expect(care).toBeHidden()
         await expect(cow).toBeFocused()

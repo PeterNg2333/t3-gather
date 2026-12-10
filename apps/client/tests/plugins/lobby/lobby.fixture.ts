@@ -4,6 +4,7 @@ import {
   type KernelContext,
   type ReceivePosition,
   type ReceiveProjectile,
+  type RosterEntry,
   type SkinPlugin,
 } from '@/kernel/sdk.ts'
 import type { LobbyLayout } from '@/shared/lobby/layout.dto.ts'
@@ -69,10 +70,19 @@ const setup = (layout?: LobbyLayout, alternate?: LobbyLayout) => {
   const stopProjectile = vi.fn()
   const publishPosition = vi.fn()
   const throwProjectile = vi.fn(() => true)
+  const details = new Map<string, (entry: RosterEntry | null) => void>()
+  const stopDetails = vi.fn()
   Object.assign(fake.presence, {
     now: () => now,
     publishPosition,
     throwProjectile,
+    watchStatus: vi.fn((uid: string, receive: (entry: RosterEntry | null) => void) => {
+      details.set(uid, receive)
+      return () => {
+        details.delete(uid)
+        stopDetails(uid)
+      }
+    }),
     watchPositions: vi.fn((receive: ReceivePosition) => {
       receivePosition = receive
       return stopPosition
@@ -120,6 +130,8 @@ const setup = (layout?: LobbyLayout, alternate?: LobbyLayout) => {
     throwProjectile,
     stopPosition,
     stopProjectile,
+    stopDetails,
+    status: (uid: string, entry: RosterEntry | null) => details.get(uid)?.(entry),
     setNow: (next: number) => {
       now = next
     },

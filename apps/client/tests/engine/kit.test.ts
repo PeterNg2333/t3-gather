@@ -7,6 +7,7 @@ describe('engine/kit', () => {
       'AssetLoader',
       'AvatarService',
       'DirectionInput',
+      'InterestTracker',
       'PhaserHost',
       'mountPhaser',
       'normalizeAvatarSpec',

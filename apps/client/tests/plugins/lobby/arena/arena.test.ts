@@ -103,7 +103,7 @@ describe('lobby arena', () => {
   })
 
   test('confirmed Farm activity changes the garden pose and bubble, then expires without writes', () => {
-    const { lobby, kernel, fake, setNow } = setup()
+    const { lobby, kernel, fake, setNow, status, stopDetails } = setup()
     fake.setMembers([{ id: 'bob', data: member('Bob') }])
     const entry = {
       uid: 'bob',
@@ -111,21 +111,20 @@ describe('lobby arena', () => {
       sessionCount: 1,
       lastSeen: 1000,
     }
+    const location = { area: 'game', gameId: 'qq-farm', roomId: 'team-farm' } as const
+    fake.setRoster({ bob: { ...entry, location } })
+    lobby.entityInterest({ inView: new Set(['bob']), entered: ['bob'], left: [] })
     for (const [operation, action, description] of [
       ['plant', 'farm', 'planting crops'],
       ['water', 'farm', 'watering crops'],
       ['harvest', 'celebrate', 'collecting produce'],
       ['fish', 'interact', 'fishing'],
     ] as const) {
-      fake.setRoster({
-        bob: {
-          ...entry,
-          location: {
-            area: 'game',
-            gameId: 'qq-farm',
-            roomId: 'team-farm',
-            activity: { action: operation, until: 9000 },
-          },
+      status('bob', {
+        ...entry,
+        location: {
+          ...location,
+          activity: { action: operation, until: 9000 },
         },
       })
       lobby.update(16, null)
@@ -143,6 +142,9 @@ describe('lobby arena', () => {
       gameActivity: { gameId: 'qq-farm', description: 'farming' },
     })
     expect(fake.presence.setLocation).not.toHaveBeenCalled()
+    lobby.entityInterest({ inView: new Set(), entered: [], left: ['bob'] })
+    expect(stopDetails).toHaveBeenCalledWith('bob')
+    lobby.dispose()
     kernel.dispose()
   })
 })

@@ -37,6 +37,13 @@ const joinCrowd = async (request: APIRequestContext, size: number): Promise<stri
     Object.fromEntries(
       uids.flatMap((uid, index) => [
         [
+          `roster/${uid}`,
+          {
+            sessions: { budget: { location: { area: 'lobby' }, lastSeen: now, t3Active: false } },
+            lastSeen: now,
+          },
+        ],
+        [
           `status/${uid}`,
           {
             sessions: { budget: { location: { area: 'lobby' }, lastSeen: now, t3Active: false } },
@@ -58,6 +65,7 @@ const leaveCrowd = (request: APIRequestContext, uids: readonly string[]): Promis
     request,
     Object.fromEntries(
       uids.flatMap((uid) => [
+        [`roster/${uid}`, null],
         [`status/${uid}`, null],
         [`pos/${uid}`, null],
       ]),

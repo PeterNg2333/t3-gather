@@ -241,6 +241,7 @@ const normalizeRoomState = (input: unknown, playerUid?: Uid, now = 0): FarmRoomS
 
 export {
   FarmRoomStateSchema,
+  PlayerFarmSchema,
   admitPlayer,
   createEmptyCropRecord,
   createNewPlayerFarm,

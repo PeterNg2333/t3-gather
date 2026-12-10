@@ -1,14 +1,10 @@
 import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/kit.ts'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
 import { FARM_FIELD_ASSETS } from './field-assets.helper.ts'
 import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
-import type {
-  FarmChannel,
-  FarmPanel,
-  FarmUiSnapshot,
-} from '@/plugins/games/qq-farm/channel.types.ts'
+import type { FarmPanel, FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { FARM_ASSET_NAMESPACE } from '@/plugins/games/qq-farm/model/constants.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import type { FarmTool, GrowthStage, PlotState } from '@/plugins/games/qq-farm/model/types.ts'
@@ -24,7 +20,7 @@ class FarmScene extends Phaser.Scene {
   private lastDisplayScale = 1
 
   constructor(
-    private readonly runtime: GameRuntimeContext<FarmChannel>,
+    private readonly runtime: FarmRuntime,
     private readonly session: FarmSession,
     private readonly release: () => void,
     private readonly displayScale: () => number = () => 1,

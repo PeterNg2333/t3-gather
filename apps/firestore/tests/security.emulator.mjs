@@ -11,11 +11,13 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   get,
   ref,
   remove,
   set,
   update,
+  databaseTimestamp,
 } from './security.fixture.mjs'
 import {
   denied,
@@ -24,6 +26,7 @@ import {
   conversation,
   send,
   room,
+  part,
   position,
   projectile,
   layer,
@@ -293,6 +296,281 @@ describe('game room envelope integrity', () => {
   })
 })
 
+describe('partitioned room parts', () => {
+  const partitionBoard = (client, roomId, changes = {}) =>
+    room(client, roomId, {
+      syncVersion: 1,
+      maxParts: 50,
+      partWriters: 'any-member',
+      partKeys: [clients.alice.uid, clients.bob.uid, clients.carol.uid],
+      ...changes,
+    })
+  const boardRef = (client, roomId) =>
+    doc(client.firestore, 'gameRooms', `gomoku__${roomId}__parts`)
+  const partRef = (client, roomId, partKey) =>
+    doc(client.firestore, 'gameRooms', `gomoku__${roomId}__parts`, 'parts', partKey)
+  const createRoom = async (client, roomId, partKey, boardChanges = {}, partChanges = {}) => {
+    const batch = writeBatch(client.firestore)
+    batch.set(boardRef(client, roomId), partitionBoard(client, roomId, boardChanges))
+    batch.set(partRef(client, roomId, partKey), part(client, roomId, partKey, partChanges))
+    await batch.commit()
+  }
+
+  it('creates a board and a part atomically, then lets any member update a part by one revision', async () => {
+    const roomId = `parts-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid)
+    const target = partRef(clients.bob, roomId, clients.alice.uid)
+    assert.equal((await getDoc(target)).data().state.coins, 1)
+    await denied(setDoc(target, part(clients.bob, roomId, clients.alice.uid, { revision: 3 })))
+    await denied(setDoc(target, part(clients.bob, roomId, clients.alice.uid, { revision: 1 })))
+    await setDoc(target, part(clients.bob, roomId, clients.alice.uid, { revision: 2 }))
+    await setDoc(
+      partRef(clients.bob, roomId, clients.bob.uid),
+      part(clients.bob, roomId, clients.bob.uid),
+    )
+  })
+
+  it('rejects a part without its board and a part that does not start at revision one', async () => {
+    const roomId = `orphan-${runId}`
+    await denied(
+      setDoc(
+        partRef(clients.alice, roomId, clients.alice.uid),
+        part(clients.alice, roomId, clients.alice.uid),
+      ),
+    )
+    await denied(createRoom(clients.alice, roomId, clients.alice.uid, {}, { revision: 2 }))
+  })
+
+  it('rejects forged identities, unknown fields, bad keys, and oversized state', async () => {
+    const roomId = `part-shape-${runId}`
+    await setDoc(boardRef(clients.alice, roomId), partitionBoard(clients.alice, roomId))
+    const key = clients.alice.uid
+    const target = partRef(clients.alice, roomId, key)
+    const wide = Object.fromEntries(Array.from({ length: 65 }, (_, index) => [`f${index}`, 1]))
+    for (const changes of [
+      { partKey: 'someone-else' },
+      { roomId: 'other-room' },
+      { gameId: 'other-game' },
+      { updatedBy: clients.bob.uid },
+      { schemaVersion: 0 },
+      { extra: true },
+      { state: 'not-a-map' },
+      { state: wide },
+    ]) {
+      await denied(setDoc(target, part(clients.alice, roomId, key, changes)))
+    }
+    await denied(
+      setDoc(partRef(clients.alice, roomId, 'bad.key'), part(clients.alice, roomId, 'bad.key')),
+    )
+    await setDoc(target, part(clients.alice, roomId, key))
+  })
+
+  it('owner-only boards let each player write only their own part', async () => {
+    const roomId = `owner-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid, { partWriters: 'owner-only' })
+    await denied(
+      setDoc(
+        partRef(clients.bob, roomId, clients.alice.uid),
+        part(clients.bob, roomId, clients.alice.uid, { revision: 2 }),
+      ),
+    )
+    await denied(
+      setDoc(
+        partRef(clients.bob, roomId, clients.carol.uid),
+        part(clients.bob, roomId, clients.carol.uid),
+      ),
+    )
+    await setDoc(
+      partRef(clients.bob, roomId, clients.bob.uid),
+      part(clients.bob, roomId, clients.bob.uid),
+    )
+    assert.equal(
+      (await getDoc(partRef(clients.carol, roomId, clients.bob.uid))).data().updatedBy,
+      clients.bob.uid,
+    )
+  })
+
+  it('keeps partWriters fixed once a board declares it and rejects unknown values', async () => {
+    const roomId = `writers-${runId}`
+    const target = boardRef(clients.alice, roomId)
+    await denied(setDoc(target, partitionBoard(clients.alice, roomId, { partWriters: 'everyone' })))
+    await setDoc(target, partitionBoard(clients.alice, roomId, { partWriters: 'owner-only' }))
+    const teammateTarget = boardRef(clients.bob, roomId)
+    await denied(setDoc(teammateTarget, partitionBoard(clients.bob, roomId, { revision: 2 })))
+    await denied(
+      setDoc(
+        teammateTarget,
+        partitionBoard(clients.bob, roomId, { revision: 2, partWriters: 'any-member' }),
+      ),
+    )
+    await setDoc(
+      teammateTarget,
+      partitionBoard(clients.bob, roomId, { revision: 2, partWriters: 'owner-only' }),
+    )
+  })
+
+  it('keeps legacy single-document rooms writable without partWriters', async () => {
+    const roomId = `legacy-${runId}`
+    const target = doc(clients.alice.firestore, 'gameRooms', `gomoku__${roomId}`)
+    await setDoc(target, room(clients.alice, roomId))
+    await setDoc(
+      doc(clients.bob.firestore, 'gameRooms', `gomoku__${roomId}`),
+      room(clients.bob, roomId, { revision: 2 }),
+    )
+  })
+
+  it('freezes legacy writes after a partitioned board exists', async () => {
+    const roomId = `frozen-${runId}`
+    const old = doc(clients.alice.firestore, 'gameRooms', `gomoku__${roomId}`)
+    await setDoc(old, room(clients.alice, roomId))
+    await createRoom(clients.alice, roomId, clients.alice.uid)
+    await denied(setDoc(old, room(clients.alice, roomId, { revision: 2 })))
+    assert.equal((await getDoc(old)).data().revision, 1)
+  })
+
+  it('enforces the materialized part cap and preserves registered keys', async () => {
+    const roomId = `capacity-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid, {
+      maxParts: 1,
+      partKeys: [clients.alice.uid],
+    })
+    await denied(
+      setDoc(
+        partRef(clients.bob, roomId, clients.bob.uid),
+        part(clients.bob, roomId, clients.bob.uid),
+      ),
+    )
+    for (const changes of [
+      { maxParts: 2 },
+      { partKeys: [] },
+      { partKeys: [clients.alice.uid, clients.bob.uid] },
+      { partKeys: [clients.alice.uid, clients.alice.uid] },
+    ]) {
+      await denied(
+        setDoc(
+          boardRef(clients.alice, roomId),
+          partitionBoard(clients.alice, roomId, {
+            revision: 2,
+            maxParts: 1,
+            partKeys: [clients.alice.uid],
+            ...changes,
+          }),
+        ),
+      )
+    }
+  })
+
+  it('validates token namespaces, integral bounds and token count on parts', async () => {
+    const roomId = `balances-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid)
+    const target = partRef(clients.alice, roomId, clients.alice.uid)
+    for (const balances of [
+      { 'gomoku.points': -1 },
+      { 'gomoku.points': 0.5 },
+      { 'gomoku.points': 9007199254740992 },
+      { 'other.points': 1 },
+      { invalid: 1 },
+      Object.fromEntries(Array.from({ length: 9 }, (_, index) => [`gomoku.token-${index}`, 0])),
+    ]) {
+      await denied(
+        setDoc(target, part(clients.alice, roomId, clients.alice.uid, { revision: 2, balances })),
+      )
+    }
+    await setDoc(
+      target,
+      part(clients.alice, roomId, clients.alice.uid, {
+        revision: 2,
+        balances: { 'gomoku.points': 0, 'gomoku.badges': 9007199254740991 },
+      }),
+    )
+  })
+
+  it('rejects part reads and writes from accounts outside the allowlist', async () => {
+    const roomId = `outsider-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid)
+    await denied(getDoc(partRef(clients.mallory, roomId, clients.alice.uid)))
+    await denied(
+      setDoc(
+        partRef(clients.mallory, roomId, clients.mallory.uid),
+        part(clients.mallory, roomId, clients.mallory.uid),
+      ),
+    )
+  })
+})
+
+describe('partitioned Farm saves', () => {
+  const farmBoard = (client, roomId, changes = {}) => ({
+    ...room(client, roomId),
+    gameId: 'qq-farm',
+    syncVersion: 1,
+    maxParts: 50,
+    partWriters: 'any-member',
+    partKeys: [clients.alice.uid],
+    state: { seats: { [clients.alice.uid]: 0 }, nextSeat: 1 },
+    ...changes,
+  })
+  const farmPart = (client, roomId, changes = {}) => ({
+    ...part(client, roomId, clients.alice.uid),
+    gameId: 'qq-farm',
+    state: { uid: clients.alice.uid, seat: 0 },
+    balances: { 'qq-farm.coins': 10_000_000, 'qq-farm.t3-vouchers': 1_000_000 },
+    ...changes,
+  })
+  const refs = (roomId) => ({
+    board: doc(clients.alice.firestore, 'gameRooms', `qq-farm__${roomId}__parts`),
+    part: doc(
+      clients.alice.firestore,
+      'gameRooms',
+      `qq-farm__${roomId}__parts`,
+      'parts',
+      clients.alice.uid,
+    ),
+  })
+
+  it('accepts existing large balances outside state and freezes the legacy save', async () => {
+    const roomId = `farm-migrate-${runId}`
+    const old = doc(clients.alice.firestore, 'gameRooms', `qq-farm__${roomId}`)
+    const legacy = room(clients.alice, roomId, {
+      gameId: 'qq-farm',
+      state: { schemaVersion: 1, players: { [clients.alice.uid]: { uid: clients.alice.uid } } },
+    })
+    await setDoc(old, legacy)
+    const target = refs(roomId)
+    const batch = writeBatch(clients.alice.firestore)
+    batch.set(target.board, farmBoard(clients.alice, roomId))
+    batch.set(target.part, farmPart(clients.alice, roomId))
+    await batch.commit()
+    await denied(setDoc(old, { ...legacy, revision: 2 }))
+    assert.equal((await getDoc(target.part)).data().balances['qq-farm.t3-vouchers'], 1_000_000)
+  })
+
+  it('rejects seat reassignment, missing balances, identity changes and duplicate state balances', async () => {
+    const roomId = `farm-guard-${runId}`
+    const target = refs(roomId)
+    await setDoc(target.board, farmBoard(clients.alice, roomId))
+    for (const changes of [
+      { state: { uid: clients.bob.uid, seat: 0 } },
+      { state: { uid: clients.alice.uid, seat: 1 } },
+      { state: { uid: clients.alice.uid, seat: 0, coins: 1 } },
+      { balances: { 'qq-farm.coins': 0 } },
+      { balances: { 'qq-farm.coins': 0, 'qq-farm.t3-vouchers': 0, 'qq-farm.extra': 1 } },
+    ])
+      await denied(setDoc(target.part, farmPart(clients.alice, roomId, changes)))
+    for (const state of [
+      { seats: {}, nextSeat: 0 },
+      { seats: { [clients.alice.uid]: 1 }, nextSeat: 2 },
+      { seats: { [clients.alice.uid]: 0 }, nextSeat: 51 },
+    ])
+      await denied(setDoc(target.board, farmBoard(clients.alice, roomId, { revision: 2, state })))
+    await setDoc(
+      target.part,
+      farmPart(clients.alice, roomId, {
+        balances: { 'qq-farm.coins': 0, 'qq-farm.t3-vouchers': 0 },
+      }),
+    )
+  })
+})
+
 describe('presence and projectile payload boundaries', () => {
   it('shares stationary character actions and rejects actions while moving', async () => {
     const target = ref(clients.alice.database, `pos/${clients.alice.uid}`)
@@ -462,6 +740,83 @@ describe('presence and projectile payload boundaries', () => {
     await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, s: 1.5 }))
     await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, extra: 1 }))
     await remove(ref(alice.database, `skillFx/${alice.uid}`))
+  })
+})
+
+describe('live channel boundaries', () => {
+  const room = `room-${runId.slice(0, 12)}`
+  const channelPath = (channel, game = 'water-balloon-arena', roomId = room) =>
+    `live/${game}/${roomId}/${channel}`
+  const nodeOf = (client, channel, owner = client.uid) =>
+    ref(client.database, `${channelPath(channel)}/${owner}`)
+  const live = (p = '{"kind":"wave"}') => ({ p, t: databaseTimestamp() })
+  const seed = async (path, value) => {
+    const namespace = `${process.env.GCLOUD_PROJECT ?? 'demo-t3-gather'}-default-rtdb`
+    const response = await fetch(
+      `http://${process.env.FIREBASE_DATABASE_EMULATOR_HOST}/${path}.json?ns=${namespace}`,
+      { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(value) },
+    )
+    assert.equal(response.status, 200, await response.text())
+  }
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  it('lets only the owner write a node that allowlisted teammates can read', async () => {
+    const { alice, bob, mallory } = clients
+    await set(nodeOf(alice, 'owner'), live())
+    const seen = (await get(ref(bob.database, channelPath('owner')))).val()
+    assert.equal(seen[alice.uid].p, '{"kind":"wave"}')
+    await denied(set(nodeOf(bob, 'owner', alice.uid), live()))
+    await denied(remove(nodeOf(bob, 'owner', alice.uid)))
+    await denied(get(ref(mallory.database, channelPath('owner'))))
+    await denied(set(nodeOf(mallory, 'owner'), live()))
+    await denied(get(ref(alice.database, 'live')))
+    await remove(nodeOf(alice, 'owner'))
+    assert.equal((await get(nodeOf(bob, 'owner', alice.uid))).exists(), false)
+  })
+
+  it('accepts a payload of 1,024 characters and rejects 1,025 characters', async () => {
+    const { alice } = clients
+    await set(nodeOf(alice, 'size-max'), live('x'.repeat(1024)))
+    await denied(set(nodeOf(alice, 'size-over'), live('x'.repeat(1025))))
+    await denied(set(nodeOf(alice, 'size-type'), { p: 42, t: databaseTimestamp() }))
+    await denied(set(nodeOf(alice, 'size-extra'), { ...live(), admin: true }))
+    await denied(set(nodeOf(alice, 'size-missing'), { p: 'x' }))
+  })
+
+  it('requires the server time and rejects a stale or future client time', async () => {
+    const { alice } = clients
+    await denied(set(nodeOf(alice, 'stale'), { p: 'x', t: Date.now() - 5000 }))
+    await denied(set(nodeOf(alice, 'stale'), { p: 'x', t: Date.now() + 5000 }))
+    await set(nodeOf(alice, 'stale'), live())
+  })
+
+  it('rejects a write less than 100 ms after the stored time and accepts 100 ms', async () => {
+    const { alice } = clients
+    const path = `${channelPath('interval')}/${alice.uid}`
+    await seed(path, { p: 'seed', t: Date.now() + 60_000 })
+    await denied(set(nodeOf(alice, 'interval'), live()))
+    await seed(path, { p: 'seed', t: Date.now() - 100 })
+    await set(nodeOf(alice, 'interval'), live())
+    await pause(150)
+    await set(nodeOf(alice, 'interval'), live('again'))
+    await remove(nodeOf(alice, 'interval'))
+  })
+
+  it('rejects invalid game, room, and channel ids', async () => {
+    const { alice } = clients
+    for (const path of [
+      channelPath('emote', 'Water'),
+      channelPath('emote', 'water_arena'),
+      channelPath('emote', 'water-balloon-arena', 'bad_room'),
+      channelPath('emote', 'water-balloon-arena', 'r'.repeat(65)),
+      channelPath('Emote'),
+      channelPath('1emote'),
+      channelPath('e'.repeat(33)),
+    ]) {
+      await denied(set(ref(alice.database, `${path}/${alice.uid}`), live()))
+      await denied(get(ref(alice.database, path)))
+    }
+    await set(ref(alice.database, `${channelPath('e'.repeat(32))}/${alice.uid}`), live())
   })
 })
 

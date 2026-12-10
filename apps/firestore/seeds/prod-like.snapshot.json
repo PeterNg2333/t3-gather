@@ -365,6 +365,10 @@
     }
   },
   "rtdb": {
+    "roster": {
+      "{{uid:alice}}": { "lastSeen": { "__nowOffsetMs": -300000 } },
+      "{{uid:bob}}": { "lastSeen": { "__nowOffsetMs": -600000 } }
+    },
     "status": {
       "{{uid:alice}}": { "online": false, "lastSeen": { "__nowOffsetMs": -300000 } },
       "{{uid:bob}}": { "online": false, "lastSeen": { "__nowOffsetMs": -600000 } }

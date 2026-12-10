@@ -9,6 +9,69 @@ vi.mock('@/shared/assets/upload.helper.ts', () => ({
 }))
 
 describe('AssetLibraryService transactions', () => {
+  test('the default feature library can resubscribe and upload after releasing its last listener', async () => {
+    let current: AssetLibraryDoc | null = null
+    const stops: ReturnType<typeof vi.fn>[] = []
+    const watchDoc = vi.fn(() => {
+      const stop = vi.fn()
+      stops.push(stop)
+      return stop
+    })
+    const data = {
+      watchDoc,
+      newId: () => 'feature-asset',
+      transact: async <T>(run: (transaction: DataTransaction) => Promise<T>): Promise<T> =>
+        run({
+          get: async () => current,
+          set: (_ref: unknown, value: AssetLibraryDoc) => {
+            current = value
+          },
+        } as unknown as DataTransaction),
+    } as unknown as DataPort
+    const library = new AssetLibraryService(data, 'alice')
+    const first = library.subscribe(vi.fn())
+    first()
+    expect(stops[0]).toHaveBeenCalledOnce()
+    const second = library.subscribe(vi.fn())
+    expect(watchDoc).toHaveBeenCalledTimes(2)
+    expect(await library.upload({ name: 'plant.png' } as File, 'furniture')).toBe('feature-asset')
+    expect(assetUsage(current!).count).toBe(1)
+    second()
+    expect(stops[1]).toHaveBeenCalledOnce()
+  })
+
+  test('rechecks the writer when a transaction retry finishes its read after the scope closes', async () => {
+    let open = true
+    let stored: AssetLibraryDoc | null = null
+    let staged: AssetLibraryDoc | null = null
+    const retry = Promise.withResolvers<AssetLibraryDoc | null>()
+    const get = vi.fn().mockResolvedValueOnce(null).mockReturnValueOnce(retry.promise)
+    const set = vi.fn((_ref: unknown, value: AssetLibraryDoc) => {
+      staged = value
+    })
+    const transaction = { get, set } as unknown as DataTransaction
+    const data = {
+      newId: () => 'pending-asset',
+      transact: async <T>(run: (transaction: DataTransaction) => Promise<T>): Promise<T> => {
+        await run(transaction)
+        staged = null
+        const result = await run(transaction)
+        stored = staged
+        return result
+      },
+    } as unknown as DataPort
+    const library = new AssetLibraryService(data, 'alice', () => {
+      if (!open) throw new Error('The writer scope is closed.')
+    })
+    const uploading = library.upload({ name: 'plant.png' } as File, 'furniture')
+    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+    open = false
+    retry.resolve(null)
+    await expect(uploading).rejects.toThrow('scope is closed')
+    expect(set).toHaveBeenCalledOnce()
+    expect(stored).toBeNull()
+  })
+
   test('concurrent uploads share the hard slot limit and cannot overwrite each other', async () => {
     let current: AssetLibraryDoc | null = null
     let nextId = 0

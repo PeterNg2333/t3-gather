@@ -5,7 +5,11 @@ import {
   MessageDocSchema,
   UserStateDocSchema,
 } from '@/shared/data/conversation.dto.ts'
-import { GameRoomDocSchema, InvitationDocSchema } from '@/shared/data/game.dto.ts'
+import {
+  GameRoomDocSchema,
+  GameRoomPartDocSchema,
+  InvitationDocSchema,
+} from '@/shared/data/game.dto.ts'
 import { MemberDocSchema } from '@/shared/data/member.dto.ts'
 import { SceneObjectDocSchema } from '@/shared/data/scene-object.dto.ts'
 import { SkillDocSchema } from '@/shared/lobby/skill/skill-spec.dto.ts'
@@ -23,12 +27,14 @@ const COLLECTION_SCHEMAS: CollectionSchemas = {
   messages: MessageDocSchema,
   userState: UserStateDocSchema,
   gameRooms: GameRoomDocSchema,
+  parts: GameRoomPartDocSchema,
   invitations: InvitationDocSchema,
   skills: SkillDocSchema,
 }
 
 const COLLECTION_PARENTS: Partial<Record<CollectionName, CollectionName>> = {
   messages: 'conversations',
+  parts: 'gameRooms',
 }
 
 const collectionSegments = (ref: CollectionRef): [string, ...string[]] => {

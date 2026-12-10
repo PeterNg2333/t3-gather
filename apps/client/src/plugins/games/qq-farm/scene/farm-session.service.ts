@@ -1,86 +1,68 @@
 import { createFarmSnapshot } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
-import type { Dispose, GameActivityAction, GameRoom, GameRuntimeContext } from '@/kernel/sdk.ts'
-import { applyFarmTransition } from '@/plugins/games/qq-farm/actions/farm.service.ts'
-import type { FarmChannel, FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
-import { sanitizeRoomId } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import type { Dispose } from '@/kernel/sdk.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
+import { FarmRoomSync } from './farm-room.service.ts'
+import { FARM_ACTIVITIES } from './farm-activity.catalog.ts'
+import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { saveFarmLocale } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import { T3_TIME_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
 import type {
   FarmAction,
   FarmActionFeedback,
-  FarmRoomState,
   FarmTone,
   T3ActivityInterval,
 } from '@/plugins/games/qq-farm/model/types.ts'
 
-const FARM_ACTIVITIES: Partial<Record<FarmAction['type'], GameActivityAction>> = {
-  plant: 'plant',
-  water: 'water',
-  harvest: 'harvest',
-  plow: 'care',
-  weed: 'care',
-  spray: 'care',
-  fertilize: 'care',
-  'adopt-animal': 'care',
-  'feed-cow': 'care',
-  'collect-milk': 'harvest',
-  'pet-cat': 'care',
-  'adopt-dog': 'care',
-  'feed-dog': 'care',
-  'start-processing': 'process',
-  'collect-product': 'harvest',
-  fish: 'fish',
-  'buy-decoration': 'decorate',
-  'visit-farm': 'visit',
-  steal: 'harvest',
-}
-
 class FarmSession {
   readonly snapshot: FarmUiSnapshot
-  private readonly room: GameRoom<FarmRoomState>
+  private readonly room: FarmRoomSync
+  private readonly visibleFriends = new Map<string, Set<string>>()
+  private search = 0
   private readonly cleanups: Dispose[] = []
   private readonly pendingActivity: T3ActivityInterval[] = []
   private lastActiveAt: number | null = null
   private lastActivityWriteAt = 0
   private active = false
   private entered = false
+  private left = false
   private readonly ownEntry: boolean
   private pendingVisit: string | null = null
 
   constructor(
-    readonly runtime: GameRuntimeContext<FarmChannel>,
+    readonly runtime: FarmRuntime,
     private readonly changed: () => void,
     private readonly feedback: (action: FarmAction, result: FarmActionFeedback) => void,
   ) {
     this.snapshot = createFarmSnapshot(runtime)
     this.ownEntry = this.snapshot.ownerId === runtime.me.uid
     this.pendingVisit = this.snapshot.ownerId === runtime.me.uid ? null : this.snapshot.ownerId
-    this.room = runtime.openRoom<FarmRoomState>(sanitizeRoomId(runtime.location.roomId))
+    this.room = new FarmRoomSync(
+      runtime,
+      (state, board) => {
+        if (!this.active) return
+        this.snapshot.roomState = state
+        this.snapshot.farmSeats = board?.seats ?? null
+        const wasReady = this.snapshot.ready
+        this.snapshot.ready = state.players[this.runtime.me.uid] !== undefined
+        if (!wasReady && this.snapshot.ready) {
+          this.snapshot.statusMessage = 'Farm ready.'
+          this.snapshot.statusTone = 'info'
+        }
+        this.publish()
+        this.flushVisit()
+      },
+      (error) => this.setStatus(error.message, 'error'),
+    )
   }
 
   start(): void {
     if (this.active) return
     this.active = true
+    this.left = false
+    this.cleanups.push(this.runtime.beforeDispose(() => this.leave()))
     this.lastActivityWriteAt = this.runtime.now()
     const timer = setInterval(() => this.flushActivity(), T3_TIME_CONFIG.heartbeatIntervalMs)
     this.cleanups.push(() => clearInterval(timer))
-    this.cleanups.push(
-      this.room.subscribe(
-        (state) => {
-          if (!this.active) return
-          this.snapshot.roomState = state
-          const wasReady = this.snapshot.ready
-          this.snapshot.ready = state?.players[this.runtime.me.uid] !== undefined
-          if (!wasReady && this.snapshot.ready) {
-            this.snapshot.statusMessage = 'Farm ready.'
-            this.snapshot.statusTone = 'info'
-          }
-          this.publish()
-          this.flushVisit()
-        },
-        (error) => this.setStatus(error.message, 'error'),
-      ),
-    )
     this.bindChannel()
     this.cleanups.push(
       this.runtime.events.on('t3:activity', ({ active, at }) => {
@@ -94,8 +76,9 @@ class FarmSession {
   }
 
   private async enter(): Promise<void> {
-    await this.dispatch({ type: 'join' })
+    if (!(await this.dispatch({ type: 'join' }))) return
     if (!this.active) return
+    this.room.start()
     if (this.ownEntry) await this.dispatch({ type: 'enter-farm' })
     if (!this.active) return
     this.entered = true
@@ -105,22 +88,29 @@ class FarmSession {
   }
 
   dispose(): void {
-    if (this.active && this.snapshot.ready && this.ownEntry) {
-      const action: FarmAction = {
-        type: 'leave-farm',
-        leftAt: this.runtime.now(),
-        seenVisits: this.snapshot.roomState?.players[this.runtime.me.uid]?.social?.visits ?? 0,
-      }
-      void this.room
-        .transact((state, turn) => applyFarmTransition(state, action, turn).state)
-        .catch(() => {})
-    }
+    const leave = this.leave()
+    if (leave)
+      void leave.catch((error: unknown) => console.warn('Farm exit could not be saved', error))
     this.active = false
     this.entered = false
     this.pendingVisit = null
     this.lastActiveAt = null
     this.pendingActivity.length = 0
+    this.search += 1
+    this.room.dispose()
+    this.visibleFriends.clear()
     this.cleanups.splice(0).forEach((cleanup) => cleanup())
+  }
+
+  private leave(): Promise<void> | void {
+    if (this.left || !this.active || !this.snapshot.ready || !this.ownEntry) return
+    this.left = true
+    const action: FarmAction = {
+      type: 'leave-farm',
+      leftAt: this.runtime.now(),
+      seenVisits: this.snapshot.roomState?.players[this.runtime.me.uid]?.social?.visits ?? 0,
+    }
+    return this.room.transact(action).then(() => {})
   }
 
   setStatus(message: string, tone: FarmTone = 'info'): void {
@@ -131,23 +121,21 @@ class FarmSession {
     this.publish()
   }
 
-  async dispatch(action: FarmAction): Promise<void> {
-    if (!this.active || this.snapshot.busy) return
+  async dispatch(action: FarmAction): Promise<boolean> {
+    if (!this.active || this.snapshot.busy) return false
     const command =
       action.type === 'claim-t3-vouchers' ? { ...action, intervals: this.takeActivity() } : action
     this.snapshot.busy = true
     this.publish()
     let result: FarmActionFeedback | undefined
+    let succeeded = false
     try {
-      await this.room.transact((state, turn) => {
-        const transition = applyFarmTransition(state, command, turn)
-        result = transition.feedback
-        return transition.state
-      })
+      result = await this.room.transact(command)
+      succeeded = true
       this.finishActivityWrite(command, true)
       if (this.active && result) this.acceptFeedback(action, result)
     } catch (error) {
-      if (!this.active) return
+      if (!this.active) return false
       this.finishActivityWrite(command, false)
       const message = error instanceof Error ? error.message : 'Farm action failed.'
       this.setStatus(message, 'error')
@@ -159,6 +147,7 @@ class FarmSession {
         this.flushVisit()
       }
     }
+    return succeeded
   }
 
   private flushVisit(): void {
@@ -260,6 +249,9 @@ class FarmSession {
       channel.on('farm:set-owner', ({ ownerId }) => {
         const changed = ownerId !== this.snapshot.ownerId
         this.snapshot.ownerId = ownerId
+        if (changed) this.search += 1
+        this.snapshot.findingFriend = false
+        this.followFarms()
         if (ownerId !== this.runtime.me.uid) this.snapshot.entrySummary = null
         const own = ownerId === this.runtime.me.uid
         this.snapshot.selectedTool = own ? 'smart' : 'steal'
@@ -270,7 +262,47 @@ class FarmSession {
       channel.on('farm:dispatch', ({ action }) => {
         void this.dispatch(action)
       }),
+      channel.on('farm:friend-interest', ({ source, uid, visible }) => {
+        const uids = this.visibleFriends.get(source) ?? new Set<string>()
+        if (visible) uids.add(uid)
+        else uids.delete(uid)
+        this.visibleFriends.set(source, uids)
+        this.followFarms()
+      }),
+      channel.on('farm:find-next', () => {
+        void this.findNextFriend()
+      }),
     )
+  }
+
+  private followFarms(): void {
+    this.room.follow(
+      this.snapshot.ownerId,
+      new Set([...this.visibleFriends.values()].flatMap((uids) => [...uids])),
+    )
+  }
+
+  private async findNextFriend(): Promise<void> {
+    if (!this.active || this.snapshot.findingFriend) return
+    const search = ++this.search
+    this.snapshot.findingFriend = true
+    this.publish()
+    try {
+      const ownerId = await this.room.nextActionable(this.snapshot.ownerId)
+      if (this.active && search === this.search)
+        this.runtime.channel.emit('farm:next-found', { ownerId })
+    } catch (error) {
+      if (this.active && search === this.search)
+        this.setStatus(
+          error instanceof Error ? error.message : 'Could not load friend farms.',
+          'error',
+        )
+    } finally {
+      if (this.active && search === this.search) {
+        this.snapshot.findingFriend = false
+        this.publish()
+      }
+    }
   }
 
   private publish(): void {

@@ -5,7 +5,7 @@ import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import { readableOf } from '@/shared/helpers/index.ts'
 import type { KernelEvents, Readable } from '@/shared/types.ts'
 import { EventBus } from './event-bus.ts'
-import type { FeaturePlugin, GamePlugin, NoChannel, SkinPlugin } from './types.ts'
+import type { FeaturePlugin, GamePlugin, GameSync, NoChannel, SkinPlugin } from './types.ts'
 
 interface KernelInstance {
   events: EventBus<KernelEvents>
@@ -24,7 +24,9 @@ const createEventBus = <TEvents>(): EventBus<TEvents> => new EventBus<TEvents>()
 
 const defineFeature = (plugin: FeaturePlugin): FeaturePlugin => plugin
 
-const defineGame = <TChannel = NoChannel>(game: GamePlugin<TChannel>): GamePlugin<TChannel> => game
+const defineGame = <TChannel = NoChannel, TSync extends GameSync = undefined>(
+  game: GamePlugin<TChannel, TSync>,
+): GamePlugin<TChannel, TSync> => game
 
 const defineSkin = (skin: SkinPlugin): SkinPlugin => skin
 
@@ -72,6 +74,10 @@ export { DELETE_FIELD, SERVER_TIME } from '@/kernel/ports/data.port.ts'
 export { AssetLibraryService } from '@/kernel/host/asset-library.service.ts'
 export { migrateLegacyAppearance } from '@/kernel/host/appearance-migration.service.ts'
 export { readableOf } from '@/shared/helpers/index.ts'
+export { contentKey } from '@/kernel/host/content-key.helper.ts'
+export type { ContentKeyParts } from '@/kernel/host/content-key.helper.ts'
+export { isPartKey, toPartKey } from '@/shared/data/part-key.dto.ts'
+export { isTokenId, toTokenId } from '@/shared/data/token-id.dto.ts'
 export type { KernelInstance, KernelOptions }
 export type * from '@/shared/assets/manifest.dto.ts'
 export type * from '@/shared/data/conversation.dto.ts'
@@ -83,8 +89,17 @@ export type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
 export type * from '@/shared/lobby/layout.dto.ts'
 export type * from '@/shared/types.ts'
 export type * from '@/kernel/ports/auth.port.ts'
+export type * from '@/kernel/ports/assets.port.ts'
+export type * from '@/kernel/ports/content.port.ts'
 export type * from '@/kernel/ports/data.port.ts'
+export type * from '@/kernel/ports/feed.port.ts'
 export type * from '@/kernel/ports/presence.port.ts'
+export type * from '@/kernel/ports/live.port.ts'
+export type * from '@/kernel/ports/peer.port.ts'
 export type * from '@/kernel/ports/relay.port.ts'
+export type * from '@/kernel/ports/room.port.ts'
+export type * from '@/kernel/ports/tokens.port.ts'
+export type * from '@/shared/data/part-key.dto.ts'
+export type * from '@/shared/data/token-id.dto.ts'
 export type * from '@/kernel/ports/session.port.ts'
 export type * from './types.ts'

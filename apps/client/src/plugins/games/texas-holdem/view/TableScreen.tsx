@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { HoldemRuntime } from '../model/sync.dto.ts'
 import { BOARD_SIZE } from '@/plugins/games/texas-holdem/model/constants.ts'
 import type { TableState } from '@/plugins/games/texas-holdem/model/table.dto.ts'
 import { canStartHand } from '@/plugins/games/texas-holdem/model/table.reducer.ts'
@@ -13,7 +13,7 @@ import { TableControls } from './TableControls.tsx'
 import { canLeave, mySeat, myTurn, potLabel, secondsLeft, statusLine } from './table-view.helper.ts'
 
 interface TableScreenProps {
-  runtime: Pick<GameRuntimeContext, 'openRoom' | 'me' | 'now'>
+  runtime: Pick<HoldemRuntime, 'rooms' | 'me' | 'now'>
   tableId: string
   coins: number | null | undefined
   bankroll: Bankroll

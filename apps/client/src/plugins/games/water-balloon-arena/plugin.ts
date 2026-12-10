@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { defineGame } from '@/kernel/sdk.ts'
+import { arenaSync } from './model/sync.dto.ts'
 
 export default defineGame({
   kind: 'game',
@@ -8,5 +9,6 @@ export default defineGame({
   icon: '💧',
   defaultRoomId: 'arena',
   layout: 'panel',
+  sync: arenaSync,
   View: lazy(() => import('./Arena.tsx')),
 })

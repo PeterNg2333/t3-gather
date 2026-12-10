@@ -80,7 +80,9 @@ describe('chat service between teammates', () => {
   test('#general messages arrive live and are announced once, never from history', async () => {
     const [alice, bob] = [person('alice'), person('bob')]
     await alice.chat.send(GENERAL, 'Hello team')
-    await waitFor(() => hasMessage(bob, GENERAL, 'Hello team'))
+    await waitFor(
+      () => hasMessage(bob, GENERAL, 'Hello team') && hasMessage(alice, GENERAL, 'Hello team'),
+    )
     expect(bob.said).toEqual([{ uid: alice.uid, text: 'Hello team', at: expect.any(Number) }])
     expect(alice.said.map((entry) => entry.text)).toEqual(['Hello team'])
 

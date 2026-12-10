@@ -26,6 +26,18 @@ const useGalleryPersonal = (session: SessionPort) => {
     if (!service) return
     let disposed = false
     const objectUrls: string[] = []
+    const selected =
+      current?.source === 'personal'
+        ? service
+            .manifest(current)
+            .then((manifest) => (manifest ? { ref: current, manifest } : null))
+        : Promise.resolve(null)
+    void selected
+      .then((entry) => {
+        if (entry && !disposed)
+          setItems([{ key: personalKey(entry.ref), ...entry, thumbnail: null, error: false }])
+      })
+      .catch(() => undefined)
     const load = async () => {
       try {
         await migrateLegacyAppearance(session)
@@ -39,9 +51,13 @@ const useGalleryPersonal = (session: SessionPort) => {
           )
       }
       if (disposed) return
-      const [active, imports] = await Promise.all([service.active(), service.imports()])
+      const [active, imports, selectedEntry] = await Promise.all([
+        service.active(),
+        service.imports(),
+        selected,
+      ])
       if (disposed) return
-      const entries = [active, ...imports].filter(
+      const entries = [selectedEntry, active, ...imports].filter(
         (entry): entry is { ref: PersonalRef; manifest: AppearanceManifest } => entry !== null,
       )
       const unique = entries.filter(
@@ -54,7 +70,14 @@ const useGalleryPersonal = (session: SessionPort) => {
           Number(personalKey(right.ref) === currentKey) -
           Number(personalKey(left.ref) === currentKey),
       )
-      const next: PersonalItem[] = []
+      setItems(
+        unique.map((entry) => ({
+          key: personalKey(entry.ref),
+          ...entry,
+          thumbnail: null,
+          error: false,
+        })),
+      )
       for (const entry of unique) {
         let thumbnail: string | null = null
         try {
@@ -67,14 +90,15 @@ const useGalleryPersonal = (session: SessionPort) => {
         } catch {
           thumbnail = null
         }
-        next.push({
-          key: personalKey(entry.ref),
-          ...entry,
-          thumbnail,
-          error: thumbnail === null,
-        })
+        if (!disposed)
+          setItems((latest) =>
+            latest.map((item) =>
+              item.key === personalKey(entry.ref)
+                ? { ...item, thumbnail, error: thumbnail === null }
+                : item,
+            ),
+          )
       }
-      if (!disposed) setItems(next)
     }
     void load().catch(() => {
       if (!disposed) setItems([])

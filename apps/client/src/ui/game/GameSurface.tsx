@@ -3,14 +3,16 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   ActiveGameSession,
   AnyGamePlugin,
-  Dispose,
   GameRuntimeContext,
   NoChannel,
 } from '@/kernel/sdk.ts'
 import { useShell } from '@/ui/shell.hooks.ts'
-import type { SceneGame } from '@/ui/types.ts'
-
-type ScenePhase = { status: 'loading' | 'ready' } | { status: 'error'; message: string }
+import {
+  mountGameScene,
+  prepareGameSurface,
+  type ScenePhase,
+  type SurfaceScene,
+} from './game-surface.helper.ts'
 
 const GameNotice = ({ text, busy = false }: { text: string; busy?: boolean }) => (
   <div
@@ -24,7 +26,7 @@ const GameNotice = ({ text, busy = false }: { text: string; busy?: boolean }) =>
   </div>
 )
 
-const SceneSurface = ({ game, runtime }: { game: SceneGame; runtime: GameRuntimeContext }) => {
+const SceneSurface = ({ game, runtime }: { game: SurfaceScene; runtime: GameRuntimeContext }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<ScenePhase>({ status: 'loading' })
   const Overlay = game.overlay
@@ -34,28 +36,7 @@ const SceneSurface = ({ game, runtime }: { game: SceneGame; runtime: GameRuntime
     if (!container) {
       return
     }
-    let cancelled = false
-    let unmount: Dispose | null = null
-    game
-      .load()
-      .then((module) => {
-        if (!cancelled) {
-          unmount = module.mount(container, runtime)
-          setPhase({ status: 'ready' })
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setPhase({
-            status: 'error',
-            message: error instanceof Error ? error.message : String(error),
-          })
-        }
-      })
-    return () => {
-      cancelled = true
-      unmount?.()
-    }
+    return mountGameScene(game, container, runtime, setPhase)
   }, [game, runtime])
 
   return (
@@ -74,15 +55,27 @@ const SceneSurface = ({ game, runtime }: { game: SceneGame; runtime: GameRuntime
 
 const GameSurface = ({ game, active }: { game: AnyGamePlugin; active: ActiveGameSession }) => {
   const { kernel } = useShell()
-  const runtime = useMemo(() => kernel.games.create<NoChannel>(active), [kernel, active])
+  const prepared = useMemo(() => {
+    try {
+      return { game: prepareGameSurface(game) }
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) }
+    }
+  }, [game])
+  const runtime = useMemo(
+    () => (prepared.game ? kernel.games.create<NoChannel>(active) : null),
+    [kernel, active, prepared],
+  )
+  const surface = prepared.game
 
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden">
-      {!runtime && <GameNotice text="Your session ended. Sign in again to play." />}
-      {runtime && game.layout === 'scene' && <SceneSurface game={game} runtime={runtime} />}
-      {runtime && game.layout === 'panel' && (
+      {prepared.error && <GameNotice text={`${game.name} failed: ${prepared.error}`} />}
+      {surface && !runtime && <GameNotice text="Your session ended. Sign in again to play." />}
+      {runtime && surface?.layout === 'scene' && <SceneSurface game={surface} runtime={runtime} />}
+      {runtime && surface?.layout === 'panel' && (
         <Suspense fallback={<GameNotice busy text={`Loading ${game.name}…`} />}>
-          <game.View {...runtime} />
+          <surface.View {...runtime} />
         </Suspense>
       )}
     </div>

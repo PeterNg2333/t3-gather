@@ -12,6 +12,8 @@ import { FISH_IDS } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { WORKSHOP_RECIPES } from '@/plugins/games/qq-farm/model/workshop.catalog.ts'
 import { establishedRoom, act, stockOf } from './farm-overhaul.fixture.ts'
 import { alice, bob, carol, BASE_TIME } from './farm.fixture.ts'
+import { createEventBus } from '@/kernel/sdk.ts'
+import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 
 const overlayFor = (
   room = establishedRoom(),
@@ -28,9 +30,14 @@ const overlayFor = (
   const ownerId = options.ownerId ?? actorId
   const now = options.now ?? BASE_TIME
   return {
+    channel: createEventBus<FarmChannel>(),
     snapshot: {
       locale: options.locale ?? 'en',
       roomState: room,
+      farmSeats: Object.fromEntries(
+        Object.values(room.players).map((farm) => [farm.uid, farm.seat]),
+      ),
+      findingFriend: false,
       ownerId,
       selectedTool: 'smart',
       selectedSeed: 'radish',

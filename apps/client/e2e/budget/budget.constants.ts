@@ -11,6 +11,18 @@ const BUDGET_RUN = {
   outputDir: '.state/budget',
 } as const
 
+const BUDGET_FARM = {
+  foreignActions: 10,
+  actionGapMs: 400,
+  firstCoins: 5_000,
+} as const
+
+const BUDGET_ARENA = {
+  matchMs: 20_000,
+  moveGapMs: 250,
+  connectMs: 25_000,
+} as const
+
 const BUDGET_EMULATOR = {
   projectId: 'demo-t3-gather',
   namespace: 'demo-t3-gather-default-rtdb',
@@ -19,4 +31,4 @@ const BUDGET_EMULATOR = {
   adminHeaders: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
 } as const
 
-export { BUDGET_EMULATOR, BUDGET_PROBE, BUDGET_RUN }
+export { BUDGET_ARENA, BUDGET_EMULATOR, BUDGET_FARM, BUDGET_PROBE, BUDGET_RUN }

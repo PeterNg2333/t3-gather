@@ -8,16 +8,25 @@ import {
 import type * as z from 'zod/mini'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import type { Roster, RosterEntry } from '@/kernel/ports/presence.port.ts'
-import { UserStatusSchema } from '@/shared/data/presence.dto.ts'
+import {
+  UserRosterSchema,
+  UserStatusSchema,
+  type PresenceLocation,
+  type RosterLocation,
+} from '@/shared/data/presence.dto.ts'
+import {
+  InteractionSessionSchema,
+  type InteractionSession,
+} from '@/shared/lobby/object-interaction.dto.ts'
 import type { Dispose, PositionSample, Uid } from '@/shared/types.ts'
 
-const buildRoster = (value: unknown): Roster => {
+const buildRoster = (value: unknown, compact = false): Roster => {
   if (typeof value !== 'object' || value === null) {
     return {}
   }
   return Object.fromEntries(
     Object.entries(value).flatMap(([uid, raw]) => {
-      const parsed = UserStatusSchema.safeParse(raw)
+      const parsed = (compact ? UserRosterSchema : UserStatusSchema).safeParse(raw)
       if (!parsed.success) {
         return []
       }
@@ -36,6 +45,30 @@ const buildRoster = (value: unknown): Roster => {
       return [[uid, entry]]
     }),
   )
+}
+
+const coarseLocation = (location: PresenceLocation): RosterLocation =>
+  location.area === 'lobby'
+    ? { area: 'lobby' }
+    : { area: 'game', gameId: location.gameId, roomId: location.roomId }
+
+const buildCompactRoster = (value: unknown): Roster => buildRoster(value, true)
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const liveInteractions = (value: unknown, now: number): Record<string, InteractionSession> => {
+  const sessions: Record<string, InteractionSession> = {}
+  if (!isRecord(value)) return sessions
+  for (const [objectId, rawAnchors] of Object.entries(value)) {
+    if (!isRecord(rawAnchors)) continue
+    for (const [anchorId, rawSession] of Object.entries(rawAnchors)) {
+      const parsed = InteractionSessionSchema.safeParse(rawSession)
+      if (parsed.success && parsed.data.leaseExpiresAt > now)
+        sessions[`${objectId}/${anchorId}`] = parsed.data
+    }
+  }
+  return sessions
 }
 
 const quantizeSample = (sample: PositionSample, serverNowMs: number): PositionSample => ({
@@ -93,5 +126,14 @@ const watchFreshChildren = <TValue extends { t: number }>(
   return () => stops.forEach((stop) => stop())
 }
 
-export { buildRoster, createDocumentTabActivity, isSameMotion, quantizeSample, watchFreshChildren }
+export {
+  buildRoster,
+  buildCompactRoster,
+  coarseLocation,
+  createDocumentTabActivity,
+  isSameMotion,
+  liveInteractions,
+  quantizeSample,
+  watchFreshChildren,
+}
 export type { FreshChildren }

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { User } from '@/kernel/sdk.ts'
 import { createFarmSnapshot } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
-import type { FarmChannel, FarmPanel } from '@/plugins/games/qq-farm/channel.types.ts'
+import type { FarmPanel } from '@/plugins/games/qq-farm/channel.types.ts'
 import type { FarmAction, FarmActionFeedback } from '@/plugins/games/qq-farm/model/types.ts'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
 import type { FarmUiSnapshot } from '../channel.types.ts'
 import { startVisibleInterval } from '@/shared/helpers/visible-interval.helper.ts'
 import { readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
@@ -15,7 +15,7 @@ interface Notice {
   action?: FarmAction
   result?: FarmActionFeedback
 }
-const useFarmOverlayState = (runtime: GameRuntimeContext<FarmChannel>) => {
+const useFarmOverlayState = (runtime: FarmRuntime) => {
   const [snapshot, setSnapshot] = useState(() => createFarmSnapshot(runtime))
   const [teammates, setTeammates] = useState<readonly User[]>(() => runtime.teammates.get())
   const [panel, setPanel] = useState<{ name: FarmPanel; plotIndex?: number }>(() => ({

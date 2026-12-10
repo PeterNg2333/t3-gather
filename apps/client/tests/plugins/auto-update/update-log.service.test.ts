@@ -1,6 +1,12 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import type { DataPort } from '@/kernel/sdk.ts'
 import { UPDATE_LOG } from '@/plugins/auto-update/update-log.catalog.ts'
 import { createUpdateLogService, updateLogKey } from '@/plugins/auto-update/update-log.service.ts'
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('update log catalog', () => {
   test('lists unique release ids with strictly descending revisions so newer releases open for existing users', () => {
@@ -18,6 +24,142 @@ describe('update log catalog', () => {
 })
 
 describe('update log read marker', () => {
+  test('acknowledges locally while one deduplicated receipt is still pending', async () => {
+    const values = new Map<string, string>()
+    const notes = createUpdateLogService({
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => {
+        values.set(key, value)
+      },
+    })
+    let finish: (marker: { releaseId: string; revision: number }) => void = () => {}
+    const transact = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    const data = { transact, watchDoc: () => () => {} } as unknown as DataPort
+    const stop = notes.watch(
+      data,
+      'alice',
+      () => {},
+      () => {},
+    )
+    notes.acknowledge(data, 'alice', 'release-1', 1)
+    notes.acknowledge(data, 'alice', 'release-1', 1)
+    expect(notes.isUnread('alice', 'release-1', 1)).toBe(false)
+    expect(notes.isUnread('bob', 'release-1', 1)).toBe(true)
+    expect(transact).toHaveBeenCalledOnce()
+    finish({ releaseId: 'release-1', revision: 1 })
+    await vi.waitFor(() => expect(values.get('gather:update-log-pending:alice')).toBe('null'))
+    notes.acknowledge(data, 'alice', 'release-1', 1)
+    expect(transact).toHaveBeenCalledOnce()
+    stop()
+  })
+
+  test('bounds receipt retries and resumes the durable outbox on reconnect', async () => {
+    vi.useFakeTimers()
+    const online = new EventTarget()
+    vi.stubGlobal('window', online)
+    const values = new Map<string, string>()
+    const notes = createUpdateLogService({
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => {
+        values.set(key, value)
+      },
+    })
+    const transact = vi.fn().mockRejectedValue(new Error('offline'))
+    const data = { transact, watchDoc: () => () => {} } as unknown as DataPort
+    const stop = notes.watch(
+      data,
+      'alice',
+      () => {},
+      () => {},
+    )
+    notes.acknowledge(data, 'alice', 'release-1', 1)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(transact).toHaveBeenCalledTimes(4)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(transact).toHaveBeenCalledTimes(4)
+    expect(JSON.parse(values.get('gather:update-log-pending:alice')!)).toEqual({
+      releaseId: 'release-1',
+      revision: 1,
+    })
+    transact.mockResolvedValue({ releaseId: 'release-1', revision: 1 })
+    online.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(transact).toHaveBeenCalledTimes(5)
+    expect(values.get('gather:update-log-pending:alice')).toBe('null')
+    stop()
+    online.dispatchEvent(new Event('online'))
+    expect(transact).toHaveBeenCalledTimes(5)
+  })
+
+  test('replays an unsent receipt after reload and preserves cross-device acknowledgement', async () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value)
+      },
+    }
+    const offline = createUpdateLogService(storage)
+    offline.acknowledge({} as DataPort, 'alice', 'release-1', 1)
+    const reloaded = createUpdateLogService(storage)
+    const transact = vi.fn(async () => ({ releaseId: 'release-1', revision: 1 }))
+    const data = { transact, watchDoc: () => () => {} } as unknown as DataPort
+    const stop = reloaded.watch(
+      data,
+      'alice',
+      () => {},
+      () => {},
+    )
+    await vi.waitFor(() => expect(values.get('gather:update-log-pending:alice')).toBe('null'))
+    expect(transact).toHaveBeenCalledOnce()
+    stop()
+    const other = createUpdateLogService({ getItem: () => null, setItem: () => {} })
+    const remote = {
+      watchDoc: (_ref: unknown, receive: (value: unknown) => void) => {
+        receive({ updateLogRead: { releaseId: 'release-1', revision: 1 } })
+        return () => {}
+      },
+    } as unknown as DataPort
+    const stopRemote = other.watch(
+      remote,
+      'alice',
+      () => {},
+      () => {},
+    )
+    expect(other.isUnread('alice', 'release-1', 1)).toBe(false)
+    expect(other.isUnread('alice', 'release-2', 2)).toBe(true)
+    stopRemote()
+  })
+  test('automatic acknowledgement and Got it share one pending save and retry after failure', async () => {
+    const notes = createUpdateLogService({ getItem: () => null, setItem: () => {} })
+    let finish: (marker: { releaseId: string; revision: number }) => void = () => {}
+    const transact = vi.fn(
+      () =>
+        new Promise<{ releaseId: string; revision: number }>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const data = { transact } as unknown as DataPort
+    const first = notes.saveRead(data, 'alice', 'release-1', 1)
+    const second = notes.saveRead(data, 'alice', 'release-1', 1)
+    expect(second).toBe(first)
+    expect(transact).toHaveBeenCalledOnce()
+    finish({ releaseId: 'release-1', revision: 1 })
+    await Promise.all([first, second])
+    expect(notes.isUnread('alice', 'release-1', 1)).toBe(false)
+    transact.mockRejectedValueOnce(new Error('offline'))
+    await expect(notes.saveRead(data, 'alice', 'release-2', 2)).rejects.toThrow('offline')
+    const retry = notes.saveRead(data, 'alice', 'release-2', 2)
+    finish({ releaseId: 'release-2', revision: 2 })
+    await retry
+    expect(transact).toHaveBeenCalledTimes(3)
+  })
+
   test('an older tab cannot make an acknowledged newer release unread again', () => {
     const values = new Map<string, string>()
     const storage = {

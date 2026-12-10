@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
-import { personalKey, personalAssetKey } from './personal-appearance-key.helper.ts'
+import type { InterestChange } from '@/engine/interest.helper.ts'
+import { personalKey } from './personal-appearance-key.helper.ts'
 import type { AssetLoader } from '@/engine/asset-loader.ts'
 import { type AvatarService } from '@/engine/avatar.ts'
 import { PHASER_CONSTANTS } from '@/engine/constants.ts'
@@ -26,6 +27,7 @@ export const ENTITY_LAYER_CONFIG = {
   walkSheet: { columns: 3, frames: 12, rows: { down: 0, left: 1, right: 2, up: 3 } },
   placeholder: { width: 32, height: 48, body: 0xe2e8f0, outline: 0x334155, eyes: 0x1e293b },
   followLerp: 0.12,
+  interestTiles: { enter: 2, leave: 3 },
 } as const
 
 export interface EntityNode {
@@ -49,6 +51,7 @@ export interface EntityNode {
   appearanceFrameKey: string | null
   appearanceIdentity: string | null
   appearanceReady: boolean
+  culled: boolean
 }
 
 abstract class LobbyEntityBaseLayer {
@@ -94,7 +97,7 @@ abstract class LobbyEntityBaseLayer {
     const now = Date.now()
     for (const node of this.nodes.values()) {
       const ref = node.entity.appearanceRef
-      if (ref?.source !== 'personal' || !this.personalInView(node)) continue
+      if (ref?.source !== 'personal' || !this.isInView(node)) continue
       if (now - (this.lastPersonalChecks.get(personalKey(ref)) ?? 0) < 60_000) continue
       this.failedPersonalManifests.delete(personalKey(ref))
       this.ensurePersonalManifest(ref, this.activeNamespace, true)
@@ -115,7 +118,10 @@ abstract class LobbyEntityBaseLayer {
     namespace: string,
     force?: boolean,
   ): void
-  protected abstract personalInView(node: EntityNode): boolean
+  protected abstract isInView(node: EntityNode): boolean
+  protected abstract refreshInterest(entities: Iterable<LobbyEntity>): readonly string[]
+  protected abstract cull(node: EntityNode): void
+  protected abstract prunePersonalTextures(): void
   protected abstract ensurePlaceholder(): string
   protected abstract releaseCustomImage(node: EntityNode): void
   protected abstract releaseActionSheet(node: EntityNode): void
@@ -148,6 +154,7 @@ abstract class LobbyEntityBaseLayer {
     reactions: LobbyReactionLayer,
     assetLoader: AssetLoader,
     protected readonly getPersonalAppearance?: () => PersonalAppearanceReader | undefined,
+    protected readonly onEntityInterest?: (change: InterestChange<string>) => void,
   ) {
     this.scene = scene
     this.tileSize = tileSize
@@ -191,10 +198,12 @@ abstract class LobbyEntityBaseLayer {
       }
     }
 
+    this.refreshInterest(entities)
     for (const entity of entities) {
       this.upsert(entity, activeNamespace)
       if (
         entity.appearanceRef?.source === 'personal' &&
+        this.nodes.get(entity.id)?.culled === false &&
         (typeof navigator === 'undefined' || navigator.onLine !== false) &&
         Date.now() - (this.lastPersonalChecks.get(personalKey(entity.appearanceRef)) ?? 0) >=
           15 * 60_000
@@ -204,43 +213,21 @@ abstract class LobbyEntityBaseLayer {
     if (Date.now() - this.lastPersonalPruneAt >= 1_000) this.prunePersonalTextures()
   }
 
-  protected prunePersonalTextures(): void {
-    const now = Date.now()
-    this.lastPersonalPruneAt = now
-    for (const [key, record] of this.personalTextureBytes) {
-      if (now - record.usedAt < 5_000 || this.pendingAppearanceAssets.has(key)) continue
-      if (this.personalTextureInView(key)) continue
-      if ([...this.nodes.values()].some((node) => node.sprite.texture.key === key)) continue
-      if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
-      this.personalTextureBytes.delete(key)
-      this.personalTextureKeys.delete(key)
-    }
-  }
-
-  protected personalTextureInView(textureKey: string): boolean {
-    return [...this.nodes.values()].some((node) => {
-      const ref = node.entity.appearanceRef
-      if (ref?.source !== 'personal' || !this.personalInView(node)) return false
-      const manifest = this.personalManifests.get(personalKey(ref))
-      return (
-        manifest?.payloads.some(
-          (payload) =>
-            payload.layer !== 'thumbnail' &&
-            this.avatarService.textureForAsset(
-              personalAssetKey(ref, payload.id),
-              this.activeNamespace,
-            ) === textureKey,
-        ) ?? false
-      )
-    })
-  }
-
   spriteOf(entityId: string): Phaser.GameObjects.Sprite | null {
     return this.nodes.get(entityId)?.sprite ?? null
   }
 
+  private *trackedEntities(): Generator<LobbyEntity> {
+    for (const node of this.nodes.values()) yield node.entity
+  }
+
   layout(activeNamespace: string): void {
+    for (const entityId of this.refreshInterest(this.trackedEntities())) {
+      const node = this.nodes.get(entityId)
+      if (node) this.upsert(node.entity, activeNamespace)
+    }
     for (const node of this.nodes.values()) {
+      if (node.culled) continue
       const ref = node.entity.appearanceRef
       if (ref && ref.source !== 'default' && node.appearanceFrameKey !== null) {
         const manifest =
@@ -271,6 +258,7 @@ abstract class LobbyEntityBaseLayer {
     for (const entityId of [...this.nodes.keys()]) {
       this.remove(entityId)
     }
+    this.refreshInterest([])
     this.chrome.destroy()
     this.mounts.destroy()
     this.effects.forEach((effect) => effect.destroy())
@@ -323,11 +311,18 @@ abstract class LobbyEntityBaseLayer {
         appearanceFrameKey: null,
         appearanceIdentity: null,
         appearanceReady: false,
+        culled: false,
       }
       this.nodes.set(entity.id, node)
     }
 
     node.entity = entity
+    if (!this.isInView(node)) {
+      this.cull(node)
+      return
+    }
+    if (node.culled) node.sprite.setActive(true)
+    node.culled = false
     this.applyAppearance(node, activeNamespace)
     const action =
       node.renderedActionSheet && entity.appearanceRef && entity.appearanceRef.source !== 'default'

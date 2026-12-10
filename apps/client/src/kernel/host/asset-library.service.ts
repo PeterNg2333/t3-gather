@@ -22,6 +22,7 @@ class AssetLibraryService {
   constructor(
     private readonly data: DataPort,
     private readonly uid: string,
+    private readonly assertWriter: () => void = () => {},
   ) {}
   private start(): void {
     this.stop ??= this.data.watchDoc(
@@ -46,11 +47,15 @@ class AssetLibraryService {
     }
   }
   async upload(file: File, kind: AssetKind): Promise<string> {
+    this.assertWriter()
     const imageUrl = await prepareAssetUpload(file, kind)
+    this.assertWriter()
     const assetId = this.data.newId()
     return this.data.transact(async (transaction) => {
+      this.assertWriter()
       const ref = { collection: 'assetLibraries' as const, id: this.uid }
       const current = await transaction.get(ref)
+      this.assertWriter()
       const next = addAsset(
         current ?? emptyAssetLibrary(),
         {
@@ -66,9 +71,12 @@ class AssetLibraryService {
     })
   }
   async remove(slotId: AssetSlotId, assetId: string): Promise<void> {
+    this.assertWriter()
     await this.data.transact(async (transaction) => {
+      this.assertWriter()
       const ref = { collection: 'assetLibraries' as const, id: this.uid }
       const current = await transaction.get(ref)
+      this.assertWriter()
       if (current?.slots[slotId]?.id !== assetId)
         throw new Error('This asset changed in another tab. Refresh your selection and try again.')
       transaction.set(ref, {

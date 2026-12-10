@@ -25,6 +25,7 @@ const MOVE_MS = 150
 const SPEED_STEP_MS = 50
 const MATCH_MS = 150_000
 const CONNECT_MS = 25_000
+const DIRECT_GRACE_MS = 5000
 const IDLE_MS = 600_000
 const BALLOON_MS = 2300
 const STARTING_POWER = { capacity: 1, range: 2, speed: 1 }
@@ -36,6 +37,7 @@ const POWER_LABELS = {
 }
 const TRAP_MS = 3500
 const SPLASH_MS = 350
+const ROOM_VERSION = 3
 
 export {
   BALLOON_MS,
@@ -43,6 +45,7 @@ export {
   CONNECT_MS,
   CRATES,
   DIRECTIONS,
+  DIRECT_GRACE_MS,
   DROPS_PER_SIDE,
   FRAME_MS,
   HEIGHT,
@@ -54,6 +57,7 @@ export {
   MOVE_MS,
   POWER_UPS,
   POWER_LABELS,
+  ROOM_VERSION,
   SPAWNS,
   SPLASH_MS,
   SPEED_STEP_MS,

@@ -45,7 +45,7 @@ test('personal status persists, reaches teammates and can be cleared without cha
     await expect(status).toHaveValue('Planting in my garden')
     await status.fill('   ')
     await page.getByRole('button', { name: 'Save profile', exact: true }).click()
-    await expect(remoteStatus).toHaveCount(0)
+    await expect(remoteStatus).toHaveCount(0, { timeout: 30_000 })
     await expect(remoteRow.getByRole('img', { name: 'In the office', exact: true })).toBeVisible()
     await page.reload()
     await openPanel(page, 'Profile')

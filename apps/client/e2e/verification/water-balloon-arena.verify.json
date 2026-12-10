@@ -8,16 +8,16 @@
     "expectedObservation": "Both browsers see the same moves, balloons, and power-ups in real time, the trapped player loses, and the room returns to Ready room for the next match."
   },
   "guardrails": {
-    "maxBounds": "Max 4 seats per room, 2 or 4 players per match, 3 balloons and range 4 per player, 150-second matches. Firestore writes only happen for room setup and results, never per frame. RTDB relay traffic happens only for players without an open WebRTC connection: inputs keep the last 8 packets, and frames keep only the latest packet (at most 16,000 characters).",
-    "legacySaveBehavior": "Version 1 rooms from the turn-based build read as an empty room, and frames without a facing field default to facing down.",
+    "maxBounds": "Max 4 seats per room, 2 or 4 players per match, 3 balloons and range 4 per player, 150-second matches. Firestore writes only happen for room setup and results, never for connection signals or per frame. Connection signals use 3 small RTDB relay messages per guest. RTDB relay traffic for match data happens only for players without an open WebRTC connection: inputs keep the last 8 packets, and frames keep only the latest packet (at most 16,000 characters).",
+    "legacySaveBehavior": "Version 1 rooms from the turn-based build read as an empty room. Version 2 rooms read as version 3 rooms without their connection signals. Frames without a facing field default to facing down.",
     "otherPlayersView": "Teammates who are not seated see the live board read-only with a join or wait message. Practice matches run only in the local browser.",
     "viewportCheck": "The arena has no horizontal scroll at 1440x900, 900x500, 640x480, and 390x320."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/water-balloon-arena.spec.ts",
-    "controlledFailureCase": "Start match stays disabled while only one player has joined the room. When the browsers block direct WebRTC connections, the match still starts and runs through the RTDB relay.",
+    "controlledFailureCase": "Start match stays disabled while only one player has joined the room. When the browsers block direct WebRTC connections, the match still starts after a 5-second grace period and runs through the RTDB relay.",
     "snapshotAccounts": ["alice@example.com", "bob@example.com"],
     "status": "in-sync",
-    "changeNote": "Adds an RTDB relay that starts with WebRTC and carries the match when a direct connection cannot open, and a second free STUN server (Cloudflare)."
+    "changeNote": "Moves WebRTC, relay fallback, and ICE settings into the kernel peer session. Connection signals use the RTDB relay instead of the Firestore room document."
   }
 }

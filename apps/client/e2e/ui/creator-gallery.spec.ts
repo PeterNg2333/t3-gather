@@ -54,6 +54,11 @@ const openGallery = async (page: Page): Promise<Locator> => {
   const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
   await expect(gallery).toBeVisible()
   await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toBeVisible()
+  const thumbnail = gallery.getByRole('button', { name: 'Preview my appearance' }).locator('img')
+  await expect(thumbnail).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
   await gallery.getByRole('button', { name: 'Preview my appearance' }).click()
   await expect(gallery.getByLabel('Appearance details')).toContainText('e2e-dave-avatar · v-')
   await expect(gallery.getByLabel('Appearance details')).toContainText('Dave renamed appearance')

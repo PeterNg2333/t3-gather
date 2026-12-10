@@ -20,8 +20,8 @@ const writeBatch: typeof sdk.writeBatch = (firestore) => tally.tracked(sdk.write
 const runTransaction: typeof sdk.runTransaction = (firestore, update, options) =>
   sdk.runTransaction(firestore, (transaction) => update(tally.tracked(transaction)), options)
 
-const getDoc = tally.counted('reads', sdk.getDoc)
-const getDocFromServer = tally.counted('reads', sdk.getDocFromServer)
+const getDoc = tally.read(sdk.getDoc)
+const getDocFromServer = tally.read(sdk.getDocFromServer)
 const getCountFromServer = tally.counted('reads', sdk.getCountFromServer)
 const getAggregateFromServer = tally.counted('reads', sdk.getAggregateFromServer)
 const getDocs = tally.sized(sdk.getDocs)

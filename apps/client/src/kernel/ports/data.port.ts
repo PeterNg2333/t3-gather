@@ -1,10 +1,12 @@
 import type { ConversationDoc, MessageDoc, UserStateDoc } from '@/shared/data/conversation.dto.ts'
-import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
+import type { GameRoomDoc, GameRoomPartDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 import type { SkillDoc, StoredSkillDoc } from '@/shared/lobby/skill/skill.types.ts'
 import type { ObjectPresetBinding } from '@/shared/lobby/object-interaction.dto.ts'
+import type { Interest } from '@/kernel/ports/feed.port.ts'
+import type { PartitionedRoom, RoomSpec, RoomTokenContext } from '@/kernel/ports/room.port.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
@@ -22,13 +24,14 @@ interface CollectionDocs {
   messages: MessageDoc
   userState: UserStateDoc
   gameRooms: GameRoomDoc
+  parts: GameRoomPartDoc
   invitations: InvitationDoc
   skills: SkillDoc
 }
 
 type CollectionName = keyof CollectionDocs
 
-type NestedCollectionName = 'messages'
+type NestedCollectionName = 'messages' | 'parts'
 
 type CollectionRef<TName extends CollectionName = CollectionName> =
   TName extends NestedCollectionName
@@ -106,11 +109,13 @@ interface DataPort {
     ref: DocRef<TName>,
     receive: ReceiveDoc<TName>,
     fail: FailHandler,
+    interest?: Interest,
   ): Dispose
   watchQuery<TName extends CollectionName>(
     query: QuerySpec<TName>,
     receive: ReceiveDocs<TName>,
     fail: FailHandler,
+    interest?: Interest,
   ): Dispose
   set<TName extends CollectionName>(ref: DocRef<TName>, data: WriteDoc<TName>): Promise<void>
   merge<TName extends CollectionName>(
@@ -125,6 +130,12 @@ interface DataPort {
   batch(write: (writer: DataWriter) => void): Promise<void>
   transact<TResult>(run: (transaction: DataTransaction) => Promise<TResult>): Promise<TResult>
   openGameRoom<TState>(gameId: string, roomId: string): GameRoom<TState>
+  openPartitionedRoom<TBoard, TPart>(
+    gameId: string,
+    roomId: string,
+    spec: RoomSpec<TBoard, TPart>,
+    tokens?: RoomTokenContext,
+  ): PartitionedRoom<TBoard, TPart>
 }
 
 export { DELETE_FIELD, SERVER_TIME }

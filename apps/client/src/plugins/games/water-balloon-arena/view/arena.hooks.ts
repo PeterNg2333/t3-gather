@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { ArenaRuntime } from '../model/sync.dto.ts'
 import type { AvatarLookup } from './ArenaBoard.tsx'
 import {
   ArenaSession,
@@ -10,30 +10,28 @@ import {
   COMPUTER_AVATAR,
   COMPUTER_UID,
 } from '@/plugins/games/water-balloon-arena/model/bot.helper.ts'
-import { STUN_SERVERS } from '@/plugins/games/water-balloon-arena/session/peer.helper.ts'
 import { PracticeSession } from '@/plugins/games/water-balloon-arena/session/practice-session.service.ts'
 
 type Runtime = Pick<
-  GameRuntimeContext,
-  'openRoom' | 'openRelay' | 'location' | 'me' | 'now' | 'teammates' | 'avatarArt'
+  ArenaRuntime,
+  'openRoom' | 'openPeer' | 'location' | 'me' | 'now' | 'teammates' | 'avatarArt'
 >
 
-const useArenaSession = ({ openRoom, openRelay, location, me }: Runtime) => {
+const useArenaSession = ({ openRoom, openPeer, location, me }: Runtime) => {
   const [view, setView] = useState(initialView)
   const session = useRef<ArenaSession | null>(null)
   const { roomId } = location
   const { uid } = me
   useEffect(() => {
-    const current = new ArenaSession(openRoom<unknown>(roomId), uid, setView, {
-      iceServers: STUN_SERVERS,
-      openRelay: (round) => openRelay(`${roomId}~${round}`),
-    })
+    const current = new ArenaSession(openRoom<unknown>(roomId), uid, setView, (round, options) =>
+      openPeer(`${roomId}~${round}`, options),
+    )
     session.current = current
     return () => {
       session.current = null
       current.dispose()
     }
-  }, [openRoom, openRelay, roomId, uid])
+  }, [openRoom, openPeer, roomId, uid])
   return { view, session }
 }
 
