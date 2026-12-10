@@ -91,8 +91,21 @@ test('two players preload the complete official appearance and reuse it while wa
       },
     )
     expect(saved.ok()).toBe(true)
-    await expect.poll(() => [...loaded.alice].sort()).toEqual(['down', 'right', 'up'])
-    await expect.poll(() => [...loaded.bob].sort()).toEqual(['down', 'right', 'up'])
+    for (const [name, viewer] of [
+      ['alice', alice],
+      ['bob', bob],
+    ] as const) {
+      await viewer.bringToFront()
+      await officeFloor(viewer).locator('canvas').focus()
+      await expect(viewer.locator('html')).toHaveAttribute('data-view-activity', 'active')
+      await expect(officeFloor(viewer)).toHaveAttribute('data-scene-ready', 'true')
+      await expect
+        .poll(async () =>
+          (await officeFloor(viewer).getAttribute('data-players'))?.split(',').sort(),
+        )
+        .toEqual([aliceUid, bobUid].sort())
+      await expect.poll(() => [...loaded[name]].sort()).toEqual(['down', 'right', 'up'])
+    }
 
     const legacy = await request.patch(
       `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${bobUid}?updateMask.fieldPaths=avatar`,
