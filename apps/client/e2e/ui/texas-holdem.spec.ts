@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
-import { openFarm } from '#e2e/support/farm.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { farmFixture } from './farm-fixture.helper.ts'
 
@@ -11,11 +10,6 @@ const openHoldem = async (page: Page) => {
   await page.getByRole('button', { name: 'Games', exact: true }).click()
   await page.getByRole('menuitem', { name: GAME, exact: true }).click()
   return page.getByRole('region', { name: GAME, exact: true })
-}
-
-const joinFarm = async (page: Page) => {
-  await openFarm(page)
-  await page.getByRole('button', { name: 'Exit game', exact: true }).click()
 }
 
 const seatOf = (game: Locator, name: string) =>
@@ -43,19 +37,21 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
   test.setTimeout(150_000)
   const other = await browser.newContext({ baseURL })
   try {
+    const outsiderContext = await browser.newContext({ baseURL })
+    try {
+      const newcomer = await outsiderContext.newPage()
+      await signInAs(newcomer, 'carol')
+      const early = await openHoldem(newcomer)
+      await expect(early.getByRole('status').filter({ hasText: 'No farm yet' })).toBeVisible()
+      await early.getByRole('button', { name: 'Open table' }).first().click()
+      await expect(early.getByRole('button', { name: 'Open table and sit' })).toBeDisabled()
+    } finally {
+      await outsiderContext.close()
+    }
+
     const teammate = await other.newPage()
     await signInAs(page, 'alice')
     await signInAs(teammate, 'bob')
-
-    const early = await openHoldem(page)
-    await expect(early.getByRole('status').filter({ hasText: 'No farm yet' })).toBeVisible()
-    await early.getByRole('button', { name: 'Open table' }).first().click()
-    await expect(early.getByRole('button', { name: 'Open table and sit' })).toBeDisabled()
-    await early.getByRole('button', { name: 'Cancel' }).click()
-    await page.getByRole('button', { name: 'Exit game', exact: true }).click()
-
-    await joinFarm(page)
-    await joinFarm(teammate)
     const aliceFarm = await farmFixture(request, 'Alice')
     const bobFarm = await farmFixture(request, 'Bob')
     await aliceFarm.update((farm) => void (farm.coins = 1000))
