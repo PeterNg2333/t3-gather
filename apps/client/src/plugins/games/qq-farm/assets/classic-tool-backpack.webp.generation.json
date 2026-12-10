@@ -1,0 +1,27 @@
+{
+  "tool": "image_gen.imagegen",
+  "mode": "built-in",
+  "useCase": "precise-object-edit",
+  "prompt": "Use case: precise-object-edit.\nAsset type: one transparent 3 by 3 game toolbar icon atlas, high resolution 1536 by 1536.\nInput image is a reference image: the nine small QQ Farm toolbar icons. Re-create their recognizable shapes, rich warm painted 3D cartoon shading, rounded highlights, thick dark brown internal outline, and clean warm white sticker border. Preserve the same camera angles, hues and playful early social-farm-game style. This is artwork extraction / faithful re-creation of those nine tools, NOT a new modern icon set.\nGrid: exactly 3 equal columns by 3 equal rows, no grid lines, each icon centered in its own equal square with 12 percent transparent margin. Exactly one icon per cell. Row-major order:\nRow 1 left: blue spade blade pointing lower left, short golden shaft and big rounded yellow D handle at upper right.\nRow 1 middle: rounded golden brown backpack / sack with broad curved straps, orange shaded side panels and bright gold buckle. Same rounded front-facing silhouette as the reference, not a rectangular modern schoolbag.\nRow 1 right: turquoise watering can leaning toward the left, big bulbous round water chamber on the right, short spout and shower head projecting left, thick pale rim and rounded handle arch. Preserve its reference orientation.\nRow 2 left: squat creamy bottle with orange red spray trigger, red label and warm brown shading.\nRow 2 middle: matching squat creamy bottle with green spray trigger and green label.\nRow 2 right: white / ivory gardening glove making a CURLED GRABBING HAND, fingers grouped together and bending down toward the left, thumb curled on the left, wrist cuff toward lower right. Match the reference fist-like harvest hand, no spread fingers, no open palm.\nRow 3 left: same CURLED GRABBING HAND as previous cell but entirely bright golden yellow with orange side shading, matching the reference harvest-all glove.\nRow 3 middle: small dark timber warehouse barn, steep black brown roof, deep open door, a small cream signboard on a post at upper left, miniature golden warm wooden base. Same angle as the reference.\nRow 3 right: golden wooden toolbox basket with pale gloves, papers and short tools poking out, teal/orange small accents, curved shaded sides.\nTransparent background everywhere outside the nine icon silhouettes. No grass, soil, water, scenery, square backplates, toolbar base, buttons, text, Chinese characters, numbers, logos, watermark or drop shadows on the background. Retain the white sticker outline around EACH tool. All nine clear and complete, none touching or clipped, readable at 48 pixels. Painterly game raster illustrations with rich highlights and volume, not flat vector line icons.",
+  "sourceReference": "user-provided QQ Farm toolbar crop",
+  "sourceGrid": {
+    "columns": 3,
+    "rows": 3,
+    "width": 1254,
+    "height": 1254
+  },
+  "output": {
+    "width": 256,
+    "height": 256,
+    "format": "webp",
+    "quality": 0.97
+  },
+  "processing": "Isolated each main opaque component, retained antialiased original pixels near its boundary, removed detached background alpha noise, fitted to a 232 pixel box with a shared bottom baseline.",
+  "id": "backpack",
+  "sourceBox": {
+    "left": 443,
+    "top": 61,
+    "width": 351,
+    "height": 322
+  }
+}

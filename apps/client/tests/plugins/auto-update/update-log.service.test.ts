@@ -1,5 +1,21 @@
 import { describe, expect, test } from 'vitest'
+import { UPDATE_LOG } from '@/plugins/auto-update/update-log.catalog.ts'
 import { createUpdateLogService, updateLogKey } from '@/plugins/auto-update/update-log.service.ts'
+
+describe('update log catalog', () => {
+  test('lists unique release ids with strictly descending revisions so newer releases open for existing users', () => {
+    const ids = new Set<string>()
+    for (let index = 0; index < UPDATE_LOG.length; index += 1) {
+      const current = UPDATE_LOG[index]!
+      expect(ids.has(current.id)).toBe(false)
+      ids.add(current.id)
+      const previous = UPDATE_LOG[index + 1]
+      if (previous) {
+        expect(current.revision).toBeGreaterThan(previous.revision)
+      }
+    }
+  })
+})
 
 describe('update log read marker', () => {
   test('an older tab cannot make an acknowledged newer release unread again', () => {

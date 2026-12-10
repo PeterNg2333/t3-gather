@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Uid, User } from '@/kernel/sdk.ts'
-import { canVisitorStealPlot, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { friendActionCounts } from '../model/production-view.helper.ts'
 import { isDogActive } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import type {
   ActivityEntry,
@@ -34,16 +34,12 @@ const FarmFriendStatus = ({
 }) => {
   const { t } = useFarmLocale()
   if (!farm) return <p className="farm-muted">{t('noFarm')}</p>
-  const ripe = farm.plots.filter((plot) => canVisitorStealPlot(plot, seat, now)).length
-  const care = farm.plots.filter((plot) => {
-    const c = evaluatePlot(plot, now)
-    return c.dry || c.weeds || c.pests
-  }).length
+  const counts = friendActionCounts(farm, seat, now)
   return (
     <p className="farm-muted">
       {[
         t('level', { level: farm.level }),
-        ripe ? t('ripeCount', { n: ripe }) : care ? t('careCount', { n: care }) : t('peaceful'),
+        t('friendSummary', counts),
         isDogActive(farm.dog, now) ? '🛡' : '',
       ].join(' · ')}
     </p>

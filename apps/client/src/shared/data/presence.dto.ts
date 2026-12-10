@@ -44,6 +44,7 @@ const PositionSampleSchema: z.ZodMiniType<PositionSample> = z.object({
   m: z.boolean(),
   t: EpochMsSchema,
   action: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,31}$/))),
+  mount: z.optional(z.literal('horse')),
   arena: z.optional(
     z.object({
       hp: z.int().check(z.gte(0), z.lte(500)),
@@ -61,18 +62,59 @@ const ProjectileShotSchema = z.object({
   n: z.int().check(z.gte(0)),
 })
 
+const SkillCastSchema = z.object({
+  k: z.literal('skill'),
+  x: z.number(),
+  y: z.number(),
+  a: z.int().check(z.gte(0), z.lt(360)),
+  t: EpochMsSchema,
+  n: z.int().check(z.gte(0)),
+  s: z.int().check(z.gte(1)),
+})
+
+const EffectPointerSchema = z.object({
+  t: EpochMsSchema,
+  x: z.number(),
+  y: z.number(),
+})
+
+const EffectBodySchema = z.object({
+  t: EpochMsSchema,
+  spec: z.unknown(),
+})
+
+const EffectQuotaSchema = z.object({
+  t: EpochMsSchema,
+  d: z.int().check(z.gte(0)),
+  c: z.int().check(z.gte(0)),
+})
+
 type PresenceLocation = z.infer<typeof PresenceLocationSchema>
 type GameActivityAction = z.infer<typeof GameActivityActionSchema>
 type StatusSession = z.infer<typeof StatusSessionSchema>
 type UserStatus = z.infer<typeof UserStatusSchema>
 type ProjectileShot = z.infer<typeof ProjectileShotSchema>
+type SkillCast = z.infer<typeof SkillCastSchema>
+type EffectPointer = z.infer<typeof EffectPointerSchema>
 
 export {
+  EffectBodySchema,
+  EffectPointerSchema,
+  EffectQuotaSchema,
   PositionSampleSchema,
   GameActivityActionSchema,
   PresenceLocationSchema,
   ProjectileShotSchema,
+  SkillCastSchema,
   StatusSessionSchema,
   UserStatusSchema,
 }
-export type { GameActivityAction, PresenceLocation, ProjectileShot, StatusSession, UserStatus }
+export type {
+  EffectPointer,
+  GameActivityAction,
+  PresenceLocation,
+  ProjectileShot,
+  SkillCast,
+  StatusSession,
+  UserStatus,
+}

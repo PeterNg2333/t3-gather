@@ -1,12 +1,20 @@
 import * as z from 'zod/mini'
 import { AssetRefSchema, ColorSchema } from '@/shared/assets/manifest.dto.ts'
-import type { AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
+import type { AssetManifest, AssetRef, AssetSource } from '@/shared/assets/manifest.dto.ts'
 import { LOBBY_FALLBACK, PROJECTILE_KINDS, SHARED_PATTERNS } from '@/shared/constants.ts'
 import type { HexColor, ProjectileKind } from '@/shared/types.ts'
 import type { LobbyLayout } from './layout.dto.ts'
 import type { CharacterActions } from './actions.catalog.ts'
+import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 
 const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.minLength(1))])
+const FloorChunkSchema = z.strictObject({
+  asset: AssetRefSchema,
+  x: z.number(),
+  y: z.number(),
+  w: z.number().check(z.positive()),
+  h: z.number().check(z.positive()),
+})
 const TileSizeSchema = z.int().check(z.positive())
 const ZoomSchema = z
   .number()
@@ -40,6 +48,14 @@ interface LobbyNameTagStyle {
   background: HexColor
 }
 
+interface LobbyFloorChunk {
+  asset: AssetRef
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 interface LobbyProjectileArt {
   asset: AssetRef
   impact?: AssetRef
@@ -65,12 +81,15 @@ interface LobbyTheme {
   background?: HexColor
   nameTag?: LobbyNameTagStyle
   floors?: Record<string, AssetRef | AssetRef[]>
+  chunks?: readonly LobbyFloorChunk[]
   wallFace?: AssetRef
   wallHeight?: number
   objects?: Record<string, AssetRef>
   portals?: Record<string, AssetRef>
   projectiles?: Partial<Record<ProjectileKind, LobbyProjectileArt>>
   avatars?: Record<string, LobbyAvatarArt>
+  appearancePackages?: Record<string, AppearanceManifest>
+  appearanceAssets?: Record<string, AssetSource>
   avatarActions?: CharacterActions
   zoom?: number
 }
@@ -84,6 +103,7 @@ interface ResolvedTheme {
 export {
   ArtKeySchema,
   AvatarArtSchema,
+  FloorChunkSchema,
   NameTagSchema,
   ProjectileArtSchema,
   ProjectileKindSchema,
@@ -95,6 +115,7 @@ export {
 export type {
   LobbyAvatarArt,
   LobbyAvatarDirections,
+  LobbyFloorChunk,
   LobbyNameTagStyle,
   LobbyProjectileArt,
   LobbyTheme,

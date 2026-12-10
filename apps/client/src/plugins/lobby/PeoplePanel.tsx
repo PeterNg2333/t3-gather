@@ -4,7 +4,6 @@ import type { KernelContext, Teammate } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { computeVisibleActionCount, formatMemberStatus } from './people-row.helper.ts'
 import { PeopleRowActions, type TeammateAction } from './PeopleRowActions.tsx'
-import { ProfileForm } from './ProfileForm.tsx'
 
 interface PeopleProps {
   ctx: KernelContext
@@ -67,7 +66,7 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
   const visibleCount = computeVisibleActionCount({
     rowWidth,
     totalActions: actions.length,
-    hasAvatar: Boolean(member.avatar.customImageUrl),
+    hasAvatar: !member.appearanceRef && Boolean(member.avatar.customImageUrl),
     hasT3Badge: Boolean(member.t3Active),
   })
 
@@ -78,7 +77,7 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
       className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        {member.avatar.customImageUrl && (
+        {!member.appearanceRef && member.avatar.customImageUrl && (
           <img
             src={member.avatar.customImageUrl}
             alt={`${member.displayName}'s avatar`}
@@ -119,9 +118,6 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
 
 const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
   const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
-  const session = useSyncExternalStore(ctx.session.subscribe, ctx.session.get)
-  const [editing, setEditing] = useState(false)
-  const self = team.find((member) => member.isSelf) ?? session?.me
   return (
     <section
       aria-label="People"
@@ -130,24 +126,6 @@ const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
       <h2 className="text-sm font-semibold">
         People · {team.filter((member) => member.online).length} online
       </h2>
-      {self &&
-        session &&
-        (editing ? (
-          <ProfileForm
-            user={self}
-            session={session}
-            onSaved={() => setEditing(false)}
-            onCancel={() => setEditing(false)}
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/15"
-          >
-            Edit profile
-          </button>
-        ))}
       <ul className="flex flex-col gap-2">
         {team.map((member) => (
           <li key={member.uid}>

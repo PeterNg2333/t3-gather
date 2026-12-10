@@ -1,4 +1,6 @@
+import type { LinkReason } from '@/shared/types.ts'
 import { T3_LINK_CONFIG } from './constants.ts'
+import type { LinkStatus } from './types.ts'
 
 const readActivity = (value: unknown, now: number): { active: boolean; at: number } => {
   const activity = value as { active?: unknown; at?: unknown } | null
@@ -14,4 +16,11 @@ const readActivity = (value: unknown, now: number): { active: boolean; at: numbe
   return { active: activity.active, at: activity.at }
 }
 
-export { readActivity }
+const linkReason = (status: LinkStatus): LinkReason => {
+  if (status === 'idle' || status === 'active') return 'ok'
+  if (status === 'approval') return 'approval'
+  if (status === 'off') return 'off'
+  return 'unavailable'
+}
+
+export { linkReason, readActivity }

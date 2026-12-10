@@ -33,8 +33,22 @@ interface FarmToolsModalProps {
   onSelect(tool: FarmTool): void
   onMarket(): void
   onClose(): void
+  batchActions?: {
+    busy: boolean
+    careCount: number
+    clearCount: number
+    onCare(): void
+    onClear(): void
+  }
 }
-const FarmToolsModal = ({ farm, own, onSelect, onMarket, onClose }: FarmToolsModalProps) => {
+const FarmToolsModal = ({
+  farm,
+  own,
+  onSelect,
+  onMarket,
+  onClose,
+  batchActions,
+}: FarmToolsModalProps) => {
   const { locale, t } = useFarmLocale()
   return (
     <FarmModal
@@ -46,6 +60,50 @@ const FarmToolsModal = ({ farm, own, onSelect, onMarket, onClose }: FarmToolsMod
         </button>
       }
     >
+      {batchActions && (
+        <div className="farm-actions farm-toolbox-batches">
+          <button
+            type="button"
+            className="farm-button"
+            data-batch="care"
+            disabled={batchActions.busy || batchActions.careCount === 0}
+            title={t(
+              batchActions.busy
+                ? 'actionBusy'
+                : batchActions.careCount === 0
+                  ? 'noCare'
+                  : 'hintCareAll',
+            )}
+            onClick={() => {
+              batchActions.onCare()
+              onClose()
+            }}
+          >
+            {t('careAll')}
+          </button>
+          {own && (
+            <button
+              type="button"
+              className="farm-button secondary"
+              data-batch="clear"
+              disabled={batchActions.busy || batchActions.clearCount === 0}
+              title={t(
+                batchActions.busy
+                  ? 'actionBusy'
+                  : batchActions.clearCount === 0
+                    ? 'noWithered'
+                    : 'hintPlowAll',
+              )}
+              onClick={() => {
+                batchActions.onClear()
+                onClose()
+              }}
+            >
+              {t('plowAll')}
+            </button>
+          )}
+        </div>
+      )}
       <div className="farm-item-grid">
         {TOOLS.filter((item) => (own ? !item.visitor : !item.owner)).map((item) => (
           <button

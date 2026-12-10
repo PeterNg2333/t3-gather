@@ -1,0 +1,126 @@
+{
+  "job": "crops-a",
+  "provider": "UCloud through the existing Setsail gateway",
+  "model": "gemini-3.1-flash-image",
+  "returnedModel": "gemini-3.1-flash-image",
+  "route": "https://projteam-openrouter-proxy-790311698684.asia-east1.run.app/v1/chat/completions/ucloud",
+  "prompt": "Original production sprites for a cozy farming browser game. Match the attached accepted cow and cat paintings: richly textured hand-painted storybook illustration with natural animal anatomy, softly blended brushwork, nuanced fur and feather shading and fine irregular brown contours exactly like the cow reference. Restrained natural eyes, adult proportions, three-quarter slightly top-down game perspective, light from upper left. No heavy uniform black cartoon strokes, flat vector fills, chibi proportions, giant round eyes, plastic 3D or sticker outlines. Original artwork, not copied branding. Not pixel art, vector art, emoji, flat clip-art, photorealism, UI cards or stickers. Absolutely no text, letters, numbers, labels, borders, logo, watermark, badges, UI or scenery outside each subject. Every cell has a perfectly flat pure solid magenta #FF00FF matte outside the subject, including between the subjects, for later transparent extraction. Do not paint magenta or bright pink into the subject. No cast shadow, ground plane, opaque box, grid lines or cell borders. Keep every entire subject, including ears, antlers, tails, leaves and feet, inside its cell with generous 18 percent empty margins. Exactly one requested subject per cell. No extra animals or props. Create an atlas with exactly 3 equal columns and 3 equal rows in a 1:1 image. Row 1, column 1: a tiny tuft of fresh green pasture grass emerging from a small soil mound. Row 1, column 2: a medium clump of lush broad green fodder blades and clover leaves on a small soil mound. Row 1, column 3: a dense lush harvest-ready tuft of fresh green pasture grass and clover, clearly leaf fodder rather than dry wheat, on a small soil mound. Row 2, column 1: a small young grape vine with two broad leaves on a small soil mound. Row 2, column 2: a leafy green grape vine climbing a small rustic wooden support, with tiny green unripe grape clusters. Row 2, column 3: a compact leafy grape vine on a small rustic wooden support with several ripe deep purple grape clusters. Row 3, column 1: a tiny young shrub with two pale blue-green leaves on a small soil mound. Row 3, column 2: a compact dark leafy berry bush with small unripe teal buds. Row 3, column 3: a leafy berry bush laden with distinctive translucent icy blue faceted crystal berries, subtle highlights, no neon glow. Any unassigned cell must remain blank solid magenta. Each row is one crop progressing left to right from seedling to growing to mature. Small natural soil mounds are allowed as part of the plant, as in the supplied existing radish artwork. Keep mature fruits attached to a visible plant. Make stages visibly different.",
+  "referenceImages": [
+    {
+      "file": "apps/client/src/plugins/games/qq-farm/assets/radish-growing.webp",
+      "sha256": "7904b55552af3c20f11bcccd87696775f169a33f6f97eabbb9724f52b480b6d4",
+      "role": "Actual uploaded style or composition reference"
+    },
+    {
+      "file": "apps/client/src/plugins/games/qq-farm/assets/sunflower-mature.webp",
+      "sha256": "ea90ccd5205f28f3f108cb0e21c9ba826dce9fdae61f0289d81e026a0d19c120",
+      "role": "Actual uploaded style or composition reference"
+    },
+    {
+      "file": "apps/client/src/plugins/games/qq-farm/assets/actor-cow.webp",
+      "sha256": "f722c4b33660baf4a8a331a1265476f7cdc82d4729ec62f58f7f522b6d21b487",
+      "role": "Actual uploaded style or composition reference"
+    }
+  ],
+  "requestedImageConfig": {
+    "aspect_ratio": "1:1",
+    "image_size": "2K"
+  },
+  "requestedAt": "2026-12-08T10:43:08.134Z",
+  "generatedAt": "2026-12-08T10:43:23.331Z",
+  "usage": {
+    "billing_usage": {
+      "gemini_usage_metadata": {
+        "cachedContentTokenCount": 0,
+        "candidatesTokenCount": 1120,
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "promptTokenCount": 3935,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 575
+          },
+          {
+            "modality": "IMAGE",
+            "tokenCount": 3360
+          }
+        ],
+        "thoughtsTokenCount": 0,
+        "toolUsePromptTokenCount": 0,
+        "toolUsePromptTokensDetails": [],
+        "totalTokenCount": 5055
+      },
+      "semantic": "gemini",
+      "source": "gemini_chat"
+    },
+    "claude_cache_creation_1_h_tokens": 0,
+    "claude_cache_creation_5_m_tokens": 0,
+    "completion_tokens": 1120,
+    "completion_tokens_details": {
+      "audio_tokens": 0,
+      "image_tokens": 1120,
+      "reasoning_tokens": 0,
+      "text_tokens": 0
+    },
+    "input_tokens": 0,
+    "input_tokens_details": null,
+    "output_tokens": 0,
+    "prompt_tokens": 3935,
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cached_tokens": 0,
+      "image_tokens": 3360,
+      "text_tokens": 575
+    },
+    "total_tokens": 5055
+  },
+  "sourceImage": {
+    "file": ".scripts/qq-farm-overhaul/runs/crops-a-1/source.png",
+    "sha256": "82e3033016b74035592d05bff30e2e902cb0f9b98b17b0915bef04cc03739745",
+    "bytes": 1433492,
+    "width": 1024,
+    "height": 1024
+  },
+  "subject": "a small young grape vine with two broad leaves on a small soil mound",
+  "extraction": {
+    "sourceCell": {
+      "column": 0,
+      "row": 1,
+      "bounds": [8, 349, 333, 675]
+    },
+    "alphaBounds": [52, 117, 268, 298],
+    "matteColor": [253, 3, 251],
+    "foregroundPixels": 20718,
+    "dimensions": [384, 384],
+    "processing": "Remove controlled magenta matte including enclosed holes; unmix residual matte within a 6px inner edge; trim, resize with Lanczos and center on a transparent canvas.",
+    "ffmpegFilter": "crop=216:181:52:117,scale=184:184:force_original_aspect_ratio=decrease:flags=lanczos,pad=384:384:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba",
+    "encoding": "WebP quality 92, compression 6, alpha preserved"
+  },
+  "output": {
+    "file": "grape-seedling.webp",
+    "bytes": 11708,
+    "sha256": "bf6397743a76b6f67f430df6ee7392099bc4b74b3983e20f8963edacb9f30aab",
+    "dimensions": [384, 384],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "transparentPixels": 131232,
+      "opaquePixels": 13317
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "reviewedAt": "2026-12-08T10:51:13.848Z",
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": ".scripts/qq-farm-overhaul/runs/crops-a-1/review-light-dark.png",
+      "sha256": "43e85c5812637b82906c8b8adc105d0adb4e91f4243e824846181a7a046de67c"
+    },
+    "notes": "Inspected every final WebP on cream and charcoal. Complete distinct subjects, clean outer edges and enclosed holes, no labels or grid. Painterly palette matches the supplied cow, cat and crop references."
+  }
+}

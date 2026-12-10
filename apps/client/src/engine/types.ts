@@ -1,6 +1,9 @@
 import type Phaser from 'phaser'
 import type { MoveDirection } from './movement.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
+import type { SkillShape } from '@/shared/lobby/skill/skill.types.ts'
+import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
+import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import type {
   LobbyLayout,
@@ -16,6 +19,7 @@ import type {
   GridPosition,
   HexColor,
   PortalSpec,
+  PositionSample,
   ProjectileKind,
 } from '@/shared/types.ts'
 
@@ -64,6 +68,7 @@ interface MotionState {
   facing: Facing
   moving: boolean
   frame: WalkFrame
+  mount?: PositionSample['mount']
 }
 
 interface LocalMotionOptions {
@@ -147,6 +152,7 @@ interface ResolvedAvatarVisual {
 interface LobbyEntity {
   id: string
   spec: AvatarSpec
+  appearanceRef?: AppearanceRef
   motion: MotionState
   label?: string
   isSelf?: boolean
@@ -165,12 +171,32 @@ interface ProjectileLaunch {
   angleDeg: number
 }
 
+interface SkillAreaMark {
+  shape: Exclude<SkillShape, 'self'>
+  angleDeg: number
+  reachTiles: number
+  radiusTiles: number
+  durationMs: number
+}
+
+interface FxAim {
+  target: TilePoint
+  area: SkillAreaMark | null
+}
+
+interface FxPlayOptions {
+  reduced?: boolean
+  skipMs?: number
+  aim?: FxAim
+}
+
 interface LobbySceneConfig {
   world: WorldMap
   theme: LobbyTheme
   fallbackTheme: LobbyTheme
   avatarPresets?: Readonly<Record<string, AvatarVisual>>
   tileSize?: number
+  getPersonalAppearance?: () => PersonalAppearanceReader | undefined
   onFrame?(deltaMs: number): void
   onThemeFallback?(missingItems: string[]): void
   onProjectileHit?(
@@ -187,6 +213,8 @@ export type {
   AvatarImageMetadata,
   AvatarVisual,
   DirectionInputContract,
+  FxAim,
+  FxPlayOptions,
   LoadManifestOptions,
   LobbyEntity,
   LobbySceneConfig,
@@ -203,6 +231,7 @@ export type {
   RemoteMotionOptions,
   ResolvedAssetRef,
   ResolvedAvatarVisual,
+  SkillAreaMark,
   StepListener,
   TileKind,
   TileMapSpec,

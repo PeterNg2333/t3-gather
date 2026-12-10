@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "featureId": "creator-gallery",
+  "ownerPaths": [
+    "apps/client/src/plugins/lobby/ProfilePanel.tsx",
+    "apps/client/src/plugins/lobby/animation-editor/",
+    "apps/client/src/plugins/lobby/AppearanceGallery",
+    "apps/client/src/plugins/lobby/appearance-gallery-personal.hook.ts"
+  ],
+  "userJourney": {
+    "entryPoint": "Sign in to the office and open Settings -> Profile -> Creator wizard.",
+    "action": "Upload sheets, assign a Stand front view, Walk side view, and optional Sit front view, rename during review, then use the appearance directly.",
+    "expectedObservation": "My appearance appears in Gallery with a thumbnail and remains available after reload."
+  },
+  "guardrails": {
+    "maxBounds": "At least one Stand frame is required. Missing views reuse assigned artwork; side views mirror. Source, payload, and decoded-image limits remain enforced.",
+    "legacySaveBehavior": "Older single images and action sheets appear as personal packages in Gallery. Existing Studio selections stay active.",
+    "otherPlayersView": "Personal publication updates only the owner's appearance reference; other accounts keep their own Gallery selection.",
+    "viewportCheck": "Creator rename, apply, and Gallery remain usable in the centered 16:9 frame at desktop and compact sizes."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/creator-gallery.spec.ts",
+    "controlledFailureCase": "Use appearance and package checking stay disabled when the name or Stand frame is missing. Editing after checking invalidates the prepared package.",
+    "snapshotAccounts": ["dave@example.com"],
+    "status": "updated",
+    "changeNote": "Verify three-stage Creator, review rename and saved draft, optional directions, direct publication, and Gallery reload.",
+    "driftReason": "The user requested fewer steps, editable names, optional action views, one Creator upload entry, and no old or default character while the complete appearance loads. Walk can reuse Stand, and Sit needs only one view."
+  }
+}

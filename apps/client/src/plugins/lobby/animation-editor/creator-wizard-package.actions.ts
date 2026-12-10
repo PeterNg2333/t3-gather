@@ -1,0 +1,189 @@
+import { buildCreatorPackage } from './creator-package.helper.ts'
+import {
+  AppearanceManifestSchema,
+  validateAppearanceManifest,
+} from '@/shared/assets/appearance-package.dto.ts'
+
+import type { WizardState } from './creator-wizard.state.ts'
+
+const createNextStep = (state: WizardState) => {
+  const { step, setStep } = state
+  const nextStep = () => {
+    if (step === 'import') setStep('slice')
+    else if (step === 'slice') setStep('assign')
+    else setStep('review')
+  }
+  return nextStep
+}
+
+const createPreviousStep = (state: WizardState) => {
+  const { step, setStep } = state
+  const previousStep = () => {
+    if (step === 'review' || step === 'scene') setStep('assign')
+    else if (step === 'assign' || step === 'timeline') setStep('slice')
+    else setStep('import')
+  }
+
+  return previousStep
+}
+
+const createCheckPackage = (state: WizardState) => {
+  const { editor, exportBusy, setPrepared, setExporting, blockers } = state
+  const checkPackage = async () => {
+    if (blockers.length || exportBusy.current || editor.importing || editor.saving) return
+    exportBusy.current = true
+    setExporting(true)
+    editor.setError('')
+    try {
+      const draft = editor.draft
+      const result = await buildCreatorPackage(draft)
+      setPrepared({ draft, result })
+    } catch (cause) {
+      setPrepared(null)
+      editor.setError(cause instanceof Error ? cause.message : 'Could not prepare the package.')
+    } finally {
+      exportBusy.current = false
+      setExporting(false)
+    }
+  }
+
+  return checkPackage
+}
+
+const createDownloadPackage = (state: WizardState) => {
+  const { verified, sameVersionConflict } = state
+  const downloadPackage = () => {
+    if (!verified || sameVersionConflict) return
+    const url = URL.createObjectURL(verified.blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${verified.manifest.packageId}-${verified.manifest.versionId}.zip`
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+  }
+
+  return downloadPackage
+}
+
+const createApplyPrivateAppearance = (state: WizardState) => {
+  const {
+    ctx,
+    editor,
+    personalBusy,
+    setPersonalBusy,
+    setPersonalStatus,
+    verified,
+    exportBusy,
+    setExporting,
+    setPrepared,
+    blockers,
+    setAppliedDraft,
+  } = state
+  const applyPrivateAppearance = async () => {
+    const service = ctx.session.get()?.personalAppearance
+    const editorBusy =
+      editor.importing || editor.saving || editor.loading || Boolean(state.confirmation)
+    if (!service || personalBusy || exportBusy.current || blockers.length || editorBusy) return
+    exportBusy.current = true
+    setExporting(true)
+    setPersonalBusy(true)
+    setPersonalStatus('')
+    editor.setError('')
+    try {
+      const draft = editor.draft
+      const result = verified ?? (await buildCreatorPackage(draft))
+      setPrepared({ draft, result })
+      await service.publish(
+        { ...result.manifest, versionId: `v-${crypto.randomUUID()}` },
+        result.manifest.payloads.map((payload) => {
+          const blob = result.payloadBlobs.get(payload.id)
+          if (!blob) throw new Error(`${payload.id} is missing from the prepared package.`)
+          return { id: payload.id, blob }
+        }),
+      )
+      await editor.save()
+      setAppliedDraft(draft)
+      setPersonalStatus('Personal appearance applied.')
+    } catch (cause) {
+      editor.setError(cause instanceof Error ? cause.message : 'Could not apply this appearance.')
+    } finally {
+      exportBusy.current = false
+      setExporting(false)
+      setPersonalBusy(false)
+    }
+  }
+
+  return applyPrivateAppearance
+}
+
+const createLoadBaseline = (state: WizardState) => {
+  const { editor, setBaseline } = state
+  const loadBaseline = async (file: File | undefined) => {
+    if (!file) return
+    if (file.size > 64 * 1024) {
+      setBaseline(null)
+      editor.setError('Previous manifest must be 64 KiB or smaller.')
+      return
+    }
+    try {
+      const parsed: unknown = JSON.parse(await file.text())
+      const result = AppearanceManifestSchema.safeParse(parsed)
+      if (
+        !result.success ||
+        validateAppearanceManifest(parsed).length ||
+        result.data.source !== 'official'
+      )
+        throw new Error('Choose a valid official appearance manifest.')
+      if (result.data.packageId !== editor.draft.packageId)
+        throw new Error('Previous manifest has a different package ID.')
+      setBaseline(result.data)
+      editor.setError('')
+    } catch (cause) {
+      setBaseline(null)
+      editor.setError(
+        cause instanceof Error ? cause.message : 'Could not read the previous manifest.',
+      )
+    }
+  }
+
+  return loadBaseline
+}
+
+const createCopyPrompt = (state: WizardState) => {
+  const { editor, setPromptCopied } = state
+  const copyPrompt = async () => {
+    const prompt = [
+      `Create a ${editor.draft.style} character sprite sheet for ${editor.draft.name || 'my character'}.`,
+      'Keep the same character, scale, palette and foot position in every frame.',
+      'Start with a standing view. Add walking, running, sitting or typing only when useful.',
+      'Use one to four frames per action in a regular grid. Draw front, back or side views only where needed.',
+      'A side view may be mirrored. Missing views reuse existing artwork, so sitting does not need four directions.',
+      'Use a transparent background. Keep the entire character and attached effects inside each cell.',
+      'Do not add labels, borders or a backdrop.',
+      editor.draft.promptNotes.trim(),
+    ]
+      .filter(Boolean)
+      .join('\n')
+    try {
+      await navigator.clipboard.writeText(prompt)
+      setPromptCopied(true)
+      editor.setError('')
+    } catch {
+      editor.setError('Clipboard is unavailable. Copy the prompt from a supported browser.')
+    }
+  }
+
+  return copyPrompt
+}
+
+export {
+  createNextStep,
+  createPreviousStep,
+  createCheckPackage,
+  createDownloadPackage,
+  createApplyPrivateAppearance,
+  createLoadBaseline,
+  createCopyPrompt,
+}

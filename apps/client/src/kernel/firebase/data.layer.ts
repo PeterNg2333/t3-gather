@@ -1,9 +1,15 @@
 import type { FirebaseApp } from 'firebase/app'
-import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
+import {
+  connectDatabaseEmulator,
+  forceWebSockets,
+  getDatabase,
+  type Database,
+} from 'firebase/database'
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
 import { FIREBASE_EMULATOR } from '@/kernel/firebase/constants.ts'
 import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
+import { PersonalAppearanceAdapter } from '@/kernel/firebase/personal-appearance.adapter.ts'
 import type { TabActivity, UsableFirebaseConfig } from '@/kernel/firebase/types.ts'
 import type { User } from '@/shared/types.ts'
 
@@ -21,9 +27,16 @@ interface DataServicesOptions {
 interface DataServices {
   data: FirestoreAdapter
   presence: PresenceAdapter
+  personalAppearance: PersonalAppearanceAdapter
 }
 
+let webSocketsForced = false
+
 const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHandles => {
+  if (config.kind === 'emulator' && !webSocketsForced) {
+    webSocketsForced = true
+    forceWebSockets()
+  }
   const firestore = initializeFirestore(app, { ignoreUndefinedProperties: true })
   const database = getDatabase(app, config.options.databaseURL)
   if (config.kind === 'emulator') {
@@ -40,7 +53,8 @@ const createDataServices = (handles: DataHandles, options: DataServicesOptions):
     player: options.player,
     now: () => presence.now(),
   })
-  return { data, presence }
+  const personalAppearance = new PersonalAppearanceAdapter(handles.firestore, options.uid)
+  return { data, presence, personalAppearance }
 }
 
 export { createDataServices, openDataHandles }

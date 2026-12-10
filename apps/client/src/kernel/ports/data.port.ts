@@ -3,21 +3,27 @@ import type { GameRoomDoc, InvitationDoc } from '@/shared/data/game.dto.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
 import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
+import type { SkillDoc, StoredSkillDoc } from '@/shared/lobby/skill/skill.types.ts'
+import type { ObjectPresetBinding } from '@/shared/lobby/object-interaction.dto.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
+const DELETE_FIELD: unique symbol = Symbol('delete-field')
 
 type ServerTime = typeof SERVER_TIME
+type DeleteField = typeof DELETE_FIELD
 
 interface CollectionDocs {
   members: MemberDoc
   assetLibraries: AssetLibraryDoc
   sceneObjects: SceneObjectDoc
+  objectPresetBindings: ObjectPresetBinding
   conversations: ConversationDoc
   messages: MessageDoc
   userState: UserStateDoc
   gameRooms: GameRoomDoc
   invitations: InvitationDoc
+  skills: SkillDoc
 }
 
 type CollectionName = keyof CollectionDocs
@@ -39,7 +45,16 @@ type Writable<TValue> = TValue extends number
       ? { [TKey in keyof TValue]: Writable<TValue[TKey]> }
       : TValue
 
-type WriteDoc<TName extends CollectionName> = Writable<CollectionDocs[TName]>
+interface CollectionWrites extends Omit<CollectionDocs, 'skills'> {
+  skills: StoredSkillDoc
+}
+
+type WriteDoc<TName extends CollectionName> = Writable<CollectionWrites[TName]>
+type PatchDoc<TName extends CollectionName> = {
+  [TKey in keyof WriteDoc<TName>]?: undefined extends WriteDoc<TName>[TKey]
+    ? WriteDoc<TName>[TKey] | DeleteField
+    : WriteDoc<TName>[TKey]
+}
 
 type WhereOperator = '==' | '!=' | '<' | '<=' | '>' | '>=' | 'array-contains' | 'in'
 
@@ -85,10 +100,8 @@ interface DataTransaction extends DataWriter {
 }
 
 interface DataPort {
-  update<TName extends CollectionName>(
-    ref: DocRef<TName>,
-    data: Partial<WriteDoc<TName>>,
-  ): Promise<void>
+  remove<TName extends CollectionName>(ref: DocRef<TName>): Promise<void>
+  update<TName extends CollectionName>(ref: DocRef<TName>, data: PatchDoc<TName>): Promise<void>
   watchDoc<TName extends CollectionName>(
     ref: DocRef<TName>,
     receive: ReceiveDoc<TName>,
@@ -114,7 +127,7 @@ interface DataPort {
   openGameRoom<TState>(gameId: string, roomId: string): GameRoom<TState>
 }
 
-export { SERVER_TIME }
+export { DELETE_FIELD, SERVER_TIME }
 export type {
   CollectionDocs,
   CollectionName,
@@ -125,6 +138,7 @@ export type {
   DocRef,
   FailHandler,
   GameRoom,
+  PatchDoc,
   QuerySpec,
   ReceiveDoc,
   ReceiveDocs,

@@ -4,6 +4,7 @@ import type { CropId, FarmAction, FarmTool } from '@/plugins/games/qq-farm/model
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { GameRuntimeContext } from '@/kernel/sdk.ts'
 import { useFarmOverlayState } from './farm-overlay-state.hooks.ts'
+import { rememberVisitScene } from './visit-scene.helper.ts'
 
 const useFarmOverlay = (runtime: GameRuntimeContext<FarmChannel>) => {
   const state = useFarmOverlayState(runtime)
@@ -29,8 +30,9 @@ const useFarmOverlay = (runtime: GameRuntimeContext<FarmChannel>) => {
     close()
   }
   const visit = (uid: Uid): void => {
-    close()
-    runtime.channel.emit('farm:set-owner', { ownerId: uid })
+    if (uid === snapshot.ownerId) return
+    rememberVisitScene(runtime.me.uid, runtime.location.roomId, uid, panel.name)
+    if (panel.name !== 'pasture' && panel.name !== 'workshop') close()
     runtime.actions.visit(uid)
   }
   const invite = (uid: Uid): void => {

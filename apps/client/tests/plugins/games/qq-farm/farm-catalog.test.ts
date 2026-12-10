@@ -27,13 +27,13 @@ describe('qq-farm farm-catalog', () => {
     for (const catalog of [classic, halved, fast]) {
       for (const crop of Object.values(catalog)) {
         expect(crop.growthSeconds).toBe(classic[crop.id].growthSeconds)
-        expect(crop.reMatureSeconds).toBe(crop.seasons > 1 ? 30 * 60 : 0)
+        expect(crop.reMatureSeconds).toBe(crop.seasons > 1 ? crop.growthSeconds : 0)
       }
     }
 
-    expect(classic.strawberry.unlockLevel).toBe(10)
-    expect(halved.strawberry.unlockLevel).toBe(5)
-    expect(fast.strawberry.unlockLevel).toBe(1)
+    expect(classic.strawberry.unlockLevel).toBe(18)
+    expect(halved.strawberry.unlockLevel).toBe(9)
+    expect(fast.strawberry.unlockLevel).toBe(2)
 
     expect(halved.radish.seedCost).toBe(Math.round(BASE_CROP_SPECS.radish.seedCost / 2))
     expect(fast.radish.sellPrice).toBe(BASE_CROP_SPECS.radish.sellPrice)
@@ -43,19 +43,19 @@ describe('qq-farm farm-catalog', () => {
     const fastSoils = buildSoilCatalog(0.1)
     expect(classicSoils.red.unlockLevel).toBe(BASE_SOIL_SPECS.red.unlockLevel)
     expect(halvedSoils.red.unlockLevel).toBe(10)
-    expect(halvedSoils.red.upgradeCost).toBe(5000)
-    expect(halvedSoils.black.yieldMultiplier).toBe(2)
-    expect(fastSoils.gold.unlockLevel).toBe(5)
+    expect(halvedSoils.red.upgradeCost).toBe(6000)
+    expect(halvedSoils.black.yieldMultiplier).toBe(3)
+    expect(fastSoils.gold.unlockLevel).toBe(6)
 
     const halvedExpansions = buildLandExpansionTable(0.5)
     const fastExpansions = buildLandExpansionTable(0.1)
-    expect(halvedExpansions[0].cost).toBe(1500)
+    expect(halvedExpansions[0].cost).toBe(1000)
     expect(halvedExpansions[0].unlockLevel).toBe(2)
-    expect(fastExpansions[0].cost).toBe(300)
+    expect(fastExpansions[0].cost).toBe(200)
 
-    expect(xpForNextLevel(1, 1)).toBe(200)
-    expect(xpForNextLevel(1, 0.5)).toBe(100)
-    expect(xpForNextLevel(5, 0.5)).toBe(160)
+    expect(xpForNextLevel(1, 1)).toBe(160)
+    expect(xpForNextLevel(1, 0.5)).toBe(80)
+    expect(xpForNextLevel(5, 0.5)).toBe(320)
     expect(xpForNextLevel(1, 0.1)).toBe(20)
 
     const classicFert = buildFertilizerDurationsMs(1)

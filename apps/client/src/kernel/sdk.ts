@@ -68,8 +68,9 @@ const createKernel = ({
 }
 
 export { EventBus, PluginHost, createEventBus, createKernel, defineFeature, defineGame, defineSkin }
-export { SERVER_TIME } from '@/kernel/ports/data.port.ts'
+export { DELETE_FIELD, SERVER_TIME } from '@/kernel/ports/data.port.ts'
 export { AssetLibraryService } from '@/kernel/host/asset-library.service.ts'
+export { migrateLegacyAppearance } from '@/kernel/host/appearance-migration.service.ts'
 export { readableOf } from '@/shared/helpers/index.ts'
 export type { KernelInstance, KernelOptions }
 export type * from '@/shared/assets/manifest.dto.ts'
@@ -78,6 +79,7 @@ export type * from '@/shared/data/game.dto.ts'
 export type * from '@/shared/data/member.dto.ts'
 export type * from '@/shared/data/presence.dto.ts'
 export type * from '@/shared/lobby/theme.dto.ts'
+export type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
 export type * from '@/shared/lobby/layout.dto.ts'
 export type * from '@/shared/types.ts'
 export type * from '@/kernel/ports/auth.port.ts'

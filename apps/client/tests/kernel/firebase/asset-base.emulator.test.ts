@@ -56,11 +56,11 @@ describe('asset capacity and base ownership through real data ports', () => {
     delete slots['7']
     await owner.set(ref, { slots, updatedAt: SERVER_TIME })
     await owner.set(ref, {
-      slots: { ...slots, '7': { ...asset, id: 'replacement' } },
+      slots: { ...slots, '7': { ...asset, id: 'replacement', kind: 'mount' } },
       updatedAt: SERVER_TIME,
     })
-    expect((await owner.transact((transaction) => transaction.get(ref)))?.slots['7']?.id).toBe(
-      'replacement',
+    expect((await owner.transact((transaction) => transaction.get(ref)))?.slots['7']).toMatchObject(
+      { id: 'replacement', kind: 'mount' },
     )
   })
 

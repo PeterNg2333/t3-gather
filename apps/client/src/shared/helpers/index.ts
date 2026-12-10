@@ -45,6 +45,11 @@ const formatShortTime = (
   }).format(timestampMs)
 }
 
+const formatCountdown = (ms: number): string => {
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 const isHexColor = (value: unknown): value is HexColor =>
   typeof value === 'string' && SHARED_PATTERNS.hexColor.test(value)
 
@@ -56,7 +61,15 @@ const readableOf = <TValue>(value: TValue): Readable<TValue> => ({
   subscribe: () => () => {},
 })
 
-export { canonicalDmId, clamp, formatShortTime, isHexColor, isPluginId, readableOf }
+export {
+  canonicalDmId,
+  clamp,
+  formatCountdown,
+  formatShortTime,
+  isHexColor,
+  isPluginId,
+  readableOf,
+}
 export { Throttler } from './throttler.ts'
 export type { Throttled } from './throttler.ts'
 export { describeZodIssue, formatSchemaProblems } from './zod.helper.ts'

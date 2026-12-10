@@ -56,8 +56,8 @@ const AssetLibraryPanel = ({
         />
       </label>
       <p className="mt-2 text-xs opacity-70">
-        8 shared slots across outfits, actions, furniture and backgrounds. Each image is compressed
-        to at most 32 KiB. Deleting an asset removes it wherever it is used.
+        8 shared slots across outfits, actions, mounts, furniture and backgrounds. Each image is
+        compressed to at most 32 KiB. Deleting an asset removes it wherever it is used.
       </p>
       {usage.count >= ASSET_QUOTA.count && (
         <p className="mt-2 text-sm" role="status">

@@ -3,8 +3,237 @@ import { member } from '@tests/kernel/host/session.fixture.ts'
 import { INTERACTIVE_LAYOUT, setup } from './lobby.fixture.ts'
 import type { ReceiveDocs } from '@/kernel/sdk.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
+import type { InteractionSession } from '@/shared/lobby/object-interaction.dto.ts'
 
 describe('lobby service', () => {
+  test('an empty binding snapshot does not replace the live world', () => {
+    const { fake, kernel, lobby } = setup(INTERACTIVE_LAYOUT, INTERACTIVE_LAYOUT)
+    let receiveBindings!: ReceiveDocs<'objectPresetBindings'>
+    fake.data.watchQuery.mockImplementation((query, receive) => {
+      if (query.collection === 'objectPresetBindings') receiveBindings = receive
+      return vi.fn()
+    })
+    kernel.host.setSkin('alternate')
+    const world = lobby.world
+    const revision = lobby.get().layoutRevision
+    receiveBindings([])
+    expect(lobby.world).toBe(world)
+    expect(lobby.get().layoutRevision).toBe(revision)
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('a horse speeds up keyboard and click movement and clears on dismount', () => {
+    const { lobby, kernel, publishPosition } = setup(INTERACTIVE_LAYOUT)
+    const walking = setup(INTERACTIVE_LAYOUT)
+    lobby.toggleMount()
+    lobby.update(120, 'right')
+    walking.lobby.update(120, 'right')
+    expect(lobby.get().motion?.px).toBeGreaterThan(walking.lobby.get().motion!.px)
+    expect(publishPosition).toHaveBeenLastCalledWith(expect.objectContaining({ mount: 'horse' }))
+
+    lobby.click({ x: 4, y: 1 })
+    walking.lobby.click({ x: 4, y: 1 })
+    lobby.update(240, null)
+    walking.lobby.update(240, null)
+    expect(lobby.get().motion?.px).toBeGreaterThan(walking.lobby.get().motion!.px)
+    lobby.toggleMount()
+    lobby.update(150, null)
+    expect(publishPosition.mock.lastCall?.[0]).not.toHaveProperty('mount')
+    expect(lobby.get().entities.find((entity) => entity.isSelf)?.motion.mount).toBeUndefined()
+    lobby.dispose()
+    walking.lobby.dispose()
+    kernel.dispose()
+    walking.kernel.dispose()
+  })
+
+  test('teammates switch between mounted and ordinary position samples', () => {
+    const { lobby, kernel, fake, position } = setup(INTERACTIVE_LAYOUT)
+    fake.setMembers([{ id: 'bob', data: member('Bob') }])
+    fake.setRoster({
+      bob: {
+        uid: 'bob',
+        online: true,
+        sessionCount: 1,
+        location: { area: 'lobby' },
+        lastSeen: 1000,
+      },
+    })
+    const sample = { x: 2, y: 2, f: 'up', m: false, t: 1000 } as const
+    const bob = () => lobby.get().entities.find((entity) => entity.id === 'bob')
+    position('bob', sample)
+    lobby.update(16, null)
+    expect(bob()?.motion).toMatchObject({ px: 2, py: 2 })
+    expect(bob()?.motion.mount).toBeUndefined()
+    position('bob', { ...sample, mount: 'horse', t: 1001 })
+    lobby.update(16, null)
+    expect(bob()?.motion.mount).toBe('horse')
+    position('bob', { ...sample, t: 1002 })
+    lobby.update(16, null)
+    expect(bob()?.motion.mount).toBeUndefined()
+    position('bob', null)
+    lobby.update(16, null)
+    expect(bob()).toBeUndefined()
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('claims a registered chair before walking and leaves the losing visitor in place', async () => {
+    const layout = {
+      ...INTERACTIVE_LAYOUT,
+      objects: [
+        {
+          id: 'chair-1',
+          asset: 'chair',
+          x: 3,
+          y: 1,
+          w: 1,
+          h: 1,
+          interaction: { kind: 'seat' as const, label: 'Chair' },
+        },
+      ],
+    }
+    const { lobby, kernel, fake } = setup(layout, layout)
+    const binding = {
+      skinId: 'alternate',
+      objectId: 'chair-1',
+      presetId: 'seat',
+      versionId: 'v1',
+      expectedTemplate: 'seat' as const,
+      footprint: { w: 1, h: 1 },
+    }
+    fake.data.watchQuery.mockImplementation((query, receive) => {
+      if (query.collection === 'objectPresetBindings') receive([{ id: 'chair-1', data: binding }])
+      return vi.fn()
+    })
+    kernel.host.setSkin('alternate')
+    let finishClaim!: (value: InteractionSession | null) => void
+    const firstClaim = new Promise<InteractionSession | null>((resolve) => {
+      finishClaim = resolve
+    })
+    const claimInteraction = vi.fn(() => firstClaim)
+    Object.assign(fake.presence, {
+      claimInteraction,
+      releaseInteraction: vi.fn(async () => {}),
+    })
+    lobby.update(16, null)
+    const start = lobby.get().motion
+    lobby.click({ x: 8, y: 1 })
+    expect(lobby.get().routeTarget).toEqual({ x: 8, y: 1 })
+    lobby.click({ x: 3, y: 1 })
+    expect(claimInteraction).toHaveBeenCalledTimes(1)
+    expect(lobby.get().routeTarget).toBeNull()
+    lobby.update(500, null)
+    expect(lobby.get().motion).toMatchObject({ px: start?.px, py: start?.py })
+    finishClaim(null)
+    await vi.waitFor(() => expect(lobby.get().interaction).toBe('Already in use.'))
+    const lease: InteractionSession = {
+      sessionId: 'lease-1',
+      actorUid: 'alice',
+      objectId: 'chair-1',
+      anchorId: 'sit',
+      presetId: 'seat',
+      versionId: 'v1',
+      phaseId: 'approach',
+      phaseRevision: 0,
+      phaseStartedAt: 1_000,
+      leaseExpiresAt: 13_000,
+    }
+    claimInteraction.mockResolvedValue(lease)
+    lobby.click({ x: 3, y: 1 })
+    await vi.waitFor(() => expect(lobby.get().routeTarget).toEqual({ x: 3, y: 1 }))
+    lobby.dispose()
+    kernel.dispose()
+  })
+
+  test('applies Creator collision and approach geometry without changing old bindings', async () => {
+    const layout = {
+      ...INTERACTIVE_LAYOUT,
+      objects: [
+        {
+          id: 'chair-geometry',
+          asset: 'chair',
+          x: 3,
+          y: 2,
+          w: 1,
+          h: 1,
+          interaction: { kind: 'seat' as const, label: 'Chair' },
+        },
+      ],
+    }
+    const { lobby, kernel, fake } = setup(layout, layout)
+    const binding = {
+      skinId: 'alternate',
+      objectId: 'chair-geometry',
+      presetId: 'seat',
+      versionId: 'v1',
+      expectedTemplate: 'seat' as const,
+      footprint: { w: 1, h: 1 },
+      geometry: {
+        hitArea: { x: 0, y: 0, w: 0.4, h: 0.4 },
+        collisionArea: { x: 0, y: 0, w: 1, h: 1 },
+        approachTile: { x: 0, y: 1 },
+        posePoint: { x: 0.5, y: 0.8 },
+        facing: 'left' as const,
+      },
+    }
+    fake.data.watchQuery.mockImplementation((query, receive) => {
+      if (query.collection === 'objectPresetBindings')
+        receive([{ id: binding.objectId, data: binding }])
+      return vi.fn()
+    })
+    const claim = vi.fn(async () => ({
+      sessionId: 'lease-geometry',
+      actorUid: 'alice',
+      objectId: binding.objectId,
+      anchorId: 'sit',
+      presetId: 'seat',
+      versionId: 'v1',
+      phaseId: 'approach',
+      phaseRevision: 0,
+      phaseStartedAt: 1_000,
+      leaseExpiresAt: 13_000,
+    }))
+    const advance = vi.fn(async (_skinId: string, lease: InteractionSession, phaseId: string) => ({
+      ...lease,
+      phaseId,
+      phaseRevision: lease.phaseRevision + 1,
+    }))
+    Object.assign(fake.presence, {
+      claimInteraction: claim,
+      advanceInteraction: advance,
+      releaseInteraction: vi.fn(async () => {}),
+    })
+    kernel.host.setSkin('alternate')
+    expect(lobby.world.isWalkable(3, 2)).toBe(false)
+    expect(lobby.world.isWalkable(3, 3)).toBe(true)
+    expect(lobby.validateBindingDraft(binding)).toEqual([])
+    expect(
+      lobby.validateBindingDraft({
+        ...binding,
+        geometry: { ...binding.geometry, approachTile: { x: 0, y: 0 } },
+      }),
+    ).toContain('Approach tile is blocked or outside the scene.')
+    lobby.click({ x: 3.4, y: 2.4 })
+    expect(lobby.get().interaction).toBe('Outside the interaction area.')
+    expect(claim).not.toHaveBeenCalled()
+    lobby.click({ x: 2.6, y: 1.6 })
+    await vi.waitFor(() => expect(lobby.get().routeTarget).toEqual({ x: 3, y: 3 }))
+    expect(claim).toHaveBeenCalledTimes(1)
+    lobby.update(1000, null)
+    await vi.waitFor(() =>
+      expect(advance).toHaveBeenCalledWith('alternate', expect.anything(), 'sit', true),
+    )
+    lobby.update(16, null)
+    expect(lobby.get().motion).toMatchObject({ px: 3, py: 2.3, facing: 'left' })
+    kernel.host.toggleSidebar('people')
+    lobby.update(16, null)
+    expect(lobby.get().motion).toMatchObject({ px: 3, py: 2.3, facing: 'left' })
+    kernel.host.toggleSidebar('people')
+    lobby.dispose()
+    kernel.dispose()
+  })
+
   test('unrelated library uploads preserve movement while deleting referenced artwork restores the scene', () => {
     const { fake, kernel, lobby } = setup(INTERACTIVE_LAYOUT, INTERACTIVE_LAYOUT)
     let receiveObjects!: ReceiveDocs<'sceneObjects'>
@@ -83,7 +312,12 @@ describe('lobby service', () => {
   })
   test('publishes seated actions and clears them on movement; remote actions follow presence', () => {
     const { lobby, kernel, fake, position, publishPosition } = setup(INTERACTIVE_LAYOUT)
-    fake.setMembers([{ id: 'bob', data: member('Bob') }])
+    const appearanceRef = {
+      source: 'official' as const,
+      packageId: 'studio-avatar-one',
+      versionId: 'v1',
+    }
+    fake.setMembers([{ id: 'bob', data: { ...member('Bob'), appearanceRef } }])
     fake.setRoster({
       bob: {
         uid: 'bob',
@@ -100,6 +334,9 @@ describe('lobby service', () => {
       expect.objectContaining({ action: 'seated', m: false }),
     )
     expect(lobby.get().entities.find((entity) => entity.id === 'bob')?.action).toBe('working')
+    expect(lobby.get().entities.find((entity) => entity.id === 'bob')?.appearanceRef).toEqual(
+      appearanceRef,
+    )
     position('bob', { x: 3, y: 2, f: 'right', m: true, t: 1100 })
     lobby.update(150, 'left')
     expect(publishPosition.mock.lastCall?.[0].action).toBeUndefined()
@@ -271,9 +508,11 @@ describe('lobby service', () => {
     lobby.update(16, null)
     const start = lobby.get().motion!
     lobby.hit('bob', 'snow')
+    expect(lobby.get().frozen).toBe(false)
     lobby.update(150, 'right')
     expect(lobby.get().motion!.px).toBe(start.px + 1)
     lobby.hit('alice', 'snow')
+    expect(lobby.get()).toMatchObject({ frozen: true, lastHit: 'snow' })
     const frozen = lobby.get().motion!
     kernel.events.emit('chat:said', { uid: 'alice', text: 'Hello!', at: 1000 })
     lobby.update(150, 'right')

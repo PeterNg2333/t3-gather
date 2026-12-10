@@ -3,6 +3,8 @@ import { BookOpen, House, LandPlot, LogOut, Users } from 'lucide-react'
 import { projectT3VoucherProgress } from '@/plugins/games/qq-farm/model/t3-time.helper.ts'
 import { T3_TIME_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { FarmModal } from './FarmModal.tsx'
+import { FarmDailyModal } from './FarmDailyModal.tsx'
+import { FarmBookModal } from './FarmBookModal.tsx'
 import type { GameRuntimeContext } from '@/kernel/sdk.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
@@ -50,6 +52,12 @@ const FarmSettings = ({ runtime, overlay }: FarmPanelProps) => {
       {panel.name === 'menu' && (
         <FarmModal title={t('settings')} onClose={close}>
           <div className="farm-menu-grid">
+            <button type="button" onClick={() => open('daily')}>
+              {t('daily')}
+            </button>
+            <button type="button" onClick={() => open('book')}>
+              {t('encyclopedia')}
+            </button>
             <button type="button" onClick={() => visit(runtime.me.uid)}>
               <House size={22} />
               {t('home')}
@@ -134,6 +142,8 @@ const FarmRewards = ({ overlay }: FarmPanelProps) => {
 
 const FarmUtilityPanels = (props: FarmPanelProps) => (
   <>
+    {props.overlay.panel.name === 'daily' && <FarmDailyModal overlay={props.overlay} />}
+    {props.overlay.panel.name === 'book' && <FarmBookModal overlay={props.overlay} />}
     <FarmClearConfirmation {...props} />
     <FarmSettings {...props} />
     <FarmRewards {...props} />
