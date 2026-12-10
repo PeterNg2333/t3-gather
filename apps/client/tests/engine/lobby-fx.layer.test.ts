@@ -11,7 +11,7 @@ interface FakeObject {
   [key: string]: unknown
 }
 
-const createScene = () => {
+const createScene = (walkable?: (x: number, y: number) => boolean) => {
   const objects: FakeObject[] = []
   const timers: { at: number; run: () => void; removed: boolean }[] = []
   let now = 0
@@ -92,7 +92,7 @@ const createScene = () => {
     scene,
     objects,
     advance,
-    layer: new LobbyFxLayer(scene as unknown as Phaser.Scene, 32),
+    layer: new LobbyFxLayer(scene as unknown as Phaser.Scene, 32, walkable),
     alive: () => objects.filter((object) => !object.destroyed).length,
   }
 }
@@ -159,6 +159,17 @@ describe('LobbyFxLayer', () => {
     expect(alive()).toBeGreaterThan(0)
     advance(5000)
     expect(alive()).toBe(0)
+  })
+
+  test.each([false, true])('the spherical aura respects reduced motion: %s', (reduced) => {
+    const { layer, advance, scene, objects } = createScene()
+    layer.play(effectOf({ layers: [layerOf({ piece: 'aura' })] }), AT, { reduced })
+    advance(1)
+    const sphere = objects[1]!
+    expect(sphere.setScale).toHaveBeenCalledWith(0.5)
+    expect(scene.tweens.add).toHaveBeenCalledWith(
+      expect.objectContaining({ targets: sphere, scale: reduced ? 0.5 : 0.52 }),
+    )
   })
 
   test('draws the motion pieces with every sprite and cleans up completely', () => {
@@ -408,12 +419,10 @@ describe('LobbyFxLayer', () => {
     expect(scene.add.graphics).toHaveBeenCalledTimes(1)
     const mark = objects[0]!
     expect(mark.setDepth).toHaveBeenCalledWith(5)
-    expect(mark.slice).toHaveBeenCalledWith(
-      5.5 * 32,
-      6.5 * 32,
-      expect.closeTo((4 + 0.45) * 32),
-      expect.closeTo(-Math.PI / 6),
-      expect.closeTo(Math.PI / 6),
+    expect(mark.moveTo).toHaveBeenCalledWith(5.5 * 32, 7 * 32)
+    expect(mark.lineTo).toHaveBeenCalledWith(
+      expect.closeTo((5.5 + 4.45) * 32),
+      expect.closeTo(7 * 32),
     )
     advance(2000)
     expect(mark.destroyed).toBe(false)
@@ -428,5 +437,72 @@ describe('LobbyFxLayer', () => {
     expect(scene.add.graphics).not.toHaveBeenCalled()
     layer.play(effectOf(), AT, { skipMs: 300, aim: { target: AT, area: area as never } })
     expect(scene.add.graphics).toHaveBeenCalledTimes(1)
+  })
+
+  test('the hit circle lies on the floor at the feet and stops at walls', () => {
+    const wallAbove = (_x: number, y: number) => y >= 6
+    const open = createScene()
+    const walled = createScene(wallAbove)
+    const area = { shape: 'circle', angleDeg: 0, reachTiles: 0, radiusTiles: 1, durationMs: 1000 }
+    const reachOf = (objects: FakeObject[]) => {
+      const calls = (objects[0]!.lineTo as ReturnType<typeof vi.fn>).mock.calls as number[][]
+      return Math.min(...calls.map(([, y]) => y!))
+    }
+    for (const { layer } of [open, walled])
+      layer.play(effectOf(), AT, { reduced: true, aim: { target: AT, area: area as never } })
+    const feetY = 7 * 32
+    expect(reachOf(open.objects)).toBeCloseTo(feetY - 1.45 * 32, 0)
+    expect(reachOf(walled.objects)).toBeGreaterThanOrEqual(6 * 32 - 2)
+  })
+
+  test.each(['clear', 'timeout'] as const)('circle rotation stops on %s', (ending) => {
+    const { layer, scene, advance, alive } = createScene()
+    const area = {
+      shape: 'circle',
+      angleDeg: 0,
+      reachTiles: 0,
+      radiusTiles: 1,
+      durationMs: 1000,
+    } as const
+    layer.play(effectOf(), AT, { reduced: false, aim: { target: AT, area } })
+    const rotation = scene.tweens.addCounter.mock.results[0]!.value
+    expect(rotation.stop).not.toHaveBeenCalled()
+    if (ending === 'clear') layer.clear()
+    else advance(5000)
+    expect(rotation.stop).toHaveBeenCalledOnce()
+    expect(alive()).toBe(0)
+    expect(layer.activeCount).toBe(0)
+  })
+
+  test('reduced-motion circles do not start rotation', () => {
+    const { layer, scene } = createScene()
+    const area = {
+      shape: 'circle',
+      angleDeg: 0,
+      reachTiles: 0,
+      radiusTiles: 1,
+      durationMs: 1000,
+    } as const
+    layer.play(effectOf(), AT, { reduced: true, aim: { target: AT, area } })
+    expect(scene.add.graphics).toHaveBeenCalledOnce()
+    expect(scene.tweens.addCounter).not.toHaveBeenCalled()
+  })
+
+  test('a cone stops before the adjacent wall across its whole arc', () => {
+    const { layer, objects } = createScene((x) => x < 6)
+    const area = {
+      shape: 'cone',
+      angleDeg: 0,
+      reachTiles: 4,
+      radiusTiles: 0,
+      durationMs: 1000,
+    } as const
+    layer.play(effectOf(), AT, { reduced: true, aim: { target: AT, area } })
+    const calls = (objects[0]!.lineTo as ReturnType<typeof vi.fn>).mock.calls as number[][]
+    expect(calls.length).toBeGreaterThan(2)
+    for (const [x] of calls) {
+      expect(x).toBeGreaterThanOrEqual(5.5 * 32)
+      expect(x).toBeLessThan(6 * 32)
+    }
   })
 })

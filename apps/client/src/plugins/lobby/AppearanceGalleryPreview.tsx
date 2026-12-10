@@ -1,3 +1,4 @@
+import { startVisibleInterval } from '@/shared/helpers/visible-interval.helper.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { SessionPort } from '@/kernel/sdk.ts'
 import type { AppearanceManifest, AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
@@ -95,10 +96,7 @@ const AppearanceGalleryPreview = ({
   const selectedAction = manifest.clips[action] ? action : 'idle'
   useEffect(() => {
     const started = Date.now()
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') setElapsed(Date.now() - started)
-    }, 60)
-    return () => window.clearInterval(timer)
+    return startVisibleInterval(() => setElapsed(Date.now() - started), 60)
   }, [manifest, selectedAction, facing])
   const selected = selectAppearanceFrame(manifest, selectedAction, facing, elapsed, extraFrames)
   const payloadId = selected?.frame.payloadId ?? null

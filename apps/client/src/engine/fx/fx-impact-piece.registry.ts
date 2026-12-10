@@ -14,10 +14,10 @@ import { addImage, aimEnd, fadeAt, type Image } from './fx-piece-kit.helper.ts'
 
 const IMPACT_CONFIG = {
   bodyLiftPx: 22,
-  crack: { maxCount: 3, sizeTiles: 3, squash: 0.5, openMs: 180, fadeShare: 0.4 },
+  crack: { maxCount: 3, sizeTiles: 3, openMs: 180, fadeShare: 0.4 },
   slash: { maxCount: 6, lengthTiles: 2.6, drawMs: 120, holdMs: 260, gapMaxMs: 140 },
   vortex: { maxCount: 8, minCount: 3, baseTiles: 0.9, growTiles: 0.35, stepPx: 14, squash: 0.35 },
-  swirl: { maxCount: 2, sizeTiles: 3, squash: 0.5, popMs: 240 },
+  swirl: { maxCount: 2, sizeTiles: 3, popMs: 240 },
   orb: { sizeTiles: 1.6, popMs: 260, pulseMs: 380 },
   eruption: { maxCount: 10, lineTiles: 4, ringTiles: 1.3, sizeTiles: 1.2, riseMs: 160 },
   lightning: { maxCount: 4, spreadTiles: 0.8, heightTiles: 6, flickerMs: 60 },
@@ -30,10 +30,7 @@ const drawGroundCrack: PieceDrawer = (context) => {
   const size = (config.sizeTiles * tileSize * layer.scale) / IMPACT_SIZE.crack
   for (let index = 0; index < total; index += 1) {
     const holder = context.track(
-      scene.add
-        .container(context.anchor.x, context.anchor.y)
-        .setDepth(context.depth)
-        .setScale(1, config.squash),
+      scene.add.container(context.anchor.x, context.anchor.y).setDepth(context.depth),
     )
     const crack = scene.add
       .image(0, 0, ensureCrackTexture(scene))
@@ -157,11 +154,7 @@ const drawSwirl: PieceDrawer = (context) => {
   const direction = layer.spin < 0 ? -1 : 1
   for (let index = 0; index < total; index += 1) {
     const holder = context.track(
-      scene.add
-        .container(context.anchor.x, context.anchor.y)
-        .setDepth(context.depth)
-        .setScale(1, config.squash)
-        .setAlpha(0),
+      scene.add.container(context.anchor.x, context.anchor.y).setDepth(context.depth).setAlpha(0),
     )
     const share = index === 0 ? 1 : 0.6
     const spiral = scene.add

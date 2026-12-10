@@ -12,13 +12,15 @@ import {
   ensureGlowTexture,
   ensurePillarTexture,
   ensureRingTexture,
+  ensureSphereTexture,
   ensureTwinkleTexture,
+  SPRITE,
 } from './fx-sprite.helper.ts'
 
 const PIECE_CONFIG = {
   pillar: { spacingPx: 20, growShare: 0.3, fadeStartShare: 0.6, maxCount: 3 },
   ring: { squash: 0.4, maxCount: 5, riseTiles: 2 },
-  circle: { squash: 0.5, sizeShare: 0.75, popMs: 280, innerShare: 0.55 },
+  circle: { sizeShare: 0.75, popMs: 280, innerShare: 0.55 },
   burst: {
     raysPerCount: 4,
     speedMin: 60,
@@ -28,7 +30,16 @@ const PIECE_CONFIG = {
     popShare: 0.35,
   },
   sparkle: { radiusTiles: 1.1, riseTiles: 0.8, twinkleMs: 260 },
-  aura: { bodyLiftPx: 24, sizeTiles: 1.5, pulseMs: 500, minAlpha: 0.25, maxAlpha: 0.6 },
+  aura: {
+    sizeTiles: 1.5,
+    sinkShare: 0.08,
+    pulseMs: 500,
+    minAlpha: 0.45,
+    maxAlpha: 0.85,
+    breathe: 1.04,
+    shadowSquash: 0.3,
+    shadowAlpha: 0.35,
+  },
 } as const
 
 const drawPillar: PieceDrawer = (context) => {
@@ -70,6 +81,8 @@ const drawRingHalo: PieceDrawer = (context) => {
   const total = context.budget.take('sprites', Math.min(layer.count, config.maxCount))
   const texture = ensureRingTexture(scene)
   const ringMs = layer.durationMs * 0.6
+  const rises = layer.motion === 'rise' || layer.motion === 'fall'
+  const squash = rises ? config.squash : 1
   for (let index = 0; index < total; index += 1) {
     const delay = (index / Math.max(1, total)) * layer.durationMs * 0.4
     const baseScale = layer.scale * artScale
@@ -80,14 +93,13 @@ const drawRingHalo: PieceDrawer = (context) => {
         .setBlendMode(blendOf(layer))
         .setDepth(context.depth)
         .setAlpha(0)
-        .setScale(baseScale * 0.4, baseScale * 0.4 * config.squash),
+        .setScale(baseScale * 0.4, baseScale * 0.4 * squash),
     )
-    const rises = layer.motion === 'rise' || layer.motion === 'fall'
     scene.tweens.add({
       targets: ring,
       alpha: { from: alphaCap(context, 0.95), to: 0 },
       scaleX: baseScale * 1.1,
-      scaleY: baseScale * 1.1 * config.squash,
+      scaleY: baseScale * 1.1 * squash,
       y: rises ? context.anchor.y - config.riseTiles * context.tileSize * layer.scale : ring.y,
       delay,
       duration: ringMs,
@@ -105,11 +117,7 @@ const drawMagicCircle: PieceDrawer = (context) => {
   ]
   const granted = context.budget.take('sprites', layers.length)
   const container = context.track(
-    scene.add
-      .container(context.anchor.x, context.anchor.y)
-      .setDepth(context.depth)
-      .setScale(1, config.squash)
-      .setAlpha(0),
+    scene.add.container(context.anchor.x, context.anchor.y).setDepth(context.depth).setAlpha(0),
   )
   const size = layer.scale * artScale * config.sizeShare
   layers.slice(0, granted).forEach((entry, index) => {
@@ -224,38 +232,46 @@ const drawSparkle: PieceDrawer = (context) => {
 }
 
 const drawAura: PieceDrawer = (context) => {
-  const { scene, layer, artScale, tileSize } = context
+  const { scene, layer, tileSize, anchor } = context
   const config = PIECE_CONFIG.aura
-  if (context.budget.take('sprites', 1) === 0) return
-  const size = (config.sizeTiles * tileSize * layer.scale) / 64
-  const aura = context.track(
+  const granted = context.budget.take('sprites', 2)
+  if (granted === 0) return
+  const diameter = config.sizeTiles * tileSize * layer.scale
+  const fadeDelay = Math.max(0, layer.durationMs - 300)
+  if (granted > 1) {
+    const glowScale = diameter / SPRITE.glow
+    const shadow = context.track(
+      scene.add
+        .image(anchor.x, anchor.y, ensureGlowTexture(scene))
+        .setTint(context.tint)
+        .setBlendMode(blendOf(layer))
+        .setDepth(context.depth)
+        .setAlpha(alphaCap(context, config.shadowAlpha))
+        .setScale(glowScale, glowScale * config.shadowSquash),
+    )
+    scene.tweens.add({ targets: shadow, alpha: 0, delay: fadeDelay, duration: 300 })
+  }
+  const scale = diameter / SPRITE.sphere
+  const sphere = context.track(
     scene.add
-      .image(
-        context.anchor.x,
-        context.anchor.y - config.bodyLiftPx * artScale,
-        ensureGlowTexture(scene),
-      )
+      .image(anchor.x, anchor.y - diameter * (0.5 - config.sinkShare), ensureSphereTexture(scene))
       .setTint(context.tint)
       .setBlendMode(blendOf(layer))
       .setDepth(context.depth)
       .setAlpha(0)
-      .setScale(size, size * 1.3),
+      .setScale(scale),
   )
   const pulses = Math.max(1, Math.floor(layer.durationMs / (config.pulseMs * 2)))
   scene.tweens.add({
-    targets: aura,
+    targets: sphere,
     alpha: { from: config.minAlpha, to: alphaCap(context, config.maxAlpha) },
+    scale: context.reduced ? scale : scale * config.breathe,
     duration: config.pulseMs,
     yoyo: true,
     repeat: pulses - 1,
     ease: 'Sine.easeInOut',
   })
-  scene.tweens.add({
-    targets: aura,
-    alpha: 0,
-    delay: Math.max(0, layer.durationMs - 300),
-    duration: 300,
-  })
+  scene.tweens.add({ targets: sphere, alpha: 0, delay: fadeDelay, duration: 300 })
 }
 
 const PIECE_DRAWERS: Readonly<Partial<Record<FxLayer['piece'], PieceDrawer>>> = {
