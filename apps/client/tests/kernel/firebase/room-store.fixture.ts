@@ -54,6 +54,7 @@ const createRoomStore = () => {
       const writes = new Map<string, object>()
       const transaction = {
         get: async (ref: DocRef) => {
+          if (writes.size > 0) throw new Error('A transaction must read before it writes')
           const path = pathOf(ref)
           reads.push(path)
           return structuredClone(docs.get(path) ?? null)

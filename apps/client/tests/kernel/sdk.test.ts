@@ -4,7 +4,12 @@ import {
   createKernel,
   defineGame,
   toPartKey,
+  toTokenId,
   type GameRuntimeContext,
+  type LiveChannel,
+  type PeerSession,
+  type GameTokensPort,
+  type GameRoomsPort,
   type PartitionedRoom,
 } from '@/kernel/sdk.ts'
 import { createFakeSession } from '@tests/kernel/host/session.fixture.ts'
@@ -57,6 +62,84 @@ describe('createKernel', () => {
 })
 
 describe('defineGame', () => {
+  test('exposes scoped rooms and tokens only for declared manifests', () => {
+    const sync = {
+      archetype: 'persistent-social',
+      room: {
+        schemaVersion: 1,
+        board: z.object({ round: z.number() }),
+        part: z.object({ score: z.number() }),
+        emptyBoard: () => ({ round: 0 }),
+        maxParts: 50,
+        partWriters: 'owner-only',
+      },
+      tokens: { issues: [{ id: toTokenId('garden.coin'), label: 'Coins', max: 1000 }] },
+    } as const
+    const game = defineGame({
+      kind: 'game',
+      id: 'garden',
+      name: 'Garden',
+      icon: 'G',
+      defaultRoomId: 'world',
+      layout: 'scene',
+      sync,
+      load: async () => ({
+        mount: (_container, runtime) => {
+          expectTypeOf(runtime.tokens).toEqualTypeOf<GameTokensPort>()
+          expectTypeOf(runtime.rooms).toEqualTypeOf<
+            GameRoomsPort<{ round: number }, { score: number }>
+          >()
+          return () => {}
+        },
+      }),
+    })
+    expectTypeOf<GameRuntimeContext>().not.toHaveProperty('tokens')
+    expectTypeOf<GameRuntimeContext>().not.toHaveProperty('rooms')
+    expectTypeOf<GameRuntimeContext>().not.toHaveProperty('data')
+    expect(game.sync).toBe(sync)
+  })
+
+  test('exposes only declared peer and live capabilities with the declared payload type', () => {
+    const sync = {
+      archetype: 'realtime-action',
+      peer: { topology: 'star', maxPeers: 4 },
+      live: [
+        {
+          id: 'cursor',
+          schema: z.object({ x: z.number() }),
+          maxChars: 32,
+          minIntervalMs: 250,
+          scope: 'room',
+        },
+      ],
+    } as const
+    const game = defineGame({
+      kind: 'game',
+      id: 'action',
+      name: 'Action',
+      icon: 'A',
+      defaultRoomId: 'main',
+      layout: 'scene',
+      sync,
+      load: async () => ({
+        mount: (_container, runtime) => {
+          expectTypeOf(
+            runtime.openPeer('round-1', { host: 'alice', members: ['alice', 'bob'] }),
+          ).toEqualTypeOf<PeerSession | null>()
+          expectTypeOf(runtime.openLive('cursor')).toEqualTypeOf<LiveChannel<{
+            x: number
+          }> | null>()
+          expectTypeOf(runtime.openLive).parameter(0).toEqualTypeOf<'cursor'>()
+          return () => {}
+        },
+      }),
+    })
+    expectTypeOf<GameRuntimeContext>().not.toHaveProperty('openPeer')
+    expectTypeOf<GameRuntimeContext>().not.toHaveProperty('openLive')
+    expectTypeOf<GameRuntimeContext>().not.toHaveProperty('openRelay')
+    expect(game.sync).toBe(sync)
+  })
+
   test('ties the scene and the overlay to the same channel events', () => {
     interface ShopChannel {
       buy: { item: string }

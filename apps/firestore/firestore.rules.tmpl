@@ -79,13 +79,17 @@ service cloud.firestore {
 
     function isValidGameRoom(roomDocId) {
       let data = request.resource.data;
-      return data.keys().hasOnly(['gameId', 'roomId', 'schemaVersion', 'revision', 'updatedAt', 'updatedBy', 'state', 'partWriters'])
+      return data.keys().hasOnly(['gameId', 'roomId', 'schemaVersion', 'revision', 'updatedAt', 'updatedBy', 'state', 'partWriters', 'syncVersion', 'maxParts', 'partKeys', 'reserves'])
         && (!('partWriters' in data) || data.partWriters in ['owner-only', 'any-member'])
         && data.gameId is string
         && data.gameId.matches('^[a-z][a-z0-9-]{0,63}$')
         && data.roomId is string
         && data.roomId.matches('^[A-Za-z0-9-]{1,64}$')
-        && roomDocId == data.gameId + '__' + data.roomId
+        && (data.get('syncVersion', 0) == 1
+          ? roomDocId == data.gameId + '__' + data.roomId + '__parts' && validPartitionedBoard(data)
+          : roomDocId == data.gameId + '__' + data.roomId
+            && !('syncVersion' in data) && !('maxParts' in data) && !('partKeys' in data) && !('reserves' in data)
+            && !existsAfter(roomBoard(roomDocId + '__parts')))
         && data.schemaVersion is int
         && data.schemaVersion >= 1
         && data.revision is int
@@ -103,15 +107,48 @@ service cloud.firestore {
       return /databases/$(database)/documents/gameRooms/$(roomDocId);
     }
 
+    function validBalanceAt(balances, index, gameId) {
+      let keys = balances.keys();
+      let key = keys.size() > index ? keys[index] : '';
+      return keys.size() <= index || (key.matches('^[a-z][a-z0-9-]{0,63}[.][a-z][a-z0-9-]{0,63}$')
+        && (gameId == '' || key.matches('^' + gameId + '[.].+$'))
+        && balances[key] is int && balances[key] >= 0 && balances[key] <= 9007199254740991);
+    }
+
+    function validBalances(balances, gameId) {
+      return balances is map && balances.size() <= 8
+        && validBalanceAt(balances, 0, gameId) && validBalanceAt(balances, 1, gameId)
+        && validBalanceAt(balances, 2, gameId) && validBalanceAt(balances, 3, gameId)
+        && validBalanceAt(balances, 4, gameId) && validBalanceAt(balances, 5, gameId)
+        && validBalanceAt(balances, 6, gameId) && validBalanceAt(balances, 7, gameId);
+    }
+
+    function validPartitionedBoard(data) {
+      return data.syncVersion == 1 && data.maxParts is int && data.maxParts >= 1 && data.maxParts <= 50
+        && data.partWriters in ['owner-only', 'any-member']
+        && data.partKeys is list && data.partKeys.size() <= data.maxParts
+        && data.partKeys.toSet().size() == data.partKeys.size()
+        && validBalances(data.get('reserves', {}), '');
+    }
+
+    function keepsPartitionedBoard() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return !('syncVersion' in before) || (after.syncVersion == before.syncVersion
+        && after.gameId == before.gameId && after.roomId == before.roomId
+        && after.maxParts == before.maxParts && after.partWriters == before.partWriters
+        && after.partKeys.toSet().hasAll(before.partKeys));
+    }
+
     function isValidRoomPart(roomDocId, partKey) {
       let data = request.resource.data;
       return partKey.matches('^[A-Za-z0-9_-]{1,128}$')
-        && data.keys().hasOnly(['gameId', 'roomId', 'partKey', 'schemaVersion', 'revision', 'updatedAt', 'updatedBy', 'state'])
+        && data.keys().hasOnly(['gameId', 'roomId', 'partKey', 'schemaVersion', 'revision', 'updatedAt', 'updatedBy', 'state', 'balances'])
         && data.gameId is string
         && data.gameId.matches('^[a-z][a-z0-9-]{0,63}$')
         && data.roomId is string
         && data.roomId.matches('^[A-Za-z0-9-]{1,64}$')
-        && roomDocId == data.gameId + '__' + data.roomId
+        && roomDocId == data.gameId + '__' + data.roomId + '__parts'
         && data.partKey == partKey
         && data.schemaVersion is int
         && data.schemaVersion >= 1
@@ -120,7 +157,10 @@ service cloud.firestore {
         && data.updatedAt == request.time
         && data.state is map
         && data.state.size() <= 64
+        && validBalances(data.get('balances', {}), data.gameId)
         && existsAfter(roomBoard(roomDocId))
+        && getAfter(roomBoard(roomDocId)).data.syncVersion == 1
+        && partKey in getAfter(roomBoard(roomDocId)).data.partKeys
         && (getAfter(roomBoard(roomDocId)).data.get('partWriters', 'any-member') == 'any-member'
           || partKey == request.auth.uid);
     }
@@ -212,6 +252,25 @@ service cloud.firestore {
         && request.auth.uid in players
         && players[request.auth.uid] is map
         && players[request.auth.uid].uid == request.auth.uid;
+    }
+
+    function validFarmBoard(previous) {
+      let state = request.resource.data.state;
+      return state.keys().hasOnly(['seats', 'nextSeat'])
+        && state.seats is map && state.seats.size() <= 50
+        && state.seats.keys().hasAll(previous.keys())
+        && state.seats.diff(previous).changedKeys().size() == 0
+        && state.nextSeat is int && state.nextSeat >= 0 && state.nextSeat <= 50;
+    }
+
+    function validFarmPart(roomDocId, partKey) {
+      let state = request.resource.data.state;
+      let board = getAfter(roomBoard(roomDocId)).data.state;
+      return state.uid == partKey && partKey in board.seats
+        && state.seat == board.seats[partKey]
+        && !('coins' in state) && !('vouchers' in state)
+        && request.resource.data.balances.keys().hasOnly(['qq-farm.coins', 'qq-farm.t3-vouchers'])
+        && request.resource.data.balances.keys().hasAll(['qq-farm.coins', 'qq-farm.t3-vouchers']);
     }
 
     function isValidAvatar(avatar) {
@@ -687,22 +746,28 @@ service cloud.firestore {
       allow create: if isAllowed()
         && isValidGameRoom(roomDocId)
         && request.resource.data.revision == 1
-        && (request.resource.data.gameId != 'qq-farm' || isValidFarmRoom({}))
+        && (request.resource.data.gameId != 'qq-farm'
+          || (request.resource.data.get('syncVersion', 0) == 1 ? validFarmBoard({}) : isValidFarmRoom({})))
         && (request.resource.data.gameId != 'personal-base' || validBaseRoom(null));
       allow update: if isAllowed()
         && isValidGameRoom(roomDocId)
         && request.resource.data.revision == resource.data.revision + 1
         && keepsPartWriters()
-        && (request.resource.data.gameId != 'qq-farm' || isValidFarmRoom(resource.data.state.players))
+        && keepsPartitionedBoard()
+        && (request.resource.data.gameId != 'qq-farm'
+          || (request.resource.data.get('syncVersion', 0) == 1
+            ? validFarmBoard(resource.data.state.seats) : isValidFarmRoom(resource.data.state.players)))
         && (request.resource.data.gameId != 'personal-base' || validBaseRoom(resource.data.state));
 
       match /parts/{partKey} {
         allow read: if isAllowed();
         allow create: if isAllowed()
           && isValidRoomPart(roomDocId, partKey)
+          && (request.resource.data.gameId != 'qq-farm' || validFarmPart(roomDocId, partKey))
           && request.resource.data.revision == 1;
         allow update: if isAllowed()
           && isValidRoomPart(roomDocId, partKey)
+          && (request.resource.data.gameId != 'qq-farm' || validFarmPart(roomDocId, partKey))
           && request.resource.data.revision == resource.data.revision + 1;
       }
     }

@@ -1,7 +1,6 @@
 import type * as z from 'zod/mini'
+import type { Interest } from '@/kernel/ports/feed.port.ts'
 import type { Dispose, Uid } from '@/shared/types.ts'
-
-type Interest = 'focus' | 'detect' | 'view'
 
 type LiveScope = 'room' | 'global'
 
@@ -31,7 +30,7 @@ type ReceiveLiveRecord = (uid: Uid, record: unknown) => void
 
 interface LiveLine {
   write(payload: string): void
-  watch(receive: ReceiveLiveRecord): Dispose
+  watch(receive: ReceiveLiveRecord, interest: Interest): Dispose
   close(): Promise<void>
 }
 

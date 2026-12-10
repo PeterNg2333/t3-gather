@@ -86,7 +86,7 @@ class SessionService implements Readable<SessionPort | null> {
         services.feeds.dispose()
         throw error
       })
-      const live = new liveLayer.LiveAdapter(handles.database, user.uid)
+      const live = new liveLayer.LiveAdapter(handles.database, user.uid, services.feeds)
       if (sequence !== this.openSequence) {
         services.feeds.dispose()
         return

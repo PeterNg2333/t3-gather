@@ -51,14 +51,20 @@ const createFakeSession = (uid = 'alice') => {
     }),
     openGameRoom: vi.fn(() => ({ subscribe: vi.fn(), transact: vi.fn() })),
     openPartitionedRoom: vi.fn(() => ({
-      watchBoard: vi.fn(),
-      watchPart: vi.fn(),
-      transact: vi.fn(),
+      watchBoard: vi.fn(() => vi.fn()),
+      watchPart: vi.fn(() => vi.fn()),
+      watchBalance: vi.fn(() => vi.fn()),
+      transact: vi.fn(async () => {}),
     })),
     add: vi.fn(async () => 'invite-1'),
   }
   const presence = {
     roster: { get: () => roster.getState(), subscribe: (listener) => roster.subscribe(listener) },
+    setRosterMembers: vi.fn(),
+    watchStatus: vi.fn((_uid, receive) => {
+      receive(null)
+      return () => {}
+    }),
     now: () => 1_000,
     setLocation: vi.fn(async () => {}),
     setT3Activity: vi.fn(async () => {}),

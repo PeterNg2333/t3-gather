@@ -89,7 +89,7 @@ describe('partitioned rooms against the emulator', () => {
         open('bob', roomId).transact([bob.key], addCoins(bob.key, 2)),
       ),
     ])
-    const roomDoc = `gomoku__${roomId}`
+    const roomDoc = `gomoku__${roomId}__parts`
     expect(await readDoc(roomDoc)).toMatchObject({ revision: 8, state: { turns: 8 } })
     expect(await readDoc(roomDoc, alice.uid)).toMatchObject({ revision: 4, state: { coins: 4 } })
     expect(await readDoc(roomDoc, bob.uid)).toMatchObject({ revision: 4, state: { coins: 8 } })
@@ -105,7 +105,7 @@ describe('partitioned rooms against the emulator', () => {
         })),
       ),
     )
-    expect(await readDoc(`gomoku__${roomId}`, alice.uid)).toMatchObject({
+    expect(await readDoc(`gomoku__${roomId}__parts`, alice.uid)).toMatchObject({
       revision: 4,
       state: { coins: 4 },
     })
@@ -113,7 +113,7 @@ describe('partitioned rooms against the emulator', () => {
 
   test('copies a legacy single-document value once and leaves the legacy room untouched', async () => {
     const legacyRoomId = `legacy-${Date.now()}`
-    const roomId = `${legacyRoomId}-v2`
+    const roomId = legacyRoomId
     const [alice, bob] = [player('alice'), player('bob')]
     await alice.data
       .openGameRoom<{ players: Record<string, Part> }>('gomoku', legacyRoomId)
@@ -129,7 +129,7 @@ describe('partitioned rooms against the emulator', () => {
     await open('alice', roomId, spec({ legacy })).transact([alice.key], addCoins(alice.key, 5))
     await open('alice', roomId, spec({ legacy })).transact([alice.key], addCoins(alice.key, 5))
 
-    expect(await readDoc(`gomoku__${roomId}`, alice.uid)).toMatchObject({
+    expect(await readDoc(`gomoku__${roomId}__parts`, alice.uid)).toMatchObject({
       revision: 2,
       state: { coins: 40 },
     })
@@ -153,12 +153,12 @@ describe('partitioned rooms against the emulator', () => {
     const [alice, bob] = [player('alice'), player('bob')]
     const ownerOnly = spec({ partWriters: 'owner-only' })
     await open('alice', roomId, ownerOnly).transact([alice.key], addCoins(alice.key, 1))
-    expect(await readDoc(`gomoku__${roomId}`)).toMatchObject({ partWriters: 'owner-only' })
+    expect(await readDoc(`gomoku__${roomId}__parts`)).toMatchObject({ partWriters: 'owner-only' })
     await expect(
       open('bob', roomId, ownerOnly).transact([alice.key], addCoins(alice.key, 1)),
     ).rejects.toThrow(/Only the owner/)
     await open('bob', roomId, ownerOnly).transact([bob.key], addCoins(bob.key, 1))
-    expect(await readDoc(`gomoku__${roomId}`, alice.uid)).toMatchObject({ revision: 1 })
+    expect(await readDoc(`gomoku__${roomId}__parts`, alice.uid)).toMatchObject({ revision: 1 })
   })
 
   test('watchBoard follows board changes and stops after dispose', async () => {

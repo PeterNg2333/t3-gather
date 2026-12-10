@@ -1,3 +1,4 @@
+import { GAME_ROOMS } from '@/kernel/constants.ts'
 const emulatorPort = (configured: string | undefined, fallback: number): number => {
   const port = Number(configured)
   return configured && Number.isInteger(port) && port > 0 && port <= 65535 ? port : fallback
@@ -24,6 +25,7 @@ const FIREBASE_ENV_FLAGS = {
 } as const
 
 const RTDB_PATHS = {
+  roster: 'roster',
   status: 'status',
   pos: 'pos',
   fx: 'fx',
@@ -50,15 +52,6 @@ const PRESENCE_SYNC = {
 
 const GOOGLE_SIGN_IN = {
   prompt: 'select_account',
-} as const
-
-const GAME_ROOMS = {
-  idSeparator: '__',
-  schemaVersion: 1,
-  maxAttempts: 5,
-  maxTurnKeys: 4,
-  maxPartStateKeys: 64,
-  maxPartChars: 65_536,
 } as const
 
 const SESSION_DEFAULTS = {

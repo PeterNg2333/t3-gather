@@ -1,9 +1,8 @@
-import type { GameOverlayProps } from '@/kernel/sdk.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
 import type { CSSProperties } from 'react'
 import { FARM_CHROME } from '../scene/production-layout.helper.ts'
 import { farmOwnerName } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 import {
   FARM_CANVAS,
   farmCanvasLayout,
@@ -25,7 +24,7 @@ import './farm.css'
 import './farm-canvas.css'
 import './farm-production.css'
 
-const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
+const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
   const overlay = useFarmOverlay(runtime)
   const { snapshot, teammates, panel, now, size, notice, root, myFarm, viewedFarm, own, open } =
     overlay
@@ -113,6 +112,11 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
             }
             ownerName={farmOwnerName(snapshot, teammates, runtime.me)}
             isOwnFarm={own}
+            viewHasFarm={
+              snapshot.farmSeats === null
+                ? null
+                : Object.hasOwn(snapshot.farmSeats, snapshot.ownerId)
+            }
             onOpenMenu={() => open('menu')}
             onOpenRewards={() => open('rewards')}
           />

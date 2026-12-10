@@ -181,6 +181,9 @@ class TeamDirectory implements Readable<readonly Teammate[]> {
         { collection: 'members' },
         (docs) => {
           members = docs
+          session.presence.setRosterMembers(
+            members.map(({ id, data }) => ({ uid: id, updatedAt: data.updatedAt })),
+          )
           libraries.follow(members)
           publish()
         },
@@ -191,6 +194,7 @@ class TeamDirectory implements Readable<readonly Teammate[]> {
     this.stopFeeds = () => {
       stops.forEach((stop) => stop())
       libraries.dispose()
+      session.presence.setRosterMembers([])
     }
   }
 }

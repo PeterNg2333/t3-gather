@@ -264,6 +264,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       this.interestPoints(entities),
     )
     this.interestView = change.inView
+    if (change.entered.length > 0 || change.left.length > 0) this.onEntityInterest?.(change)
     for (const entityId of change.left) {
       const node = this.nodes.get(entityId)
       if (node) this.cull(node)

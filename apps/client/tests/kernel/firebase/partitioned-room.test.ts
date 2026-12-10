@@ -14,7 +14,7 @@ type Part = z.infer<typeof PartSchema>
 
 const alice = toPartKey('alice')
 const bob = toPartKey('bob')
-const BOARD = 'gameRooms/demo__room-v2'
+const BOARD = 'gameRooms/demo__room__parts'
 const LEGACY = 'gameRooms/demo__room'
 const partPath = (key: string) => `${BOARD}/parts/${key}`
 
@@ -46,7 +46,7 @@ const openRoom = (
 ): PartitionedRoom<Board, Part> =>
   new PartitionedRoomService<Board, Part>(store.data, {
     gameId: 'demo',
-    roomId: 'room-v2',
+    roomId: 'room',
     spec: roomSpec,
     player: () => ({ uid, displayName: uid, avatar: { presetId: 'default' } }),
     now,
@@ -80,7 +80,7 @@ describe('PartitionedRoomService transactions', () => {
     expect(store.commits).toEqual([[BOARD, partPath('alice'), partPath('bob')]])
     expect(store.docs.get(partPath('bob'))).toMatchObject({
       gameId: 'demo',
-      roomId: 'room-v2',
+      roomId: 'room',
       partKey: 'bob',
       revision: 1,
       updatedBy: 'alice',
@@ -103,7 +103,12 @@ describe('PartitionedRoomService transactions', () => {
     const store = createRoomStore()
     await openRoom(store).transact([alice], () => ({ parts: parts([[alice, { coins: 3 }]]) }))
     expect(store.docs.get(BOARD)).toMatchObject({ revision: 1, state: { round: 0, at: 0 } })
-    expect(store.docs.get(BOARD)).not.toHaveProperty('partWriters')
+    expect(store.docs.get(BOARD)).toMatchObject({
+      syncVersion: 1,
+      maxParts: 50,
+      partKeys: ['alice'],
+      partWriters: 'any-member',
+    })
   })
 
   test('creates a missing board once, then skips unchanged turns', async () => {
@@ -160,7 +165,7 @@ describe('PartitionedRoomService transactions', () => {
     const store = createRoomStore()
     store.seed(BOARD, {
       gameId: 'demo',
-      roomId: 'room-v2',
+      roomId: 'room',
       schemaVersion: 1,
       revision: 1,
       updatedAt: 1,
@@ -227,7 +232,7 @@ describe('PartitionedRoomService transactions', () => {
     const store = createRoomStore()
     store.seed(BOARD, {
       gameId: 'demo',
-      roomId: 'room-v2',
+      roomId: 'room',
       schemaVersion: 2,
       revision: 4,
       updatedAt: 1,
@@ -299,7 +304,7 @@ describe('PartitionedRoomService legacy migration', () => {
     store.onceBeforeCommit(() =>
       store.seed(partPath('alice'), {
         gameId: 'demo',
-        roomId: 'room-v2',
+        roomId: 'room',
         partKey: 'alice',
         schemaVersion: 1,
         revision: 1,
@@ -313,7 +318,7 @@ describe('PartitionedRoomService legacy migration', () => {
       parts: parts([[alice, { coins: (view.part(alice)?.coins ?? 0) + 5 }]]),
     }))
 
-    expect(store.reads.filter((path) => path === LEGACY)).toHaveLength(1)
+    expect(store.reads.filter((path) => path === LEGACY)).toHaveLength(3)
     expect(store.docs.get(partPath('alice'))).toMatchObject({ revision: 2, state: { coins: 45 } })
     expect(store.docs.get(LEGACY)?.revision).toBe(7)
   })
@@ -332,7 +337,7 @@ describe('PartitionedRoomService legacy migration', () => {
       return {}
     })
     expect(seen).toEqual([null, null])
-    expect(store.commits).toEqual([])
+    expect(store.commits).toEqual([[BOARD]])
   })
 
   test('owner-only rooms show but do not copy another player legacy value', async () => {
@@ -348,18 +353,18 @@ describe('PartitionedRoomService legacy migration', () => {
     expect(store.docs.has(partPath('bob'))).toBe(false)
   })
 
-  test('rejects a legacy room with the same ID as the partitioned room', () => {
+  test('rejects a legacy room with a different logical ID', () => {
     const store = createRoomStore()
     expect(
       () =>
         new PartitionedRoomService<Board, Part>(store.data, {
           gameId: 'demo',
-          roomId: 'room',
+          roomId: 'other',
           spec: spec({ legacy }),
           player: () => ({ uid: 'alice', displayName: 'a', avatar: { presetId: 'default' } }),
           now: () => 1,
         }),
-    ).toThrow(/different from its legacy room/)
+    ).toThrow(/same logical room ID/)
   })
 })
 
@@ -371,7 +376,7 @@ describe('PartitionedRoomService watchers', () => {
     const stop = openRoom(store).watchBoard(receive, fail, 'view')
     store.seed(BOARD, {
       gameId: 'demo',
-      roomId: 'room-v2',
+      roomId: 'room',
       schemaVersion: 1,
       revision: 1,
       updatedAt: 1,
@@ -393,7 +398,7 @@ describe('PartitionedRoomService watchers', () => {
     await vi.waitFor(() => expect(receive).toHaveBeenCalledWith({ coins: 40 }))
     store.seed(partPath('alice'), {
       gameId: 'demo',
-      roomId: 'room-v2',
+      roomId: 'room',
       partKey: 'alice',
       schemaVersion: 1,
       revision: 1,
@@ -421,7 +426,7 @@ describe('board-only partitioned room', () => {
     const player = () => ({ uid: 'alice', displayName: 'Alice', avatar: { presetId: 'default' } })
     const gameRoom = new GameRoomService<Board>(legacyStore.data, {
       gameId: 'demo',
-      roomId: 'room-v2',
+      roomId: 'room',
       player,
       now: () => 5_000,
     })
@@ -430,7 +435,7 @@ describe('board-only partitioned room', () => {
       await gameRoom.transact(() => ({ round, at: 5_000 }))
       await room.transact([], () => ({ board: { round, at: 5_000 } }))
     }
-    expect(partitionedStore.docs.get(BOARD)).toEqual(legacyStore.docs.get(BOARD))
+    expect(partitionedStore.docs.get(BOARD)).toMatchObject(legacyStore.docs.get(LEGACY)!)
     expect(partitionedStore.docs.get(BOARD)?.revision).toBe(3)
   })
 })

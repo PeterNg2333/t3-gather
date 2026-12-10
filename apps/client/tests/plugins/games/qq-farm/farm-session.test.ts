@@ -1,11 +1,26 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createEventBus, readableOf } from '@/kernel/sdk.ts'
-import type { GameRoom, GameRuntimeContext, KernelEvents, User } from '@/kernel/sdk.ts'
+import type {
+  GameRoom,
+  KernelEvents,
+  User,
+  RoomChange,
+  RoomView,
+  PartitionedRoom,
+} from '@/kernel/sdk.ts'
+import type { FarmRuntime } from '@/plugins/games/qq-farm/farm.sync.ts'
+import type { FarmBoard, FarmPart } from '@/plugins/games/qq-farm/model/sync.dto.ts'
+import {
+  farmBoardFromLegacy,
+  hydrateFarmPart,
+  splitFarmPart,
+} from '@/plugins/games/qq-farm/model/sync.helper.ts'
+import { FARM_TOKEN_IDS } from '@/plugins/games/qq-farm/model/tokens.catalog.ts'
+import { friendsFor } from '@/plugins/games/qq-farm/overlay/friend-rail.helper.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 import type { FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { FarmSession } from '@/plugins/games/qq-farm/scene/farm-session.service.ts'
-import { createFakeSession } from '@tests/kernel/host/session.fixture.ts'
-import { alice, bob, seedRoomWithPlayers } from './farm.fixture.ts'
+import { alice, bob, carol, seedRoomWithPlayers } from './farm.fixture.ts'
 import { applyFarmTransition, changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 
 const player: User = { uid: 'alice', displayName: 'Alice', avatar: { presetId: 'default' } }
@@ -22,34 +37,94 @@ const setupSession = (
 ) => {
   let now = 1_700_000_000_000
   let state: FarmRoomState | null = options.initialState ?? null
-  let receive: ((state: FarmRoomState | null) => void) | undefined
-  const unsubscribe = vi.fn(() => {
-    receive = undefined
-  })
-  const room: GameRoom<FarmRoomState> = {
-    subscribe: (listener) => {
-      receive = listener
-      listener(options.deferUpdates ? null : state)
-      return unsubscribe
-    },
-    transact: vi.fn(async (change) => {
-      state = change(state, { player, now })
-      if (!options.deferUpdates) receive?.(state)
+  const listeners = new Set<() => void>()
+  let peakListeners = 0
+  const unsubscribe = vi.fn()
+  const publish = () => listeners.forEach((receive) => receive())
+  const replay = (
+    change: RoomChange<FarmBoard, FarmPart>,
+    current: FarmRoomState | null,
+    at = now,
+  ): FarmRoomState => {
+    const view: RoomView<FarmBoard, FarmPart> = {
+      board: farmBoardFromLegacy(current),
+      part: (key) => (current?.players[key] ? splitFarmPart(current.players[key]).state : null),
+      balance: (uid, tokenId) => {
+        const farm = current?.players[uid]
+        return farm ? farm[tokenId === FARM_TOKEN_IDS.coins ? 'coins' : 'vouchers'] : null
+      },
+    }
+    const patch = change(view, { player, now: at })
+    const next: FarmRoomState = structuredClone(current ?? { schemaVersion: 1, players: {} })
+    for (const [uid, part] of patch.parts ?? []) {
+      next.players[uid] = hydrateFarmPart(part, {
+        [FARM_TOKEN_IDS.coins]: current?.players[uid]?.coins ?? 0,
+        [FARM_TOKEN_IDS.vouchers]: current?.players[uid]?.vouchers ?? 0,
+      })
+    }
+    for (const token of patch.tokens ?? []) {
+      next.players[token.ownerUid][token.tokenId === FARM_TOKEN_IDS.coins ? 'coins' : 'vouchers'] +=
+        token.delta
+    }
+    return next
+  }
+  const watch = (receive: () => void) => {
+    listeners.add(receive)
+    peakListeners = Math.max(peakListeners, listeners.size)
+    if (!options.deferUpdates) receive()
+    return () => {
+      listeners.delete(receive)
+    }
+  }
+  const room: PartitionedRoom<FarmBoard, FarmPart> = {
+    watchBoard: vi.fn((receive) => {
+      const stop = watch(() => receive(farmBoardFromLegacy(state)))
+      return () => {
+        stop()
+        unsubscribe()
+      }
+    }),
+    watchPart: vi.fn((key, receive) =>
+      watch(() => receive(state?.players[key] ? splitFarmPart(state.players[key]).state : null)),
+    ),
+    watchBalance: vi.fn((uid, tokenId, receive) =>
+      watch(() => {
+        const farm = state?.players[uid]
+        receive(farm ? farm[tokenId === FARM_TOKEN_IDS.coins ? 'coins' : 'vouchers'] : null)
+      }),
+    ),
+    transact: vi.fn(async (_keys, change) => {
+      state = replay(change, state)
+      if (!options.deferUpdates) publish()
     }),
   }
   const events = createEventBus<KernelEvents>()
   const channel = createEventBus<FarmChannel>()
-  const runtime: GameRuntimeContext<FarmChannel> = {
-    data: createFakeSession().session.data,
+  const beforeDispose = new Set<() => void | Promise<void>>()
+  const runtime: FarmRuntime = {
     me: player,
     teammates: readableOf([]),
     entryCount: readableOf(options.entryCount ?? 1),
     location: { gameId: 'qq-farm', roomId: 'team-farm', playerId: options.ownerId ?? 'alice' },
     now: () => now,
-    openRoom: <TState>() => room as unknown as GameRoom<TState>,
-    openRelay: () => null,
-    openPeer: () => null,
-    openLive: () => null,
+    openRoom: <TState>(): GameRoom<TState> => {
+      throw new Error('Farm must use its declared partitioned room.')
+    },
+    assets: {
+      open: () => {
+        throw new Error('No asset editor in this fixture.')
+      },
+      dispose: vi.fn(),
+    },
+    room,
+    rooms: { open: () => room, watch: () => () => {} },
+    tokens: { watch: () => () => {} },
+    beforeDispose: (callback) => {
+      beforeDispose.add(callback)
+      return () => {
+        beforeDispose.delete(callback)
+      }
+    },
     avatarArt: () => null,
     events,
     channel,
@@ -74,7 +149,13 @@ const setupSession = (
     unsubscribe,
     changed,
     feedback,
-    publish: () => receive?.(state),
+    publish,
+    replay,
+    liveListeners: () => listeners.size,
+    peakListeners: () => peakListeners,
+    closeRuntime: () => {
+      for (const callback of beforeDispose) void callback()
+    },
     read: () => state,
     advance: (ms: number) => {
       now += ms
@@ -82,6 +163,132 @@ const setupSession = (
     now: () => now,
   }
 }
+
+test('starts admission before subscribing and keeps friend interests limited to visible rows', async () => {
+  const fake = setupSession({
+    initialState: seedRoomWithPlayers(alice, bob, carol),
+    ownerId: 'bob',
+  })
+  let release: (() => void) | undefined
+  const admission = vi.mocked(fake.room.transact).getMockImplementation()!
+  vi.mocked(fake.room.transact).mockImplementationOnce(async (...args) => {
+    await new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await admission(...args)
+  })
+  fake.session.start()
+  expect(fake.room.watchBoard).not.toHaveBeenCalled()
+  expect(fake.room.watchPart).not.toHaveBeenCalled()
+  release?.()
+  await vi.waitFor(() => expect(fake.session.snapshot.entryReady).toBe(true))
+  expect(fake.room.watchPart).toHaveBeenCalledWith(
+    'alice',
+    expect.any(Function),
+    expect.any(Function),
+    'focus',
+  )
+  expect(fake.room.watchPart).toHaveBeenCalledWith(
+    'bob',
+    expect.any(Function),
+    expect.any(Function),
+    'view',
+  )
+  expect(fake.liveListeners()).toBe(7)
+  fake.channel.emit('farm:friend-interest', { source: 'rail', uid: 'carol', visible: true })
+  expect(fake.liveListeners()).toBe(10)
+  expect(fake.session.snapshot.roomState?.players.carol).toBeDefined()
+  fake.channel.emit('farm:friend-interest', { source: 'friends', uid: 'carol', visible: true })
+  expect(fake.liveListeners()).toBe(10)
+  fake.channel.emit('farm:friend-interest', { source: 'rail', uid: 'carol', visible: false })
+  expect(fake.liveListeners()).toBe(10)
+  expect(fake.session.snapshot.roomState?.players.carol).toBeDefined()
+  fake.changed.mockClear()
+  fake.channel.emit('farm:friend-interest', { source: 'friends', uid: 'carol', visible: false })
+  expect(fake.liveListeners()).toBe(7)
+  expect(fake.changed).toHaveBeenCalledOnce()
+  expect(fake.session.snapshot.roomState?.players.carol).toBeUndefined()
+  expect(fake.session.snapshot.roomState?.players.alice).toBeDefined()
+  expect(fake.session.snapshot.roomState?.players.bob).toBeDefined()
+  expect(
+    friendsFor(
+      'alice',
+      [bob, carol],
+      fake.session.snapshot.roomState,
+      fake.now(),
+      fake.session.snapshot.farmSeats,
+    ).find((friend) => friend.uid === 'carol'),
+  ).toMatchObject({ hasFarm: true, counts: null })
+  fake.session.dispose()
+  expect(fake.liveListeners()).toBe(0)
+})
+
+test('saves the exit cursor before runtime closure and never writes it twice during unmount', async () => {
+  const fake = setupSession()
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.entryReady).toBe(true))
+  const before = vi.mocked(fake.room.transact).mock.calls.length
+  fake.closeRuntime()
+  expect(fake.room.transact).toHaveBeenCalledTimes(before + 1)
+  fake.session.dispose()
+  expect(fake.room.transact).toHaveBeenCalledTimes(before + 1)
+  expect(fake.read()?.players.alice.social?.lastSeenAt).toBe(fake.now())
+})
+
+test('next actionable scans one farm at a time on request and releases its temporary watches', async () => {
+  const initial = changeFarm(
+    seedRoomWithPlayers(alice, bob, carol),
+    {
+      type: 'plant',
+      cropId: 'radish',
+      plotIndex: 0,
+    },
+    { player: bob, now: 1_700_000_000_000 },
+  )
+  const fake = setupSession({ initialState: initial })
+  const found = vi.fn()
+  fake.channel.on('farm:next-found', found)
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.entryReady).toBe(true))
+  expect(fake.liveListeners()).toBe(4)
+  expect(vi.mocked(fake.room.watchPart).mock.calls.map(([uid]) => uid)).toEqual(['alice'])
+  fake.advance(3_600_000)
+  fake.channel.emit('farm:find-next', {})
+  await vi.waitFor(() => expect(found).toHaveBeenCalledWith({ ownerId: 'bob' }))
+  expect(fake.liveListeners()).toBe(4)
+  expect(fake.peakListeners()).toBeLessThanOrEqual(7)
+  expect(vi.mocked(fake.room.watchPart).mock.calls.map(([uid]) => uid)).toEqual(['alice', 'bob'])
+  expect(fake.session.snapshot.roomState?.players.carol).toBeUndefined()
+  expect(fake.session.snapshot.farmSeats?.carol).toBe(2)
+  fake.session.dispose()
+})
+
+test('late callbacks from a previous owner cannot publish stale farm state', async () => {
+  const fake = setupSession({
+    initialState: seedRoomWithPlayers(alice, bob, carol),
+    ownerId: 'bob',
+  })
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.entryReady).toBe(true))
+  const old = vi.mocked(fake.room.watchPart).mock.calls.find(([uid]) => uid === 'bob')![1]
+  fake.channel.emit('farm:set-owner', { ownerId: 'carol' })
+  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  fake.changed.mockClear()
+  old({ ...splitFarmPart(fake.read()!.players.bob).state, displayName: 'Stale' })
+  expect(fake.changed).not.toHaveBeenCalled()
+  expect(fake.session.snapshot.ownerId).toBe('carol')
+  expect(fake.session.snapshot.roomState?.players.bob).toBeUndefined()
+  expect(
+    friendsFor(
+      'alice',
+      [bob, carol],
+      fake.session.snapshot.roomState,
+      fake.now(),
+      fake.session.snapshot.farmSeats,
+    ).find((friend) => friend.uid === 'bob'),
+  ).toMatchObject({ hasFarm: true, counts: null })
+  fake.session.dispose()
+})
 
 test('a delayed cloud snapshot still records the initial visit exactly once', async () => {
   const fake = setupSession({
@@ -106,8 +313,8 @@ test('a delayed leave transaction preserves visits that arrived after disposal',
   await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
   fake.advance(1000)
   const leftAt = fake.now()
-  let leave: Parameters<GameRoom<FarmRoomState>['transact']>[0] | undefined
-  vi.mocked(fake.room.transact).mockImplementationOnce(async (change) => {
+  let leave: RoomChange<FarmBoard, FarmPart> | undefined
+  vi.mocked(fake.room.transact).mockImplementationOnce(async (_keys, change) => {
     leave = change
   })
   fake.session.dispose()
@@ -116,7 +323,7 @@ test('a delayed leave transaction preserves visits that arrived after disposal',
     { type: 'visit-farm', ownerId: alice.uid },
     { player: bob, now: leftAt + 1000 },
   )
-  const retried = leave!(arrival, { player: alice, now: leftAt + 5000 })
+  const retried = fake.replay(leave!, arrival, leftAt + 5000)
   expect(retried.players.alice.social).toEqual({ visits: 1, seenVisits: 0, lastSeenAt: leftAt })
   const nextEntry = applyFarmTransition(
     retried,

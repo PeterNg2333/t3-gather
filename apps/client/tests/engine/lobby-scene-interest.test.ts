@@ -43,10 +43,14 @@ const walker = (id: string, px: number, facing: LobbyEntity['motion']['facing'],
     motion: { px, py: 1, facing, moving: true, frame: frame as 0 | 1 | 2 },
   })
 
-const createScene = (world = createCorridor(), onProjectileHit = vi.fn()) => {
+const createScene = (
+  world = createCorridor(),
+  onProjectileHit = vi.fn(),
+  onEntityInterest = vi.fn(),
+) => {
   const theme = createTheme('default', '#101820')
   const scene = new LobbyScene(
-    { world, theme, fallbackTheme: theme, onProjectileHit },
+    { world, theme, fallbackTheme: theme, onProjectileHit, onEntityInterest },
     createStubLoader(),
   )
   const runtime = attachFakePhaserRuntime(scene)
@@ -60,6 +64,32 @@ afterEach(() => {
 })
 
 describe('LobbyScene interest culling', () => {
+  test('reports the same view hysteresis used for rendering and releases it on scene shutdown', () => {
+    const interest = vi.fn()
+    const { scene, runtime } = createScene(createCorridor(), vi.fn(), interest)
+    const me = createEntity('me', 1, 1, { isSelf: true })
+    scene.setEntities([me, walker('peer', 2, 'down')])
+    expect(interest).toHaveBeenLastCalledWith({
+      inView: new Set(['peer']),
+      entered: ['peer'],
+      left: [],
+    })
+    scene.setEntities([me, walker('peer', 6, 'down')])
+    expect(interest).toHaveBeenCalledOnce()
+    scene.setEntities([me, walker('peer', 8, 'down')])
+    expect(interest).toHaveBeenLastCalledWith({
+      inView: new Set(),
+      entered: [],
+      left: ['peer'],
+    })
+    scene.setEntities([me, walker('peer', 2, 'down')])
+    runtime.triggerShutdown()
+    expect(interest).toHaveBeenLastCalledWith({
+      inView: new Set(),
+      entered: [],
+      left: ['peer'],
+    })
+  })
   test('hides a remote entity outside the view but still lets a projectile hit it', () => {
     const { scene, runtime, onProjectileHit } = createScene()
     scene.setEntities([

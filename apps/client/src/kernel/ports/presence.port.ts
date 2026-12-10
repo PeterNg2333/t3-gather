@@ -23,6 +23,11 @@ interface RosterEntry {
 
 type Roster = Readonly<Record<Uid, RosterEntry>>
 
+interface RosterMember {
+  uid: Uid
+  updatedAt: number
+}
+
 type ReceivePosition = (uid: Uid, sample: PositionSample | null) => void
 
 type ReceiveProjectile = (uid: Uid, shot: ProjectileShot) => void
@@ -54,6 +59,8 @@ type ProjectileThrow = Pick<ProjectileShot, 'k' | 'x' | 'y' | 'a'>
 
 interface PresencePort {
   readonly roster: Readable<Roster>
+  setRosterMembers(members: readonly RosterMember[]): void
+  watchStatus(uid: Uid, receive: (entry: RosterEntry | null) => void): Dispose
   now(): number
   setLocation(location: PresenceLocation): Promise<void>
   setT3Activity(active: boolean): Promise<void>
@@ -99,4 +106,5 @@ export type {
   ReceiveSkillCast,
   Roster,
   RosterEntry,
+  RosterMember,
 }

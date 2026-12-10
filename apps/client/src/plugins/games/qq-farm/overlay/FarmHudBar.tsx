@@ -11,6 +11,7 @@ interface FarmHudBarProps {
   viewedFarm: PlayerFarm | undefined
   ownerName: string
   isOwnFarm: boolean
+  viewHasFarm?: boolean | null
   domain?: 'farm' | 'pasture' | 'workshop'
   onOpenMenu(): void
   onOpenRewards(): void
@@ -19,9 +20,17 @@ const FarmProfile = ({
   viewedFarm,
   ownerName,
   isOwnFarm,
+  viewHasFarm,
   domain = 'farm',
-}: Pick<FarmHudBarProps, 'viewedFarm' | 'ownerName' | 'isOwnFarm' | 'domain'>) => {
+}: Pick<FarmHudBarProps, 'viewedFarm' | 'ownerName' | 'isOwnFarm' | 'domain' | 'viewHasFarm'>) => {
   const { t } = useFarmLocale()
+  if (!viewedFarm)
+    return (
+      <div className="farm-profile farm-profile-card" aria-busy={viewHasFarm !== false}>
+        <span className="farm-owner">{ownerName}</span>
+        <span>{t(viewHasFarm === false ? 'noFarm' : 'loading')}</span>
+      </div>
+    )
   const { level, xp } = getProgress(viewedFarm, domain)
   const name = t(domain)
   const nextLevelXp = xpForNextLevel(level)
@@ -57,27 +66,28 @@ const FarmWallet = ({
   onOpenMenu,
 }: Pick<FarmHudBarProps, 'myFarm' | 'onOpenRewards' | 'onOpenMenu'>) => {
   const { locale, t } = useFarmLocale()
-  const coins = myFarm?.coins ?? 0
-  const vouchers = myFarm?.vouchers ?? 0
+  const coins = myFarm?.coins
+  const vouchers = myFarm?.vouchers
   return (
     <div className="farm-wallet">
       <span
         className="farm-currency"
-        aria-label={t('coins') + ': ' + coins}
-        title={coins.toLocaleString()}
+        aria-label={t('coins') + ': ' + (coins ?? t('loading'))}
+        title={coins?.toLocaleString() ?? t('loading')}
       >
         <img src={FARM_ASSET_URLS.coin} alt="" />
-        {farmBalance(locale, coins)}
+        {coins === undefined ? '…' : farmBalance(locale, coins)}
       </span>
       <button
         className="farm-currency"
         type="button"
         onClick={onOpenRewards}
-        aria-label={t('vouchers') + ': ' + vouchers}
-        title={vouchers.toLocaleString()}
+        disabled={!myFarm}
+        aria-label={t('vouchers') + ': ' + (vouchers ?? t('loading'))}
+        title={vouchers?.toLocaleString() ?? t('loading')}
       >
         <img src={FARM_ASSET_URLS['icon-voucher']} alt="" />
-        {farmBalance(locale, vouchers)}
+        {vouchers === undefined ? '…' : farmBalance(locale, vouchers)}
       </button>
       <button
         className="farm-icon-button"
@@ -99,6 +109,7 @@ const FarmHudBar = (props: FarmHudBarProps) => (
       ownerName={props.ownerName}
       isOwnFarm={props.isOwnFarm}
       domain={props.domain}
+      viewHasFarm={props.viewHasFarm}
     />
     <FarmWallet
       myFarm={props.myFarm}

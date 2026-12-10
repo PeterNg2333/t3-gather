@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { MoveDirection } from './movement.helper.ts'
+import type { InterestChange } from './interest.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { SkillShape } from '@/shared/lobby/skill/skill.types.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
@@ -199,6 +200,7 @@ interface LobbySceneConfig {
   avatarPresets?: Readonly<Record<string, AvatarVisual>>
   tileSize?: number
   getPersonalAppearance?: () => PersonalAppearanceReader | undefined
+  onEntityInterest?(change: InterestChange<string>): void
   onFrame?(deltaMs: number): void
   onThemeFallback?(missingItems: string[]): void
   onProjectileHit?(

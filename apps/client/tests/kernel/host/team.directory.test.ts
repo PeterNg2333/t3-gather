@@ -10,6 +10,15 @@ const libraryWith = (assetId: string) => ({
 })
 
 describe('TeamDirectory', () => {
+  test('passes member revisions to bounded legacy presence discovery and clears them on sign-out', () => {
+    const fake = createFakeSession('alice')
+    const team = new TeamDirectory(fake.readable)
+    fake.setMembers([{ id: 'bob', data: { ...member('Bob'), updatedAt: 42 } }])
+    expect(fake.presence.setRosterMembers).toHaveBeenLastCalledWith([{ uid: 'bob', updatedAt: 42 }])
+    fake.signOut()
+    expect(fake.presence.setRosterMembers).toHaveBeenLastCalledWith([])
+    team.dispose()
+  })
   test('resolves an uploaded mount for teammates and ignores a deleted one', () => {
     const imageUrl = 'data:image/png;base64,aGVsbG8='
     const library = {

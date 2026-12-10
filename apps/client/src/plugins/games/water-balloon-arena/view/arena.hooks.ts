@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { ArenaRuntime } from '../model/sync.dto.ts'
 import type { AvatarLookup } from './ArenaBoard.tsx'
 import {
   ArenaSession,
@@ -13,7 +13,7 @@ import {
 import { PracticeSession } from '@/plugins/games/water-balloon-arena/session/practice-session.service.ts'
 
 type Runtime = Pick<
-  GameRuntimeContext,
+  ArenaRuntime,
   'openRoom' | 'openPeer' | 'location' | 'me' | 'now' | 'teammates' | 'avatarArt'
 >
 

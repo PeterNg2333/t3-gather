@@ -2,7 +2,7 @@
 
 This document defines how every plugin and game reads, writes, caches, and displays shared data. Use it before you design a new game or change a sync path.
 
-> **Status:** This contract is the target design. The table in [Section 9](#9-implementation-status) shows which parts exist today. If a part has the status `Planned`, do not depend on it yet.
+The table in [Section 9](#9-implementation-status) links each implemented contract to its code.
 
 ## 1. Goals
 
@@ -85,19 +85,25 @@ interface SyncManifest<TBoard = unknown, TPart = unknown> {
   room?: RoomSpec<TBoard, TPart>
   live?: readonly LiveChannelSpec<unknown>[]
   peer?: PeerRequirement
-  issues?: readonly TokenSpec[]
-  uses?: readonly TokenId[]
+  tokens?: {
+    issues?: readonly TokenSpec[]
+    uses?: readonly { id: TokenId; roomId: string }[]
+  }
 }
 ```
 
-A game adds `sync` to `defineGame()`. The runtime context then exposes `room`, `live`, `peer`, and `tokens` only when the manifest declares them. The raw `runtime.data` handle is deprecated. The kernel removes it after every game migrates.
+A game adds `sync` to `defineGame()`. Its declarations control access to `room`, `rooms`, `openLive()`, `openPeer()`, and `tokens`.
+`openLive(channelId)` uses the schema and limits from the manifest. Games cannot replace these limits when they open a channel.
 
 ### 5.3 Partitioned Room (`durable`)
 
 A partitioned room has one small board document and one part document per key. The key is usually a user ID.
 
-- Board path: `gameRooms/{gameId}__{roomId}`
-- Part path: `gameRooms/{gameId}__{roomId}/parts/{partKey}`
+- Board path: `gameRooms/{gameId}__{roomId}__parts`
+- Part path: `gameRooms/{gameId}__{roomId}__parts/parts/{partKey}`
+- Legacy path: `gameRooms/{gameId}__{roomId}`
+
+The logical room ID stays the same. Room IDs cannot contain underscores, so the new suffix cannot collide with a legacy room.
 
 ```ts
 interface Turn {
@@ -112,18 +118,21 @@ interface RoomSpec<TBoard, TPart> {
   emptyBoard(): TBoard
   maxParts: number
   partWriters: 'owner-only' | 'any-member'
-  legacy?: LegacySource<TPart>
+  legacy?: LegacySource<TPart, TBoard>
 }
 
-interface LegacySource<TPart> {
-  roomId: string
+interface LegacySource<TPart, TBoard> {
+  roomId?: string
   readPart(legacyState: unknown, key: PartKey): TPart | null
+  readBoard?(legacyState: unknown): TBoard
+  readBalances?(legacyState: unknown, key: PartKey): Readonly<Record<string, number>> | null
+  readReserves?(legacyState: unknown): Readonly<Record<string, number>>
 }
 
 interface RoomView<TBoard, TPart> {
   board: TBoard
   part(key: PartKey): TPart | null
-  balance(owner: Uid, token: TokenId): number
+  balance(ownerUid: Uid, tokenId: TokenId): number | null
 }
 
 interface RoomPatch<TBoard, TPart> {
@@ -143,6 +152,7 @@ interface PartitionedRoom<TBoard, TPart> {
   transact(
     keys: readonly PartKey[],
     change: (view: RoomView<TBoard, TPart>, turn: Turn) => RoomPatch<TBoard, TPart>,
+    options?: { tokens?: readonly { ownerUid: Uid; tokenId: TokenId }[] },
   ): Promise<void>
 }
 ```
@@ -152,8 +162,14 @@ Rules for the room:
 1. `transact` reads the board and each listed part in one Firestore transaction. It writes only the documents that changed.
 2. `change` must return parts only for keys in `keys`. The kernel rejects other keys.
 3. Each document has its own `revision + 1` check. Retries follow the current `GameRoom` retry rule.
-4. If a part does not exist and `legacy` is set, the kernel reads the legacy room once. It copies the value into the new part. The kernel never writes the legacy room.
-5. The current `GameRoom<TState>` stays valid. It is a partitioned room with a board and no parts.
+4. If a part is missing, the transaction reads its legacy value. Present but incompatible saves cause an error.
+5. The first transaction creates the new board. Security Rules then reject writes to the corresponding legacy room.
+6. An explicit legacy room ID must equal the current logical room ID. Migration cannot copy another room.
+7. Each board records its part keys and an immutable limit of at most 50 parts. Rules reject unregistered parts and limit changes.
+8. The older `GameRoom<TState>` remains available for isolated rooms, including Personal Base.
+
+`runtime.rooms.open(roomId)` opens another room of the same game. Its directory combines legacy and new boards by logical room ID.
+The directory prefers a new board when both documents exist. Games cannot use it to query another game's documents.
 
 ### 5.4 Feed Registry
 
@@ -247,6 +263,10 @@ interface ContentStore {
 
 The store keeps a memory cache and an IndexedDB cache with a 64 MiB LRU limit. The cache is on by default. A key must contain an immutable version and a SHA-256 hash. The store never revalidates a key.
 
+A queue deadline starts when a load gets a slot. Waiting for a slot does not make content invalid.
+Transient failures permit bounded retries. A late result can satisfy a retry without starting another network request.
+Verified content becomes usable before the optional disk write completes. Clear and sign-out invalidate pending cache writes.
+
 ### 5.7 Tokens
 
 A token is a counted asset that one game issues. A token is not general money. One game can issue many tokens. Other games can read and spend a token only if their manifest lists it in `uses`.
@@ -254,24 +274,36 @@ A token is a counted asset that one game issues. A token is not general money. O
 ```ts
 interface TokenSpec {
   id: TokenId
-  issuer: string
   label: string
   max: number
 }
 
 interface TokenChange {
-  owner: Uid
-  token: TokenId
+  ownerUid: Uid
+  tokenId: TokenId
   delta: number
   reason: string
 }
 
-interface TokenPort {
-  watch(token: TokenId, receive: (balance: number) => void, fail: FailHandler): Dispose
+interface GameTokensPort {
+  watch(
+    token: TokenId,
+    receive: (balance: number | null) => void,
+    fail: FailHandler,
+    interest?: Interest,
+  ): Dispose
 }
 ```
 
 A game changes balances only through `RoomPatch.tokens` inside `transact`. The kernel rejects a balance below zero or above `max`.
+
+A token ID has the form `issuer-game.token-name`. The issuing game declares its tokens; another game declares each token and room it uses.
+Balances stay in the issuer's player-part envelope, outside game state. Each issuer room keeps separate balances. A missing balance is `null`; zero remains valid.
+Farm issues coins and T3 vouchers. Its balance limit differs from the daily T3 voucher issuance limit.
+
+A consuming game can transfer only its player's balance. The same transaction makes the opposite change to that room's token reserve.
+The reserve cannot become negative. The legacy table migration counts seat stacks and unfinished hand contributions once.
+These client checks assume trusted teammates. Security Rules enforce identity, namespaces, integral bounds, and document structure.
 
 ### 5.8 Live Channels (`live`)
 
@@ -313,6 +345,7 @@ interface PeerSession {
 ```
 
 - The kernel owns ICE configuration. A game never lists STUN or TURN servers.
+- `maxPeers` counts every participant, including the local player. Arena declares four participants.
 - The default ICE list contains the free Google and Cloudflare STUN servers.
 - A deployment can replace the list with `VITE_ICE_SERVERS`. This is the place for a future TURN server.
 - Signaling uses the RTDB relay, not Firestore transactions.
@@ -320,6 +353,15 @@ interface PeerSession {
 - If WebRTC fails, the session continues on the RTDB relay.
 
 ## 6. Firebase Budget Rules
+
+### Presence and Activity
+
+Global presence reads use `/roster/{uid}`. Each tab publishes coarse location and its T3 flag after registering disconnect handlers.
+Detailed activity stays under `/status/{uid}`. Visible entities request those details through the shared feed registry.
+Modern clients also write the detailed path for older readers. Activity-only changes do not rewrite the compact roster.
+
+Known teammates without online compact sessions get bounded legacy probes when membership revisions change.
+An online compact session is authoritative for that UID. Simultaneous old and modern tabs do not provide an exact combined tab count.
 
 ### Canvas Frame Rate
 
@@ -355,17 +397,19 @@ If a maintainer enables one, use a callable function with authentication and App
 
 ## 9. Implementation Status
 
-| Part                          | Status  | Code                                                                                 |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| Single-document `GameRoom`    | Done    | `apps/client/src/kernel/firebase/game-room.service.ts`                               |
-| Lobby position feed gate      | Done    | `GatedFeed` in `apps/client/src/kernel/firebase/position.service.ts`                 |
-| Lobby appearance view culling | Done    | `personalInView` in `apps/client/src/engine/scenes/lobby-entity-appearance.layer.ts` |
-| Budget measurement            | Done    | `apps/client/e2e/budget/`                                                            |
-| Sync manifest                 | Planned | —                                                                                    |
-| Partitioned room              | Planned | —                                                                                    |
-| Feed registry                 | Planned | —                                                                                    |
-| Interest tracker              | Planned | —                                                                                    |
-| Content store                 | Done    | `apps/client/src/kernel/host/content-store.service.ts`                               |
-| Tokens                        | Planned | —                                                                                    |
-| Live channels                 | Planned | —                                                                                    |
-| Peer sessions in the kernel   | Planned | —                                                                                    |
+| Part                          | Status | Code                                                                                 |
+| ----------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| Single-document `GameRoom`    | Done   | `apps/client/src/kernel/firebase/game-room.service.ts`                               |
+| Lobby position feed gate      | Done   | `GatedFeed` in `apps/client/src/kernel/firebase/position.service.ts`                 |
+| Lobby appearance view culling | Done   | `personalInView` in `apps/client/src/engine/scenes/lobby-entity-appearance.layer.ts` |
+| Budget measurement            | Done   | `apps/client/e2e/budget/`                                                            |
+| Sync manifest                 | Done   | `apps/client/src/kernel/types.ts`                                                    |
+| Partitioned room              | Done   | `apps/client/src/kernel/firebase/partitioned-room.service.ts`                        |
+| Feed registry                 | Done   | `apps/client/src/kernel/host/feed.registry.ts`                                       |
+| Interest tracker              | Done   | `apps/client/src/engine/interest.helper.ts`                                          |
+| Content store                 | Done   | `apps/client/src/kernel/host/content-store.service.ts`                               |
+| Tokens                        | Done   | `apps/client/src/kernel/host/token-registry.service.ts`                              |
+| Live channels                 | Done   | `apps/client/src/kernel/host/live-channel.service.ts`                                |
+| Peer sessions in the kernel   | Done   | `apps/client/src/kernel/host/peer-session.service.ts`                                |
+| Compact roster                | Done   | `apps/client/src/kernel/firebase/roster.service.ts`                                  |
+| Managed game assets           | Done   | `apps/client/src/kernel/host/game-assets.service.ts`                                 |

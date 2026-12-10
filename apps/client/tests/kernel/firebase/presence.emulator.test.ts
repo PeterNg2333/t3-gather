@@ -1,10 +1,11 @@
-import { goOffline, goOnline, ref, set } from 'firebase/database'
+import { get, goOffline, goOnline, ref, set } from 'firebase/database'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import type { ProjectileShot, SkillCast } from '@/shared/data/presence.dto.ts'
 import type { PositionSample } from '@/shared/types.ts'
+import type { RosterEntry } from '@/kernel/ports/presence.port.ts'
 import { skillParts } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import { skillOf } from '@tests/shared/lobby/skill/skill.fixture.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
@@ -90,6 +91,67 @@ describe('PresenceAdapter between two teammates', () => {
     } finally {
       await other.presence.stop()
       await other.client.dispose()
+    }
+  })
+
+  test('disconnecting either tab keeps the other online and reconnect restores its T3 flag', async () => {
+    const other = await openTab('alice')
+    const firstData = await alice.client.connectData()
+    const otherData = await other.client.connectData()
+    try {
+      await alice.presence.setT3Activity(false)
+      await other.presence.setT3Activity(true)
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.sessionCount === 2)
+      goOffline(firstData.database)
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.sessionCount === 1)
+      expect(bob.presence.roster.get()[alice.uid]?.t3Active).toBe(true)
+      goOnline(firstData.database)
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.sessionCount === 2)
+      goOffline(otherData.database)
+      await waitFor(() => bob.presence.roster.get()[alice.uid]?.sessionCount === 1)
+      expect(bob.presence.roster.get()[alice.uid]?.t3Active).toBe(false)
+      goOnline(otherData.database)
+      await waitFor(
+        () =>
+          bob.presence.roster.get()[alice.uid]?.sessionCount === 2 &&
+          bob.presence.roster.get()[alice.uid]?.t3Active === true,
+      )
+    } finally {
+      goOnline(firstData.database)
+      goOnline(otherData.database)
+      await other.presence.stop()
+      await other.client.dispose()
+    }
+  })
+
+  test('activity-only updates reach visible detail without rewriting or expanding the compact roster', async () => {
+    const { database } = await alice.client.connectData()
+    const location = { area: 'game', gameId: 'qq-farm', roomId: 'team-farm' } as const
+    await alice.presence.setLocation(location)
+    await waitFor(() => bob.presence.roster.get()[alice.uid]?.location?.area === 'game')
+    const rosterRef = ref(database, `roster/${alice.uid}/sessions/${alice.presence.tabId}`)
+    const before: unknown = (await get(rosterRef)).val()
+    let detail: RosterEntry | null = null
+    const stop = bob.presence.watchStatus(alice.uid, (entry) => {
+      detail = entry
+    })
+    try {
+      const activity = { action: 'plant', until: Math.round(alice.presence.now()) + 5000 } as const
+      await alice.presence.setLocation({ ...location, activity })
+      await waitFor(
+        () => detail?.location?.area === 'game' && detail.location.activity?.action === 'plant',
+      )
+      expect((await get(rosterRef)).val()).toEqual(before)
+      expect(bob.presence.roster.get()[alice.uid]?.location).not.toHaveProperty('activity')
+      await expect(
+        set(rosterRef, {
+          location: { ...location, activity },
+          lastSeen: alice.presence.now(),
+        }),
+      ).rejects.toThrow(/permission_denied/i)
+    } finally {
+      stop()
+      await alice.presence.setLocation({ area: 'lobby' })
     }
   })
 

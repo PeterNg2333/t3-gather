@@ -1,4 +1,4 @@
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { ArenaRuntime } from './model/sync.dto.ts'
 import { ArenaBoard } from '@/plugins/games/water-balloon-arena/view/ArenaBoard.tsx'
 import { ArenaClock } from '@/plugins/games/water-balloon-arena/view/ArenaClock.tsx'
 import { ArenaControls } from '@/plugins/games/water-balloon-arena/view/ArenaControls.tsx'
@@ -16,7 +16,7 @@ import { RoomActions } from '@/plugins/games/water-balloon-arena/view/RoomAction
 import { describeRoom } from '@/plugins/games/water-balloon-arena/view/room-view.helper.ts'
 import './arena.css'
 
-const Arena = (runtime: GameRuntimeContext) => {
+const Arena = (runtime: ArenaRuntime) => {
   const { uid, displayName } = runtime.me
   const { view, session } = useArenaSession(runtime)
   const clock = useClock(runtime.now)

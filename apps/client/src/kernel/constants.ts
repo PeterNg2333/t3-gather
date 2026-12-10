@@ -31,4 +31,20 @@ const LIVE_CONFIG = {
   clientIntervalMs: 125,
 } as const
 
-export { FEED_SYNC, KERNEL_HOST_CONFIG, LIVE_CONFIG, PEER_CONFIG }
+const GAME_ROOMS = {
+  idSeparator: '__',
+  schemaVersion: 1,
+  maxAttempts: 5,
+  maxTurnKeys: 4,
+  maxPartStateKeys: 64,
+  maxPartChars: 65_536,
+  maxParts: 50,
+  maxTokenReads: 4,
+  maxTokens: 8,
+  maxTokenReasonChars: 160,
+  syncVersion: 1,
+  boardSuffix: '__parts',
+  directoryLimit: 100,
+} as const
+
+export { FEED_SYNC, GAME_ROOMS, KERNEL_HOST_CONFIG, LIVE_CONFIG, PEER_CONFIG }

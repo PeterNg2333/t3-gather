@@ -35,6 +35,7 @@ for (const [name, url] of [
     `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/members`,
   ],
   ['RTDB', new URL('/status.json', databaseUrl)],
+  ['RTDB roster', new URL('/roster.json', databaseUrl)],
 ]) {
   const response = await request(url)
   assert.ok(

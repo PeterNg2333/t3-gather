@@ -5,13 +5,12 @@ import { FarmModal } from './FarmModal.tsx'
 import { FarmSeedsPanel } from './FarmSeedsPanel.tsx'
 import { FarmToolsModal } from './FarmToolsModal.tsx'
 import { FarmDogModal } from './FarmDogModal.tsx'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
-import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { farmBatchCounts } from '../model/production-view.helper.ts'
 
 interface FarmPanelProps {
-  runtime: GameRuntimeContext<FarmChannel>
+  runtime: FarmRuntime
   overlay: FarmOverlayModel
 }
 

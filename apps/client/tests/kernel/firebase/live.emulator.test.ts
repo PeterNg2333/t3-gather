@@ -4,12 +4,14 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { LiveAdapter } from '@/kernel/firebase/live.adapter.ts'
 import { openLiveChannel } from '@/kernel/host/live-channel.service.ts'
+import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
 
 interface Player {
   client: FirebaseClient
   database: Database
   live: LiveAdapter
+  feeds: SharedFeedRegistry
   uid: string
 }
 
@@ -17,7 +19,8 @@ const join = async (name: TestUserName): Promise<Player> => {
   const client = createTestClient(`live-${name}`)
   const uid = await signInTestUser(client, name)
   const { database } = await client.connectData()
-  return { client, database, live: new LiveAdapter(database, uid), uid }
+  const feeds = new SharedFeedRegistry()
+  return { client, database, live: new LiveAdapter(database, uid, feeds), feeds, uid }
 }
 
 const spec = {
@@ -36,6 +39,8 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  alice.feeds.dispose()
+  bob.feeds.dispose()
   await Promise.all([alice.client.dispose(), bob.client.dispose()])
 })
 

@@ -1,5 +1,36 @@
 {
   "rules": {
+    "roster": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        "sessions": {
+          "$tabId": {
+            ".validate": "$tabId.matches(/^[A-Za-z0-9-]{1,64}$/) && newData.hasChildren(['location', 'lastSeen'])",
+            "location": {
+              ".validate": "newData.hasChild('area') && ((newData.child('area').val() === 'lobby' && !newData.hasChild('gameId') && !newData.hasChild('roomId')) || (newData.child('area').val() === 'game' && newData.hasChildren(['gameId', 'roomId'])))",
+              "area": { ".validate": "newData.val() === 'lobby' || newData.val() === 'game'" },
+              "gameId": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z0-9-]{0,63}$/)"
+              },
+              "roomId": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9-]{1,64}$/)"
+              },
+              "$other": { ".validate": false }
+            },
+            "lastSeen": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
+            },
+            "t3Active": { ".validate": "newData.isBoolean()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "lastSeen": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
+        },
+        "$other": { ".validate": false }
+      }
+    },
     "status": {
       ".read": "{{RTDB_ALLOWED}}",
       "$uid": {

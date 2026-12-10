@@ -1,175 +1,164 @@
-import type * as z from 'zod/mini'
 import { FIRESTORE_ERRORS, GAME_ROOMS } from '@/kernel/firebase/constants.ts'
-import {
-  SERVER_TIME,
-  type DataPort,
-  type DataTransaction,
-  type DocRef,
-  type WriteDoc,
-} from '@/kernel/ports/data.port.ts'
+import type { DataPort, DataTransaction } from '@/kernel/ports/data.port.ts'
 import type {
   PartitionedRoom,
   RoomChange,
-  RoomFailHandler,
   RoomPatch,
-  RoomSpec,
+  RoomTurnOptions,
   RoomView,
+  TokenIssuer,
   Turn,
+  Interest,
+  RoomFailHandler,
 } from '@/kernel/ports/room.port.ts'
+import type { TokenBalanceRequest } from '@/kernel/ports/tokens.port.ts'
 import { SHARED_PATTERNS } from '@/shared/constants.ts'
-import { isPartKey, type PartKey } from '@/shared/data/part-key.dto.ts'
-import type { Dispose, User } from '@/shared/types.ts'
+import { toPartKey, type PartKey } from '@/shared/data/part-key.dto.ts'
+import { isTokenId, type TokenId } from '@/shared/data/token-id.dto.ts'
+import type { Dispose, Uid } from '@/shared/types.ts'
+import { applyTokenBalance, assertTokenChange, tokenPart } from './room-token-changes.helper.ts'
+import { PartitionedRoomCodec } from './partitioned-room-codec.service.ts'
+import { PartitionedRoomWriter } from './partitioned-room-writer.service.ts'
+import { scopeKey, walletKey } from './partitioned-room.helper.ts'
+import type {
+  PartRead,
+  PartitionedRoomOptions,
+  ReadRevisions,
+  TurnRead,
+} from './partitioned-room.types.ts'
 
-interface PartitionedRoomOptions<TBoard, TPart> {
-  gameId: string
+interface ForeignRead {
+  service: PartitionedRoomService<unknown, unknown>
+  read: TurnRead<unknown, unknown>
+}
+interface TokenTarget {
+  issuer: TokenIssuer
   roomId: string
-  spec: RoomSpec<TBoard, TPart>
-  player(): User
-  now(): number
+  own: boolean
 }
-
-interface StoredEnvelope {
-  revision: number
-  schemaVersion: number
-  state: Record<string, unknown>
-}
-
-interface PartRead<TPart> {
-  stored: StoredEnvelope | null
-  value: TPart | null
-  migrated: boolean
-}
-
-interface TurnRead<TBoard, TPart> {
-  boardStored: StoredEnvelope | null
-  board: TBoard
-  parts: Map<PartKey, PartRead<TPart>>
-}
-
-interface ReadRevisions {
-  board: number | null
-  parts: Map<PartKey, number>
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const sameValue = (left: unknown, right: unknown): boolean =>
-  JSON.stringify(left) === JSON.stringify(right)
-
-const isPositiveInt = (value: number): boolean => Number.isInteger(value) && value >= 1
 
 class PartitionedRoomService<TBoard, TPart> implements PartitionedRoom<TBoard, TPart> {
-  private readonly data: DataPort
-  private readonly options: PartitionedRoomOptions<TBoard, TPart>
-  private readonly boardRef: DocRef<'gameRooms'>
-  private readonly legacyRef: DocRef<'gameRooms'> | null
-  private legacyState: Promise<unknown> | null = null
-
-  constructor(data: DataPort, options: PartitionedRoomOptions<TBoard, TPart>) {
-    const { gameId, roomId, spec } = options
-    if (!SHARED_PATTERNS.pluginId.test(gameId)) {
-      throw new Error(`Invalid game ID "${gameId}"`)
-    }
-    if (!SHARED_PATTERNS.roomId.test(roomId)) {
-      throw new Error(`Invalid room ID "${roomId}"`)
-    }
-    if (!isPositiveInt(spec.schemaVersion) || !isPositiveInt(spec.maxParts)) {
-      throw new Error('Room schemaVersion and maxParts must be positive integers')
-    }
-    const legacyRoomId = spec.legacy?.roomId
-    if (legacyRoomId !== undefined && !SHARED_PATTERNS.roomId.test(legacyRoomId)) {
-      throw new Error(`Invalid legacy room ID "${legacyRoomId}"`)
-    }
-    if (legacyRoomId === roomId) {
-      throw new Error('A partitioned room needs a room ID different from its legacy room')
-    }
-    this.data = data
-    this.options = options
-    this.boardRef = { collection: 'gameRooms', id: this.roomDocId(roomId) }
-    this.legacyRef =
-      legacyRoomId === undefined
-        ? null
-        : { collection: 'gameRooms', id: this.roomDocId(legacyRoomId) }
+  private readonly codec: PartitionedRoomCodec<TBoard, TPart>
+  private readonly writer: PartitionedRoomWriter<TBoard, TPart>
+  constructor(
+    private readonly data: DataPort,
+    private readonly options: PartitionedRoomOptions<TBoard, TPart>,
+  ) {
+    this.codec = new PartitionedRoomCodec(data, options)
+    this.writer = new PartitionedRoomWriter(this.codec)
   }
-
-  watchBoard(receive: (board: TBoard) => void, fail: RoomFailHandler): Dispose {
-    const { spec } = this.options
-    return this.data.watchDoc(
-      this.boardRef,
+  watchBoard(
+    receive: (board: TBoard) => void,
+    fail: RoomFailHandler,
+    interest: Interest = 'focus',
+  ): Dispose {
+    return this.codec.watchValue(
+      this.codec.boardRef,
       (stored) => {
-        try {
-          receive(stored ? this.decode(spec.board, stored, this.boardRef.id) : spec.emptyBoard())
-        } catch (error) {
-          fail(error instanceof Error ? error : new Error(String(error)))
-        }
+        this.codec.assertMetadata(stored)
+        return this.codec.decode(this.options.spec.board, stored, this.codec.boardRef.id)
       },
+      () => this.codec.legacyBoardValue(),
+      receive,
       fail,
+      interest,
     )
   }
 
-  watchPart(key: PartKey, receive: (part: TPart | null) => void, fail: RoomFailHandler): Dispose {
-    this.assertKey(key)
-    let latest = 0
-    let open = true
-    const stop = this.data.watchDoc(
-      this.partRef(key),
-      (stored) => {
-        latest += 1
-        const sequence = latest
-        if (stored) {
-          try {
-            receive(this.decode(this.options.spec.part, stored, key))
-          } catch (error) {
-            fail(error instanceof Error ? error : new Error(String(error)))
-          }
-          return
-        }
-        void this.readLegacyOnce().then(
-          (legacyState) => {
-            if (open && sequence === latest) {
-              receive(this.legacyPart(legacyState, key))
-            }
-          },
-          (error: unknown) => fail(error instanceof Error ? error : new Error(String(error))),
-        )
-      },
+  watchPart(
+    key: PartKey,
+    receive: (part: TPart | null) => void,
+    fail: RoomFailHandler,
+    interest: Interest = 'focus',
+  ): Dispose {
+    this.codec.assertKey(key)
+    return this.codec.watchValue(
+      this.codec.partRef(key),
+      (stored) => this.codec.decode(this.options.spec.part, stored, key),
+      () =>
+        this.codec.legacyRef
+          ? this.codec.readLegacyOnce().then((state) => this.codec.legacyPart(state, key))
+          : null,
+      receive,
       fail,
+      interest,
     )
-    return () => {
-      open = false
-      stop()
-    }
   }
 
-  async transact(keys: readonly PartKey[], change: RoomChange<TBoard, TPart>): Promise<void> {
+  watchBalance(
+    ownerUid: Uid,
+    tokenId: TokenId,
+    receive: (balance: number | null) => void,
+    fail: RoomFailHandler,
+    interest: Interest = 'focus',
+  ): Dispose {
+    const key = toPartKey(ownerUid)
+    const target = this.tokenTarget(tokenId, ownerUid)
+    if (!target.own)
+      return this.issuerRoom(target).watchBalance(ownerUid, tokenId, receive, fail, interest)
+    return this.codec.watchValue(
+      this.codec.partRef(key),
+      (stored) => {
+        this.codec.decode(this.options.spec.part, stored, key)
+        return this.codec.readBalances(stored.balances)[tokenId] ?? null
+      },
+      () =>
+        this.codec.legacyRef
+          ? this.codec
+              .readLegacyOnce()
+              .then((state) => this.codec.legacyBalance(state, key, tokenId))
+          : null,
+      receive,
+      fail,
+      interest,
+    )
+  }
+
+  async transact(
+    keys: readonly PartKey[],
+    change: RoomChange<TBoard, TPart>,
+    options: RoomTurnOptions = {},
+  ): Promise<void> {
     const unique = [...new Set(keys)]
-    if (unique.length > GAME_ROOMS.maxTurnKeys) {
+    if (unique.length > GAME_ROOMS.maxTurnKeys)
       throw new Error(`A room turn reads at most ${GAME_ROOMS.maxTurnKeys} parts`)
+    unique.forEach((key) => this.codec.assertKey(key))
+    const requests = new Map<string, TokenBalanceRequest>()
+    for (const request of options.tokens ?? []) {
+      this.codec.assertKey(toPartKey(request.ownerUid))
+      const target = this.tokenTarget(request.tokenId, request.ownerUid)
+      if (target.own && !unique.includes(toPartKey(request.ownerUid)))
+        throw new Error("An issued token owner must be in this turn's keys")
+      requests.set(walletKey(request.ownerUid, request.tokenId), request)
     }
-    unique.forEach((key) => this.assertKey(key))
-    return this.attemptTurn(unique, change, 1)
+    if (requests.size > GAME_ROOMS.maxTokenReads)
+      throw new Error(`A room turn reads at most ${GAME_ROOMS.maxTokenReads} extra token balances`)
+    return this.attemptTurn(unique, [...requests.values()], change, 1)
   }
 
   private async attemptTurn(
     keys: readonly PartKey[],
+    requests: readonly TokenBalanceRequest[],
     change: RoomChange<TBoard, TPart>,
     attempt: number,
   ): Promise<void> {
-    const revisions: ReadRevisions = { board: null, parts: new Map() }
+    const revisions: ReadRevisions = new Map()
     try {
       await this.data.transact(async (transaction) => {
-        revisions.board = null
-        revisions.parts.clear()
+        revisions.clear()
         const read = await this.readTurn(transaction, keys, revisions)
+        const foreign = await this.readForeign(transaction, requests, revisions)
+        const balances = this.balancesFor(read, foreign, requests)
         const turn: Turn = { player: this.options.player(), now: this.options.now() }
-        const patch = change(this.viewOf(read), turn)
-        this.writeTurn(transaction, read, patch, turn)
+        const patch = change(this.viewOf(read, balances), turn)
+        this.applyTokens(read, foreign, balances, patch, turn)
+        this.writer.write(transaction, read, patch, turn)
+        for (const entry of foreign.values())
+          entry.service.writer.write(transaction, entry.read, {}, turn)
       })
     } catch (error) {
-      if (attempt < GAME_ROOMS.maxAttempts && (await this.wasOvertaken(error, revisions))) {
-        return this.attemptTurn(keys, change, attempt + 1)
-      }
+      if (attempt < GAME_ROOMS.maxAttempts && (await this.wasOvertaken(error, revisions)))
+        return this.attemptTurn(keys, requests, change, attempt + 1)
       throw error
     }
   }
@@ -181,214 +170,179 @@ class PartitionedRoomService<TBoard, TPart> implements PartitionedRoom<TBoard, T
   ): Promise<TurnRead<TBoard, TPart>> {
     const { spec } = this.options
     const [boardStored, ...partsStored] = await Promise.all([
-      transaction.get(this.boardRef),
-      ...keys.map((key) => transaction.get(this.partRef(key))),
+      this.codec.readDoc(transaction, this.codec.boardRef, revisions),
+      ...keys.map((key) => this.codec.readDoc(transaction, this.codec.partRef(key), revisions)),
     ])
-    revisions.board = boardStored?.revision ?? 0
-    this.assertWriters(boardStored?.partWriters)
+    if (boardStored) this.codec.assertMetadata(boardStored)
+    const needsLegacy = !boardStored || partsStored.some((part) => part === null)
+    const legacyState = needsLegacy ? await this.codec.readLegacy(transaction, revisions) : null
     const board = boardStored
-      ? this.decode(spec.board, boardStored, this.boardRef.id)
-      : spec.emptyBoard()
-    const missing = keys.some((_, index) => !partsStored[index])
-    const legacyState = missing ? await this.readLegacy(transaction) : null
+      ? this.codec.decode(spec.board, boardStored, this.codec.boardRef.id)
+      : this.codec.legacyBoard(legacyState)
+    const reserves = boardStored
+      ? this.codec.readReserves(boardStored.reserves)
+      : this.codec.legacyReserves(legacyState)
     const parts = new Map<PartKey, PartRead<TPart>>()
     keys.forEach((key, index) => {
       const stored = partsStored[index] ?? null
-      revisions.parts.set(key, stored?.revision ?? 0)
-      const migratedValue = stored ? null : this.legacyPart(legacyState, key)
-      parts.set(key, {
-        stored,
-        value: stored ? this.decode(spec.part, stored, key) : migratedValue,
-        migrated: migratedValue !== null,
-      })
+      const value = stored
+        ? this.codec.decode(spec.part, stored, key)
+        : this.codec.legacyPart(legacyState, key)
+      const balances = stored
+        ? this.codec.readBalances(stored.balances)
+        : this.codec.legacyBalances(legacyState, key)
+      if (value === null && Object.keys(balances).length > 0)
+        throw new Error(`Legacy balances for "${key}" have no player part`)
+      parts.set(key, { stored, value, balances, migrated: !stored && value !== null })
     })
-    return { boardStored, board, parts }
+    return { boardStored, board, parts, reserves }
   }
 
-  private viewOf(read: TurnRead<TBoard, TPart>): RoomView<TBoard, TPart> {
+  private async readForeign(
+    transaction: DataTransaction,
+    requests: readonly TokenBalanceRequest[],
+    revisions: ReadRevisions,
+  ): Promise<Map<string, ForeignRead>> {
+    const groups = new Map<
+      string,
+      { service: PartitionedRoomService<unknown, unknown>; keys: Set<PartKey> }
+    >()
+    for (const request of requests) {
+      const target = this.tokenTarget(request.tokenId, request.ownerUid)
+      if (target.own) continue
+      const id = scopeKey(target.issuer.gameId, target.roomId)
+      let group = groups.get(id)
+      if (!group) {
+        group = { service: this.issuerRoom(target), keys: new Set() }
+        groups.set(id, group)
+      }
+      group.keys.add(toPartKey(request.ownerUid))
+    }
+    const foreign = new Map<string, ForeignRead>()
+    for (const [id, group] of groups)
+      foreign.set(id, {
+        service: group.service,
+        read: await group.service.readTurn(transaction, [...group.keys], revisions),
+      })
+    return foreign
+  }
+
+  private balancesFor(
+    read: TurnRead<TBoard, TPart>,
+    foreign: ReadonlyMap<string, ForeignRead>,
+    requests: readonly TokenBalanceRequest[],
+  ): Map<string, number | null> {
+    const balances = new Map<string, number | null>()
+    for (const [key, part] of read.parts)
+      for (const token of this.codec.issued())
+        balances.set(walletKey(key, token.id), part.balances[token.id] ?? null)
+    for (const request of requests) {
+      const target = this.tokenTarget(request.tokenId, request.ownerUid)
+      if (target.own) continue
+      const part = foreign
+        .get(scopeKey(target.issuer.gameId, target.roomId))
+        ?.read.parts.get(toPartKey(request.ownerUid))
+      balances.set(
+        walletKey(request.ownerUid, request.tokenId),
+        part?.balances[request.tokenId] ?? null,
+      )
+    }
+    return balances
+  }
+
+  private viewOf(
+    read: TurnRead<TBoard, TPart>,
+    balances: ReadonlyMap<string, number | null>,
+  ): RoomView<TBoard, TPart> {
     return {
       board: read.board,
       part: (key) => {
         const found = read.parts.get(key)
-        if (!found) {
-          throw new Error(`Part "${key}" was not read in this turn`)
-        }
+        if (!found) throw new Error(`Part "${key}" was not read in this turn`)
         return found.value
+      },
+      balance: (ownerUid, tokenId) => {
+        const key = walletKey(ownerUid, tokenId)
+        if (!balances.has(key)) throw new Error('This token balance was not read in this turn')
+        return balances.get(key) ?? null
       },
     }
   }
 
-  private writeTurn(
-    transaction: DataTransaction,
+  private applyTokens(
     read: TurnRead<TBoard, TPart>,
+    foreign: ReadonlyMap<string, ForeignRead>,
+    balances: ReadonlyMap<string, number | null>,
     patch: RoomPatch<TBoard, TPart>,
     turn: Turn,
   ): void {
-    const partWrites = this.partWrites(read, patch, turn)
-    const boardChanged =
-      patch.board !== undefined && (!read.boardStored || !sameValue(patch.board, read.board))
-    if (boardChanged || (!read.boardStored && partWrites.length > 0)) {
-      const state = this.encode(this.options.spec.board, patch.board ?? read.board, 'board')
-      transaction.set(this.boardRef, {
-        ...this.envelope(read.boardStored, state, turn),
-        ...(this.options.spec.partWriters === 'owner-only' ? { partWriters: 'owner-only' } : {}),
+    for (const change of patch.tokens ?? []) {
+      assertTokenChange(change)
+      const target = this.tokenTarget(change.tokenId, change.ownerUid)
+      const key = toPartKey(change.ownerUid)
+      if (!balances.has(walletKey(change.ownerUid, change.tokenId)))
+        throw new Error('This token balance was not read in this turn')
+      const source = target.own
+        ? read.parts.get(key)
+        : foreign.get(scopeKey(target.issuer.gameId, target.roomId))?.read.parts.get(key)
+      const part = tokenPart(source, change, {
+        consumer: !target.own,
+        canWrite: this.codec.canWrite(key, turn.player),
+        canCreate: target.own && patch.parts?.has(key) === true,
+        playerUid: turn.player.uid,
       })
+      applyTokenBalance(part, change, target.issuer.spec.max, !target.own, read.reserves)
     }
-    partWrites.forEach(([key, value]) => {
-      const state = this.encode(this.options.spec.part, value, key)
-      if (Object.keys(state).length > GAME_ROOMS.maxPartStateKeys) {
-        throw new Error(`Part "${key}" has more than ${GAME_ROOMS.maxPartStateKeys} fields`)
+  }
+
+  private tokenTarget(id: TokenId, ownerUid: Uid): TokenTarget {
+    if (!isTokenId(id)) throw new Error('Invalid token ID')
+    const token = this.codec.issued().find((candidate) => candidate.id === id)
+    if (token)
+      return {
+        issuer: { gameId: this.options.gameId, spec: token, room: this.options.spec },
+        roomId: this.options.roomId,
+        own: true,
       }
-      if (JSON.stringify(state).length > GAME_ROOMS.maxPartChars) {
-        throw new Error(`Part "${key}" is larger than ${GAME_ROOMS.maxPartChars} characters`)
-      }
-      transaction.set(this.partRef(key), {
-        ...this.envelope(read.parts.get(key)?.stored ?? null, state, turn),
-        partKey: key,
-      })
+    const use = this.options.tokens?.manifest.uses?.find((candidate) => candidate.id === id)
+    const issuer = this.options.tokens?.issuers.get(id)
+    if (!use || !issuer) throw new Error('This game does not declare this token scope')
+    if (ownerUid !== this.options.player().uid)
+      throw new Error('A consumer can read only its own token wallet')
+    if (!SHARED_PATTERNS.roomId.test(use.roomId)) throw new Error('Invalid token room scope')
+    return { issuer, roomId: use.roomId, own: false }
+  }
+
+  private issuerRoom(target: TokenTarget): PartitionedRoomService<unknown, unknown> {
+    const issuers = this.options.tokens?.issuers ?? new Map<TokenId, TokenIssuer>()
+    return new PartitionedRoomService(this.data, {
+      gameId: target.issuer.gameId,
+      roomId: target.roomId,
+      spec: target.issuer.room,
+      tokens: {
+        issuers,
+        manifest: {
+          issues: [...issuers.values()]
+            .filter((issuer) => issuer.gameId === target.issuer.gameId)
+            .map((issuer) => issuer.spec),
+        },
+      },
+      player: this.options.player,
+      now: this.options.now,
     })
-  }
-
-  private partWrites(
-    read: TurnRead<TBoard, TPart>,
-    patch: RoomPatch<TBoard, TPart>,
-    turn: Turn,
-  ): [PartKey, TPart][] {
-    const patched = patch.parts ?? new Map<PartKey, TPart>()
-    const writes: [PartKey, TPart][] = []
-    patched.forEach((next, key) => {
-      const current = read.parts.get(key)
-      if (!current) {
-        throw new Error(`Part "${key}" is not in this turn's keys`)
-      }
-      if (!this.canWrite(key, turn.player)) {
-        throw new Error(`Only the owner can write part "${key}"`)
-      }
-      if (!current.stored || !sameValue(next, current.value)) {
-        writes.push([key, next])
-      }
-    })
-    read.parts.forEach((current, key) => {
-      if (!patched.has(key) && current.migrated && current.value !== null) {
-        if (this.canWrite(key, turn.player)) {
-          writes.push([key, current.value])
-        }
-      }
-    })
-    return writes
-  }
-
-  private envelope(
-    stored: StoredEnvelope | null,
-    state: Record<string, unknown>,
-    turn: Turn,
-  ): Omit<WriteDoc<'parts'>, 'partKey'> {
-    const { gameId, roomId, spec } = this.options
-    return {
-      gameId,
-      roomId,
-      schemaVersion: spec.schemaVersion,
-      revision: (stored?.revision ?? 0) + 1,
-      updatedAt: SERVER_TIME,
-      updatedBy: turn.player.uid,
-      state,
-    }
-  }
-
-  private canWrite(key: PartKey, player: User): boolean {
-    return this.options.spec.partWriters === 'any-member' || key === player.uid
-  }
-
-  private assertKey(key: PartKey): void {
-    if (!isPartKey(key)) {
-      throw new Error(`Invalid part key "${String(key)}"`)
-    }
-  }
-
-  private assertWriters(stored: string | undefined): void {
-    if (stored !== undefined && stored !== this.options.spec.partWriters) {
-      throw new Error(`Room ${this.boardRef.id} uses partWriters "${stored}"`)
-    }
-  }
-
-  private decode<TValue>(schema: z.ZodMiniType<TValue>, stored: StoredEnvelope, label: string) {
-    if (stored.schemaVersion > this.options.spec.schemaVersion) {
-      throw new Error(`${label} uses a newer schema version ${stored.schemaVersion}`)
-    }
-    const parsed = schema.safeParse(stored.state)
-    if (!parsed.success) {
-      throw new Error(`${label} does not match its schema`)
-    }
-    return parsed.data
-  }
-
-  private encode<TValue>(
-    schema: z.ZodMiniType<TValue>,
-    value: TValue,
-    label: string,
-  ): Record<string, unknown> {
-    const parsed = schema.safeParse(value)
-    if (!parsed.success || !isRecord(parsed.data)) {
-      throw new Error(`${label} must be an object that matches its schema`)
-    }
-    return parsed.data
-  }
-
-  private legacyPart(legacyState: unknown, key: PartKey): TPart | null {
-    const legacy = this.options.spec.legacy
-    if (!legacy || legacyState === null || legacyState === undefined) {
-      return null
-    }
-    const parsed = this.options.spec.part.safeParse(legacy.readPart(legacyState, key))
-    return parsed.success ? parsed.data : null
-  }
-
-  private async readLegacy(transaction: DataTransaction): Promise<unknown> {
-    if (!this.legacyRef) {
-      return null
-    }
-    const stored = await transaction.get(this.legacyRef)
-    return stored?.state ?? null
-  }
-
-  private readLegacyOnce(): Promise<unknown> {
-    if (!this.legacyRef) {
-      return Promise.resolve(null)
-    }
-    this.legacyState ??= this.data
-      .transact((transaction) => this.readLegacy(transaction))
-      .catch((error: unknown) => {
-        this.legacyState = null
-        throw error
-      })
-    return this.legacyState
   }
 
   private async wasOvertaken(error: unknown, revisions: ReadRevisions): Promise<boolean> {
-    const code = (error as { code?: unknown } | null)?.code
-    const readBoard = revisions.board
-    if (code !== FIRESTORE_ERRORS.permissionDenied || readBoard === null) {
+    if (
+      (error as { code?: unknown } | null)?.code !== FIRESTORE_ERRORS.permissionDenied ||
+      revisions.size === 0
+    )
       return false
-    }
     return this.data.transact(async (transaction) => {
-      const [board, ...parts] = await Promise.all([
-        transaction.get(this.boardRef),
-        ...[...revisions.parts.keys()].map((key) => transaction.get(this.partRef(key))),
-      ])
-      const readParts = [...revisions.parts.values()]
-      return (
-        (board?.revision ?? 0) !== readBoard ||
-        parts.some((part, index) => (part?.revision ?? 0) !== readParts[index])
-      )
+      const entries = [...revisions.values()]
+      const current = await Promise.all(entries.map(({ ref }) => transaction.get(ref)))
+      return current.some((stored, index) => (stored?.revision ?? 0) !== entries[index]?.revision)
     })
-  }
-
-  private roomDocId(roomId: string): string {
-    return `${this.options.gameId}${GAME_ROOMS.idSeparator}${roomId}`
-  }
-
-  private partRef(key: PartKey): DocRef<'parts'> {
-    return { collection: 'parts', parentId: this.boardRef.id, id: key }
   }
 }
 

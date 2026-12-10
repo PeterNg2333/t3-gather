@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import type { InterestChange } from '@/engine/interest.helper.ts'
 import { personalKey } from './personal-appearance-key.helper.ts'
 import type { AssetLoader } from '@/engine/asset-loader.ts'
 import { type AvatarService } from '@/engine/avatar.ts'
@@ -153,6 +154,7 @@ abstract class LobbyEntityBaseLayer {
     reactions: LobbyReactionLayer,
     assetLoader: AssetLoader,
     protected readonly getPersonalAppearance?: () => PersonalAppearanceReader | undefined,
+    protected readonly onEntityInterest?: (change: InterestChange<string>) => void,
   ) {
     this.scene = scene
     this.tileSize = tileSize
@@ -256,6 +258,7 @@ abstract class LobbyEntityBaseLayer {
     for (const entityId of [...this.nodes.keys()]) {
       this.remove(entityId)
     }
+    this.refreshInterest([])
     this.chrome.destroy()
     this.mounts.destroy()
     this.effects.forEach((effect) => effect.destroy())

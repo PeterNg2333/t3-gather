@@ -72,9 +72,11 @@ describe('kernel live channels', () => {
   })
 
   it('delivers only values that pass the envelope and channel schema', () => {
-    const { channel, push } = channelWith()
+    const { channel, line, push } = channelWith()
+    const watch = vi.spyOn(line, 'watch')
     const receive = vi.fn()
     channel.watch(receive, 'view')
+    expect(watch).toHaveBeenCalledWith(expect.any(Function), 'view')
     push('bob', { p: '{"kind":"wave"}', t: 5 })
     push('bob', { p: 'not json', t: 5 })
     push('bob', { p: '{"kind":"dance"}', t: 5 })
@@ -114,6 +116,7 @@ describe('kernel live channels', () => {
       spec({ maxChars: 1.5 }),
       spec({ minIntervalMs: -1 }),
       spec({ minIntervalMs: Number.NaN }),
+      { ...spec(), scope: 'arbitrary' } as unknown as LiveChannelSpec<Emote>,
     ]
     for (const value of invalid) expect(() => openLiveChannel(value, open)).toThrow()
     expect(open).not.toHaveBeenCalled()

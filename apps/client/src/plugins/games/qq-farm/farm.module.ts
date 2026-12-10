@@ -1,5 +1,6 @@
 import { mountPhaser } from '@/engine/kit.ts'
-import type { GameModule, GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { GameModule } from '@/kernel/sdk.ts'
+import type { FarmRuntime, farmSync } from './farm.sync.ts'
 import { FarmScene } from '@/plugins/games/qq-farm/scene/FarmScene.ts'
 import { FarmSession } from './scene/farm-session.service.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
@@ -8,7 +9,7 @@ import {
   farmCanvasLayout,
 } from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
 
-const farmModule: GameModule<FarmChannel> = {
+const farmModule: GameModule<FarmChannel, typeof farmSync> = {
   mount: (container, runtime) => {
     let displayScale = 1
     let scene: FarmScene | null = null
@@ -17,7 +18,7 @@ const farmModule: GameModule<FarmChannel> = {
       () => scene?.render(),
       (action, result) => scene?.showFeedback(action, result),
     )
-    const mountScene = mountPhaser<GameRuntimeContext<FarmChannel>>({
+    const mountScene = mountPhaser<FarmRuntime>({
       label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
       background: '#7ab855',
       fps: 30,

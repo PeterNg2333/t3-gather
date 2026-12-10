@@ -40,7 +40,7 @@ import type {
 } from '@/kernel/ports/data.port.ts'
 import type { GameRoom } from '@/kernel/ports/data.port.ts'
 import type { FeedRegistry, Interest } from '@/kernel/ports/feed.port.ts'
-import type { PartitionedRoom, RoomSpec } from '@/kernel/ports/room.port.ts'
+import type { PartitionedRoom, RoomSpec, RoomTokenContext } from '@/kernel/ports/room.port.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 interface FirestoreContext {
@@ -191,11 +191,13 @@ class FirestoreAdapter implements DataPort {
     gameId: string,
     roomId: string,
     spec: RoomSpec<TBoard, TPart>,
+    tokens?: RoomTokenContext,
   ): PartitionedRoom<TBoard, TPart> {
     return new PartitionedRoomService<TBoard, TPart>(this, {
       gameId,
       roomId,
       spec,
+      tokens,
       ...this.context,
     })
   }

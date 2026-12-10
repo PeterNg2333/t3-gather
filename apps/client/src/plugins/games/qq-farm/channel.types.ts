@@ -12,6 +12,8 @@ import type {
 interface FarmUiSnapshot {
   locale: FarmLocale
   roomState: FarmRoomState | null
+  farmSeats: Readonly<Record<Uid, number>> | null
+  findingFriend: boolean
   ownerId: Uid
   selectedTool: FarmTool
   selectedSeed: CropId
@@ -29,6 +31,9 @@ interface FarmChannel {
   'farm:set-tool': { tool: FarmTool }
   'farm:set-seed': { cropId: CropId }
   'farm:set-owner': { ownerId: Uid }
+  'farm:friend-interest': { source: 'rail' | 'friends'; uid: Uid; visible: boolean }
+  'farm:find-next': Record<string, never>
+  'farm:next-found': { ownerId: Uid | null }
   'farm:dispatch': { action: FarmAction }
   'farm:open-panel': { panel: FarmPanel; plotIndex?: number }
   'farm:set-locale': { locale: FarmLocale }

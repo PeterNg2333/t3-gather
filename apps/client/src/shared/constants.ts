@@ -4,6 +4,7 @@ const SHARED_PATTERNS = {
   assetKey: /^[a-z0-9][a-z0-9.-]{0,63}$/,
   roomId: /^[A-Za-z0-9-]{1,64}$/,
   partKey: /^[A-Za-z0-9_-]{1,128}$/,
+  tokenId: /^[a-z][a-z0-9-]{0,63}\.[a-z][a-z0-9-]{0,63}$/,
 } as const
 
 const ASSET_FILTERS = ['smooth', 'pixel'] as const

@@ -1,12 +1,11 @@
 import { FarmFriendsModal } from './FarmFriendsModal.tsx'
 import { FarmSoilModal } from './FarmSoilModal.tsx'
 import { FarmPlotModal } from './FarmPlotModal.tsx'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
-import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
 interface FarmPanelProps {
-  runtime: GameRuntimeContext<FarmChannel>
+  runtime: FarmRuntime
   overlay: FarmOverlayModel
 }
 
@@ -34,6 +33,8 @@ const FarmSocialPanels = ({ runtime, overlay }: FarmPanelProps) => {
           me={runtime.me}
           teammates={teammates}
           roomState={snapshot.roomState}
+          farmSeats={snapshot.farmSeats}
+          channel={runtime.channel}
           viewedFarm={viewedFarm}
           ownerId={snapshot.ownerId}
           now={now}

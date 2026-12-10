@@ -1,8 +1,14 @@
 import type * as z from 'zod/mini'
+import type { Interest } from '@/kernel/ports/feed.port.ts'
+import type {
+  TokenBalanceRequest,
+  TokenChange,
+  TokenManifest,
+  TokenSpec,
+} from '@/kernel/ports/tokens.port.ts'
 import type { PartKey } from '@/shared/data/part-key.dto.ts'
-import type { Dispose, User } from '@/shared/types.ts'
-
-type Interest = 'focus' | 'detect' | 'view'
+import type { TokenId } from '@/shared/data/token-id.dto.ts'
+import type { Dispose, Uid, User } from '@/shared/types.ts'
 
 type PartWriters = 'owner-only' | 'any-member'
 
@@ -13,9 +19,12 @@ interface Turn {
   now: number
 }
 
-interface LegacySource<TPart> {
-  roomId: string
+interface LegacySource<TPart, TBoard = unknown> {
+  roomId?: string
   readPart(legacyState: unknown, key: PartKey): TPart | null
+  readBoard?(legacyState: unknown): TBoard
+  readBalances?(legacyState: unknown, key: PartKey): Readonly<Record<string, number>> | null
+  readReserves?(legacyState: unknown): Readonly<Record<string, number>>
 }
 
 interface RoomSpec<TBoard, TPart> {
@@ -25,17 +34,34 @@ interface RoomSpec<TBoard, TPart> {
   emptyBoard(): TBoard
   maxParts: number
   partWriters: PartWriters
-  legacy?: LegacySource<TPart>
+  legacy?: LegacySource<TPart, TBoard>
+}
+
+interface TokenIssuer {
+  gameId: string
+  spec: TokenSpec
+  room: RoomSpec<unknown, unknown>
+}
+
+interface RoomTokenContext {
+  manifest: TokenManifest
+  issuers: ReadonlyMap<TokenId, TokenIssuer>
+}
+
+interface RoomTurnOptions {
+  tokens?: readonly TokenBalanceRequest[]
 }
 
 interface RoomView<TBoard, TPart> {
   board: TBoard
   part(key: PartKey): TPart | null
+  balance(ownerUid: Uid, tokenId: TokenId): number | null
 }
 
 interface RoomPatch<TBoard, TPart> {
   board?: TBoard
   parts?: ReadonlyMap<PartKey, TPart>
+  tokens?: readonly TokenChange[]
 }
 
 type RoomChange<TBoard, TPart> = (
@@ -51,7 +77,18 @@ interface PartitionedRoom<TBoard, TPart> {
     fail: RoomFailHandler,
     interest?: Interest,
   ): Dispose
-  transact(keys: readonly PartKey[], change: RoomChange<TBoard, TPart>): Promise<void>
+  watchBalance(
+    ownerUid: Uid,
+    tokenId: TokenId,
+    receive: (balance: number | null) => void,
+    fail: RoomFailHandler,
+    interest?: Interest,
+  ): Dispose
+  transact(
+    keys: readonly PartKey[],
+    change: RoomChange<TBoard, TPart>,
+    options?: RoomTurnOptions,
+  ): Promise<void>
 }
 
 export type {
@@ -63,6 +100,9 @@ export type {
   RoomFailHandler,
   RoomPatch,
   RoomSpec,
+  RoomTokenContext,
+  RoomTurnOptions,
   RoomView,
+  TokenIssuer,
   Turn,
 }

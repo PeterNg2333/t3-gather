@@ -63,6 +63,8 @@ const setup = () => {
   const snapshot: FarmUiSnapshot = {
     locale: 'en',
     roomState: seedRoomWithPlayers(alice, bob),
+    farmSeats: { alice: 0, bob: 1 },
+    findingFriend: false,
     ownerId: alice.uid,
     selectedTool: 'smart',
     selectedSeed: 'radish',

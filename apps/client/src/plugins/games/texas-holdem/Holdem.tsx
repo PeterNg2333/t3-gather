@@ -1,18 +1,18 @@
 import { useState } from 'react'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { HoldemRuntime } from './model/sync.dto.ts'
 import type { Blinds } from '@/plugins/games/texas-holdem/model/table.dto.ts'
 import { useBankroll, useFarmCoins, useTables } from './view/holdem.hooks.ts'
 import { Lobby } from './view/Lobby.tsx'
 import { TableScreen } from './view/TableScreen.tsx'
 import './holdem.css'
 
-const Holdem = (runtime: GameRuntimeContext) => {
+const Holdem = (runtime: HoldemRuntime) => {
   const { uid, displayName } = runtime.me
   const [tableId, setTableId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const tables = useTables(runtime.data)
-  const coins = useFarmCoins(runtime.data, uid)
+  const tables = useTables(runtime.rooms)
+  const coins = useFarmCoins(runtime.tokens)
   const bankroll = useBankroll(runtime)
 
   const open = async (id: string, options: { name: string; blinds: Blinds; buyIn: number }) => {

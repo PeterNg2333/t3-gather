@@ -129,7 +129,8 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
 1. **Unauthenticated Cold Boot (0 DB Reads)**: `main.tsx` boots the kernel, applies cached skin/display-mode settings, and renders `SignInView` with zero Firestore or RTDB reads.
 2. **Authenticated Entry**: Verified company Google sign-in (`sign_in_provider == 'google.com'`, `email_verified == true`) upserts `members/{uid}`. Non-allowlisted accounts receive `permission-denied` and stop on the restricted screen.
 3. **RTDB Bandwidth Control**:
-   - `/status/{uid}/sessions/{tabId}` tracks active tabs with `onDisconnect().remove()`, preserving `/status/{uid}/lastSeen`.
+   - `/roster/{uid}/sessions/{tabId}` tracks coarse locations and T3 flags. Global presence reads use this compact feed.
+   - `/status/{uid}/sessions/{tabId}` keeps detailed activity for visible users and older clients. Both paths use disconnect cleanup and retain `lastSeen`.
    - `/pos/{uid}` publishes quantized coordinates and stationary action IDs from the active tab at most **5 Hz** while moving (0 bytes idle) and unsubscribes while hidden or inside a game.
    - `/fx/{uid}` carries ephemeral lobby projectile shots, paused alongside `/pos`.
    - `/skillFx/{uid}` carries ephemeral saved skill casts `{ k: 'skill', s, x, y, a, t, n }` on its own feed so projectile shots and skill casts never overwrite each other.

@@ -6,7 +6,7 @@ import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 import type { SkillDoc, StoredSkillDoc } from '@/shared/lobby/skill/skill.types.ts'
 import type { ObjectPresetBinding } from '@/shared/lobby/object-interaction.dto.ts'
 import type { Interest } from '@/kernel/ports/feed.port.ts'
-import type { PartitionedRoom, RoomSpec } from '@/kernel/ports/room.port.ts'
+import type { PartitionedRoom, RoomSpec, RoomTokenContext } from '@/kernel/ports/room.port.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
@@ -134,6 +134,7 @@ interface DataPort {
     gameId: string,
     roomId: string,
     spec: RoomSpec<TBoard, TPart>,
+    tokens?: RoomTokenContext,
   ): PartitionedRoom<TBoard, TPart>
 }
 

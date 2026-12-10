@@ -1,11 +1,10 @@
 import {
+  get,
   onChildAdded,
   onChildChanged,
   onChildRemoved,
-  onDisconnect,
   onValue,
   ref,
-  remove,
   runTransaction,
   serverTimestamp,
   set,
@@ -20,6 +19,8 @@ import { ShotChannel } from '@/kernel/firebase/shot-channel.service.ts'
 import { SkillChannel } from '@/kernel/firebase/skill-channel.service.ts'
 import { LobbyFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
 import { buildRoster, liveInteractions } from '@/kernel/firebase/presence.helper.ts'
+import { PresenceSessionWriter } from './presence-session.service.ts'
+import { RosterDirectory } from '@/kernel/firebase/roster.service.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
 import type { FeedKey } from '@/kernel/ports/feed.port.ts'
@@ -33,6 +34,8 @@ import type {
   ReceiveQuota,
   ReceiveSkillCast,
   Roster,
+  RosterEntry,
+  RosterMember,
   SkillCastInput,
 } from '@/kernel/ports/presence.port.ts'
 import { PositionSampleSchema, type PresenceLocation } from '@/shared/data/presence.dto.ts'
@@ -68,23 +71,20 @@ class PresenceAdapter implements PresencePort {
   private readonly shots: ShotChannel
   private readonly skills: SkillChannel
   private readonly effects: EffectChannel
-  private readonly sessionRef: DatabaseReference
-  private readonly lastSeenRef: DatabaseReference
+  private readonly session: PresenceSessionWriter
   private readonly cleanups: Dispose[] = []
-  private location: PresenceLocation = LOBBY
   private offsetMs = 0
   private started = false
   private inGame = false
-  private t3Active = false
+  private directory: RosterDirectory | null = null
+  private members: readonly RosterMember[] = []
 
   constructor(database: Database, options: PresenceOptions) {
     this.database = database
     this.uid = options.uid
     this.tab = options.tab
     this.tabId = options.tabId ?? crypto.randomUUID()
-    const statusPath = `${RTDB_PATHS.status}/${options.uid}`
-    this.sessionRef = ref(database, `${statusPath}/sessions/${this.tabId}`)
-    this.lastSeenRef = ref(database, `${statusPath}/lastSeen`)
+    this.session = new PresenceSessionWriter(database, options.uid, this.tabId)
     this.rosterStore = createStore<Roster>()(() => ({}))
     this.roster = {
       get: () => this.rosterStore.getState(),
@@ -109,18 +109,31 @@ class PresenceAdapter implements PresencePort {
       return
     }
     this.started = true
-    this.location = location
+    this.session.start(location)
+    this.directory = new RosterDirectory(
+      {
+        read: async (uid) => {
+          const snapshot = await get(ref(this.database, `${RTDB_PATHS.status}/${uid}`))
+          return buildRoster({ [uid]: snapshot.val() })[uid] ?? null
+        },
+        watch: (uid, receive) => this.followStatus(uid, 'focus', receive),
+      },
+      (roster) => this.rosterStore.setState(roster, true),
+    )
+    this.directory.follow(this.members)
     this.cleanups.push(
       onValue(ref(this.database, RTDB_PATHS.connected), (snapshot) => {
         if (snapshot.val() === true) {
           void this.registerSession()
+        } else {
+          this.session.disconnected()
         }
       }),
       onValue(ref(this.database, RTDB_PATHS.serverTimeOffset), (snapshot) => {
         this.offsetMs = Number(snapshot.val()) || 0
       }),
-      onValue(ref(this.database, RTDB_PATHS.status), (snapshot) =>
-        this.rosterStore.setState(buildRoster(snapshot.val()), true),
+      onValue(ref(this.database, RTDB_PATHS.roster), (snapshot) =>
+        this.directory?.receiveCompact(snapshot.val()),
       ),
       this.tab.onChange(() => this.syncGates()),
     )
@@ -133,15 +146,14 @@ class PresenceAdapter implements PresencePort {
     }
     this.started = false
     this.cleanups.splice(0).forEach((cleanup) => cleanup())
+    this.directory?.dispose()
+    this.directory = null
     this.syncGates()
     const leave = Promise.all([
-      onDisconnect(this.sessionRef).cancel(),
-      onDisconnect(this.lastSeenRef).cancel(),
+      this.session.stop(),
       this.shots.leave(),
       this.skills.leave(),
       this.effects.leave(),
-      remove(this.sessionRef),
-      set(this.lastSeenRef, serverTimestamp()),
     ])
     await Promise.race([
       leave.catch((error) => console.warn('Presence cleanup failed', error)),
@@ -153,18 +165,21 @@ class PresenceAdapter implements PresencePort {
     return Date.now() + this.offsetMs
   }
 
+  setRosterMembers(members: readonly RosterMember[]): void {
+    this.members = members
+    this.directory?.follow(members)
+  }
+
+  watchStatus(uid: Uid, receive: (entry: RosterEntry | null) => void): Dispose {
+    return this.followStatus(uid, 'view', receive)
+  }
+
   async setLocation(location: PresenceLocation): Promise<void> {
-    this.location = location
-    if (this.started) {
-      await this.writeSession()
-    }
+    await this.session.setLocation(location)
   }
 
   async setT3Activity(active: boolean): Promise<void> {
-    this.t3Active = active
-    if (this.started) {
-      await this.writeSession()
-    }
+    await this.session.setT3Activity(active)
   }
 
   publishPosition(sample: PositionSample): void {
@@ -336,23 +351,39 @@ class PresenceAdapter implements PresencePort {
 
   private async registerSession(): Promise<void> {
     try {
-      await this.skills.registerDisconnect()
-      await onDisconnect(this.sessionRef).remove()
-      await onDisconnect(this.lastSeenRef).set(serverTimestamp())
-      await this.shots.registerDisconnect()
-      await this.effects.registerDisconnect()
-      await this.writeSession()
+      await this.session.connect(() =>
+        Promise.all([
+          this.skills.registerDisconnect(),
+          this.shots.registerDisconnect(),
+          this.effects.registerDisconnect(),
+        ]),
+      )
     } catch (error) {
       console.warn('Presence session registration failed', error)
     }
   }
 
-  private writeSession(): Promise<void> {
-    return set(this.sessionRef, {
-      location: this.location,
-      lastSeen: serverTimestamp(),
-      t3Active: this.t3Active,
-    })
+  private followStatus(
+    uid: Uid,
+    interest: 'focus' | 'view',
+    receive: (entry: RosterEntry | null) => void,
+  ): Dispose {
+    const path = `${RTDB_PATHS.status}/${uid}`
+    return this.feeds.watch(
+      {
+        id: `rtdb:${path}`,
+        gate: { area: 'lobby' },
+        open: (forward, fail) =>
+          onValue(
+            ref(this.database, path),
+            (snapshot) => forward(buildRoster({ [uid]: snapshot.val() })[uid] ?? null),
+            fail,
+          ),
+      },
+      interest,
+      receive,
+      (error) => console.warn('Detailed presence feed failed', error),
+    )
   }
 
   private attachPositions(receive: ReceivePosition): Dispose {

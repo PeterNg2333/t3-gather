@@ -47,6 +47,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     theme,
     fallbackTheme: fallback,
     getPersonalAppearance: () => ctx.session.get()?.personalAppearance,
+    onEntityInterest: (change) => lobby.entityInterest(change),
     onFrame: (delta) => {
       lobby.update(delta, input?.direction() ?? null)
       scene.setEntities(lobby.get().entities)

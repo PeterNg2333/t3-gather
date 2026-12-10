@@ -1,5 +1,6 @@
 import * as z from 'zod/mini'
 import { LIVE_CONFIG } from '@/kernel/constants.ts'
+import type { Interest } from '@/kernel/ports/feed.port.ts'
 import type {
   LiveChannel,
   LiveChannelSpec,
@@ -19,7 +20,8 @@ const validSpec = <TValue>(spec: LiveChannelSpec<TValue>) =>
   spec.maxChars >= 1 &&
   spec.maxChars <= LIVE_CONFIG.maxChars &&
   Number.isFinite(spec.minIntervalMs) &&
-  spec.minIntervalMs >= 0
+  spec.minIntervalMs >= 0 &&
+  (spec.scope === 'room' || spec.scope === 'global')
 
 const parseJson = (payload: string): unknown => {
   try {
@@ -55,7 +57,7 @@ class KernelLiveChannel<TValue> implements LiveChannel<TValue> {
     return true
   }
 
-  watch(receive: ReceiveLive<TValue>): Dispose {
+  watch(receive: ReceiveLive<TValue>, interest: Interest): Dispose {
     if (this.closed) return () => undefined
     return this.line.watch((uid, record) => {
       if (this.closed) return
@@ -65,7 +67,7 @@ class KernelLiveChannel<TValue> implements LiveChannel<TValue> {
       }
       const value = this.read(record)
       if (value.ok) receive(uid, value.data)
-    })
+    }, interest)
   }
 
   async close(): Promise<void> {
