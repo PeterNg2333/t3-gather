@@ -16,6 +16,9 @@ Summarize the user's original request in plain language, what was actually built
 
 - [ ] The contributor reviewed the plain-language gap summary above and confirmed it matches their expectation.
 
+- [ ] This PR targets `main`.
+- [ ] If dev testing is needed, this PR stayed in Draft until the latest `preview` deployment was reviewed.
+
 ## Code Boundary Check
 
 - [ ] No forbidden cross-layer or sibling-plugin imports (`pnpm lint` / `dependency-cruiser` passed)

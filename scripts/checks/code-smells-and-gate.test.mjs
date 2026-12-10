@@ -297,7 +297,7 @@ test('validateContractFile rejects placeholder text and missing E2E spec', () =>
   }
 })
 
-test('resolveDefaultBaseRef picks the closest integration branch (dev vs main)', () => {
+test('resolveDefaultBaseRef uses main even when a feature branches from unreleased dev', () => {
   const dir = makeTempGitRepo()
   try {
     const env = cleanGitEnv()
@@ -317,7 +317,7 @@ test('resolveDefaultBaseRef picks the closest integration branch (dev vs main)',
       env,
       stdio: 'ignore',
     })
-    assert.equal(resolveDefaultBaseRef(dir), 'dev')
+    assert.equal(resolveDefaultBaseRef(dir), 'main')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

@@ -2,11 +2,11 @@ name: Verify and deploy
 
 on:
   pull_request:
+    branches: [main]
     types: [opened, synchronize, reopened, labeled]
   push:
     branches:
       - main
-      - dev
   workflow_dispatch:
     inputs:
       run_verify:
@@ -54,7 +54,6 @@ jobs:
       run_feature_e2e: ${{ steps.flags.outputs.run_feature_e2e }}
       affected_features: ${{ steps.flags.outputs.affected_features }}
       run_preview: ${{ steps.flags.outputs.run_preview }}
-      run_deploy_dev: ${{ steps.flags.outputs.run_deploy_dev }}
       run_deploy: ${{ steps.flags.outputs.run_deploy }}
     steps:
       - uses: actions/checkout@v7
@@ -157,7 +156,6 @@ jobs:
           run_e2e="false"
           run_feature_e2e="false"
           run_preview="false"
-          run_deploy_dev="false"
           run_deploy="false"
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
@@ -166,8 +164,6 @@ jobs:
             if [ "$DISPATCH_E2E" = "true" ]; then run_e2e="true"; fi
             if [ "$DISPATCH_DEPLOY" = "true" ] && [ "$REF_NAME" = "refs/heads/main" ]; then
               run_deploy="true"
-            elif [ "$DISPATCH_DEPLOY" = "true" ] && [ "$REF_NAME" = "refs/heads/dev" ]; then
-              run_deploy_dev="true"
             fi
           elif [ "$EVENT_NAME" = "push" ] && [ "$REF_NAME" = "refs/heads/main" ]; then
             if [ "$scope" = "docs-only" ]; then
@@ -186,31 +182,14 @@ jobs:
               run_e2e="true"
               run_deploy="true"
             fi
-          elif [ "$EVENT_NAME" = "push" ] && [ "$REF_NAME" = "refs/heads/dev" ]; then
-            if [ "$scope" = "docs-only" ]; then
-              run_checks="false"
-              run_emulator="false"
-              run_e2e="false"
-              run_deploy_dev="false"
-            elif [ "$scope" = "t3-link-only" ]; then
-              run_checks="true"
-              run_emulator="false"
-              run_e2e="false"
-              run_deploy_dev="false"
-            else
-              run_checks="true"
-              run_emulator="true"
-              run_e2e="true"
-              run_deploy_dev="true"
-            fi
           else
             if [ "$scope" != "docs-only" ] || [ "$LABEL_VERIFY" = "true" ] || [ "$LABEL_FULL" = "true" ]; then
               run_checks="true"
             fi
-            if [ "$LABEL_FULL" = "true" ] || [ "$LABEL_EMULATOR" = "true" ]; then
+            if [ "$scope" = "app" ] || [ "$LABEL_FULL" = "true" ] || [ "$LABEL_EMULATOR" = "true" ]; then
               run_emulator="true"
             fi
-            if [ "$LABEL_FULL" = "true" ] || [ "$LABEL_E2E" = "true" ]; then
+            if [ "$scope" = "app" ] || [ "$LABEL_FULL" = "true" ] || [ "$LABEL_E2E" = "true" ]; then
               run_e2e="true"
             fi
             if [ -n "$affected_features" ]; then
@@ -228,7 +207,6 @@ jobs:
           echo "run_feature_e2e=$run_feature_e2e" >> "$GITHUB_OUTPUT"
           echo "affected_features=$affected_features" >> "$GITHUB_OUTPUT"
           echo "run_preview=$run_preview" >> "$GITHUB_OUTPUT"
-          echo "run_deploy_dev=$run_deploy_dev" >> "$GITHUB_OUTPUT"
           echo "run_deploy=$run_deploy" >> "$GITHUB_OUTPUT"
 
           {
@@ -241,10 +219,10 @@ jobs:
             echo "| Safety, verification contract & skill audit | true | _(always runs)_ |"
             echo "| Fast checks (code smells, types, lint, unit, build) | $run_checks | Auto on code changes, or \`run-verify\` / \`run-full\` label |"
             echo "| Seeded feature E2E & screenshots | $run_feature_e2e | Auto on Tier 1 plugin or \`e2e/verification/\` PR changes |"
-            echo "| Emulator tests (\`test:emulator\`) | $run_emulator | \`run-emulator\` / \`run-full\` label, or app merge to \`dev\`/\`main\` |"
-            echo "| Playwright E2E (8 parallel shards) | $run_e2e | \`run-e2e\` / \`run-full\` label, or app merge to \`dev\`/\`main\` |"
+            echo "| Emulator tests (\`test:emulator\`) | $run_emulator | App PRs and main releases, or \`run-emulator\` / \`run-full\` label |"
+            echo "| Playwright E2E (8 parallel shards) | $run_e2e | App PRs and main releases, or \`run-e2e\` / \`run-full\` label |"
             echo "| Staging branch preview | $run_preview | Same-repo PR with \`preview\` label |"
-            echo "| Dev Firebase deploy | $run_deploy_dev | App merge to \`dev\` after all checks pass (uses \`staging\` env) |"
+            echo "| Dev baseline update | $run_deploy | Same main revision after production deploy and smoke pass; requires staging configuration |"
             echo "| Production deploy | $run_deploy | App merge to \`main\` after all checks pass |"
           } >> "$GITHUB_STEP_SUMMARY"
       - id: evidence
@@ -573,6 +551,7 @@ jobs:
       VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.STAGING_FIREBASE_MESSAGING_SENDER_ID }}
       VITE_FIREBASE_APP_ID: ${{ vars.STAGING_FIREBASE_APP_ID }}
       VITE_FIREBASE_EMULATORS: 'false'
+      GITHUB_RELEASE_SHA: ${{ github.sha }}
     steps:
       - name: Verify public staging client config
         run: |
@@ -670,12 +649,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PREVIEW_URL: ${{ steps.deploy-preview.outputs.url }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gh pr comment "$PR_NUMBER" --body "<!-- gather-staging-preview -->
           ## Staging Branch Preview Ready
 
           - Preview URL (expires in 7 days): ${PREVIEW_URL}
+          - PR head: \`${PR_HEAD_SHA}\`. New commits require a new preview review.
           - Environment: \`staging\` Firebase project (isolated from production data)
+          - Preview channels share staging databases and rules. Keep this PR in Draft until dev testing is complete.
           - Access control: Protected by your team Google allowlist (unauthenticated visitors get 0 DB reads)."
 
   verify:
@@ -724,17 +706,14 @@ jobs:
           exit "$failed"
 
   deploy_dev:
-    needs: [plan, checks, emulator, e2e, verify]
+    name: Update dev baseline from released main
+    needs: [plan, deploy]
     if: >-
       !cancelled() &&
-      github.ref == 'refs/heads/dev' &&
+      github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request' &&
-      needs.plan.outputs.run_deploy_dev == 'true' &&
-      needs.plan.result == 'success' &&
-      needs.verify.result == 'success' &&
-      (needs.checks.result == 'success' || (needs.plan.outputs.reuse_checks == 'true' && needs.checks.result == 'skipped')) &&
-      (needs.emulator.result == 'success' || (needs.plan.outputs.reuse_emulator == 'true' && needs.emulator.result == 'skipped')) &&
-      (needs.e2e.result == 'success' || (needs.plan.outputs.reuse_e2e == 'true' && needs.e2e.result == 'skipped'))
+      needs.plan.outputs.run_deploy == 'true' &&
+      needs.deploy.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
@@ -755,14 +734,22 @@ jobs:
       VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
       VITE_FIREBASE_EMULATORS: 'false'
       GITHUB_RELEASE_SHA: ${{ github.sha }}
+      PRODUCTION_FIREBASE_PROJECT_ID: ${{ needs.deploy.outputs.firebase_project_id }}
+      PRODUCTION_DATABASE_URL: ${{ needs.deploy.outputs.database_url }}
     steps:
       - name: Check staging Firebase configuration
         id: staging-check
         run: |
           if [ -z "$FIREBASE_PROJECT_ID" ] || [ -z "$VITE_FIREBASE_API_KEY" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping dev Firebase deploy because the GitHub 'staging' environment is not configured yet. See docs/staging-and-snapshots.md."
+            echo "::warning::Dev baseline was NOT updated: configure the GitHub staging environment. See docs/staging-and-snapshots.md."
+            echo "## Dev baseline: NOT CONFIGURED" >> "$GITHUB_STEP_SUMMARY"
+            echo "Production was released, but dev was not updated. Configure staging and rerun this job." >> "$GITHUB_STEP_SUMMARY"
           else
+            if [ -z "$PRODUCTION_FIREBASE_PROJECT_ID" ] || [ "$FIREBASE_PROJECT_ID" = "$PRODUCTION_FIREBASE_PROJECT_ID" ] || [ "${FIREBASE_DATABASE_URL%/}" = "${PRODUCTION_DATABASE_URL%/}" ]; then
+              echo "::error::Staging must use a separate Firebase project and database from production."
+              exit 1
+            fi
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v7
@@ -799,7 +786,12 @@ jobs:
       - if: steps.staging-check.outputs.configured == 'true'
         run: pnpm build
       - if: steps.staging-check.outputs.configured == 'true'
-        run: pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project "$FIREBASE_PROJECT_ID" --message "Dev branch $GITHUB_RELEASE_SHA" --non-interactive
+        run: pnpm --filter @t3-gather/firestore exec firebase deploy --only firestore,database,hosting --project "$FIREBASE_PROJECT_ID" --message "Released main $GITHUB_RELEASE_SHA" --non-interactive
+      - if: steps.staging-check.outputs.configured == 'true'
+        run: pnpm --filter @t3-gather/firestore smoke:cloud
+      - name: Report dev baseline revision
+        if: steps.staging-check.outputs.configured == 'true'
+        run: echo "Dev baseline verified at released main revision $GITHUB_RELEASE_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     needs: [plan, checks, emulator, e2e, verify]
@@ -816,6 +808,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
+    outputs:
+      firebase_project_id: ${{ steps.release-target.outputs.project_id }}
+      database_url: ${{ steps.release-target.outputs.database_url }}
     permissions:
       contents: read
       id-token: write
@@ -851,6 +846,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Validate deployment settings
         run: node apps/firestore/scripts/validate-deployment.mjs
+      - name: Record production target for staging isolation check
+        id: release-target
+        run: |
+          echo "project_id=$FIREBASE_PROJECT_ID" >> "$GITHUB_OUTPUT"
+          echo "database_url=$FIREBASE_DATABASE_URL" >> "$GITHUB_OUTPUT"
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
