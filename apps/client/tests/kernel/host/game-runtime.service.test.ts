@@ -1,3 +1,4 @@
+import * as z from 'zod/mini'
 import { describe, expect, test, vi } from 'vitest'
 import { createKernel, type AnyGamePlugin } from '@/kernel/sdk.ts'
 import { createFakeSession } from './session.fixture.ts'
@@ -178,5 +179,30 @@ describe('GameRuntimeService', () => {
     const fresh = refreshed.kernel.games.create(refreshed.kernel.host.getState().activeGame!)!
     expect(fresh.entryCount.get()).toBe(1)
     refreshed.kernel.dispose()
+  })
+
+  test('opens the partitioned room lazily only for games that declare sync.room', () => {
+    const fake = createFakeSession('alice')
+    const kernel = createKernel({ initialSkinId: 'default', session: fake.readable })
+    const room = {
+      schemaVersion: 1,
+      board: z.object({ round: z.number() }),
+      part: z.object({ coins: z.number() }),
+      emptyBoard: () => ({ round: 0 }),
+      maxParts: 8,
+      partWriters: 'owner-only' as const,
+    }
+    const table: AnyGamePlugin = { ...farm, id: 'table', sync: { archetype: 'turn-based', room } }
+    kernel.host.boot([farm, table])
+
+    const plain = kernel.games.create({ gameId: 'qq-farm', roomId: 'team-farm' })!
+    expect('room' in plain).toBe(false)
+    const synced = kernel.games.create({ gameId: 'table', roomId: 'main' })!
+    expect(fake.data.openPartitionedRoom).not.toHaveBeenCalled()
+    expect(synced.room).toBe(synced.room)
+    expect(fake.data.openPartitionedRoom).toHaveBeenCalledTimes(1)
+    expect(fake.data.openPartitionedRoom).toHaveBeenCalledWith('table', 'main', room)
+    expect(synced.me.uid).toBe('alice')
+    kernel.dispose()
   })
 })

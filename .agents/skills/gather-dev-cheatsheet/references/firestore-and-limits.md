@@ -8,6 +8,22 @@ Plugins NEVER import `firebase/*`. Use the kernel SDK (`@/kernel/sdk.ts`) instea
 - `room.transact((current, turn) => nextState)` runs an atomic Firestore transaction with optimistic concurrency (`revision + 1`).
 - `room.subscribe(listener)` receives validated state snapshots and returns a `Dispose` function. Always call `dispose()` on unmount or exit.
 
+### Partitioned Rooms (`sync.room`)
+
+- Declare `sync: { archetype, room }` in `defineGame()`. The runtime then gives the game `runtime.room`. A game without `sync.room` has no `room` handle.
+- The board document is `gameRooms/{gameId}__{roomId}`. Each part document is `gameRooms/{gameId}__{roomId}/parts/{partKey}`.
+- Create each `PartKey` with `toPartKey()`. A key has 1 to 128 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`.
+- `room.transact(keys, change)` reads the board and at most **4** parts in one transaction. It writes only the documents that changed.
+- `change` can return parts only for keys in `keys`. The kernel rejects other keys.
+- Each part has at most **64** top-level fields and **65,536** JSON characters.
+- If `partWriters` is `'owner-only'`, a player can write only the part whose key is their own UID.
+- If `legacy` is set, the kernel copies a missing part from the legacy room. The kernel never writes the legacy room. Use a new `roomId` for the partitioned room.
+- Use `watchPart()` only for the parts that the player looks at or acts on.
+
+### Deprecated `runtime.data`
+
+`runtime.data` is deprecated for game plugins. ESLint shows a `no-restricted-properties` warning in `apps/client/src/plugins/games/**`. New games use `runtime.room`. Personal Base still uses the old handle until it migrates. The kernel keeps the handle until every game migrates.
+
 ## Sync Tiers and Archetypes
 
 Before you add a listener, a room, or an RTDB path, read [docs/sync-architecture.md](../../../../docs/sync-architecture.md). Select a game archetype. Give each fact one writer. Keep display-only data out of Firebase.

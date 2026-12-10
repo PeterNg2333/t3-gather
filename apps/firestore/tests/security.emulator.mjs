@@ -11,6 +11,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   get,
   ref,
   remove,
@@ -24,6 +25,7 @@ import {
   conversation,
   send,
   room,
+  part,
   position,
   projectile,
   layer,
@@ -288,6 +290,123 @@ describe('game room envelope integrity', () => {
       setDoc(
         doc(clients.alice.firestore, 'gameRooms', `gomoku__${roomId}`),
         room(clients.alice, roomId, { schemaVersion: 0 }),
+      ),
+    )
+  })
+})
+
+describe('partitioned room parts', () => {
+  const boardRef = (client, roomId) => doc(client.firestore, 'gameRooms', `gomoku__${roomId}`)
+  const partRef = (client, roomId, partKey) =>
+    doc(client.firestore, 'gameRooms', `gomoku__${roomId}`, 'parts', partKey)
+  const createRoom = async (client, roomId, partKey, boardChanges = {}, partChanges = {}) => {
+    const batch = writeBatch(client.firestore)
+    batch.set(boardRef(client, roomId), room(client, roomId, boardChanges))
+    batch.set(partRef(client, roomId, partKey), part(client, roomId, partKey, partChanges))
+    await batch.commit()
+  }
+
+  it('creates a board and a part atomically, then lets any member update a part by one revision', async () => {
+    const roomId = `parts-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid)
+    const target = partRef(clients.bob, roomId, clients.alice.uid)
+    assert.equal((await getDoc(target)).data().state.coins, 1)
+    await denied(setDoc(target, part(clients.bob, roomId, clients.alice.uid, { revision: 3 })))
+    await denied(setDoc(target, part(clients.bob, roomId, clients.alice.uid, { revision: 1 })))
+    await setDoc(target, part(clients.bob, roomId, clients.alice.uid, { revision: 2 }))
+    await setDoc(
+      partRef(clients.bob, roomId, clients.bob.uid),
+      part(clients.bob, roomId, clients.bob.uid),
+    )
+  })
+
+  it('rejects a part without its board and a part that does not start at revision one', async () => {
+    const roomId = `orphan-${runId}`
+    await denied(
+      setDoc(
+        partRef(clients.alice, roomId, clients.alice.uid),
+        part(clients.alice, roomId, clients.alice.uid),
+      ),
+    )
+    await denied(createRoom(clients.alice, roomId, clients.alice.uid, {}, { revision: 2 }))
+  })
+
+  it('rejects forged identities, unknown fields, bad keys, and oversized state', async () => {
+    const roomId = `part-shape-${runId}`
+    await setDoc(boardRef(clients.alice, roomId), room(clients.alice, roomId))
+    const key = clients.alice.uid
+    const target = partRef(clients.alice, roomId, key)
+    const wide = Object.fromEntries(Array.from({ length: 65 }, (_, index) => [`f${index}`, 1]))
+    for (const changes of [
+      { partKey: 'someone-else' },
+      { roomId: 'other-room' },
+      { gameId: 'other-game' },
+      { updatedBy: clients.bob.uid },
+      { schemaVersion: 0 },
+      { extra: true },
+      { state: 'not-a-map' },
+      { state: wide },
+    ]) {
+      await denied(setDoc(target, part(clients.alice, roomId, key, changes)))
+    }
+    await denied(
+      setDoc(partRef(clients.alice, roomId, 'bad.key'), part(clients.alice, roomId, 'bad.key')),
+    )
+    await setDoc(target, part(clients.alice, roomId, key))
+  })
+
+  it('owner-only boards let each player write only their own part', async () => {
+    const roomId = `owner-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid, { partWriters: 'owner-only' })
+    await denied(
+      setDoc(
+        partRef(clients.bob, roomId, clients.alice.uid),
+        part(clients.bob, roomId, clients.alice.uid, { revision: 2 }),
+      ),
+    )
+    await denied(
+      setDoc(
+        partRef(clients.bob, roomId, clients.carol.uid),
+        part(clients.bob, roomId, clients.carol.uid),
+      ),
+    )
+    await setDoc(
+      partRef(clients.bob, roomId, clients.bob.uid),
+      part(clients.bob, roomId, clients.bob.uid),
+    )
+    assert.equal(
+      (await getDoc(partRef(clients.carol, roomId, clients.bob.uid))).data().updatedBy,
+      clients.bob.uid,
+    )
+  })
+
+  it('keeps partWriters fixed once a board declares it and rejects unknown values', async () => {
+    const roomId = `writers-${runId}`
+    const target = boardRef(clients.alice, roomId)
+    await denied(setDoc(target, room(clients.alice, roomId, { partWriters: 'everyone' })))
+    await setDoc(target, room(clients.alice, roomId, { partWriters: 'owner-only' }))
+    await denied(setDoc(target, room(clients.bob, roomId, { revision: 2 })))
+    await denied(
+      setDoc(target, room(clients.bob, roomId, { revision: 2, partWriters: 'any-member' })),
+    )
+    await setDoc(target, room(clients.bob, roomId, { revision: 2, partWriters: 'owner-only' }))
+  })
+
+  it('keeps legacy single-document rooms writable without partWriters', async () => {
+    const roomId = `legacy-${runId}`
+    const target = boardRef(clients.alice, roomId)
+    await setDoc(target, room(clients.alice, roomId))
+    await setDoc(target, room(clients.bob, roomId, { revision: 2 }))
+  })
+
+  it('rejects part reads and writes from accounts outside the allowlist', async () => {
+    const roomId = `outsider-${runId}`
+    await createRoom(clients.alice, roomId, clients.alice.uid)
+    await denied(getDoc(partRef(clients.mallory, roomId, clients.alice.uid)))
+    await denied(
+      setDoc(
+        partRef(clients.mallory, roomId, clients.mallory.uid),
+        part(clients.mallory, roomId, clients.mallory.uid),
       ),
     )
   })
