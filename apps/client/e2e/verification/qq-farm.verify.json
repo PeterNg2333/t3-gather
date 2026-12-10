@@ -19,6 +19,6 @@
     "snapshotAccounts": ["grace@example.com"],
     "status": "updated",
     "changeNote": "Use a compact seat board, player parts and separate token balances. Observe self, current farm and visible friend rows. Lv55 adds slower crops, a 55-level curve, Pasture and Workshop training, six new animals, one shared pasture, pond tabs, market confirm dialogs and a home button. T3 batching, entry summaries and 30 FPS rendering remain.",
-    "driftReason": "Partitioning removes full-room subscriptions and raw room access. Fixtures now read migrated parts and balances. Barn and Pond sales now open a confirm dialog with a quantity field, so partial-sale checks use that dialog. The pond water view replaces the slot grid. Existing multiplayer, save, action, responsive and display assertions remain."
+    "driftReason": "Partitioning removes full-room subscriptions and raw room access. Fixtures now read migrated parts and balances. Barn and Pond sales now open a confirm dialog with a quantity field, so partial-sale checks use that dialog. The pond water view replaces the slot grid. Fixtures start at level 55 because pond and Workshop unlocks now need levels 20 and 40, and they stock the four new animal products for hot orders. Existing multiplayer, save, action, responsive and display assertions remain."
   }
 }
