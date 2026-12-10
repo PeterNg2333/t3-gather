@@ -318,6 +318,34 @@ describe('presence and projectile payload boundaries', () => {
     await remove(ref(alice.database, `fx/${alice.uid}`))
   })
 
+  it('relays arena packets only from the sender to the recipient inbox', async () => {
+    const { alice, bob, carol, mallory } = clients
+    const channel = `relay/water-balloon-arena~arena~${runId}`
+    const outbox = ref(alice.database, `${channel}/${bob.uid}/${alice.uid}`)
+    await set(outbox, '{"s":0,"p":[]}')
+    assert.equal(
+      (await get(ref(bob.database, `${channel}/${bob.uid}`))).val()[alice.uid],
+      '{"s":0,"p":[]}',
+    )
+    await denied(get(ref(carol.database, `${channel}/${bob.uid}`)))
+    await denied(get(ref(mallory.database, `${channel}/${mallory.uid}`)))
+    await denied(get(ref(alice.database, 'relay')))
+    await denied(set(ref(carol.database, `${channel}/${bob.uid}/${alice.uid}`), 'forged'))
+    await denied(set(ref(mallory.database, `${channel}/${bob.uid}/${mallory.uid}`), 'outsider'))
+    await denied(set(outbox, 42))
+    await denied(set(outbox, 'x'.repeat(16_001)))
+    await set(outbox, 'x'.repeat(16_000))
+    for (const invalid of ['arena', 'Water~arena', `water-balloon-arena~${'x'.repeat(129)}`]) {
+      await denied(set(ref(alice.database, `relay/${invalid}/${bob.uid}/${alice.uid}`), 'x'))
+    }
+    await denied(set(ref(bob.database, `${channel}/${bob.uid}`), { [alice.uid]: 'replaced' }))
+    await denied(remove(ref(carol.database, `${channel}/${bob.uid}`)))
+    await remove(outbox)
+    await set(outbox, 'again')
+    await remove(ref(bob.database, `${channel}/${bob.uid}`))
+    assert.equal((await get(ref(bob.database, `${channel}/${bob.uid}`))).exists(), false)
+  })
+
   it('rejects incomplete game locations and unknown status fields', async () => {
     const target = ref(clients.alice.database, `status/${clients.alice.uid}/sessions/security`)
     await denied(set(target, { location: { area: 'game' }, lastSeen: Date.now() }))

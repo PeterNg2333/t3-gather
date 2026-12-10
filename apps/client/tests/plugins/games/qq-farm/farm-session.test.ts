@@ -47,6 +47,7 @@ const setupSession = (
     location: { gameId: 'qq-farm', roomId: 'team-farm', playerId: options.ownerId ?? 'alice' },
     now: () => now,
     openRoom: <TState>() => room as unknown as GameRoom<TState>,
+    openRelay: () => null,
     avatarArt: () => null,
     events,
     channel,

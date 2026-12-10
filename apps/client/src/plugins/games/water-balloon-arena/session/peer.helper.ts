@@ -50,7 +50,11 @@ const unseal = async (data: string, key: CryptoKey) => {
   return new TextDecoder().decode(plain)
 }
 
-const newPeer = () => {
+const STUN_SERVERS: readonly RTCIceServer[] = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+]
+
+const newPeer = (iceServers: readonly RTCIceServer[]) => {
   const localKey: unknown = import.meta.env.VITE_WATER_ARENA_LOCAL_RELAY_KEY
   if (
     import.meta.env.DEV &&
@@ -63,7 +67,7 @@ const newPeer = () => {
       iceServers: [{ urls: 'turn:127.0.0.1:3478', username: 'water-arena', credential: localKey }],
     })
   }
-  return new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })
+  return new RTCPeerConnection({ iceServers: [...iceServers] })
 }
 
 const localSdp = async (peer: RTCPeerConnection, type: 'offer' | 'answer') => {
@@ -90,4 +94,4 @@ const localSdp = async (peer: RTCPeerConnection, type: 'offer' | 'answer') => {
   return sdp
 }
 
-export { createIdentity, localSdp, newPeer, seal, sharedKey, unseal }
+export { createIdentity, localSdp, newPeer, seal, sharedKey, STUN_SERVERS, unseal }

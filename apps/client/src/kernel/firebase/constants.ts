@@ -34,6 +34,7 @@ const RTDB_PATHS = {
   aifxBody: 'aifxBody',
   aifxQuota: 'aifxQuota',
   interactions: 'interactions',
+  relay: 'relay',
   connected: '.info/connected',
   serverTimeOffset: '.info/serverTimeOffset',
 } as const
