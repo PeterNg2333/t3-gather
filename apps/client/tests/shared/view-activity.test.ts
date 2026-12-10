@@ -1,0 +1,52 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
+
+afterEach(() => vi.useRealTimers())
+
+test('input extends the idle deadline without allocating a timer per pointer movement', () => {
+  vi.useFakeTimers()
+  const target = Object.assign(new EventTarget(), { hidden: false })
+  const receive = vi.fn()
+  const stop = observeViewActivity(receive, target)
+  vi.advanceTimersByTime(300_000)
+  for (let index = 0; index < 100; index++) target.dispatchEvent(new Event('pointermove'))
+  expect(vi.getTimerCount()).toBe(1)
+  vi.advanceTimersByTime(359_999)
+  expect(readViewActivity(target)).toBe('active')
+  vi.advanceTimersByTime(1)
+  expect(readViewActivity(target)).toBe('idle')
+  expect(vi.getTimerCount()).toBe(0)
+  target.dispatchEvent(new Event('keydown'))
+  expect(readViewActivity(target)).toBe('active')
+  expect(receive.mock.calls.map(([state]) => state)).toEqual(['active', 'idle', 'active'])
+  stop()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test('visibility resets idle time and consumers share one listener and timer lifecycle', () => {
+  vi.useFakeTimers()
+  const target = Object.assign(new EventTarget(), { hidden: false })
+  const remove = vi.spyOn(target, 'removeEventListener')
+  const first = vi.fn()
+  const second = vi.fn()
+  const stopFirst = observeViewActivity(first, target)
+  const stopSecond = observeViewActivity(second, target)
+  expect(vi.getTimerCount()).toBe(1)
+  vi.advanceTimersByTime(300_000)
+  target.hidden = true
+  target.dispatchEvent(new Event('visibilitychange'))
+  target.dispatchEvent(new Event('pointerdown'))
+  expect(readViewActivity(target)).toBe('hidden')
+  expect(vi.getTimerCount()).toBe(0)
+  target.hidden = false
+  target.dispatchEvent(new Event('visibilitychange'))
+  vi.advanceTimersByTime(359_999)
+  expect(readViewActivity(target)).toBe('active')
+  stopFirst()
+  expect(vi.getTimerCount()).toBe(1)
+  stopSecond()
+  stopSecond()
+  expect(vi.getTimerCount()).toBe(0)
+  expect(remove).toHaveBeenCalledWith('pointermove', expect.any(Function), true)
+  expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+})

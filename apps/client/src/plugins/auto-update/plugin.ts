@@ -8,6 +8,16 @@ import { createUpdateLogService } from './update-log.service.ts'
 import { UpdateLog } from './UpdateLog.tsx'
 import { createUpdateService } from './update.service.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
+import { startVisibleInterval } from '@/shared/helpers/visible-interval.helper.ts'
+
+const readVersion = async (): Promise<unknown> => {
+  const response = await fetch('/version.json', {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!response.ok) throw new Error('Version check unavailable')
+  return response.json()
+}
 
 const autoUpdatePlugin = defineFeature({
   kind: 'feature',
@@ -94,33 +104,20 @@ const autoUpdatePlugin = defineFeature({
       }
     const updates = createUpdateService({
       currentId: import.meta.env.VITE_BUILD_ID,
-      readVersion: async () => {
-        const response = await fetch('/version.json', {
-          cache: 'no-store',
-          signal: AbortSignal.timeout(10_000),
-        })
-        if (!response.ok) throw new Error('Version check unavailable')
-        return response.json()
-      },
+      readVersion,
     })
-    const check = () => {
-      if (document.visibilityState === 'visible') void updates.check()
-    }
     ctx.slots.register('topbar', {
       id: 'update',
       order: 100,
       Component: () => createElement(UpdateNotice, updates),
     })
-    const timer = window.setInterval(check, 60_000)
-    document.addEventListener('visibilitychange', check)
-    check()
+    const stopChecks = startVisibleInterval(() => void updates.check(), 60_000)
     return () => {
       stopSession()
       stopHost()
       stopNotes?.()
       updates.dispose()
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', check)
+      stopChecks()
     }
   },
 })
