@@ -1,8 +1,8 @@
-type Priority = 'self' | 'visible' | 'gallery'
+import type { ContentPriority } from '@/kernel/ports/content.port.ts'
 
 interface Job<TValue> {
   key: string
-  priority: Priority
+  priority: ContentPriority
   run(): Promise<TValue | null>
   resolve(value: TValue | null): void
   promise: Promise<TValue | null>
@@ -10,7 +10,9 @@ interface Job<TValue> {
   timer: ReturnType<typeof setTimeout>
 }
 
-class PersonalLoadQueue<TValue> {
+const RANK: Record<ContentPriority, number> = { self: 0, visible: 1, gallery: 2 }
+
+class ContentQueue<TValue> {
   private readonly pending: Job<TValue>[] = []
   private readonly jobs = new Map<string, Job<TValue>>()
   private active = 0
@@ -21,22 +23,22 @@ class PersonalLoadQueue<TValue> {
     private readonly timeoutMs = 15_000,
   ) {}
 
-  load(key: string, priority: Priority, run: () => Promise<TValue | null>): Promise<TValue | null> {
+  load(
+    key: string,
+    priority: ContentPriority,
+    run: () => Promise<TValue | null>,
+  ): Promise<TValue | null> {
     const existing = this.jobs.get(key)
     if (existing) {
-      if (priority === 'self' || (priority === 'visible' && existing.priority === 'gallery'))
-        existing.priority = priority
+      this.promote(key, priority)
       return existing.promise
     }
-    let resolveResult: (value: TValue | null) => void = () => {}
-    const promise = new Promise<TValue | null>((resolve) => {
-      resolveResult = resolve
-    })
+    const { promise, resolve } = Promise.withResolvers<TValue | null>()
     const job: Job<TValue> = {
       key,
       priority,
       run,
-      resolve: resolveResult,
+      resolve,
       promise,
       timedOut: false,
       timer: setTimeout(() => {
@@ -52,6 +54,11 @@ class PersonalLoadQueue<TValue> {
     this.pending.push(job)
     this.pump()
     return promise
+  }
+
+  promote(key: string, priority: ContentPriority): void {
+    const job = this.jobs.get(key)
+    if (job && RANK[priority] < RANK[job.priority]) job.priority = priority
   }
 
   private pump(): void {
@@ -99,5 +106,4 @@ class PersonalLoadQueue<TValue> {
   }
 }
 
-export { PersonalLoadQueue }
-export type { Priority }
+export { ContentQueue }

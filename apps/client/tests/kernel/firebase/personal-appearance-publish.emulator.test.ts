@@ -1,7 +1,16 @@
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
-import { doc, getDocFromServer, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
+import {
+  disableNetwork,
+  doc,
+  enableNetwork,
+  getDocFromServer,
+  serverTimestamp,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { PersonalAppearanceAdapter } from '@/kernel/firebase/personal-appearance.adapter.ts'
+import { DeviceContentStore } from '@/kernel/host/content-store.service.ts'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 import { createTestClient } from './emulator.helper.ts'
 
@@ -25,9 +34,13 @@ beforeAll(async () => {
   aliceUid = await signIn(0, 'alice')
   bobUid = await signIn(1, 'bob')
   aliceDb = (await clients[0].connectData()).firestore
-  alice = new PersonalAppearanceAdapter(aliceDb, aliceUid)
+  alice = new PersonalAppearanceAdapter(
+    aliceDb,
+    aliceUid,
+    new DeviceContentStore({ channel: null }),
+  )
   bobDb = (await clients[1].connectData()).firestore
-  bob = new PersonalAppearanceAdapter(bobDb, bobUid)
+  bob = new PersonalAppearanceAdapter(bobDb, bobUid, new DeviceContentStore({ channel: null }))
   await setDoc(doc(aliceDb, 'members', aliceUid), {
     displayName: 'Alice',
     avatar: { presetId: 'avatar-1' },
@@ -114,6 +127,13 @@ describe('personal appearance publication', () => {
     expect(receivedManifest?.ownerUid).toBe(aliceUid)
     const thumbnail = await bob.payload(ref, 'thumbnail')
     expect(thumbnail?.size).toBe(blob.size)
+    await disableNetwork(bobDb)
+    try {
+      expect(await bob.manifest(ref)).toEqual(receivedManifest)
+      expect((await bob.payload(ref, 'thumbnail'))?.size).toBe(blob.size)
+    } finally {
+      await enableNetwork(bobDb)
+    }
     await bob.clear()
     expect(await bob.payload(ref, 'thumbnail')).toBeNull()
 

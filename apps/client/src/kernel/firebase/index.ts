@@ -3,6 +3,7 @@ import { resolveFirebaseConfig } from '@/kernel/firebase/config.resolver.ts'
 import { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { createDocumentTabActivity } from '@/kernel/firebase/presence.helper.ts'
 import { SessionService } from '@/kernel/firebase/session.service.ts'
+import { DeviceContentStore } from '@/kernel/host/content-store.service.ts'
 import type { FirebaseEnv, TabActivity } from '@/kernel/firebase/types.ts'
 import type { AuthPort } from '@/kernel/ports/auth.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
@@ -34,7 +35,7 @@ const createFirebaseBackend = ({
   }
   const client = new FirebaseClient(config)
   const auth = new AuthAdapter(client)
-  const session = new SessionService({ client, auth, tab })
+  const session = new SessionService({ client, auth, tab, content: new DeviceContentStore() })
   return {
     status: 'ready',
     mode: config.kind,

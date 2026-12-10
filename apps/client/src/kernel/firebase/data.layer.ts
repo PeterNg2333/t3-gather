@@ -5,12 +5,22 @@ import {
   getDatabase,
   type Database,
 } from 'firebase/database'
-import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
+import {
+  clearIndexedDbPersistence,
+  connectFirestoreEmulator,
+  initializeFirestore,
+  memoryLocalCache,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  terminate,
+  type Firestore,
+} from 'firebase/firestore'
 import { FIREBASE_EMULATOR } from '@/kernel/firebase/constants.ts'
 import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
 import { PersonalAppearanceAdapter } from '@/kernel/firebase/personal-appearance.adapter.ts'
 import { RelayAdapter } from '@/kernel/firebase/relay.adapter.ts'
+import type { ContentStore } from '@/kernel/ports/content.port.ts'
 import type { TabActivity, UsableFirebaseConfig } from '@/kernel/firebase/types.ts'
 import type { User } from '@/shared/types.ts'
 
@@ -22,6 +32,7 @@ interface DataHandles {
 interface DataServicesOptions {
   uid: string
   tab: TabActivity
+  content: ContentStore
   player(): User
 }
 
@@ -33,20 +44,40 @@ interface DataServices {
 }
 
 let webSocketsForced = false
+const emulatedDatabases = new WeakSet<Database>()
 
 const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHandles => {
   if (config.kind === 'emulator' && !webSocketsForced) {
     webSocketsForced = true
     forceWebSockets()
   }
-  const firestore = initializeFirestore(app, { ignoreUndefinedProperties: true })
+  let firestore: Firestore
+  try {
+    firestore = initializeFirestore(app, {
+      ignoreUndefinedProperties: true,
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    })
+  } catch {
+    firestore = initializeFirestore(app, {
+      ignoreUndefinedProperties: true,
+      localCache: memoryLocalCache(),
+    })
+  }
   const database = getDatabase(app, config.options.databaseURL)
   if (config.kind === 'emulator') {
     const { host, ports } = FIREBASE_EMULATOR
     connectFirestoreEmulator(firestore, host, ports.firestore)
-    connectDatabaseEmulator(database, host, ports.database)
+    if (!emulatedDatabases.has(database)) connectDatabaseEmulator(database, host, ports.database)
+    emulatedDatabases.add(database)
   }
   return { firestore, database }
+}
+
+const purgeFirestore = async (firestore: Firestore): Promise<void> => {
+  await terminate(firestore)
+  void clearIndexedDbPersistence(firestore).catch((error: unknown) =>
+    console.warn('Firestore cache cleanup failed', error),
+  )
 }
 
 const createDataServices = (handles: DataHandles, options: DataServicesOptions): DataServices => {
@@ -55,10 +86,14 @@ const createDataServices = (handles: DataHandles, options: DataServicesOptions):
     player: options.player,
     now: () => presence.now(),
   })
-  const personalAppearance = new PersonalAppearanceAdapter(handles.firestore, options.uid)
+  const personalAppearance = new PersonalAppearanceAdapter(
+    handles.firestore,
+    options.uid,
+    options.content,
+  )
   const relay = new RelayAdapter(handles.database, options.uid)
   return { data, presence, personalAppearance, relay }
 }
 
-export { createDataServices, openDataHandles }
+export { createDataServices, openDataHandles, purgeFirestore }
 export type { DataHandles, DataServices, DataServicesOptions }
