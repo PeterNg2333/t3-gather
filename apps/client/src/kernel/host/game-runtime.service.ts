@@ -78,6 +78,7 @@ class GameRuntimeService {
       location: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
       now: () => session.presence.now(),
       openRoom: (targetRoomId) => session.data.openGameRoom(gameId, targetRoomId),
+      openRelay: (channelId) => session.relay?.open(`${gameId}~${channelId}`) ?? null,
       avatarArt: (spec, facing = 'down') => {
         const { skins, skinId } = host.getState()
         return resolveAvatarArt(spec, facing, [skins[skinId]?.lobby, skins.default?.lobby])

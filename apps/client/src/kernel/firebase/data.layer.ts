@@ -10,6 +10,7 @@ import { FIREBASE_EMULATOR } from '@/kernel/firebase/constants.ts'
 import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
 import { PersonalAppearanceAdapter } from '@/kernel/firebase/personal-appearance.adapter.ts'
+import { RelayAdapter } from '@/kernel/firebase/relay.adapter.ts'
 import type { TabActivity, UsableFirebaseConfig } from '@/kernel/firebase/types.ts'
 import type { User } from '@/shared/types.ts'
 
@@ -28,6 +29,7 @@ interface DataServices {
   data: FirestoreAdapter
   presence: PresenceAdapter
   personalAppearance: PersonalAppearanceAdapter
+  relay: RelayAdapter
 }
 
 let webSocketsForced = false
@@ -54,7 +56,8 @@ const createDataServices = (handles: DataHandles, options: DataServicesOptions):
     now: () => presence.now(),
   })
   const personalAppearance = new PersonalAppearanceAdapter(handles.firestore, options.uid)
-  return { data, presence, personalAppearance }
+  const relay = new RelayAdapter(handles.database, options.uid)
+  return { data, presence, personalAppearance, relay }
 }
 
 export { createDataServices, openDataHandles }
