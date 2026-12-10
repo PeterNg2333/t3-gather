@@ -14,7 +14,7 @@ import {
 } from '@/plugins/games/water-balloon-arena/model/room.reducer.ts'
 import { MatchLoop } from './match-loop.service.ts'
 import { createIdentity } from './peer.helper.ts'
-import { PeerMesh } from './peer-mesh.service.ts'
+import { PeerMesh, type MeshTransports } from './peer-mesh.service.ts'
 
 interface SessionView {
   room: RoomState | null
@@ -44,17 +44,22 @@ class ArenaSession {
   private identity: Awaited<ReturnType<typeof createIdentity>> | null = null
   private loop: MatchLoop | null = null
   private readonly disconnected = new Set<string>()
-  private readonly mesh = new PeerMesh({
-    opened: (round) => this.startIfReady(round),
-    closed: (remoteUid, round) => this.peerClosed(remoteUid, round),
-    message: (remoteUid, round, data) => this.receive(remoteUid, round, data),
-  })
+  private readonly mesh: PeerMesh
 
   constructor(
     private readonly room: GameRoom<unknown>,
     private readonly uid: string,
     private readonly publish: (view: SessionView) => void,
+    transports: MeshTransports,
   ) {
+    this.mesh = new PeerMesh(
+      {
+        opened: (_remoteUid, round) => this.startIfReady(round),
+        closed: (remoteUid, round) => this.peerClosed(remoteUid, round),
+        message: (remoteUid, round, data) => this.receive(remoteUid, round, data),
+      },
+      transports,
+    )
     this.stop = room.subscribe(
       (value) => {
         try {
@@ -158,6 +163,9 @@ class ArenaSession {
   }
 
   private hostConnect(room: RoomState) {
+    for (const { uid } of room.players.filter((seat) => seat.uid !== this.uid)) {
+      this.mesh.relayTo(uid, room.round)
+    }
     const identity = this.identity
     if (!identity || identity.publicKey !== room.publicKey) {
       this.fail(null, true)
@@ -166,9 +174,11 @@ class ArenaSession {
     for (const signal of room.signals.filter(({ uid }) => !this.mesh.has(uid))) {
       this.answer(signal, room.round, identity.secret).catch(() => this.peerFailed(room.round))
     }
+    this.startIfReady(room.round)
   }
 
   private guestConnect(room: RoomState, hostUid: string) {
+    this.mesh.relayTo(hostUid, room.round)
     const known = this.mesh.has(hostUid)
     const signal = room.signals.find(({ uid }) => uid === this.uid)
     const failed = () => this.peerFailed(room.round)
@@ -211,22 +221,34 @@ class ArenaSession {
   private receive(remoteUid: string, round: number, data: unknown) {
     const room = this.view.room
     if (room?.round !== round) return
-    if (room.hostUid === this.uid) {
-      const input = room.phase === 'playing' ? readInput(data) : null
-      if (input) this.loop?.record(remoteUid, input)
-    } else if (room.phase === 'playing' || room.phase === 'connecting') {
-      const frame = readFrame(data)
-      if (frame) this.update({ frame })
-    }
+    if (room.hostUid === this.uid) this.receiveInput(room, remoteUid, data)
+    else if (remoteUid === room.hostUid) this.receiveFrame(room, data)
+  }
+
+  private receiveInput(room: RoomState, remoteUid: string, data: unknown) {
+    const input = room.phase === 'playing' ? readInput(data) : null
+    if (input) this.loop?.record(remoteUid, input)
+  }
+
+  private receiveFrame(room: RoomState, data: unknown) {
+    if (room.phase !== 'playing' && room.phase !== 'connecting') return
+    const frame = readFrame(data)
+    if (frame && frame.elapsed >= (this.view.frame?.elapsed ?? 0)) this.update({ frame })
   }
 
   private startIfReady(round: number) {
     const room = this.view.room
     const host = room?.hostUid === this.uid
     if (!room || !host || this.startPending || !this.isCurrent(round, 'connecting')) return
-    if (!room.players.every(({ uid }) => uid === this.uid || this.mesh.isOpen(uid))) return
+    if (!this.ready(room)) return
     this.startPending = true
     void this.write({ kind: 'play', round }).catch(() => this.peerFailed(round))
+  }
+
+  private ready(room: RoomState) {
+    const answered = room.signals.every(({ answer }) => answer)
+    const open = room.players.every(({ uid }) => uid === this.uid || this.mesh.isOpen(uid))
+    return answered && room.signals.length === room.players.length - 1 && open
   }
 
   private run(room: RoomState) {
