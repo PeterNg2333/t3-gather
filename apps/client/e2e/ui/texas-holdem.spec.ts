@@ -18,12 +18,12 @@ const seatOf = (game: Locator, name: string) =>
 const playOneAction = async (games: Locator[]) => {
   for (const game of games) {
     const turn = game.getByRole('region', { name: 'Your turn' })
-    if (await turn.isVisible()) {
-      const check = turn.getByRole('button', { name: 'Check', exact: true })
-      if (await check.isVisible()) await check.click()
-      else await turn.getByRole('button', { name: /^Call / }).click()
-      return true
-    }
+    if (!(await turn.isVisible())) continue
+    const check = turn.getByRole('button', { name: 'Check', exact: true })
+    const button = (await check.isVisible()) ? check : turn.getByRole('button', { name: /^Call / })
+    if (!(await button.isEnabled())) return false
+    await button.click()
+    return true
   }
   return false
 }
@@ -84,7 +84,7 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
     await expect(seatOf(first, 'Bob').getByRole('img', { name: 'Hidden card' })).toHaveCount(2)
 
     const board = first.getByLabel('Board cards')
-    for (let step = 0; step < 16; step += 1) {
+    for (let step = 0; step < 80; step += 1) {
       if ((await first.getByRole('listitem').filter({ hasText: /wins/ }).count()) > 0) break
       const acted = await playOneAction([first, second])
       if (!acted) await page.waitForTimeout(500)
