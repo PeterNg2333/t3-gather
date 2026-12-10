@@ -1,6 +1,6 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { openFarm } from '#e2e/support/farm.ts'
-import { farmFixture, populateFarm } from '#e2e/ui/farm-fixture.helper.ts'
+import { farmFixture, populateFarm } from '#e2e/support/farm-fixture.ts'
 import { captureFarmScenes } from '#e2e/ui/farm-visual.helper.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 

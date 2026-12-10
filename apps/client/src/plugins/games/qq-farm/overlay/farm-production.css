@@ -827,7 +827,7 @@
 }
 .farm-friend-rail {
   position: absolute;
-  z-index: 30;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   gap: 5px;

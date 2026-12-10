@@ -20,14 +20,37 @@ const productionContextLayout = (size: { width: number; height: number }, point:
   )
   return { frame, width, height, left, top }
 }
-const friendRailLayout = (size: { width: number; height: number }, expanded: boolean) => {
+const homeButtonShown = (own: boolean, panel: string | null): boolean =>
+  !own || panel === 'pasture' || panel === 'workshop'
+const homeButtonLayout = (size: { width: number; height: number }) => {
+  const frame = farmCanvasLayout(size.width, size.height)
+  const canvasWidth = FARM_CANVAS.width * frame.scale
+  const canvasHeight = FARM_CANVAS.height * frame.scale
+  const narrow = canvasWidth < 640
+  const clearance = narrow ? 52 : canvasWidth < 1050 ? 144 : 166
+  return {
+    narrow,
+    clearance,
+    left: narrow ? size.width - 52 : frame.left + canvasWidth - 72,
+    top: frame.top + canvasHeight - clearance,
+  }
+}
+const friendRailLayout = (
+  size: { width: number; height: number },
+  expanded: boolean,
+  homeShown = false,
+) => {
   const frame = farmCanvasLayout(size.width, size.height)
   const canvasWidth = FARM_CANVAS.width * frame.scale
   const canvasHeight = FARM_CANVAS.height * frame.scale
   const width = Math.min(expanded ? 156 : 44, canvasWidth - 16)
   const tools = frame.compact ? FARM_CHROME.compact : FARM_CHROME.desktop
   const dockHeight = canvasWidth <= 640 ? 64 : canvasWidth <= 1050 ? 82 : 100
-  const footer = Math.max(dockHeight + 20, tools.toolsHeight * frame.scale + 24)
+  const footer = Math.max(
+    dockHeight + 20,
+    tools.toolsHeight * frame.scale + 24,
+    homeShown ? homeButtonLayout(size).clearance + 8 : 0,
+  )
   const offset = expanded
     ? Math.max(8, Math.min(72, canvasHeight * 0.24, canvasHeight - footer - 140))
     : Math.max(8, Math.min(72, canvasHeight * 0.43 - 22))
@@ -39,4 +62,10 @@ const friendRailLayout = (size: { width: number; height: number }, expanded: boo
     short: canvasHeight < 280,
   }
 }
-export { pastureAnchor, productionContextLayout, friendRailLayout }
+export {
+  pastureAnchor,
+  productionContextLayout,
+  friendRailLayout,
+  homeButtonLayout,
+  homeButtonShown,
+}

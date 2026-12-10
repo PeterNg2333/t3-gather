@@ -180,6 +180,7 @@ const farmFixture = async (request: APIRequestContext, name: string) => {
     restore: async () => write(original),
   }
 }
+const TOP_LEVEL = 55
 const animalIds = [
   'chicken',
   'rabbit',
@@ -194,6 +195,15 @@ const animalIds = [
   'alpaca',
   'deer',
 ] as const
+const animalBookIds = [
+  ...animalIds,
+  'penguin',
+  'turkey',
+  'squirrel',
+  'flamingo',
+  'horse',
+  'elephant',
+] as const
 const byproductIds = [
   'egg',
   'rabbit-fur',
@@ -207,6 +217,10 @@ const byproductIds = [
   'goat-milk',
   'alpaca-fleece',
   'antler-velvet',
+  'pine-cone',
+  'flamingo-feather',
+  'horsehair',
+  'forage-basket',
 ] as const
 const fishIds = ['carp', 'trout', 'koi', 'crab', 'salmon', 'arowana'] as const
 const productionFixture = (now: number): JsonObject => ({
@@ -255,10 +269,10 @@ const productionFixture = (now: number): JsonObject => ({
   recipeBook: 0,
 })
 const establishFarm = (farm: JsonObject, now = Date.now()): void => {
-  farm.level = 30
+  farm.level = TOP_LEVEL
   farm.xp = 0
-  farm.pastureProgress = { level: 30, xp: 0 }
-  farm.workshopProgress = { level: 30, xp: 0 }
+  farm.pastureProgress = { level: TOP_LEVEL, xp: 0 }
+  farm.workshopProgress = { level: TOP_LEVEL, xp: 0 }
   farm.coins = 1_000_000
   farm.vouchers = 10000
   farm.barn = Object.fromEntries(Object.keys(record(farm.barn)).map((id) => [id, 100]))
@@ -320,6 +334,7 @@ export {
   establishFarm,
   populateFarm,
   animalIds,
+  animalBookIds,
   fishIds,
 }
 export type { JsonObject, JsonValue }

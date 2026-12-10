@@ -87,6 +87,26 @@ test('flying insects have visible routes clear of enclosure headers and the trou
   expect(timings.size).toBe(3)
 })
 
+test('every animal home and the cat keep their click points clear in a full shared pasture', () => {
+  const targets = [
+    ...Object.values(PASTURE_ANCHORS)
+      .flat()
+      .map((home) => ({ ...home, width: 130, height: 128 })),
+    { x: PASTURE_CAT.x, y: PASTURE_CAT.y, width: PASTURE_CAT.size, height: PASTURE_CAT.size },
+  ]
+  for (const target of targets) {
+    const click = { x: target.x, y: target.y - target.height / 2 }
+    const covering = targets.filter(
+      (other) =>
+        other !== target &&
+        other.y >= target.y &&
+        Math.abs(other.x - click.x) < other.width / 2 &&
+        click.y >= other.y - other.height,
+    )
+    expect(covering, `${target.x}:${target.y}`).toEqual([])
+  }
+})
+
 test.each(ANIMAL_IDS)(
   '%s remains fully inside the shared fence at every available anchor',
   (species) => {

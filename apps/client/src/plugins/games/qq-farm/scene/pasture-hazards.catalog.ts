@@ -5,7 +5,7 @@ const MOSQUITO_ANCHORS = [
 ] as const
 
 const POOP_ANCHORS = [
-  { x: 330, y: 475 },
+  { x: 330, y: 490 },
   { x: 700, y: 435 },
   { x: 1010, y: 490 },
 ] as const

@@ -60,7 +60,7 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
           actor.button.contains(document.activeElement)
         actor.elapsedMs = advanceAnimalTime(actor.elapsedMs, deltaMs, stopped)
         if (!stopped) actor.pose = animalAnimation(actor.motion, actor.elapsedMs)
-        const pose = actor.pose
+        const pose = reduced.matches ? animalAnimation(actor.motion, 0) : actor.pose
         const bitmapFrame = reduced.matches ? 0 : pose.frame
         actor.button.style.translate = `${pose.x.toFixed(3)}px ${pose.y.toFixed(3)}px`
         actor.button.style.zIndex = String(Math.round(actor.motion.anchorY + pose.y))

@@ -9,7 +9,7 @@ const FARM_CHROME = {
   compact: { hudWidth: 580, hudHeight: 60, toolsWidth: 1100, toolsHeight: 88 },
 } as const
 const PASTURE_FLOOR = { left: 135, right: 1150, top: 280, bottom: 540 } as const
-const PASTURE_CAT = { x: 1005, y: 345, size: 56 } as const
+const PASTURE_CAT = { x: 905, y: 340, size: 56 } as const
 const PASTURE_ANCHORS: Record<Enclosure, readonly WorldPoint[]> = {
   pen: [
     { x: 260, y: 405 },

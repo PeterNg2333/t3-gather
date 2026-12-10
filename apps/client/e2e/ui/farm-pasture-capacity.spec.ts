@@ -1,6 +1,6 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { openFarm } from '#e2e/support/farm.ts'
-import { farmFixture, populateFarm, record, objects } from '#e2e/ui/farm-fixture.helper.ts'
+import { farmFixture, populateFarm, record, objects } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
 for (const viewport of [
@@ -58,7 +58,11 @@ for (const viewport of [
       await expect(badge).toHaveText('Nest · 1/2')
       await badge.click()
       const shop = farm.getByRole('dialog', { name: 'Nest', exact: true })
-      await shop.getByRole('button', { name: 'Adopt Hen', exact: true }).click()
+      await shop.locator('[data-species="chicken"] button').click()
+      await farm
+        .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+        .getByRole('button', { name: 'Buy', exact: true })
+        .click()
       await expect(badge).toHaveText('Nest · 2/2')
       await expect(shop.locator('[data-species="chicken"] button')).toBeDisabled()
       expect(record((await fixture.read()).production).nestLevel).toBe(2)

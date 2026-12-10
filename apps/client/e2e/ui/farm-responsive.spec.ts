@@ -66,7 +66,7 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
     await fixture.update((state) => {
       const plots = objects(state.plots)
       expect(plots[0].cropId).toBe('daisy')
-      plots[0].plantedAt = Date.now() - 31 * 60_000
+      plots[0].plantedAt = Date.now() - 61 * 60_000
     })
     await expect(status).toHaveAttribute('data-stage', 'mature')
     await page.setViewportSize({ width: 360, height: 800 })
