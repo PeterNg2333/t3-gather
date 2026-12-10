@@ -9,12 +9,20 @@ import {
   type FxSharedLoad,
   type FxSlots,
 } from '@/engine/fx/fx-timeline.helper.ts'
-import { SKILL_AREA } from '@/engine/skill/skill-area.helper.ts'
+import { SKILL_AREA, type WalkableCheck } from '@/engine/skill/skill-area.helper.ts'
 import { FX_RUNTIME } from '@/shared/lobby/fx/fx.constants.ts'
 import type { FxAim, FxPlayOptions, SkillAreaMark, TilePoint } from '@/engine/types.ts'
-import type { EffectSpec, FxDepth, FxLayer } from '@/shared/lobby/fx/fx.types.ts'
+import type { EffectSpec, FxDepth, FxLayer, FxMotif } from '@/shared/lobby/fx/fx.types.ts'
 import { drawerFor, type PieceContext } from '@/engine/fx/fx-piece.registry.ts'
 import { hexToNumber } from './lobby-art.helper.ts'
+import {
+  drawFloorCircle,
+  fillAndStroke,
+  FLOOR_MARK,
+  floorConePoints,
+  floorRadii,
+  type FloorClip,
+} from './lobby-floor-mark.helper.ts'
 import { artScale, LOBBY_LAYOUT, sortDepth } from './lobby-layout.helper.ts'
 
 const FX_LAYER_CONFIG = {
@@ -28,7 +36,7 @@ const FX_LAYER_CONFIG = {
   ],
   flashMs: [0, 90, 180],
   reducedMotionQuery: '(prefers-reduced-motion: reduce)',
-  mark: { fillAlpha: 0.18, lineAlpha: 0.75, lineWidth: 2, fadeMs: 200 },
+  mark: { fadeMs: 200, turnMs: 6000, stepShare: 0.125 },
 } as const
 
 interface FxHandle {
@@ -46,6 +54,13 @@ interface Placement {
   factor: number
 }
 
+interface MarkStyle {
+  tint: number
+  motif: FxMotif
+  reduced: boolean
+  ms: number
+}
+
 interface PendingEffect {
   spec: EffectSpec
   at: TilePoint
@@ -61,6 +76,7 @@ class LobbyFxLayer {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly tileSize: number,
+    private readonly walkable?: WalkableCheck,
   ) {}
 
   get activeCount(): number {
@@ -95,7 +111,12 @@ class LobbyFxLayer {
     }
     const area = options.aim?.area
     if (area && area.durationMs > skipMs)
-      this.mark(handle, area, at, hexToNumber(spec.palette.primary), area.durationMs - skipMs)
+      this.mark(handle, area, at, {
+        tint: hexToNumber(spec.palette.primary),
+        motif: spec.layers.find((layer) => layer.motif !== 'none')?.motif ?? 'runes',
+        reduced,
+        ms: area.durationMs - skipMs,
+      })
     for (const layer of spec.layers) {
       const lost = Math.max(0, skipMs - layer.startMs)
       if (lost >= layer.durationMs) continue
@@ -169,28 +190,37 @@ class LobbyFxLayer {
     return { x: (point.x + 0.5) * this.tileSize, y: (point.y + 1) * this.tileSize }
   }
 
-  private mark(handle: FxHandle, area: SkillAreaMark, at: TilePoint, tint: number, ms: number) {
-    const { fillAlpha, lineAlpha, lineWidth, fadeMs } = FX_LAYER_CONFIG.mark
+  private floorClip(): FloorClip | null {
+    const walkable = this.walkable
+    if (!walkable) return null
     const size = this.tileSize
-    const origin = { x: (at.x + 0.5) * size, y: (at.y + 0.5) * size }
+    return {
+      floor: (x, y) => walkable(Math.floor(x / size), Math.floor(y / size)),
+      step: size * FX_LAYER_CONFIG.mark.stepShare,
+    }
+  }
+
+  private mark(handle: FxHandle, area: SkillAreaMark, at: TilePoint, style: MarkStyle) {
+    const { fillAlpha, lineAlpha, lineWidth } = FLOOR_MARK
+    const size = this.tileSize
+    const origin = this.feet(at)
     const angle = (area.angleDeg * Math.PI) / 180
     const heading = { x: Math.cos(angle), y: Math.sin(angle) }
     const reach = (area.reachTiles + SKILL_AREA.bodyRadiusTiles) * size
     const graphics = this.scene.add
       .graphics()
       .setDepth(FX_LAYER_CONFIG.groundDepth)
-      .fillStyle(tint, fillAlpha)
-      .lineStyle(lineWidth, tint, lineAlpha)
+      .fillStyle(style.tint, fillAlpha)
+      .lineStyle(lineWidth, style.tint, lineAlpha)
     handle.objects.add(graphics)
     if (area.shape === 'circle') {
-      const radius = (area.radiusTiles + SKILL_AREA.bodyRadiusTiles) * size
       const reachPx = area.reachTiles * size
       const center = { x: origin.x + heading.x * reachPx, y: origin.y + heading.y * reachPx }
-      graphics.fillCircle(center.x, center.y, radius).strokeCircle(center.x, center.y, radius)
+      this.markCircle(handle, graphics, center, area, style)
     } else if (area.shape === 'cone') {
       const spread = (SKILL_AREA.coneHalfAngleDeg * Math.PI) / 180
-      graphics.slice(origin.x, origin.y, reach, angle - spread, angle + spread).fillPath()
-      graphics.strokePath()
+      const points = floorConePoints(origin, angle, spread, reach, this.floorClip())
+      fillAndStroke(graphics, points)
     } else {
       const half =
         ((area.shape === 'line' ? SKILL_AREA.lineHalfWidthTiles : 0) + SKILL_AREA.bodyRadiusTiles) *
@@ -207,12 +237,41 @@ class LobbyFxLayer {
         .fillPath()
         .strokePath()
     }
+    const { fadeMs } = FX_LAYER_CONFIG.mark
     this.scene.tweens.add({
       targets: graphics,
       alpha: 0,
-      delay: Math.max(0, ms - fadeMs),
-      duration: Math.min(fadeMs, ms),
+      delay: Math.max(0, style.ms - fadeMs),
+      duration: Math.min(fadeMs, style.ms),
     })
+  }
+
+  private markCircle(
+    handle: FxHandle,
+    graphics: Phaser.GameObjects.Graphics,
+    center: { x: number; y: number },
+    area: SkillAreaMark,
+    style: MarkStyle,
+  ) {
+    const radius = (area.radiusTiles + SKILL_AREA.bodyRadiusTiles) * this.tileSize
+    const radii = floorRadii(center, radius, this.floorClip())
+    const draw = (turn: number) =>
+      drawFloorCircle(graphics, center, radius, radii, {
+        tint: style.tint,
+        motif: style.motif,
+        turn,
+      })
+    draw(0)
+    if (style.reduced) return
+    handle.tweens.push(
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: Math.PI * 2,
+        duration: FX_LAYER_CONFIG.mark.turnMs,
+        repeat: -1,
+        onUpdate: (tween) => draw(tween.getValue() ?? 0),
+      }),
+    )
   }
 
   private depthOf(depth: FxDepth, anchorY: number): number {
