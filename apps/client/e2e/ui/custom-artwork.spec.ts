@@ -83,6 +83,7 @@ test('uploaded personal appearances reach another player and can be restored', a
       actionGallery.getByRole('button', { name: 'Preview my appearance' }),
     ).toContainText('Alice Creator appearance')
     await actionGallery.getByRole('button', { name: /^Use (default|original avatar)$/ }).click()
+    await expect(actionGallery).not.toBeVisible()
     await page.getByRole('button', { name: 'Close Profile' }).click()
     await remote.getByRole('button', { name: 'Close People' }).click()
   } finally {
