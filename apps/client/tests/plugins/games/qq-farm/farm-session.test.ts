@@ -48,6 +48,8 @@ const setupSession = (
     now: () => now,
     openRoom: <TState>() => room as unknown as GameRoom<TState>,
     openRelay: () => null,
+    openPeer: () => null,
+    openLive: () => null,
     avatarArt: () => null,
     events,
     channel,
