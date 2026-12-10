@@ -4,6 +4,7 @@ import { ensureDrawnTexture } from '@/engine/scenes/lobby-art.helper.ts'
 
 const FX_TEXTURES = {
   glow: 'fx:glow',
+  sphere: 'fx:sphere',
   ring: 'fx:ring',
   pillar: 'fx:pillar',
   burst: 'fx:burst',
@@ -13,6 +14,7 @@ const FX_TEXTURES = {
 
 const SPRITE = {
   glow: 64,
+  sphere: 96,
   ring: 64,
   burst: 96,
   twinkle: 24,
@@ -30,6 +32,40 @@ const ensureGlowTexture = (scene: Phaser.Scene): string =>
       graphics
         .fillStyle(SPRITE.white, 0.07 + step * 0.03)
         .fillCircle(center, center, center * (1 - step / 8))
+    }
+  })
+
+const ensureSphereTexture = (scene: Phaser.Scene): string =>
+  ensureDrawnTexture(scene, FX_TEXTURES.sphere, SPRITE.sphere, SPRITE.sphere, (graphics) => {
+    const center = SPRITE.sphere / 2
+    const radius = center - 2
+    graphics.fillStyle(SPRITE.white, 0.06).fillCircle(center, center, radius)
+    for (let step = 0; step < 10; step += 1) {
+      const share = step / 9
+      graphics
+        .lineStyle(2, SPRITE.white, 0.03 + share * share * 0.45)
+        .strokeCircle(center, center, radius * (0.62 + 0.38 * share))
+    }
+    graphics.lineStyle(1.5, SPRITE.white, 0.85).strokeCircle(center, center, radius)
+    graphics.lineStyle(1, SPRITE.white, 0.35).beginPath()
+    for (let step = 0; step <= 16; step += 1) {
+      const angle = (step / 16) * Math.PI
+      const x = center + Math.cos(angle) * radius
+      const y = center + Math.sin(angle) * radius * 0.3
+      if (step === 0) graphics.moveTo(x, y)
+      else graphics.lineTo(x, y)
+    }
+    graphics.strokePath()
+    for (let step = 0; step < 4; step += 1) {
+      const shrink = 1 - step / 4
+      graphics
+        .fillStyle(SPRITE.white, 0.14 + step * 0.08)
+        .fillEllipse(
+          center - radius * 0.38,
+          center - radius * 0.45,
+          radius * 0.5 * shrink,
+          radius * 0.28 * shrink,
+        )
     }
   })
 
@@ -85,16 +121,17 @@ const ensureTwinkleTexture = (scene: Phaser.Scene): string =>
     graphics.fillStyle(SPRITE.white, 1).fillCircle(center, center, 2)
   })
 
-/* @bypass maintainable/single-use-helper -- Keep the per-motif glyph shapes out of the circle texture loop. */
 const drawGlyph = (
   graphics: Graphics,
   motif: FxMotif,
   x: number,
   y: number,
   size: number,
+  color: number = SPRITE.white,
+  alpha = 1,
 ): void => {
   if (motif === 'cardSuits' || motif === 'hearts') {
-    graphics.fillStyle(SPRITE.white, 1)
+    graphics.fillStyle(color, alpha)
     graphics.fillCircle(x - size * 0.3, y - size * 0.2, size * 0.35)
     graphics.fillCircle(x + size * 0.3, y - size * 0.2, size * 0.35)
     graphics.fillTriangle(
@@ -120,7 +157,7 @@ const drawGlyph = (
     return
   }
   if (motif === 'stars' || motif === 'petals' || motif === 'flames') {
-    graphics.fillStyle(SPRITE.white, 1)
+    graphics.fillStyle(color, alpha)
     graphics.fillTriangle(
       x,
       y - size,
@@ -198,12 +235,15 @@ const ensureCircleTexture = (scene: Phaser.Scene, motif: FxMotif): string => {
 
 export {
   CIRCLE_SIZE,
+  drawGlyph,
   ensureBurstTexture,
   ensureCircleTexture,
   ensureGlowTexture,
   ensurePillarTexture,
   ensureRingTexture,
+  ensureSphereTexture,
   ensureTwinkleTexture,
   FX_TEXTURES,
   PILLAR,
+  SPRITE,
 }

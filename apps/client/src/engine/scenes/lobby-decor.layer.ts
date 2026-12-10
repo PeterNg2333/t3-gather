@@ -6,6 +6,7 @@ import { addArtSprite, DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.he
 import { artScale, boundingRect, LOBBY_LAYOUT, objectPlacement } from './lobby-layout.helper.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import { isUploadedImage } from '@/shared/assets/upload.helper.ts'
+import { LobbyStatueLayer } from './lobby-statue.layer.ts'
 
 const DECOR_CONFIG = {
   placeholder: {
@@ -45,12 +46,14 @@ class LobbyDecorLayer {
   private readonly imageKeys: string[] = []
   private generation = 0
   private readonly images = new AvatarService()
+  private readonly statues: LobbyStatueLayer
 
   constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
     this.scene = scene
     this.world = world
     this.tileSize = tileSize
     this.assetLoader = assetLoader
+    this.statues = new LobbyStatueLayer(scene, tileSize)
   }
 
   render(theme: LobbyTheme, namespace: string, zoom: number): void {
@@ -62,6 +65,7 @@ class LobbyDecorLayer {
 
   destroy(): void {
     this.generation += 1
+    this.statues.destroy()
     for (const item of this.items) {
       item.destroy()
     }
@@ -74,6 +78,10 @@ class LobbyDecorLayer {
     const placement = objectPlacement(object, this.tileSize)
     if (placement.depth >= LOBBY_LAYOUT.depth.sortBase)
       this.addShadow(object, placement.x, placement.y)
+    if (object.statue) {
+      this.statues.add(object, theme, namespace)
+      return
+    }
     const reference = theme.objects?.[object.asset]
     const sprite = reference
       ? addArtSprite(

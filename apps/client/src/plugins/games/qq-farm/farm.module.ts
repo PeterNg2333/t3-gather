@@ -1,6 +1,7 @@
 import { mountPhaser } from '@/engine/kit.ts'
 import type { GameModule, GameRuntimeContext } from '@/kernel/sdk.ts'
 import { FarmScene } from '@/plugins/games/qq-farm/scene/FarmScene.ts'
+import { FarmSession } from './scene/farm-session.service.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
 import {
   FARM_CANVAS,
@@ -10,11 +11,28 @@ import {
 const farmModule: GameModule<FarmChannel> = {
   mount: (container, runtime) => {
     let displayScale = 1
+    let scene: FarmScene | null = null
+    const session = new FarmSession(
+      runtime,
+      () => scene?.render(),
+      (action, result) => scene?.showFeedback(action, result),
+    )
     const mountScene = mountPhaser<GameRuntimeContext<FarmChannel>>({
       label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
       background: '#7ab855',
       fixedSize: FARM_CANVAS,
-      scenes: (runtime) => [new FarmScene(runtime, () => displayScale)],
+      scenes: (runtime) => {
+        const next = new FarmScene(
+          runtime,
+          session,
+          () => {
+            if (scene === next) scene = null
+          },
+          () => displayScale,
+        )
+        scene = next
+        return [next]
+      },
     })
     const canvas = document.createElement('div')
     canvas.className = 'farm-scene-canvas'
@@ -41,9 +59,12 @@ const farmModule: GameModule<FarmChannel> = {
     const observer = new ResizeObserver(resize)
     observer.observe(container)
     const unmount = mountScene(canvas, runtime)
+    session.start()
     return () => {
       observer.disconnect()
       unmount()
+      scene = null
+      session.dispose()
       canvas.remove()
     }
   },

@@ -110,7 +110,7 @@ class LobbyScene extends Phaser.Scene {
         this.config.getPersonalAppearance,
       ),
       projectiles: new LobbyProjectileLayer(this, world, this.tileSize, this.assetLoader),
-      fx: new LobbyFxLayer(this, this.tileSize),
+      fx: new LobbyFxLayer(this, this.tileSize, (x, y) => world.isWalkable(x, y)),
       combat: new LobbyCombatLayer(this, this.tileSize),
     }
 
