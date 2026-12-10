@@ -10,6 +10,7 @@ const personalBasePlugin = defineGame({
   visitLabel: 'Visit base',
   lobbyPortal: { label: 'My Base' },
   layout: 'panel',
+  sync: { archetype: 'personal-space' },
   View: lazy(() => import('./PersonalBase.tsx')),
 })
 
