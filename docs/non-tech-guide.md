@@ -37,11 +37,11 @@ Tell your AI agent to respect these project limits:
 
 ## 4. Standard Local Workflow
 
-1. Create a new branch from `dev` (never commit directly to `dev` or `main`):
+1. Create a new branch from `main` (never commit directly to `dev` or `main`):
 
    ```powershell
-   git checkout dev
-   git pull origin dev
+   git checkout main
+   git pull --ff-only origin main
    git checkout -b feat/my-change
    ```
 
@@ -62,8 +62,13 @@ Tell your AI agent to respect these project limits:
 4. Test your feature in the browser using both `alice@example.com` (active account) and `legacy@team.example.com` (older save).
 5. Stop the emulators, then ask your AI agent to run `pnpm verify:feature <slug>` and inspect the screenshots in `.state/verify-screenshots/<slug>/`.
 6. If your machine does not have Java installed, ask your agent to run `pnpm verify:feature <slug> --allow-draft-ci`, push your branch, and open a **Draft PR**. Wait for CI to run E2E and post screenshots before marking the PR ready.
-7. Open your Pull Request against **`dev`** (any teammate contributor can review and merge Tier 1 PRs into `dev`). When configured, merging to `dev` updates the dedicated team testing environment automatically.
-8. Ask a maintainer to add the `preview` label on a same-repo PR when you want a private 7-day staging preview link (`docs/staging-and-snapshots.md`).
+7. Open your Pull Request against **`main`**. App PRs run full automated verification before merge.
+8. For dev testing, keep this PR in Draft. Ask a maintainer to add the `preview` label for a 7-day staging preview.
+9. Test the latest preview before marking the PR ready. After new commits, test the updated preview again.
+10. Ask a maintainer to review and merge. Production releases first, then the dev baseline receives the same version when configured.
+
+You do not need a separate dev-to-main PR. Your main PR tracks the change from testing through release.
+Dev and production databases stay separate. Preview channels share staging data and rules; they do not copy production saves.
 
 ## 5. Ready-to-Copy Prompt Helpers
 
@@ -76,7 +81,7 @@ Read AGENTS.md and .agents/skills/gather-dev-cheatsheet/SKILL.md first.
 Stay strictly inside Tier 1 (apps/client/src/plugins/skins/).
 Task: [Describe the skin color tokens, floor/wall art, or office furniture change].
 Keep all skins data-only with zero npm packages and fallback to the default skin.
-When finished, run `node scripts/checks/safety-check.mjs --base origin/dev --strict-contributor` and `pnpm verify:pr:fast`.
+When finished, run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` and `pnpm verify:pr:fast`.
 ```
 
 ### B. Add a Farm Crop, Flower, or Balance Update
@@ -120,7 +125,7 @@ Do not write code yet.
 
 ```text
 Read .agents/skills/gather-pr-gate/SKILL.md and .agents/skills/mc-verify-gather/SKILL.md now.
-1. Run `node scripts/checks/safety-check.mjs --base origin/dev --strict-contributor`.
+1. Run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor`.
 2. Run `pnpm check:smells` and fix any readability, constant extraction, or boundary placement findings.
 3. Run `pnpm verify:feature <slug>` (or `--allow-draft-ci` if Java is unavailable locally) and show me the screenshots.
 4. Run `pnpm verify:pr:fast` (ensure manual emulators are stopped first).
