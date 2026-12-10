@@ -85,6 +85,7 @@ class SessionService implements Readable<SessionPort | null> {
         data: services.data,
         presence: services.presence,
         personalAppearance: services.personalAppearance,
+        relay: services.relay,
       }
       this.store.setState(currentSession, true)
       void migrateLegacyAppearance(currentSession).catch((error: unknown) =>
@@ -114,6 +115,7 @@ class SessionService implements Readable<SessionPort | null> {
               data: services.data,
               presence: services.presence,
               personalAppearance: services.personalAppearance,
+              relay: services.relay,
             },
             true,
           )

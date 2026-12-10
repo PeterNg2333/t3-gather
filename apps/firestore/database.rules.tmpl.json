@@ -423,6 +423,18 @@
           ".validate": false
         }
       }
+    },
+    "relay": {
+      "$channel": {
+        "$to": {
+          ".read": "$to === auth.uid && {{RTDB_ALLOWED}}",
+          ".write": "$to === auth.uid && !newData.exists() && {{RTDB_ALLOWED}}",
+          "$from": {
+            ".write": "$from === auth.uid && $channel.matches(/^[a-z][a-z0-9-]{0,63}~[A-Za-z0-9~-]{1,128}$/) && $to.matches(/^[A-Za-z0-9_-]{1,128}$/) && {{RTDB_ALLOWED}}",
+            ".validate": "newData.isString() && newData.val().length <= 16000"
+          }
+        }
+      }
     }
   }
 }

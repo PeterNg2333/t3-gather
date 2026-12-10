@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -92,6 +92,76 @@ test('two signed-in browsers move, reveal a power-up, and collect it in Coral Co
     await expect(second.getByRole('button', { name: 'Join room' })).toBeEnabled()
     await first.getByRole('button', { name: 'Leave seat', exact: true }).click()
     await expect(first.getByRole('button', { name: 'Join room' })).toBeEnabled()
+  } finally {
+    await other.close()
+  }
+})
+
+const blockDirectConnections = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    const Native = globalThis.RTCPeerConnection
+    globalThis.RTCPeerConnection = class extends Native {
+      constructor(config?: RTCConfiguration) {
+        super({ ...config, iceServers: [], iceTransportPolicy: 'relay' })
+      }
+    }
+  })
+
+const relayedSequence = async (request: APIRequestContext) => {
+  const port = Number(process.env.VITE_FIREBASE_DATABASE_EMULATOR_PORT ?? 9000)
+  const response = await request.get(
+    `http://127.0.0.1:${port}/relay.json?ns=demo-t3-gather-default-rtdb`,
+    { headers: { Authorization: 'Bearer owner' } },
+  )
+  const channels = (await response.json()) as Record<
+    string,
+    Record<string, Record<string, string>>
+  > | null
+  const packets = Object.values(channels ?? {})
+    .flatMap((inboxes) => Object.values(inboxes))
+    .flatMap((senders) => Object.values(senders))
+  return Math.max(0, ...packets.map((packet) => (JSON.parse(packet) as { s: number }).s))
+}
+
+test('two players whose network blocks direct connections still play through the relay', async ({
+  page,
+  browser,
+  baseURL,
+  request,
+}) => {
+  test.setTimeout(75_000)
+  const other = await browser.newContext({ baseURL })
+  try {
+    await Promise.all([blockDirectConnections(page.context()), blockDirectConnections(other)])
+    const teammate = await other.newPage()
+    await signInAs(page, 'alice')
+    await signInAs(teammate, 'bob')
+    const first = await openArena(page)
+    const second = await openArena(teammate)
+    await first.getByRole('button', { name: 'Join room' }).click()
+    await second.getByRole('button', { name: 'Join room' }).click()
+    await first.getByRole('button', { name: 'Start match' }).click()
+    await expect(second.getByRole('heading', { name: 'Match in progress' })).toBeVisible({
+      timeout: 25_000,
+    })
+    await expect(first.getByRole('heading', { name: 'Match in progress' })).toBeVisible()
+    const firstControls = first.getByRole('region', { name: 'Arena controls' })
+    const secondControls = second.getByRole('region', { name: 'Arena controls' })
+    await Promise.all([firstControls.press('ArrowRight'), secondControls.press('ArrowLeft')])
+    for (const arena of [first, second]) {
+      await expect(
+        arena.getByRole('img', {
+          name: /Alice, Tide, row 1, column 2.*Bob, Reef, row 7, column 8/i,
+        }),
+      ).toBeVisible()
+    }
+    await secondControls.press('Space')
+    await expect(first.locator('.water-arena-balloon')).toBeVisible()
+    await expect.poll(() => relayedSequence(request)).toBeGreaterThan(20)
+    await first.getByRole('button', { name: 'Forfeit and leave seat' }).click()
+    await expect(second.getByRole('button', { name: 'Open room for next match' })).toBeVisible()
+    await second.getByRole('button', { name: 'Leave seat', exact: true }).click()
+    await expect(second.getByRole('button', { name: 'Join room' })).toBeEnabled()
   } finally {
     await other.close()
   }

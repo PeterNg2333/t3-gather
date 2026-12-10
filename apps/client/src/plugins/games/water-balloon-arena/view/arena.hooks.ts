@@ -10,26 +10,30 @@ import {
   COMPUTER_AVATAR,
   COMPUTER_UID,
 } from '@/plugins/games/water-balloon-arena/model/bot.helper.ts'
+import { STUN_SERVERS } from '@/plugins/games/water-balloon-arena/session/peer.helper.ts'
 import { PracticeSession } from '@/plugins/games/water-balloon-arena/session/practice-session.service.ts'
 
 type Runtime = Pick<
   GameRuntimeContext,
-  'openRoom' | 'location' | 'me' | 'now' | 'teammates' | 'avatarArt'
+  'openRoom' | 'openRelay' | 'location' | 'me' | 'now' | 'teammates' | 'avatarArt'
 >
 
-const useArenaSession = ({ openRoom, location, me }: Runtime) => {
+const useArenaSession = ({ openRoom, openRelay, location, me }: Runtime) => {
   const [view, setView] = useState(initialView)
   const session = useRef<ArenaSession | null>(null)
   const { roomId } = location
   const { uid } = me
   useEffect(() => {
-    const current = new ArenaSession(openRoom<unknown>(roomId), uid, setView)
+    const current = new ArenaSession(openRoom<unknown>(roomId), uid, setView, {
+      iceServers: STUN_SERVERS,
+      openRelay: (round) => openRelay(`${roomId}~${round}`),
+    })
     session.current = current
     return () => {
       session.current = null
       current.dispose()
     }
-  }, [openRoom, roomId, uid])
+  }, [openRoom, openRelay, roomId, uid])
   return { view, session }
 }
 

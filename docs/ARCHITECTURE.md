@@ -29,7 +29,8 @@ Keep every design and change aligned with these core assumptions:
 4. **Live save compatibility:** Real teammates have live production documents (`members/*`, `assetLibraries/*`, `gameRooms/*`, `sceneObjects/*`). Never wipe, overwrite, or break older saves. Always default missing fields safely.
 5. **Local emulator sandbox:** All local development and CI tests run against `demo-t3-gather` emulators. Contributors never need production secrets.
 6. **Peer-client social combat:** Arena duels validate HP bounds (10–500) in RTDB rules without an authoritative anti-cheat server.
-7. **Local T3 integration:** `apps/t3-link/` runs only on `127.0.0.1:17879` and shares aggregate active status or transient Q&A replies without writing conversations to Firebase.
+7. **Peer-to-peer arena connections:** Water Balloon Arena starts two connection paths at the same time: a WebRTC data channel (free public STUN servers from Google and Cloudflare, no TURN) and an RTDB relay. The session sends through WebRTC when it is open and through the relay when it is not. The relay adds latency because RTDB is in Singapore (`asia-southeast1`), so it is not suitable for frame-exact games such as fighting games. The ICE server list is injected configuration, so a TURN service can replace or join the relay later.
+8. **Local T3 integration:** `apps/t3-link/` runs only on `127.0.0.1:17879` and shares aggregate active status or transient Q&A replies without writing conversations to Firebase.
 
 ## 2. Workspace Layout
 
@@ -143,6 +144,7 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
      Receivers never use Firestore to resolve teammate casts. Existing saved skills need no migration.
      Older browser builds do not publish these bodies. Reload clients after release.
    - `/aifx/{uid}` is a small pointer `{ t, x, y }` for one `/ai` effect. `/aifxBody/{uid}` holds the effect spec `{ t, spec }` (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes all three, and rules require the same server time `t` in each. Rules allow one effect per 60 seconds and 20 per UTC day. Viewers receive only the pointer. A viewer reads the body once, only when it will play the effect, and keeps it in a local cache (`gather:fx-effects`, last 16 effects). The caster removes the pointer and the body when the effect ends. `onDisconnect` also removes them. Viewers skip effects that already ended and skip the elapsed part of a running effect.
+   - `/relay/{gameId}~{roomId}~{round}/{to}/{from}` carries game packets when a direct WebRTC connection is not open. Each sender overwrites one string node (at most 16,000 characters) for each recipient. Only the sender can write the node and only the recipient can read its inbox. `onDisconnect` removes the node. Water Balloon Arena sends inputs with a window of the last 8 packets and frames as the latest packet only, and stops using the relay for a player when WebRTC opens.
 
 ### Cloud Firestore Collections
 
