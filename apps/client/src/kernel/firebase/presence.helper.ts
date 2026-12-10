@@ -1,7 +1,15 @@
+import {
+  onChildAdded,
+  onChildChanged,
+  ref,
+  type Database,
+  type DataSnapshot,
+} from 'firebase/database'
+import type * as z from 'zod/mini'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import type { Roster, RosterEntry } from '@/kernel/ports/presence.port.ts'
 import { UserStatusSchema } from '@/shared/data/presence.dto.ts'
-import type { PositionSample } from '@/shared/types.ts'
+import type { Dispose, PositionSample, Uid } from '@/shared/types.ts'
 
 const buildRoster = (value: unknown): Roster => {
   if (typeof value !== 'object' || value === null) {
@@ -37,6 +45,7 @@ const quantizeSample = (sample: PositionSample, serverNowMs: number): PositionSa
   m: sample.m,
   t: Math.round(serverNowMs),
   ...(!sample.m && sample.action ? { action: sample.action } : {}),
+  ...(sample.mount ? { mount: sample.mount } : {}),
   ...(sample.arena ? { arena: sample.arena } : {}),
 })
 
@@ -46,6 +55,7 @@ const isSameMotion = (first: PositionSample, second: PositionSample): boolean =>
   first.f === second.f &&
   first.m === second.m &&
   first.action === second.action &&
+  first.mount === second.mount &&
   first.arena?.hp === second.arena?.hp &&
   first.arena?.maxHp === second.arena?.maxHp
 
@@ -58,4 +68,30 @@ const createDocumentTabActivity = (target: Document): TabActivity => ({
   },
 })
 
-export { buildRoster, createDocumentTabActivity, isSameMotion, quantizeSample }
+interface FreshChildren<TValue extends { t: number }> {
+  database: Database
+  path: string
+  schema: z.ZodMiniType<TValue>
+  selfUid: Uid
+  now: () => number
+  staleMs: number
+}
+
+const watchFreshChildren = <TValue extends { t: number }>(
+  watch: FreshChildren<TValue>,
+  receive: (uid: Uid, value: TValue) => void,
+): Dispose => {
+  const children = ref(watch.database, watch.path)
+  const forward = (snapshot: DataSnapshot) => {
+    const parsed = watch.schema.safeParse(snapshot.val())
+    const fresh = parsed.success && watch.now() - parsed.data.t < watch.staleMs
+    if (snapshot.key !== null && snapshot.key !== watch.selfUid && fresh) {
+      receive(snapshot.key, parsed.data)
+    }
+  }
+  const stops = [onChildAdded(children, forward), onChildChanged(children, forward)]
+  return () => stops.forEach((stop) => stop())
+}
+
+export { buildRoster, createDocumentTabActivity, isSameMotion, quantizeSample, watchFreshChildren }
+export type { FreshChildren }

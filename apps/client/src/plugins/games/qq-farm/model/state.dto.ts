@@ -10,30 +10,18 @@ import {
 } from './constants.ts'
 import { CROP_IDS } from './crops.catalog.ts'
 import { SOIL_TIER_ORDER } from './land.catalog.ts'
+import { FarmProductionSchema } from './production.dto.ts'
+import { migrateProduction } from './production-migration.helper.ts'
+import { PRODUCT_IDS } from './workshop.catalog.ts'
 import type { CropId, DogBreed, FarmRoomState, PlayerFarm, PlotState, SoilTier } from './types.ts'
 
-const CropIdSchema = z.enum(CROP_IDS as [CropId, ...CropId[]])
+const CropIdSchema = z.enum(CROP_IDS)
 const SoilTierSchema = z.enum(SOIL_TIER_ORDER as [SoilTier, ...SoilTier[]])
-const DogBreedSchema = z.enum(['none', 'shiba', 'spotted'] as [DogBreed, ...DogBreed[]])
+const DogBreedSchema = z.enum(['none', 'shiba', 'spotted', 'husky'] as [DogBreed, ...DogBreed[]])
 const NonNegIntSchema = z.int().check(z.gte(0))
-const StockSchema = z.int().check(z.gte(0), z.lte(999))
-const FarmProductionSchema = z.object({
-  cow: z.boolean(),
-  cat: z.boolean(),
-  fedUntil: NonNegIntSchema,
-  milkReadyAt: NonNegIntSchema,
-  milk: StockSchema,
-  catPettedAt: NonNegIntSchema,
-  workshop: z.int().check(z.gte(0), z.lte(2)),
-  job: z.nullable(
-    z.object({ recipeId: z.enum(['cream', 'jam', 'bouquet']), readyAt: NonNegIntSchema }),
-  ),
-  products: z.object({ cream: StockSchema, jam: StockSchema, bouquet: StockSchema }),
-  fish: z.object({ carp: StockSchema, trout: StockSchema, koi: StockSchema }),
-  fishBook: z.int().check(z.gte(0), z.lte(7)),
-  casts: z.int().check(z.gte(0), z.lte(1_000_000)),
-  nextFishingAt: NonNegIntSchema,
-  decorations: z.array(z.enum(['windmill', 'gazebo'])).check(z.maxLength(2)),
+const FarmProgressSchema = z.object({
+  xp: NonNegIntSchema,
+  level: z.int().check(z.gte(1)),
 })
 const FarmSocialSchema = z.object({
   visits: NonNegIntSchema,
@@ -79,6 +67,8 @@ const PlayerFarmSchema = z.object({
   vouchers: NonNegIntSchema,
   xp: NonNegIntSchema,
   level: z.int().check(z.gte(1)),
+  pastureProgress: z.optional(FarmProgressSchema),
+  workshopProgress: z.optional(FarmProgressSchema),
   seeds: z.record(z.string(), NonNegIntSchema),
   barn: z.record(z.string(), NonNegIntSchema),
   items: z.object({
@@ -116,28 +106,13 @@ const FarmRoomStateSchema = z.object({
       ownerId: z.string(),
       plotIndex: z.int(),
       cropId: z.optional(z.nullable(CropIdSchema)),
-      productId: z.optional(z.enum(['cream', 'jam', 'bouquet', 'milk'])),
+      productId: z.optional(z.enum([...PRODUCT_IDS, 'milk'])),
     }),
   ),
 })
 
-const createEmptyCropRecord = (): Record<CropId, number> => ({
-  radish: 0,
-  carrot: 0,
-  corn: 0,
-  strawberry: 0,
-  sunflower: 0,
-  watermelon: 0,
-  pumpkin: 0,
-  rose: 0,
-  tomato: 0,
-  eggplant: 0,
-  cosmos: 0,
-  marigold: 0,
-  daisy: 0,
-  tulip: 0,
-  lavender: 0,
-})
+const createEmptyCropRecord = (): Record<CropId, number> =>
+  Object.fromEntries(CROP_IDS.map((id) => [id, 0])) as Record<CropId, number>
 
 const createPlotState = (index: number, unlocked: boolean): PlotState => ({
   id: `plot-${index}`,
@@ -177,6 +152,8 @@ const createNewPlayerFarm = (uid: Uid, displayName: string, seat: number, now = 
     vouchers: PLAYER_DEFAULTS.startingVouchers,
     xp: PLAYER_DEFAULTS.startingXp,
     level: PLAYER_DEFAULTS.startingLevel,
+    pastureProgress: { xp: 0, level: 1 },
+    workshopProgress: { xp: 0, level: 1 },
     seeds,
     barn: createEmptyCropRecord(),
     items: {
@@ -233,7 +210,7 @@ const sanitizeRoomId = (roomId: string | undefined): string => {
   return cleaned.length > 0 ? cleaned : FARM_DEFAULT_ROOM_ID
 }
 
-const normalizeRoomState = (input: FarmRoomState | null, playerUid?: Uid): FarmRoomState => {
+const normalizeRoomState = (input: unknown, playerUid?: Uid, now = 0): FarmRoomState => {
   if (input === null) {
     return { schemaVersion: FARM_SCHEMA_VERSION, players: {} }
   }
@@ -241,11 +218,14 @@ const normalizeRoomState = (input: FarmRoomState | null, playerUid?: Uid): FarmR
   if (!parsed.success) {
     throw new Error('This farm room requires a compatible Farm version.')
   }
-  const state = structuredClone(input)
+  const state = structuredClone(input) as FarmRoomState
   for (const [uid, farm] of Object.entries(state.players)) {
-    if (playerUid !== undefined && uid !== playerUid) continue
+    if (uid !== playerUid) continue
+    farm.pastureProgress ??= { xp: 0, level: 1 }
+    farm.workshopProgress ??= { xp: 0, level: 1 }
     farm.seeds = { ...createEmptyCropRecord(), ...farm.seeds }
     farm.barn = { ...createEmptyCropRecord(), ...farm.barn }
+    if (farm.production) farm.production = migrateProduction(farm.production, now)
   }
   return state
 }

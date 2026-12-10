@@ -3,7 +3,7 @@ import { applyFarmTransition, changeFarm } from '@/plugins/games/qq-farm/actions
 import {
   CARE_REWARDS,
   GUARD_DOG_CONFIG,
-  STEAL_CONFIG,
+  GUARD_DOG_CATALOG,
 } from '@/plugins/games/qq-farm/model/constants.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { canVisitorStealPlot, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
@@ -24,6 +24,7 @@ import {
 describe('qq-farm farm-social', () => {
   test('handles teammate sabotage, classic help rewards (+2 XP / +1 coin, 150/day cap), and stealing reserve', () => {
     let state = seedRoomWithPlayers(alice, bob, carol)
+    state.players.alice.level = 2
     state = changeFarm(
       state,
       { type: 'plant', plotIndex: 0, cropId: 'carrot' },
@@ -72,11 +73,12 @@ describe('qq-farm farm-social', () => {
     expect(canVisitorStealPlot(plot, state.players[carol.uid].seat, matureTime)).toBe(false)
   })
 
-  test('supports Shiba (40%) and Spotted Guard Dog (50%) catch mechanics and transaction retry determinism', async () => {
+  test('supports configured guard dog catch mechanics and transaction retry determinism', async () => {
     let state = seedRoomWithPlayers(alice, bob)
     state.players[alice.uid].vouchers = 400
     state.players[alice.uid].coins = 1000
 
+    state.players[alice.uid].level = 6
     state = changeFarm(
       state,
       { type: 'adopt-dog', breed: 'spotted', currency: 'vouchers' },
@@ -84,7 +86,7 @@ describe('qq-farm farm-social', () => {
     )
     expect(state.players[alice.uid].dog.breed).toBe('spotted')
     expect(dogCatchChancePercent(state.players[alice.uid].dog)).toBe(
-      STEAL_CONFIG.spottedCatchChancePercent,
+      GUARD_DOG_CATALOG.spotted.catchChancePercent,
     )
     expect(isDogActive(state.players[alice.uid].dog, BASE_TIME + 1_000)).toBe(true)
     expect(
@@ -112,11 +114,9 @@ describe('qq-farm farm-social', () => {
       { player: bob, now: biteTimestamp },
     )
     expect(result.feedback.bittenByDog).toBe(true)
-    expect(result.state.players[bob.uid].coins).toBe(
-      bobCoinsBefore - STEAL_CONFIG.dogBiteCoinPenalty,
-    )
+    expect(result.state.players[bob.uid].coins).toBe(bobCoinsBefore - CROP_CATALOG.radish.sellPrice)
     expect(result.state.players[alice.uid].coins).toBe(
-      aliceCoinsBefore + STEAL_CONFIG.dogBiteCoinPenalty,
+      aliceCoinsBefore + CROP_CATALOG.radish.sellPrice,
     )
 
     const fakeRoom = createFakeRoom()

@@ -25,4 +25,10 @@ const formatRelativeTime = (at: number, now: number): string => {
   return `${Math.floor(diffMin / 60)}h ago`
 }
 
-export { formatDurationShort, formatRelativeTime }
+const clampSellQuantity = (raw: string, held: number): number => {
+  const parsed = Math.floor(Number(raw))
+  if (!Number.isFinite(parsed) || parsed < 1) return 0
+  return Math.min(parsed, held)
+}
+
+export { clampSellQuantity, formatDurationShort, formatRelativeTime }

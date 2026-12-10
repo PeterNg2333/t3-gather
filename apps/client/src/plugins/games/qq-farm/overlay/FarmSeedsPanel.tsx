@@ -38,6 +38,7 @@ const SeedShopActions = ({
   onDispatch(action: FarmAction): void
 }) => {
   const { t } = useFarmLocale()
+  if (crop.source === 'workshop') return <p>{t('workshopOnly')}</p>
   return (
     <>
       <button
@@ -86,7 +87,11 @@ const SeedPlantAction = ({
       disabled={busy || !!soilBlocked || (!owned && !affordable)}
       onClick={() => onPlant(selected)}
     >
-      {owned > 0 ? t('plant') : t('buyPlant') + ' · ' + crop.seedCost + ' 🪙'}
+      {owned > 0
+        ? t('plant')
+        : crop.source === 'workshop'
+          ? t('workshopOnly')
+          : t('buyPlant') + ' · ' + crop.seedCost + ' 🪙'}
     </button>
   )
 }
@@ -121,7 +126,7 @@ const SelectedSeed = ({
           <span>{t('yield', { n: crop.baseYield })}</span>
         </div>
         <p className="farm-muted">
-          {t('sellPrice', { n: crop.sellPrice })} · {crop.harvestXp} XP
+          {t('sellPrice', { n: crop.sellPrice })} · {crop.harvestXp} {t('xpUnit')}
         </p>
         <p className="farm-muted">{t('soilRequired', { soil: soilName(locale, crop.minSoil) })}</p>
       </div>
@@ -151,7 +156,9 @@ const SelectedSeed = ({
           )}
         </div>
       )}
-      {!locked && !owned && !affordable && <p className="farm-muted">{t('notEnoughCoins')}</p>}
+      {!locked && !owned && !affordable && crop.source === 'shop' && (
+        <p className="farm-muted">{t('notEnoughCoins')}</p>
+      )}
     </>
   )
 }
@@ -184,7 +191,13 @@ const SeedCard = ({
       <img src={matureCropUrl(id)} alt="" />
       <strong>{cropName(locale, id)}</strong>
       <small>{farmDuration(locale, crop.growthSeconds * 1000)}</small>
-      <b>{locked ? t('unlockLevel', { n: crop.unlockLevel }) : crop.seedCost + ' 🪙'}</b>
+      <b>
+        {locked
+          ? t('unlockLevel', { n: crop.unlockLevel })
+          : crop.source === 'workshop'
+            ? t('workshopOnly')
+            : crop.seedCost + ' 🪙'}
+      </b>
     </button>
   )
 }

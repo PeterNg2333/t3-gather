@@ -1,0 +1,121 @@
+{
+  "job": "decorations",
+  "provider": "UCloud through the existing Setsail gateway",
+  "model": "gemini-3.1-flash-image",
+  "returnedModel": "gemini-3.1-flash-image",
+  "route": "https://projteam-openrouter-proxy-790311698684.asia-east1.run.app/v1/chat/completions/ucloud",
+  "prompt": "Original production sprites for a cozy farming browser game. Match the attached accepted cow and cat paintings: richly textured hand-painted storybook illustration with natural animal anatomy, softly blended brushwork, nuanced fur and feather shading and fine irregular brown contours exactly like the cow reference. Restrained natural eyes, adult proportions, three-quarter slightly top-down game perspective, light from upper left. No heavy uniform black cartoon strokes, flat vector fills, chibi proportions, giant round eyes, plastic 3D or sticker outlines. Original artwork, not copied branding. Not pixel art, vector art, emoji, flat clip-art, photorealism, UI cards or stickers. Absolutely no text, letters, numbers, labels, borders, logo, watermark, badges, UI or scenery outside each subject. Every cell has a perfectly flat pure solid magenta #FF00FF matte outside the subject, including between the subjects, for later transparent extraction. Do not paint magenta or bright pink into the subject. No cast shadow, ground plane, opaque box, grid lines or cell borders. Keep every entire subject, including ears, antlers, tails, leaves and feet, inside its cell with generous 18 percent empty margins. Exactly one requested subject per cell. No extra animals or props. Create an atlas with exactly 3 equal columns and 2 equal rows in a 3:2 image. Row 1, column 1: one short charming rustic stone garden fence segment with two pale stone posts and low moss accents. Row 1, column 2: one small wooden garden windmill with four complete wooden sails and a warm red roof. Row 1, column 3: one complete wooden garden arch draped with cream and peach flowers and green leaves. Row 2, column 1: one small elegant golden timber garden gazebo with a complete pointed roof, posts and floor. Row 2, column 2: one cozy small timber country cottage with a complete warm thatched roof, wooden door and windows. Row 2, column 3: one small ornate golden garden fountain with two tiers, clear pale blue water and a complete round basin. Any unassigned cell must remain blank solid magenta. Three-quarter farm decorative objects, clearly dimensional, full silhouettes on magenta with no surrounding landscape. EXTRACTION SAFETY: keep every subject compact and centered strictly inside its assigned equal cell. Leave a large empty magenta margin of at least 25 percent of the cell width and height on ALL four sides. No part of any leaf, handle, tail, soil mound, or accessory may approach a cell boundary. Each whole silhouette fits entirely in the central half of its cell. The equal cells must never overlap.",
+  "referenceImages": [
+    {
+      "file": "apps/client/src/plugins/games/qq-farm/assets/actor-cow.webp",
+      "sha256": "f722c4b33660baf4a8a331a1265476f7cdc82d4729ec62f58f7f522b6d21b487",
+      "role": "Actual uploaded style or composition reference"
+    },
+    {
+      "file": "apps/client/src/plugins/games/qq-farm/assets/actor-cat.webp",
+      "sha256": "1bb3246a8e64d51469ff0818081512875331ebc375d07fbd6778bd8d889848df",
+      "role": "Actual uploaded style or composition reference"
+    }
+  ],
+  "requestedImageConfig": {
+    "aspect_ratio": "3:2",
+    "image_size": "2K"
+  },
+  "requestedAt": "2026-12-08T10:50:37.491Z",
+  "generatedAt": "2026-12-08T10:50:48.845Z",
+  "usage": {
+    "billing_usage": {
+      "gemini_usage_metadata": {
+        "cachedContentTokenCount": 0,
+        "candidatesTokenCount": 1120,
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "promptTokenCount": 2779,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 539
+          }
+        ],
+        "thoughtsTokenCount": 0,
+        "toolUsePromptTokenCount": 0,
+        "toolUsePromptTokensDetails": [],
+        "totalTokenCount": 3899
+      },
+      "semantic": "gemini",
+      "source": "gemini_chat"
+    },
+    "claude_cache_creation_1_h_tokens": 0,
+    "claude_cache_creation_5_m_tokens": 0,
+    "completion_tokens": 1120,
+    "completion_tokens_details": {
+      "audio_tokens": 0,
+      "image_tokens": 1120,
+      "reasoning_tokens": 0,
+      "text_tokens": 0
+    },
+    "input_tokens": 0,
+    "input_tokens_details": null,
+    "output_tokens": 0,
+    "prompt_tokens": 2779,
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cached_tokens": 0,
+      "image_tokens": 2240,
+      "text_tokens": 539
+    },
+    "total_tokens": 3899
+  },
+  "sourceImage": {
+    "file": ".scripts/qq-farm-overhaul/runs/decorations-1/source.png",
+    "sha256": "ebdc34f140ba3f4714de8c7ac0705dc6e060b30f0615ae2f0203dc1152bca3c9",
+    "bytes": 1412066,
+    "width": 1264,
+    "height": 848
+  },
+  "subject": "one cozy small timber country cottage with a complete warm thatched roof, wooden door and windows",
+  "extraction": {
+    "sourceCell": {
+      "column": 1,
+      "row": 1,
+      "bounds": [425, 428, 839, 844]
+    },
+    "alphaBounds": [41, 32, 373, 385],
+    "matteColor": [247, 3, 248],
+    "foregroundPixels": 76694,
+    "dimensions": [256, 256],
+    "processing": "Remove controlled magenta matte including enclosed holes; unmix residual matte within a 6px inner edge; trim, resize with Lanczos and center on a transparent canvas.",
+    "ffmpegFilter": "crop=332:353:41:32,scale=215:215:force_original_aspect_ratio=decrease:flags=lanczos,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba",
+    "encoding": "WebP quality 92, compression 6, alpha preserved"
+  },
+  "output": {
+    "file": "decoration-wooden-cottage.webp",
+    "bytes": 16104,
+    "sha256": "c29c0bc44cf626e683aea3c56bf50087cb83fb23200d15c37cdd5a4ba913d1e0",
+    "dimensions": [256, 256],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "transparentPixels": 36248,
+      "opaquePixels": 27528
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "reviewedAt": "2026-12-08T10:53:24.916Z",
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": ".scripts/qq-farm-overhaul/runs/decorations-1/review-light-dark.png",
+      "sha256": "64f0f0d186ca137fcc84d58630afa923388853cd12ada161736dbf0012962bc7"
+    },
+    "notes": "Inspected every final WebP on cream and charcoal. Complete distinct subjects, clean alpha edges and enclosed holes, no labels or grid; matches the supplied storybook references."
+  }
+}

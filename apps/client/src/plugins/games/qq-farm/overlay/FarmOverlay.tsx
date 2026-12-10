@@ -1,4 +1,6 @@
 import type { GameOverlayProps } from '@/kernel/sdk.ts'
+import type { CSSProperties } from 'react'
+import { FARM_CHROME } from '../scene/production-layout.helper.ts'
 import { farmOwnerName } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
@@ -12,6 +14,7 @@ import { FarmLocaleContext } from './locale.context.ts'
 import { FarmFieldControls } from './FarmFieldControls.tsx'
 import { FarmHudBar } from './FarmHudBar.tsx'
 import { FarmToolDock } from './FarmToolDock.tsx'
+import { FarmFriendRail } from './FarmFriendRail.tsx'
 import { FarmBuildings } from './FarmBuildings.tsx'
 import { useFarmOverlay } from './farm-overlay.hooks.ts'
 import { FarmNotices } from './FarmNotices.tsx'
@@ -20,25 +23,14 @@ import { FarmSocialPanels } from './FarmSocialPanels.tsx'
 import { FarmUtilityPanels } from './FarmUtilityPanels.tsx'
 import './farm.css'
 import './farm-canvas.css'
+import './farm-production.css'
 
 const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
   const overlay = useFarmOverlay(runtime)
-  const {
-    snapshot,
-    teammates,
-    panel,
-    now,
-    size,
-    notice,
-    root,
-    myFarm,
-    viewedFarm,
-    own,
-    open,
-    selectTool,
-    visit,
-  } = overlay
+  const { snapshot, teammates, panel, now, size, notice, root, myFarm, viewedFarm, own, open } =
+    overlay
   const canvas = farmCanvasLayout(size.width, size.height)
+  const chrome = FARM_CHROME[canvas.compact ? 'compact' : 'desktop']
   const production = panel.name === 'pasture' || panel.name === 'workshop'
   return (
     <FarmLocaleContext.Provider value={snapshot.locale}>
@@ -50,6 +42,14 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
         aria-busy={!snapshot.entryReady || snapshot.busy}
         data-layout="landscape"
         data-compact={canvas.compact}
+        style={
+          {
+            '--farm-hud-width': `${chrome.hudWidth}px`,
+            '--farm-hud-height': `${chrome.hudHeight}px`,
+            '--farm-tools-width': `${chrome.toolsWidth}px`,
+            '--farm-tools-height': `${chrome.toolsHeight}px`,
+          } as CSSProperties
+        }
         lang={snapshot.locale === 'tc' ? 'zh-Hant' : 'en'}
       >
         <div
@@ -63,16 +63,8 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
             transform: `scale(${canvas.scale})`,
           }}
         >
-          <FarmHudBar
-            myFarm={myFarm}
-            viewedFarm={viewedFarm}
-            ownerName={farmOwnerName(snapshot, teammates, runtime.me)}
-            isOwnFarm={own}
-            onOpenMenu={() => open('menu')}
-            onOpenRewards={() => open('rewards')}
-          />
           {production ? (
-            <FarmProductionScene overlay={overlay} />
+            <FarmProductionScene key={`${snapshot.ownerId}-${panel.name}`} overlay={overlay} />
           ) : (
             <>
               <FarmFieldControls
@@ -81,12 +73,14 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
                 own={own}
                 now={now}
                 {...FARM_CANVAS}
+                displayScale={canvas.scale}
                 onInteract={(plotIndex) => runtime.channel.emit('farm:interact', { plotIndex })}
               />
               <FarmBuildings
                 farm={viewedFarm}
                 own={own}
                 now={now}
+                scale={canvas.scale}
                 onMarket={() => open('shop')}
                 onBarn={() => open('barn')}
                 onDog={() => open('dog')}
@@ -96,22 +90,35 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
                 onDecorations={() => open('decorations')}
                 onDispatch={overlay.dispatch}
               />
-              <FarmToolDock
-                myFarm={myFarm}
-                isOwnFarm={own}
-                selectedTool={snapshot.selectedTool}
-                selectedSeed={snapshot.selectedSeed}
-                onSelectTool={selectTool}
-                onOpenSeeds={() => open('seeds')}
-                onOpenTools={() => open('tools')}
-                onOpenFriends={() => open('friends')}
-                onOpenShop={() => open('shop')}
-                onOpenWorkshop={() => open('workshop')}
-                onReturnHome={() => visit(runtime.me.uid)}
-              />
             </>
           )}
         </div>
+        <div
+          className="farm-chrome"
+          inert={panel.name !== null && !production}
+          style={{
+            left: canvas.left,
+            top: canvas.top,
+            right: 'auto',
+            bottom: 'auto',
+            width: FARM_CANVAS.width * canvas.scale,
+            height: FARM_CANVAS.height * canvas.scale,
+          }}
+        >
+          <FarmHudBar
+            myFarm={myFarm}
+            viewedFarm={viewedFarm}
+            domain={
+              panel.name === 'pasture' ? 'pasture' : panel.name === 'workshop' ? 'workshop' : 'farm'
+            }
+            ownerName={farmOwnerName(snapshot, teammates, runtime.me)}
+            isOwnFarm={own}
+            onOpenMenu={() => open('menu')}
+            onOpenRewards={() => open('rewards')}
+          />
+          {!production && <FarmToolDock overlay={overlay} />}
+        </div>
+        <FarmFriendRail overlay={overlay} me={runtime.me.uid} />
         <FarmNotices snapshot={snapshot} notice={notice} viewedFarm={viewedFarm} />
         <FarmActivityPanels runtime={runtime} overlay={overlay} />
         <FarmSocialPanels runtime={runtime} overlay={overlay} />

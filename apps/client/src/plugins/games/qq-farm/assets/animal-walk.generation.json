@@ -1,0 +1,1992 @@
+{
+  "schemaVersion": 1,
+  "tool": "image_gen.imagegen (built-in)",
+  "purpose": "Eight independently drawn right-facing in-place walk or hop poses for each of twelve Farm pasture animals.",
+  "generations": [
+    {
+      "id": "hoof-a",
+      "rowOrder": ["cow", "sheep", "pig"],
+      "sourceReferences": ["actor-cow.webp", "actor-sheep.webp", "actor-pig.webp"],
+      "generatedGrid": {
+        "columns": 8,
+        "rows": 3,
+        "width": 1774,
+        "height": 887
+      },
+      "initial": {
+        "tool": "image_gen.imagegen",
+        "transparentBackground": true,
+        "prompt": "Use case: stylized-concept. Asset type: production 2D game WALK animation sprite sheet, transparent PNG.\nInput images: each image is a character identity and painterly style reference, one for each row in listed order. Preserve their colors, silhouette, face, texture, and delicate dark painted outlines.\nPrimary request: draw exactly 24 independently drawn animation poses arranged as an EXACT 8-column by 3-row grid. Landscape canvas 2048x1024 pixels. Three perfectly equal horizontal rows, eight perfectly equal columns. ROW 1: black-and-white Holstein cow, pink muzzle, little horns, golden neck bell and visible udder. ROW 2: cream wool sheep, dark face and brown legs. ROW 3: warm peach pink plump pig, curly tail.\nEVERY animal faces RIGHT in consistent side/three-quarter view, including any left-facing reference. Do not turn between frames.\nThe eight columns are successive keyframes of a true in-place walk cycle, not a translation of the same drawing. At least one visible foot and leg must differ clearly between every adjacent frame. Torso, head, and tail remain nearly fixed in position and scale for easy runtime animation. Keep the same body center and same ground baseline within each cell of a row. Whole animal fits fully inside each cell with generous transparent margins. No feet, antlers, ears, tails or wings clipped.\nQuadruped WALK keyframes left to right: 1 near front foot forward and near hind foot back, far legs opposite; 2 near front foot plants and near hind foot lifts; 3 near front leg under shoulder and near hind knee lifted in passing pose; 4 near front leg pushes backward and near hind foot reaches forward; 5 opposite contact with near front foot back and near hind foot forward; 6 far front foot plants while near front lifts; 7 near front knee lifted forward in passing pose; 8 near front foot reaching forward for loop contact. Bend joints naturally; show real changes in leg articulation.\nBirds WALK with two alternating feet: left contact, left weight/down and right lift, right passing raised knee, right forward reach, right contact, right weight/down and left lift, left passing raised knee, left forward reach. Keep wings folded. Swan and goose walk on land. Peacock fan stays consistent and does not cover both feet.\nRabbit uses eight distinct gentle hopping poses: crouch, hind-leg push-off, forelegs extending, tucked airborne, forepaw landing, weight transfer, hind legs forward, settled crouch ready to loop. Keep its center close to the same position.\nStyle: match supplied soft hand-painted storybook farm animal cutouts, warm natural colors, readable at small game scale.\nBackground: genuine transparent alpha. No opaque color, no environment, no ground shadow, no drop shadow, no text, no grid lines, no cell borders. No duplicated static poses or sliding across cells. NO labels.",
+        "outputFile": "exec-c03be150-14fe-426f-bd5c-3574d9af5e3e.png"
+      },
+      "correction": {
+        "tool": "image_gen.imagegen",
+        "transparentBackground": true,
+        "prompt": "Use case: precise-object-edit. Edit target: first supplied image is an existing 8 columns × 3 rows animal walk-cycle sprite sheet. Remaining supplied images are character identity references.\nCorrect only the framing and safe margins of this sheet. Keep all 24 genuinely different limb poses and exact row/column order, character identities, soft painterly style, and right-facing orientation. ROW 1: black-and-white Holstein cow, pink muzzle, little horns, golden neck bell and visible udder. ROW 2: cream wool sheep, dark face and brown legs. ROW 3: warm peach pink plump pig, curly tail.\nCRITICAL: Redraw every complete animal at 70% of its current size within its own equal grid cell. Each animal must use at most 75% of its cell WIDTH and at most 80% of its cell HEIGHT. Leave at least 12% empty transparent padding on BOTH LEFT AND RIGHT of EVERY cell. Leave at least 10% transparent padding above and below. The leftmost tail and rightmost face must both have clear empty space between them and canvas border. Restore any currently clipped ear, horn, snout, tail, leg or toe. Do not crop any animal. Make the grid registration exact so figures cannot touch neighbor cells. This is essential for extracting 24 frames programmatically.\nCanvas landscape 2048×1024, exactly8 equal columns×3 equal rows. Eight sequential walk/hop poses per row, full character in every pose. Keep head/body size constant across each row and ground line consistent relative to each cell. Legs remain visibly different in every adjacent frame, no duplicated static frames.\nGenuine transparent alpha background, no paper backdrop, no ground, no shadows, no text, no border or grid line, no checkerboard baked into the artwork. This is a production sprite sheet, not a poster.",
+        "outputFile": "exec-de4b1415-de61-4c49-a72d-5afad81ca794.png"
+      }
+    },
+    {
+      "id": "hoof-b",
+      "rowOrder": ["goat", "alpaca", "deer"],
+      "sourceReferences": ["actor-goat.webp", "actor-alpaca.webp", "actor-deer.webp"],
+      "generatedGrid": {
+        "columns": 8,
+        "rows": 3,
+        "width": 1774,
+        "height": 887
+      },
+      "initial": {
+        "tool": "image_gen.imagegen",
+        "transparentBackground": true,
+        "prompt": "Use case: stylized-concept. Asset type: production 2D game WALK animation sprite sheet, transparent PNG.\nInput images: each image is a character identity and painterly style reference, one for each row in listed order. Preserve their colors, silhouette, face, texture, and delicate dark painted outlines.\nPrimary request: draw exactly 24 independently drawn animation poses arranged as an EXACT 8-column by 3-row grid. Landscape canvas 2048x1024 pixels. Three perfectly equal horizontal rows, eight perfectly equal columns. ROW 1: cream and brown shaggy goat, swept horns, small beard. ROW 2: cream fluffy alpaca, long upright neck and small ears. ROW 3: golden brown spotted deer with elegant antlers.\nEVERY animal faces RIGHT in consistent side/three-quarter view, including any left-facing reference. Do not turn between frames.\nThe eight columns are successive keyframes of a true in-place walk cycle, not a translation of the same drawing. At least one visible foot and leg must differ clearly between every adjacent frame. Torso, head, and tail remain nearly fixed in position and scale for easy runtime animation. Keep the same body center and same ground baseline within each cell of a row. Whole animal fits fully inside each cell with generous transparent margins. No feet, antlers, ears, tails or wings clipped.\nQuadruped WALK keyframes left to right: 1 near front foot forward and near hind foot back, far legs opposite; 2 near front foot plants and near hind foot lifts; 3 near front leg under shoulder and near hind knee lifted in passing pose; 4 near front leg pushes backward and near hind foot reaches forward; 5 opposite contact with near front foot back and near hind foot forward; 6 far front foot plants while near front lifts; 7 near front knee lifted forward in passing pose; 8 near front foot reaching forward for loop contact. Bend joints naturally; show real changes in leg articulation.\nBirds WALK with two alternating feet: left contact, left weight/down and right lift, right passing raised knee, right forward reach, right contact, right weight/down and left lift, left passing raised knee, left forward reach. Keep wings folded. Swan and goose walk on land. Peacock fan stays consistent and does not cover both feet.\nRabbit uses eight distinct gentle hopping poses: crouch, hind-leg push-off, forelegs extending, tucked airborne, forepaw landing, weight transfer, hind legs forward, settled crouch ready to loop. Keep its center close to the same position.\nStyle: match supplied soft hand-painted storybook farm animal cutouts, warm natural colors, readable at small game scale.\nBackground: genuine transparent alpha. No opaque color, no environment, no ground shadow, no drop shadow, no text, no grid lines, no cell borders. No duplicated static poses or sliding across cells. NO labels.",
+        "outputFile": "exec-2dd5b62a-f356-43b5-b4ec-87ecd6bd04fe.png"
+      },
+      "correction": {
+        "tool": "image_gen.imagegen",
+        "transparentBackground": true,
+        "prompt": "Use case: precise-object-edit. Edit target: first supplied image is an existing 8 columns × 3 rows animal walk-cycle sprite sheet. Remaining supplied images are character identity references.\nCorrect only the framing and safe margins of this sheet. Keep all 24 genuinely different limb poses and exact row/column order, character identities, soft painterly style, and right-facing orientation. ROW 1: cream and brown shaggy goat, swept horns, small beard. ROW 2: cream fluffy alpaca, long upright neck and small ears. ROW 3: golden brown spotted deer with elegant antlers.\nCRITICAL: Redraw every complete animal at 70% of its current size within its own equal grid cell. Each animal must use at most 75% of its cell WIDTH and at most 80% of its cell HEIGHT. Leave at least 12% empty transparent padding on BOTH LEFT AND RIGHT of EVERY cell. Leave at least 10% transparent padding above and below. The leftmost tail and rightmost face must both have clear empty space between them and canvas border. Restore any currently clipped ear, horn, snout, tail, leg or toe. Do not crop any animal. Make the grid registration exact so figures cannot touch neighbor cells. This is essential for extracting 24 frames programmatically.\nCanvas landscape 2048×1024, exactly8 equal columns×3 equal rows. Eight sequential walk/hop poses per row, full character in every pose. Keep head/body size constant across each row and ground line consistent relative to each cell. Legs remain visibly different in every adjacent frame, no duplicated static frames.\nGenuine transparent alpha background, no paper backdrop, no ground, no shadows, no text, no border or grid line, no checkerboard baked into the artwork. This is a production sprite sheet, not a poster.",
+        "outputFile": "exec-636a0423-242f-432b-8e3f-392d6fdb25cf.png"
+      }
+    },
+    {
+      "id": "birds-a",
+      "rowOrder": ["chicken", "duck", "goose"],
+      "sourceReferences": ["actor-chicken.webp", "actor-duck.webp", "actor-goose.webp"],
+      "generatedGrid": {
+        "columns": 8,
+        "rows": 3,
+        "width": 1774,
+        "height": 887
+      },
+      "initial": {
+        "tool": "image_gen.imagegen",
+        "transparentBackground": true,
+        "prompt": "Use case: stylized-concept. Asset type: production 2D game WALK animation sprite sheet, transparent PNG.\nInput images: each image is a character identity and painterly style reference, one for each row in listed order. Preserve their colors, silhouette, face, texture, and delicate dark painted outlines.\nPrimary request: draw exactly 24 independently drawn animation poses arranged as an EXACT 8-column by 3-row grid. Landscape canvas 2048x1024 pixels. Three perfectly equal horizontal rows, eight perfectly equal columns. ROW 1: warm golden brown hen with red comb and wattle. ROW 2: warm yellow cream duck with orange bill and orange webbed feet. ROW 3: white goose with long neck, orange bill, orange webbed feet.\nEVERY animal faces RIGHT in consistent side/three-quarter view, including any left-facing reference. Do not turn between frames.\nThe eight columns are successive keyframes of a true in-place walk cycle, not a translation of the same drawing. At least one visible foot and leg must differ clearly between every adjacent frame. Torso, head, and tail remain nearly fixed in position and scale for easy runtime animation. Keep the same body center and same ground baseline within each cell of a row. Whole animal fits fully inside each cell with generous transparent margins. No feet, antlers, ears, tails or wings clipped.\nQuadruped WALK keyframes left to right: 1 near front foot forward and near hind foot back, far legs opposite; 2 near front foot plants and near hind foot lifts; 3 near front leg under shoulder and near hind knee lifted in passing pose; 4 near front leg pushes backward and near hind foot reaches forward; 5 opposite contact with near front foot back and near hind foot forward; 6 far front foot plants while near front lifts; 7 near front knee lifted forward in passing pose; 8 near front foot reaching forward for loop contact. Bend joints naturally; show real changes in leg articulation.\nBirds WALK with two alternating feet: left contact, left weight/down and right lift, right passing raised knee, right forward reach, right contact, right weight/down and left lift, left passing raised knee, left forward reach. Keep wings folded. Swan and goose walk on land. Peacock fan stays consistent and does not cover both feet.\nRabbit uses eight distinct gentle hopping poses: crouch, hind-leg push-off, forelegs extending, tucked airborne, forepaw landing, weight transfer, hind legs forward, settled crouch ready to loop. Keep its center close to the same position.\nStyle: match supplied soft hand-painted storybook farm animal cutouts, warm natural colors, readable at small game scale.\nBackground: genuine transparent alpha. No opaque color, no environment, no ground shadow, no drop shadow, no text, no grid lines, no cell borders. No duplicated static poses or sliding across cells. NO labels.",
+        "outputFile": "exec-690659d2-2416-4ff0-baea-28e811189320.png"
+      },
+      "correction": null
+    },
+    {
+      "id": "mixed-b",
+      "rowOrder": ["rabbit", "peacock", "swan"],
+      "sourceReferences": ["actor-rabbit.webp", "actor-peacock.webp", "actor-swan.webp"],
+      "generatedGrid": {
+        "columns": 8,
+        "rows": 3,
+        "width": 1774,
+        "height": 887
+      },
+      "initial": {
+        "tool": "image_gen.imagegen",
+        "transparentBackground": true,
+        "prompt": "Use case: stylized-concept. Asset type: production 2D game WALK animation sprite sheet, transparent PNG.\nInput images: each image is a character identity and painterly style reference, one for each row in listed order. Preserve their colors, silhouette, face, texture, and delicate dark painted outlines.\nPrimary request: draw exactly 24 independently drawn animation poses arranged as an EXACT 8-column by 3-row grid. Landscape canvas 2048x1024 pixels. Three perfectly equal horizontal rows, eight perfectly equal columns. ROW 1: white rabbit with tall pink inner ears and soft gray shading. ROW 2: blue and teal peacock with open green eye-pattern tail fan. ROW 3: warm ivory swan, gracefully curved neck, black orange bill and dark webbed feet.\nEVERY animal faces RIGHT in consistent side/three-quarter view, including any left-facing reference. Do not turn between frames.\nThe eight columns are successive keyframes of a true in-place walk cycle, not a translation of the same drawing. At least one visible foot and leg must differ clearly between every adjacent frame. Torso, head, and tail remain nearly fixed in position and scale for easy runtime animation. Keep the same body center and same ground baseline within each cell of a row. Whole animal fits fully inside each cell with generous transparent margins. No feet, antlers, ears, tails or wings clipped.\nQuadruped WALK keyframes left to right: 1 near front foot forward and near hind foot back, far legs opposite; 2 near front foot plants and near hind foot lifts; 3 near front leg under shoulder and near hind knee lifted in passing pose; 4 near front leg pushes backward and near hind foot reaches forward; 5 opposite contact with near front foot back and near hind foot forward; 6 far front foot plants while near front lifts; 7 near front knee lifted forward in passing pose; 8 near front foot reaching forward for loop contact. Bend joints naturally; show real changes in leg articulation.\nBirds WALK with two alternating feet: left contact, left weight/down and right lift, right passing raised knee, right forward reach, right contact, right weight/down and left lift, left passing raised knee, left forward reach. Keep wings folded. Swan and goose walk on land. Peacock fan stays consistent and does not cover both feet.\nRabbit uses eight distinct gentle hopping poses: crouch, hind-leg push-off, forelegs extending, tucked airborne, forepaw landing, weight transfer, hind legs forward, settled crouch ready to loop. Keep its center close to the same position.\nStyle: match supplied soft hand-painted storybook farm animal cutouts, warm natural colors, readable at small game scale.\nBackground: genuine transparent alpha. No opaque color, no environment, no ground shadow, no drop shadow, no text, no grid lines, no cell borders. No duplicated static poses or sliding across cells. NO labels.",
+        "outputFile": "exec-f4a2f2b8-65ce-4e99-a008-25378defc2a6.png"
+      },
+      "correction": {
+        "tool": "image_gen.imagegen",
+        "transparentBackground": true,
+        "prompt": "Use case: precise-object-edit. Edit target: first supplied image is an existing 8 columns × 3 rows animal walk-cycle sprite sheet. Remaining supplied images are character identity references.\nCorrect only the framing and safe margins of this sheet. Keep all 24 genuinely different limb poses and exact row/column order, character identities, soft painterly style, and right-facing orientation. ROW 1: white rabbit with tall pink inner ears and soft gray shading. ROW 2: blue and teal peacock with open green eye-pattern tail fan. ROW 3: warm ivory swan, gracefully curved neck, black orange bill and dark webbed feet.\nCRITICAL: Redraw every complete animal at 70% of its current size within its own equal grid cell. Each animal must use at most 75% of its cell WIDTH and at most 80% of its cell HEIGHT. Leave at least 12% empty transparent padding on BOTH LEFT AND RIGHT of EVERY cell. Leave at least 10% transparent padding above and below. The leftmost tail and rightmost face must both have clear empty space between them and canvas border. Restore any currently clipped ear, horn, snout, tail, leg or toe. Do not crop any animal. Make the grid registration exact so figures cannot touch neighbor cells. This is essential for extracting 24 frames programmatically.\nCanvas landscape 2048×1024, exactly8 equal columns×3 equal rows. Eight sequential walk/hop poses per row, full character in every pose. Keep head/body size constant across each row and ground line consistent relative to each cell. Legs remain visibly different in every adjacent frame, no duplicated static frames.\nGenuine transparent alpha background, no paper backdrop, no ground, no shadows, no text, no border or grid line, no checkerboard baked into the artwork. This is a production sprite sheet, not a poster.",
+        "outputFile": "exec-17ab8a63-081a-42ae-9ddd-b8ed8361d593.png"
+      }
+    }
+  ],
+  "packaging": {
+    "tool": "Sharp",
+    "format": "WebP",
+    "width": 2048,
+    "height": 256,
+    "columns": 8,
+    "rows": 1,
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "groundReferenceY": 236,
+    "processing": "Discard alpha below 96 and keep each cell main connected animal; crop without clipping; apply one scale per animal; register upper-body silhouette horizontally and shared vertical offset; preserve leg pose changes and rabbit hop height."
+  },
+  "animals": [
+    {
+      "id": "hoof-a",
+      "species": "cow",
+      "output": "actor-cow-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.3410404624277457,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 15,
+            "top": 28,
+            "width": 215,
+            "height": 205
+          },
+          "sourceBounds": {
+            "left": 40,
+            "top": 89,
+            "width": 160,
+            "height": 153
+          },
+          "upperBodyAnchorX": 124.5,
+          "legRegionSha256": "76a3964e63c8b070321f4042b634da9da5bb4494f767f88ae83db25da2d6997f"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 14,
+            "top": 27,
+            "width": 215,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 37,
+            "top": 88,
+            "width": 160,
+            "height": 155
+          },
+          "upperBodyAnchorX": 122,
+          "legRegionSha256": "ed78e261586a38233417452eb8ed1c767adc482450539043ec315ecd289233c1"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 12,
+            "top": 27,
+            "width": 220,
+            "height": 209
+          },
+          "sourceBounds": {
+            "left": 33,
+            "top": 88,
+            "width": 164,
+            "height": 156
+          },
+          "upperBodyAnchorX": 119.5,
+          "legRegionSha256": "f922ece620e1e7788543da48bc08a1a474437319755057325f072f369e38992a"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 15,
+            "top": 27,
+            "width": 215,
+            "height": 209
+          },
+          "sourceBounds": {
+            "left": 31,
+            "top": 88,
+            "width": 160,
+            "height": 156
+          },
+          "upperBodyAnchorX": 115.5,
+          "legRegionSha256": "c03c0b331a401c16eea304f764404f19a2a2820c80b4fe6754a1868fdda75739"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 15,
+            "top": 27,
+            "width": 215,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 27,
+            "top": 88,
+            "width": 160,
+            "height": 155
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "0d4c7e45efe926bbff67028b266356d9280fcb9d0e3da4fcf72ea8c7a7788df5"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 15,
+            "top": 27,
+            "width": 215,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 22,
+            "top": 88,
+            "width": 160,
+            "height": 155
+          },
+          "upperBodyAnchorX": 106.5,
+          "legRegionSha256": "591b1d70c12d1e2bae24ec35f2689ae55cae64058d6e81c11a84fe492e557359"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 15,
+            "top": 27,
+            "width": 215,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 88,
+            "width": 160,
+            "height": 155
+          },
+          "upperBodyAnchorX": 105,
+          "legRegionSha256": "1f037d1a14b6889182bcea9c6a38014bb0a171806c7c01a9e06cd20c9ea9f9e9"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 17,
+            "top": 27,
+            "width": 212,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 88,
+            "width": 158,
+            "height": 155
+          },
+          "upperBodyAnchorX": 104,
+          "legRegionSha256": "34a3f7d05d4e46300e0f1267fceb001ccd547f9d5bad68d0c7b0bba92261e83f"
+        }
+      ]
+    },
+    {
+      "id": "hoof-a",
+      "species": "sheep",
+      "output": "actor-sheep-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.3935483870967742,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 20,
+            "top": 21,
+            "width": 217,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 39,
+            "top": 70,
+            "width": 156,
+            "height": 149
+          },
+          "upperBodyAnchorX": 116.5,
+          "legRegionSha256": "3208a1dea8d2eaf1631e5286663f560e5a15b9e269afcd758a88c5e7806c342e"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 20,
+            "top": 21,
+            "width": 217,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 37,
+            "top": 70,
+            "width": 156,
+            "height": 154
+          },
+          "upperBodyAnchorX": 114.5,
+          "legRegionSha256": "98cf4e73613043d8f4ef5a271d8c132807db9123ea6750e52b95a85d0ae35290"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 19,
+            "top": 21,
+            "width": 219,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 34,
+            "top": 70,
+            "width": 157,
+            "height": 154
+          },
+          "upperBodyAnchorX": 112,
+          "legRegionSha256": "d7bdb3dc19eca6d66ee2ae6da3425330b2ed93ba4249f19597d8a8fbf24f0729"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 19,
+            "top": 20,
+            "width": 219,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 31,
+            "top": 69,
+            "width": 157,
+            "height": 153
+          },
+          "upperBodyAnchorX": 109,
+          "legRegionSha256": "8b234fa7e337fe7f8e62b467ed9b8926fa246508596f3e2682c62b3b45a0e74a"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 19,
+            "top": 20,
+            "width": 219,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 28,
+            "top": 69,
+            "width": 157,
+            "height": 149
+          },
+          "upperBodyAnchorX": 106,
+          "legRegionSha256": "8131d1997ce05653bf2a8ce307f2d2b7256f00930ddbf963b8ae7b737a4414e0"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 20,
+            "top": 20,
+            "width": 217,
+            "height": 210
+          },
+          "sourceBounds": {
+            "left": 25,
+            "top": 69,
+            "width": 156,
+            "height": 151
+          },
+          "upperBodyAnchorX": 102.5,
+          "legRegionSha256": "a96d5d967d1fb958e73af20c15caf2049b311e6b8e0a6c1768e7289eb6060c09"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 20,
+            "top": 20,
+            "width": 217,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 24,
+            "top": 69,
+            "width": 156,
+            "height": 155
+          },
+          "upperBodyAnchorX": 101.5,
+          "legRegionSha256": "ebdb4bad1964f66a917d0b0dbb5e9f3e96f7d0e4fa6b378ebe78954052d84846"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 19,
+            "top": 20,
+            "width": 219,
+            "height": 209
+          },
+          "sourceBounds": {
+            "left": 23,
+            "top": 69,
+            "width": 157,
+            "height": 150
+          },
+          "upperBodyAnchorX": 101,
+          "legRegionSha256": "1de022ff14206c45697dd1c89c36c3b0eeabdf2ba93394788dfe39d0b6280e25"
+        }
+      ]
+    },
+    {
+      "id": "hoof-a",
+      "species": "pig",
+      "output": "actor-pig-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.4409937888198758,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 16,
+            "top": 34,
+            "width": 225,
+            "height": 196
+          },
+          "sourceBounds": {
+            "left": 45,
+            "top": 62,
+            "width": 156,
+            "height": 136
+          },
+          "upperBodyAnchorX": 122.5,
+          "legRegionSha256": "3376c143449a7bceece8a62353e5d7e3bdbb71be38af0899e927aa76219f8f2e"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 16,
+            "top": 33,
+            "width": 226,
+            "height": 203
+          },
+          "sourceBounds": {
+            "left": 38,
+            "top": 61,
+            "width": 157,
+            "height": 141
+          },
+          "upperBodyAnchorX": 116,
+          "legRegionSha256": "7923c2cc1d26dfc5121042e221368e464d1bcf26237e4a79afa174ff195d2895"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 16,
+            "top": 33,
+            "width": 226,
+            "height": 203
+          },
+          "sourceBounds": {
+            "left": 35,
+            "top": 61,
+            "width": 157,
+            "height": 141
+          },
+          "upperBodyAnchorX": 113,
+          "legRegionSha256": "543c4597a5185dac4233b35d36281b2f9e3ebdea666d2ae27e63fa0dcc1ea1a8"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 16,
+            "top": 33,
+            "width": 225,
+            "height": 202
+          },
+          "sourceBounds": {
+            "left": 32,
+            "top": 61,
+            "width": 156,
+            "height": 140
+          },
+          "upperBodyAnchorX": 109.5,
+          "legRegionSha256": "b2aa41394480f7d77f6d2fa99867006ff9c5908f1e6ccb7094d6947abbf8cb22"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 14,
+            "top": 33,
+            "width": 229,
+            "height": 197
+          },
+          "sourceBounds": {
+            "left": 28,
+            "top": 61,
+            "width": 159,
+            "height": 137
+          },
+          "upperBodyAnchorX": 107,
+          "legRegionSha256": "d8b7cde100dcf9527df1ca4c7387cbf323413833e0154c6d1c5aa61d7c15e220"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 15,
+            "top": 33,
+            "width": 228,
+            "height": 202
+          },
+          "sourceBounds": {
+            "left": 26,
+            "top": 61,
+            "width": 158,
+            "height": 140
+          },
+          "upperBodyAnchorX": 104.5,
+          "legRegionSha256": "f880b96376d39f1343021273deb01edfa0d5f86a675751667e258dda2998f37a"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 14,
+            "top": 33,
+            "width": 229,
+            "height": 203
+          },
+          "sourceBounds": {
+            "left": 23,
+            "top": 61,
+            "width": 159,
+            "height": 141
+          },
+          "upperBodyAnchorX": 102,
+          "legRegionSha256": "2cf9e574db794bc7ee21edb14ef1074ef0a30a56af9a05fba9df9718562eb9c7"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 13,
+            "top": 33,
+            "width": 231,
+            "height": 203
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 61,
+            "width": 160,
+            "height": 141
+          },
+          "upperBodyAnchorX": 100.5,
+          "legRegionSha256": "bb9421b0a2109da2e76743698d380214174663681a0709ca310396f84ee0b31f"
+        }
+      ]
+    },
+    {
+      "id": "hoof-b",
+      "species": "goat",
+      "output": "actor-goat-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.2540540540540541,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 31,
+            "top": 23,
+            "width": 196,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 42,
+            "top": 65,
+            "width": 156,
+            "height": 166
+          },
+          "upperBodyAnchorX": 119.5,
+          "legRegionSha256": "7b8fb99ff1ba8689a23a7dd9e593b4c86bf25b6533f3e4ea69c655e4b0f3bc15"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 31,
+            "top": 24,
+            "width": 196,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 41,
+            "top": 66,
+            "width": 156,
+            "height": 168
+          },
+          "upperBodyAnchorX": 118.5,
+          "legRegionSha256": "a2947dd0aa253b156ba981a1e8bac99ab407eeaae361c7b83ec7b80e4b931178"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 30,
+            "top": 24,
+            "width": 197,
+            "height": 212
+          },
+          "sourceBounds": {
+            "left": 40,
+            "top": 66,
+            "width": 157,
+            "height": 169
+          },
+          "upperBodyAnchorX": 118,
+          "legRegionSha256": "9a5af992838bd89359cd5703fe9b994c50fc3153273cd2e7427b9667a2a962e7"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 19,
+            "top": 24,
+            "width": 209,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 31,
+            "top": 66,
+            "width": 167,
+            "height": 168
+          },
+          "upperBodyAnchorX": 118,
+          "legRegionSha256": "98e1e54807376454371c5886d7f879d988bdf5eef43230ea8f2981b434727c38"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 12,
+            "top": 24,
+            "width": 214,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 26,
+            "top": 66,
+            "width": 171,
+            "height": 168
+          },
+          "upperBodyAnchorX": 118.5,
+          "legRegionSha256": "9144cd7138b5259fa8765733ecce630b7df1a39b650f3f05f957b4184474e96b"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 30,
+            "top": 24,
+            "width": 197,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 39,
+            "top": 66,
+            "width": 157,
+            "height": 168
+          },
+          "upperBodyAnchorX": 117,
+          "legRegionSha256": "294592c75ae4cb0d3e5c292c696fe6019470ea98590fb9a6bf501e9ee5199030"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 30,
+            "top": 24,
+            "width": 198,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 39,
+            "top": 66,
+            "width": 158,
+            "height": 168
+          },
+          "upperBodyAnchorX": 117.5,
+          "legRegionSha256": "b9877a3b2c56170a1eb026622a0c4ece95849a9fa30c871d5c684ef5d792c1b8"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 16,
+            "top": 24,
+            "width": 213,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 28,
+            "top": 66,
+            "width": 170,
+            "height": 166
+          },
+          "upperBodyAnchorX": 117,
+          "legRegionSha256": "caf5adb87e58ecd595ebbbf241948d5ba9ac4cef2f80f2e8e04436c1e84b02c6"
+        }
+      ]
+    },
+    {
+      "id": "hoof-b",
+      "species": "alpaca",
+      "output": "actor-alpaca-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.1428571428571428,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 47,
+            "top": 20,
+            "width": 162,
+            "height": 207
+          },
+          "sourceBounds": {
+            "left": 41,
+            "top": 54,
+            "width": 142,
+            "height": 181
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "d28c189dbae992e301244a9b8028dcefd546dc35757ecfbc0fbf34f11f1bf042"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 47,
+            "top": 21,
+            "width": 162,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 40,
+            "top": 55,
+            "width": 142,
+            "height": 186
+          },
+          "upperBodyAnchorX": 110.5,
+          "legRegionSha256": "cc9417049152eff63a6f2611d3d1ca6f5774d8cebd671f653cb1ba5e4f63db0c"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 46,
+            "top": 21,
+            "width": 166,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 39,
+            "top": 55,
+            "width": 145,
+            "height": 186
+          },
+          "upperBodyAnchorX": 111,
+          "legRegionSha256": "8dee5a655f49437902389a84b68b55cf9232038bdb391c64b237dc1e6e312a31"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 43,
+            "top": 21,
+            "width": 169,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 37,
+            "top": 55,
+            "width": 148,
+            "height": 185
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "bfeeac2169e1cf7dfe0fef74014113fb3be0afc2f4826fffc4360e50cab8656e"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 41,
+            "top": 21,
+            "width": 171,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 35,
+            "top": 55,
+            "width": 150,
+            "height": 188
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "59a5f8523f8a6993b5261ac31197be39bdb0d30b03b5bba8eb074bfcc7094316"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 46,
+            "top": 21,
+            "width": 165,
+            "height": 210
+          },
+          "sourceBounds": {
+            "left": 39,
+            "top": 55,
+            "width": 144,
+            "height": 184
+          },
+          "upperBodyAnchorX": 110.5,
+          "legRegionSha256": "44fe63d56b1916f57e69bd4cd183e10240d868f6c29050b9904606a28e83e172"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 44,
+            "top": 21,
+            "width": 169,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 36,
+            "top": 55,
+            "width": 148,
+            "height": 185
+          },
+          "upperBodyAnchorX": 109.5,
+          "legRegionSha256": "4b527dc3fc93789a203ff32b78c97facd2a53ad17c26fb2349c8259f75bd61a5"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 37,
+            "top": 21,
+            "width": 174,
+            "height": 209
+          },
+          "sourceBounds": {
+            "left": 32,
+            "top": 55,
+            "width": 152,
+            "height": 183
+          },
+          "upperBodyAnchorX": 112,
+          "legRegionSha256": "5cc8eb9b02a1c8b723397ba97a937620dcb1470942973ec69f51c1770996982d"
+        }
+      ]
+    },
+    {
+      "id": "hoof-b",
+      "species": "deer",
+      "output": "actor-deer-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.0964467005076142,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 44,
+            "top": 20,
+            "width": 159,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 31,
+            "top": 50,
+            "width": 145,
+            "height": 195
+          },
+          "upperBodyAnchorX": 108,
+          "legRegionSha256": "df06b256a0c5023e0cef00561952be178dd2ddcbd186e5d40b6bfdd922590dbd"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 51,
+            "top": 21,
+            "width": 151,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 39,
+            "top": 51,
+            "width": 138,
+            "height": 194
+          },
+          "upperBodyAnchorX": 109.5,
+          "legRegionSha256": "25a785ec9c06d0429d3b85e57295cd32f7198aacbe226128b2713e1ad9f02566"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 50,
+            "top": 21,
+            "width": 152,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 37,
+            "top": 51,
+            "width": 139,
+            "height": 195
+          },
+          "upperBodyAnchorX": 108,
+          "legRegionSha256": "5cd68abf575e2b2fc9ac3e489b2dccd1794ad65fa5667a396194af9d4b7813ee"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 38,
+            "top": 21,
+            "width": 164,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 28,
+            "top": 51,
+            "width": 150,
+            "height": 194
+          },
+          "upperBodyAnchorX": 110,
+          "legRegionSha256": "7bd31d029769a733aeba7b6e6d70748af39d2aef0c07f250d0fc5443627eb922"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 33,
+            "top": 20,
+            "width": 169,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 24,
+            "top": 50,
+            "width": 154,
+            "height": 197
+          },
+          "upperBodyAnchorX": 110.5,
+          "legRegionSha256": "cd3db70552cab5cb9757c7b0df8193ccfbc85da0eb834eaa02a18292eb86188e"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 44,
+            "top": 21,
+            "width": 159,
+            "height": 212
+          },
+          "sourceBounds": {
+            "left": 33,
+            "top": 51,
+            "width": 145,
+            "height": 193
+          },
+          "upperBodyAnchorX": 110,
+          "legRegionSha256": "7d6c73d6b848dda42c0e4d372ed47e2e55d489aa8b53a33432ad4f96439de2ef"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 40,
+            "top": 21,
+            "width": 163,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 28,
+            "top": 51,
+            "width": 149,
+            "height": 196
+          },
+          "upperBodyAnchorX": 108.5,
+          "legRegionSha256": "a2f2d0e68ac9bffffcc835223b313b2d214f2d5129e171936ea9b3eaae5ff0ce"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 34,
+            "top": 20,
+            "width": 168,
+            "height": 212
+          },
+          "sourceBounds": {
+            "left": 26,
+            "top": 50,
+            "width": 153,
+            "height": 193
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "f5a365b8189832c90c428db05aa7f0ee6c241b530feb6f3af085c0de1088951e"
+        }
+      ]
+    },
+    {
+      "id": "birds-a",
+      "species": "chicken",
+      "output": "actor-chicken-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 0.9037656903765691,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 45,
+            "top": 23,
+            "width": 166,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 20,
+            "top": 25,
+            "width": 184,
+            "height": 236
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "945baca083a0c8dc35e5c9e33ac5346f7e465e5ae93979ce9625e5de757c1c30"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 46,
+            "top": 23,
+            "width": 165,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 20,
+            "top": 25,
+            "width": 183,
+            "height": 236
+          },
+          "upperBodyAnchorX": 111,
+          "legRegionSha256": "7ef56e1ea40f9e8f744c886e5082035f1f7237100e6b8e67d8972d22b8dbed76"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 46,
+            "top": 22,
+            "width": 164,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 24,
+            "width": 182,
+            "height": 237
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "5663d16ef1b12dc4b382925ab22e9e41d7bf67a3e1b59f5ab680d067dd2cc3d3"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 45,
+            "top": 22,
+            "width": 166,
+            "height": 207
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 24,
+            "width": 184,
+            "height": 229
+          },
+          "upperBodyAnchorX": 112.5,
+          "legRegionSha256": "910a8d51c6de51bfd2cbdb5e55e73ef0dd78c1743676e43159c9fefc35fc30d8"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 45,
+            "top": 20,
+            "width": 166,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 20,
+            "top": 22,
+            "width": 184,
+            "height": 238
+          },
+          "upperBodyAnchorX": 111.5,
+          "legRegionSha256": "3ca4b63fd95a40813526e65261c28a44c85b6cd8aa679ca4db4a01d86658e190"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 46,
+            "top": 20,
+            "width": 165,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 20,
+            "top": 22,
+            "width": 183,
+            "height": 239
+          },
+          "upperBodyAnchorX": 111,
+          "legRegionSha256": "eb5c671ad742314f308d9ee6e932bca4e8b42a512200bb7d76401bdd9ea7bd3c"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 46,
+            "top": 21,
+            "width": 165,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 23,
+            "width": 183,
+            "height": 238
+          },
+          "upperBodyAnchorX": 112,
+          "legRegionSha256": "a532b55619221906ab93ace8a330dca5902f78f5b358c9132ca443efe905ecd1"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 46,
+            "top": 21,
+            "width": 164,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 22,
+            "top": 23,
+            "width": 182,
+            "height": 237
+          },
+          "upperBodyAnchorX": 112.5,
+          "legRegionSha256": "9475c4d77cdcc81248568eee4f4a0eb522e67c79163de00d77765fbcd8713aad"
+        }
+      ]
+    },
+    {
+      "id": "birds-a",
+      "species": "duck",
+      "output": "actor-duck-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 0.9310344827586207,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 46,
+            "top": 22,
+            "width": 165,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 18,
+            "top": 25,
+            "width": 177,
+            "height": 230
+          },
+          "upperBodyAnchorX": 106,
+          "legRegionSha256": "0d72980e35d2116c9b17d03658e636416f014a5efe1af12da716fccb33e6d203"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 47,
+            "top": 21,
+            "width": 164,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 19,
+            "top": 24,
+            "width": 176,
+            "height": 231
+          },
+          "upperBodyAnchorX": 106.5,
+          "legRegionSha256": "372ec515f9f4fcefbeaa8651fe176164aeb893e15fa99f496d0faa597c409be9"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 46,
+            "top": 21,
+            "width": 165,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 18,
+            "top": 24,
+            "width": 177,
+            "height": 230
+          },
+          "upperBodyAnchorX": 106,
+          "legRegionSha256": "3ec4d8445b4f8166b659be7583ba40b1afa4f311e78477e74ddb3e0657ce3623"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 46,
+            "top": 20,
+            "width": 165,
+            "height": 208
+          },
+          "sourceBounds": {
+            "left": 19,
+            "top": 23,
+            "width": 177,
+            "height": 223
+          },
+          "upperBodyAnchorX": 107,
+          "legRegionSha256": "ff7443e2f41d9cc1d9cf1607fb7ee8d79eea968af93bf0e80cb64e96c344fbf0"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 46,
+            "top": 21,
+            "width": 166,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 18,
+            "top": 24,
+            "width": 178,
+            "height": 231
+          },
+          "upperBodyAnchorX": 106.5,
+          "legRegionSha256": "8f19cb87570469f7cdb3e1a522b68d354e42c33bfbf2b16860f023a25529fe11"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 46,
+            "top": 20,
+            "width": 165,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 19,
+            "top": 23,
+            "width": 177,
+            "height": 231
+          },
+          "upperBodyAnchorX": 107,
+          "legRegionSha256": "d0ff38be549a6954006101f10d0baa8ef6f20bf787d5be272bb1d6fd13df61d8"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 46,
+            "top": 20,
+            "width": 166,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 18,
+            "top": 23,
+            "width": 178,
+            "height": 232
+          },
+          "upperBodyAnchorX": 106.5,
+          "legRegionSha256": "122b23119a1faa6bf97efb8d240572f0b450a751ab9f63a6634040c5b5f0d6a8"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 47,
+            "top": 21,
+            "width": 164,
+            "height": 212
+          },
+          "sourceBounds": {
+            "left": 20,
+            "top": 24,
+            "width": 176,
+            "height": 228
+          },
+          "upperBodyAnchorX": 107.5,
+          "legRegionSha256": "75edac58305e31870b1cd7eb284d7d319763ef37973f86a20e57f22041b5236c"
+        }
+      ]
+    },
+    {
+      "id": "birds-a",
+      "species": "goose",
+      "output": "actor-goose-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 0.84375,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 55,
+            "top": 20,
+            "width": 148,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 17,
+            "width": 175,
+            "height": 254
+          },
+          "upperBodyAnchorX": 108,
+          "legRegionSha256": "bd2c90c841d6dd776a9329fd49c1431c6eab5035336d18a8bfc932b118443050"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 55,
+            "top": 20,
+            "width": 148,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 17,
+            "width": 175,
+            "height": 256
+          },
+          "upperBodyAnchorX": 108,
+          "legRegionSha256": "d8aede8ecc6a98116fc9232119ebc5bd1a0dac55cdb56e730490464f0738114d"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 55,
+            "top": 20,
+            "width": 148,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 21,
+            "top": 17,
+            "width": 175,
+            "height": 256
+          },
+          "upperBodyAnchorX": 108,
+          "legRegionSha256": "baaf8594b48630dd6d965316e42a68c4a2978cc4d35ee256d5a9a93f65dbdbbe"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 55,
+            "top": 20,
+            "width": 148,
+            "height": 209
+          },
+          "sourceBounds": {
+            "left": 23,
+            "top": 17,
+            "width": 175,
+            "height": 248
+          },
+          "upperBodyAnchorX": 110,
+          "legRegionSha256": "f81ace7aab3d251cc6a6b98caef853f63c7b482255e5d3604af8b8ca3ec4a50c"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 54,
+            "top": 20,
+            "width": 149,
+            "height": 214
+          },
+          "sourceBounds": {
+            "left": 22,
+            "top": 17,
+            "width": 176,
+            "height": 254
+          },
+          "upperBodyAnchorX": 109.5,
+          "legRegionSha256": "d36be8a8f9979d86da2b08c2536c768739573a6e92ec436221631302417e1f65"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 55,
+            "top": 20,
+            "width": 148,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 22,
+            "top": 17,
+            "width": 175,
+            "height": 256
+          },
+          "upperBodyAnchorX": 109,
+          "legRegionSha256": "f1023905e377d70065ccf06d1ae86327fab9b318e1e255f268fd33a7caacc132"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 55,
+            "top": 20,
+            "width": 148,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 22,
+            "top": 17,
+            "width": 175,
+            "height": 256
+          },
+          "upperBodyAnchorX": 109,
+          "legRegionSha256": "117fa7b89e8b9a6b523d93ed190b387a4c4e102511562499f0cafca2d9a564d3"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 55,
+            "top": 20,
+            "width": 148,
+            "height": 213
+          },
+          "sourceBounds": {
+            "left": 23,
+            "top": 17,
+            "width": 175,
+            "height": 253
+          },
+          "upperBodyAnchorX": 110,
+          "legRegionSha256": "0e816a2e0258e39adf458be36f4a32e017fb180113a0dca35986abf94dfccda3"
+        }
+      ]
+    },
+    {
+      "id": "mixed-b",
+      "species": "rabbit",
+      "output": "actor-rabbit-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.2134831460674158,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 27,
+            "top": 31,
+            "width": 178,
+            "height": 200
+          },
+          "sourceBounds": {
+            "left": 54,
+            "top": 72,
+            "width": 147,
+            "height": 165
+          },
+          "upperBodyAnchorX": 137,
+          "legRegionSha256": "9536ec6db852774ac2082dec51a5cce952bdc86a0ed536c824f1599681efea5e"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 32,
+            "top": 26,
+            "width": 176,
+            "height": 206
+          },
+          "sourceBounds": {
+            "left": 57,
+            "top": 68,
+            "width": 145,
+            "height": 170
+          },
+          "upperBodyAnchorX": 136.5,
+          "legRegionSha256": "fe50749bf27fa8a826077f966006df992daf6fb3f6d18301719d4a32b5259093"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 40,
+            "top": 20,
+            "width": 169,
+            "height": 210
+          },
+          "sourceBounds": {
+            "left": 57,
+            "top": 63,
+            "width": 139,
+            "height": 173
+          },
+          "upperBodyAnchorX": 129.5,
+          "legRegionSha256": "98baa9d70f3641c08ac7efef9d0ee5a314f139fe59cfd2d746ecdd710056a6c2"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 20,
+            "top": 21,
+            "width": 189,
+            "height": 194
+          },
+          "sourceBounds": {
+            "left": 37,
+            "top": 64,
+            "width": 156,
+            "height": 160
+          },
+          "upperBodyAnchorX": 126,
+          "legRegionSha256": "9a80e1bd89a6b42591bef6f57d8c4200c7bf3bb17790d596b9f307c724001e62"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 34,
+            "top": 27,
+            "width": 169,
+            "height": 195
+          },
+          "sourceBounds": {
+            "left": 49,
+            "top": 69,
+            "width": 139,
+            "height": 161
+          },
+          "upperBodyAnchorX": 126.5,
+          "legRegionSha256": "e4054877429d8eba6426bc03a68c667741e09775f8aa13144f2c3fcc4879d7f8"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 30,
+            "top": 31,
+            "width": 175,
+            "height": 204
+          },
+          "sourceBounds": {
+            "left": 41,
+            "top": 72,
+            "width": 144,
+            "height": 168
+          },
+          "upperBodyAnchorX": 121.5,
+          "legRegionSha256": "ee01a6f6bc422f42a11a4db7d53bbc0ba35375064cd665cb1f84eed087ebde36"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 36,
+            "top": 39,
+            "width": 176,
+            "height": 197
+          },
+          "sourceBounds": {
+            "left": 33,
+            "top": 79,
+            "width": 145,
+            "height": 162
+          },
+          "upperBodyAnchorX": 108.5,
+          "legRegionSha256": "65f73dcf5be8daa78349693dad04576ba5a89aa5d3dca0a7d99579455093b504"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 29,
+            "top": 47,
+            "width": 178,
+            "height": 187
+          },
+          "sourceBounds": {
+            "left": 32,
+            "top": 85,
+            "width": 147,
+            "height": 154
+          },
+          "upperBodyAnchorX": 113.5,
+          "legRegionSha256": "75ca7fada66b215b728afd9a6fe4ee4a048cb26715d6de0b6a7c48932806fdcb"
+        }
+      ]
+    },
+    {
+      "id": "mixed-b",
+      "species": "peacock",
+      "output": "actor-peacock-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.2067039106145252,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 33,
+            "top": 20,
+            "width": 192,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 39,
+            "top": 49,
+            "width": 159,
+            "height": 175
+          },
+          "upperBodyAnchorX": 118,
+          "legRegionSha256": "74649c12568f388596d95ec85acf900b6b41d0b5b687c8100e56df9d982614aa"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 33,
+            "top": 22,
+            "width": 191,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 37,
+            "top": 51,
+            "width": 158,
+            "height": 175
+          },
+          "upperBodyAnchorX": 115.5,
+          "legRegionSha256": "a360c9c299625c1defa67bd7be48253ea8b876f6df2af93d45d0f8d60e0e0cb0"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 33,
+            "top": 24,
+            "width": 192,
+            "height": 212
+          },
+          "sourceBounds": {
+            "left": 32,
+            "top": 52,
+            "width": 159,
+            "height": 176
+          },
+          "upperBodyAnchorX": 111,
+          "legRegionSha256": "a289fdce0908629b4bf85e5a9a52ef43772b032ea0b550206a033a6562cac5e0"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 33,
+            "top": 22,
+            "width": 193,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 30,
+            "top": 51,
+            "width": 160,
+            "height": 175
+          },
+          "upperBodyAnchorX": 109,
+          "legRegionSha256": "f3b0076164a8964b746a2c3278cca1267a113f62198ee601047c4f242144885e"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 33,
+            "top": 24,
+            "width": 192,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 26,
+            "top": 52,
+            "width": 159,
+            "height": 175
+          },
+          "upperBodyAnchorX": 104.5,
+          "legRegionSha256": "e44ae1b31080233882c2a6791b79dc888196636c2370d91f84b2e15cfa4ddaed"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 31,
+            "top": 25,
+            "width": 194,
+            "height": 209
+          },
+          "sourceBounds": {
+            "left": 22,
+            "top": 53,
+            "width": 161,
+            "height": 173
+          },
+          "upperBodyAnchorX": 102,
+          "legRegionSha256": "8ef02f4c33fec0a4373c72c62616c13f06b86b7fc1fb929b14051fa6097491c1"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 31,
+            "top": 24,
+            "width": 195,
+            "height": 210
+          },
+          "sourceBounds": {
+            "left": 18,
+            "top": 52,
+            "width": 162,
+            "height": 174
+          },
+          "upperBodyAnchorX": 98.5,
+          "legRegionSha256": "6f6593ab6e7fa30ddc8e2ad2defdd71e7ac38314715b4f3665cbe9e6b95b4c47"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 34,
+            "top": 24,
+            "width": 189,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 20,
+            "top": 52,
+            "width": 157,
+            "height": 175
+          },
+          "upperBodyAnchorX": 97.5,
+          "legRegionSha256": "e85e8771d06157cdbb0c1b1464e75fa7047154c8743da16f28a95acb9c6061c4"
+        }
+      ]
+    },
+    {
+      "id": "mixed-b",
+      "species": "swan",
+      "output": "actor-swan-walk.webp",
+      "strip": {
+        "width": 2048,
+        "height": 256,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "count": 8
+      },
+      "baselineY": 236,
+      "scale": 1.2272727272727273,
+      "alphaCleanup": {
+        "threshold": 96,
+        "keep": "largest connected animal component per safely padded cell"
+      },
+      "registration": "upper 60 percent silhouette horizontal center; shared vertical source offset and scale",
+      "frames": [
+        {
+          "index": 0,
+          "bounds": {
+            "left": 44,
+            "top": 20,
+            "width": 169,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 49,
+            "top": 40,
+            "width": 138,
+            "height": 175
+          },
+          "upperBodyAnchorX": 117.5,
+          "legRegionSha256": "96dbf500c34ec0041cbd8b2e5cf38f7e7e7dd85c318b0521f16cdc7309974f68"
+        },
+        {
+          "index": 1,
+          "bounds": {
+            "left": 42,
+            "top": 21,
+            "width": 173,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 45,
+            "top": 41,
+            "width": 141,
+            "height": 175
+          },
+          "upperBodyAnchorX": 115,
+          "legRegionSha256": "113afba5cc06c8e23786efbd870170bbabde666abc4b55e334b72aee28b5f816"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 42,
+            "top": 20,
+            "width": 173,
+            "height": 216
+          },
+          "sourceBounds": {
+            "left": 40,
+            "top": 40,
+            "width": 141,
+            "height": 176
+          },
+          "upperBodyAnchorX": 110,
+          "legRegionSha256": "f4015c23bf83fdb5118a524e21ed1fb78857c46aa38cb83709cb72325f7590d3"
+        },
+        {
+          "index": 3,
+          "bounds": {
+            "left": 42,
+            "top": 20,
+            "width": 173,
+            "height": 212
+          },
+          "sourceBounds": {
+            "left": 38,
+            "top": 40,
+            "width": 141,
+            "height": 173
+          },
+          "upperBodyAnchorX": 108,
+          "legRegionSha256": "3baa509809523c721ee59ce97f6303c420bff0cac149964fe7c4e52d7ed9eba7"
+        },
+        {
+          "index": 4,
+          "bounds": {
+            "left": 43,
+            "top": 20,
+            "width": 171,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 34,
+            "top": 40,
+            "width": 139,
+            "height": 175
+          },
+          "upperBodyAnchorX": 103,
+          "legRegionSha256": "9b0ac14d6fe04ba386c5852bbe7e090ad046924da4fea8f17a6350375b1c7ed2"
+        },
+        {
+          "index": 5,
+          "bounds": {
+            "left": 41,
+            "top": 21,
+            "width": 174,
+            "height": 215
+          },
+          "sourceBounds": {
+            "left": 28,
+            "top": 41,
+            "width": 142,
+            "height": 175
+          },
+          "upperBodyAnchorX": 98.5,
+          "legRegionSha256": "8c57a30fc6cda944d552e8e8827d8a245e168315d3f945f953d70aa5c8b9b1e4"
+        },
+        {
+          "index": 6,
+          "bounds": {
+            "left": 41,
+            "top": 22,
+            "width": 174,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 25,
+            "top": 42,
+            "width": 142,
+            "height": 172
+          },
+          "upperBodyAnchorX": 95.5,
+          "legRegionSha256": "7a48187ecf05a16b49744bce3ecd8208e9c8f2922c9b0a493b1746ca59d0757c"
+        },
+        {
+          "index": 7,
+          "bounds": {
+            "left": 43,
+            "top": 22,
+            "width": 172,
+            "height": 211
+          },
+          "sourceBounds": {
+            "left": 26,
+            "top": 42,
+            "width": 140,
+            "height": 172
+          },
+          "upperBodyAnchorX": 95.5,
+          "legRegionSha256": "732606658dc835827557b82a2f73d6d461b1e60deb182d999a6eee16629621d7"
+        }
+      ]
+    }
+  ]
+}

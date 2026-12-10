@@ -1,30 +1,57 @@
-import { CROP_CATALOG } from './crops.catalog.ts'
+import { ANIMAL_CATALOG, CAT_SPEC } from './pasture.catalog.ts'
+import { DECORATION_CATALOG } from './decorations.catalog.ts'
+import { POND_CATALOG } from './pond.catalog.ts'
+import { WORKSHOP_RECIPES, WORKSHOP_UPGRADES } from './workshop.catalog.ts'
 import type {
   CropId,
-  DecorationId,
+  LegacyDecorationId as DecorationId,
   FarmProduction,
   FarmSocial,
-  FishId,
+  LegacyFishId as FishId,
   PlayerFarm,
-  ProductId,
+  LegacyProductId as ProductId,
 } from './types.ts'
+
+const REQUIRED_PRODUCTION_FIELDS = [
+  'animals',
+  'animalSeq',
+  'nestLevel',
+  'penLevel',
+  'fodder',
+  'fodderUsed',
+  'troughUpdatedAt',
+  'poop',
+  'poopClearedAt',
+  'mosquitoClearedAt',
+  'byproducts',
+  'machines',
+  'pondLevel',
+  'pondSlots',
+  'orderGenerations',
+  'ordersDayKey',
+  'ordersCompletedToday',
+  'orderRefreshAt',
+  'cropBook',
+  'animalBook',
+  'recipeBook',
+] as const satisfies readonly (keyof FarmProduction)[]
 
 const PRODUCTION_LIMITS = {
   stock: 999,
   casts: 1_000_000,
   fishingCooldownMs: 5 * 60_000,
   baitCost: 18,
-  milkPrice: 30,
+  milkPrice: ANIMAL_CATALOG.cow.byproductPrice,
   milkCycleMs: 15 * 60_000,
   feedDurationMs: 60 * 60_000,
   feedCost: 20,
-  petCooldownMs: 60_000,
+  petCooldownMs: CAT_SPEC.petCooldownMs,
 } as const
-const ANIMALS = { cow: { level: 2, cost: 600 }, cat: { level: 2, cost: 250 } } as const
-const WORKSHOPS = [
-  { level: 2, cost: 500 },
-  { level: 5, cost: 2500 },
-] as const
+const ANIMALS = {
+  cow: { level: ANIMAL_CATALOG.cow.level, cost: ANIMAL_CATALOG.cow.cost },
+  cat: { level: CAT_SPEC.level, cost: CAT_SPEC.cost },
+} as const
+const WORKSHOPS = WORKSHOP_UPGRADES
 interface Recipe {
   id: ProductId
   name: string
@@ -39,49 +66,64 @@ interface Recipe {
 const RECIPES: Record<ProductId, Recipe> = {
   cream: {
     id: 'cream',
-    name: 'Fresh cream',
+    name: WORKSHOP_RECIPES.cream.name,
     icon: '🥛',
-    level: 2,
-    workshop: 1,
-    durationMs: 10 * 60_000,
+    level: WORKSHOP_RECIPES.cream.level,
+    workshop: WORKSHOP_RECIPES.cream.workshop,
+    durationMs: WORKSHOP_RECIPES.cream.durationMs,
     milk: 2,
     crops: {},
-    sellPrice: 120,
+    sellPrice: WORKSHOP_RECIPES.cream.value,
   },
   jam: {
     id: 'jam',
-    name: 'Strawberry jam',
+    name: WORKSHOP_RECIPES.jam.name,
     icon: '🍯',
-    level: 3,
-    workshop: 1,
-    durationMs: 15 * 60_000,
+    level: WORKSHOP_RECIPES.jam.level,
+    workshop: WORKSHOP_RECIPES.jam.workshop,
+    durationMs: WORKSHOP_RECIPES.jam.durationMs,
     milk: 0,
     crops: { strawberry: 3 },
-    sellPrice: CROP_CATALOG.strawberry.sellPrice * 6,
+    sellPrice: WORKSHOP_RECIPES.jam.value,
   },
   bouquet: {
     id: 'bouquet',
-    name: 'Golden bouquet',
+    name: WORKSHOP_RECIPES.bouquet.name,
     icon: '💐',
-    level: 5,
-    workshop: 2,
-    durationMs: 30 * 60_000,
+    level: WORKSHOP_RECIPES.bouquet.level,
+    workshop: WORKSHOP_RECIPES.bouquet.workshop,
+    durationMs: WORKSHOP_RECIPES.bouquet.durationMs,
     milk: 0,
     crops: { rose: 3, lavender: 2 },
-    sellPrice: (CROP_CATALOG.rose.sellPrice * 3 + CROP_CATALOG.lavender.sellPrice * 2) * 2,
+    sellPrice: WORKSHOP_RECIPES.bouquet.value,
   },
 }
 const FISH: Record<FishId, { name: string; icon: string; level: number; price: number }> = {
-  carp: { name: 'Pond carp', icon: '🐟', level: 1, price: 12 },
-  trout: { name: 'Rainbow trout', icon: '🐠', level: 3, price: 35 },
-  koi: { name: 'Golden koi', icon: '✨', level: 5, price: 120 },
+  carp: {
+    name: POND_CATALOG.carp.name,
+    icon: '🐟',
+    level: POND_CATALOG.carp.level,
+    price: POND_CATALOG.carp.sellPrice,
+  },
+  trout: {
+    name: POND_CATALOG.trout.name,
+    icon: '🐠',
+    level: POND_CATALOG.trout.level,
+    price: POND_CATALOG.trout.sellPrice,
+  },
+  koi: {
+    name: POND_CATALOG.koi.name,
+    icon: '✨',
+    level: POND_CATALOG.koi.level,
+    price: POND_CATALOG.koi.sellPrice,
+  },
 }
 const DECORATIONS: Record<
   DecorationId,
   { name: string; icon: string; level: number; cost: number }
 > = {
-  windmill: { name: 'Garden windmill', icon: '🌷', level: 5, cost: 5000 },
-  gazebo: { name: 'Golden gazebo', icon: '🏡', level: 8, cost: 15000 },
+  windmill: { ...DECORATION_CATALOG.windmill, icon: '🌷' },
+  gazebo: { ...DECORATION_CATALOG.gazebo, icon: '🏡' },
 }
 const createProduction = (): FarmProduction => ({
   cow: false,
@@ -100,8 +142,17 @@ const createProduction = (): FarmProduction => ({
   decorations: [],
 })
 const createSocial = (): FarmSocial => ({ visits: 0, seenVisits: 0, lastSeenAt: 0 })
-const productionOf = (farm: PlayerFarm | undefined): FarmProduction =>
-  farm?.production ?? createProduction()
+const productionOf = (farm: PlayerFarm | undefined): FarmProduction => {
+  const stock = farm?.production ?? createProduction()
+  if (stock.job) return stock
+  const machine = stock.machines?.find((entry) => entry.slot === 0)
+  if (
+    !machine ||
+    (machine.recipeId !== 'cream' && machine.recipeId !== 'jam' && machine.recipeId !== 'bouquet')
+  )
+    return stock
+  return { ...stock, job: { recipeId: machine.recipeId, readyAt: machine.readyAt } }
+}
 const fishForCast = (uid: string, cast: number, level: number): FishId => {
   let hash = 2166136261
   for (const char of `${uid}:${cast}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
@@ -113,6 +164,7 @@ export {
   DECORATIONS,
   FISH,
   PRODUCTION_LIMITS,
+  REQUIRED_PRODUCTION_FIELDS,
   RECIPES,
   WORKSHOPS,
   createProduction,

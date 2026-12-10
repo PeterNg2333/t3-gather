@@ -28,12 +28,16 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
       ] as const) {
         input.onPress(key, () => lobby.selectProjectile(kind))
       }
+      input.onPress('4', () => lobby.castSkill())
       input.onPress(' ', () => lobby.throwProjectile())
       input.onPress('escape', () => lobby.selectProjectile(null))
       input.onPress('e', () => lobby.enterPortal())
       detach = lobby.attach({
         projectile: (launch) => this.spawnProjectile(launch),
         reaction: (uid, kind) => this.playReaction(uid, kind),
+        damage: (uid, label, reduced) => this.showDamage(uid, label, reduced),
+        badges: (uid, badges) => this.showBadges(uid, badges),
+        effect: (spec, at, options) => this.playEffect(spec, at, options),
       })
     }
   }
@@ -42,6 +46,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     world: sceneWorld,
     theme,
     fallbackTheme: fallback,
+    getPersonalAppearance: () => ctx.session.get()?.personalAppearance,
     onFrame: (delta) => {
       lobby.update(delta, input?.direction() ?? null)
       scene.setEntities(lobby.get().entities)

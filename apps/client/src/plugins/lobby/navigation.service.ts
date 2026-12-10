@@ -4,10 +4,12 @@ import { findObjectApproach, findPath } from '@/engine/pathfinding.helper.ts'
 import type { MapObject, MotionState } from '@/engine/types.ts'
 import type { World } from '@/engine/world.ts'
 import type { Facing, GridPosition } from '@/kernel/sdk.ts'
+import { inArena } from '@/shared/lobby/arena/arena.helper.ts'
 
 interface NavigationRequest {
   tile: GridPosition
   object: MapObject | null
+  approach?: GridPosition
 }
 
 class LobbyNavigation {
@@ -32,12 +34,18 @@ class LobbyNavigation {
     return this.local.tile
   }
   get target(): GridPosition | null {
-    return this.request?.tile ?? this.waiting?.tile ?? null
+    return (
+      this.request?.approach ??
+      this.request?.tile ??
+      this.waiting?.approach ??
+      this.waiting?.tile ??
+      null
+    )
   }
 
-  walkTo(tile: GridPosition, object: MapObject | null): void {
+  walkTo(tile: GridPosition, object: MapObject | null, approach?: GridPosition): void {
     this.cancel()
-    this.waiting = { tile, object }
+    this.waiting = { tile, object, approach }
     const state = this.local.state
     const current = this.local.tile
     if (state.px === current.x && state.py === current.y) this.plan()
@@ -50,14 +58,18 @@ class LobbyNavigation {
     this.local.setDirection(null)
   }
 
-  knockback(direction: GridPosition): void {
+  setMount(mount: MotionState['mount']): void {
+    this.local.setMount(mount)
+  }
+
+  knockback(direction: GridPosition, tiles = 1): void {
     const heading = moveDirection({
       x: Math.abs(direction.x) < 0.4 ? 0 : direction.x,
       y: Math.abs(direction.y) < 0.4 ? 0 : direction.y,
     })
     if (!heading) return
     this.cancel()
-    this.local.knockback(heading)
+    this.local.knockback(heading, tiles)
   }
 
   update(delta: number, keyboard: MoveDirection | null): MotionState {
@@ -80,9 +92,11 @@ class LobbyNavigation {
     const request = this.waiting
     this.waiting = null
     if (!request) return
-    const path = request.object
-      ? findObjectApproach(this.world, this.tile, request.object)
-      : findPath(this.world, this.tile, request.tile)
+    const path = request.approach
+      ? findPath(this.world, this.tile, request.approach)
+      : request.object
+        ? findObjectApproach(this.world, this.tile, request.object)
+        : findPath(this.world, this.tile, request.tile)
     if (!path) return
     this.request = request
     this.route = path
@@ -90,6 +104,7 @@ class LobbyNavigation {
   }
 
   private reachedTile(): void {
+    if (inArena(this.tile)) this.setMount(undefined)
     if (this.waiting) return this.plan()
     if (!this.request) return
     this.route.shift()

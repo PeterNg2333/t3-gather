@@ -1,0 +1,322 @@
+import { describe, expect, test } from 'vitest'
+import { POND_CATALOG, FISH_IDS } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
+import { CROP_CATALOG, CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
+import { computeReadyAt, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { GUARD_DOG_CATALOG } from '@/plugins/games/qq-farm/model/constants.ts'
+import {
+  DECORATION_CATALOG,
+  DECORATION_IDS,
+} from '@/plugins/games/qq-farm/model/decorations.catalog.ts'
+import { rollsDogCatch } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
+import { CHECK_IN_REWARDS } from '@/plugins/games/qq-farm/model/daily.catalog.ts'
+import { orderFor } from '@/plugins/games/qq-farm/model/orders.helper.ts'
+import { setByproduct } from '@/plugins/games/qq-farm/model/production.helper.ts'
+import { applyFarmTransition } from '@/plugins/games/qq-farm/actions/farm.service.ts'
+import { establishedRoom, act, stockOf, dave } from './farm-overhaul.fixture.ts'
+import { alice, bob, carol, BASE_TIME } from './farm.fixture.ts'
+
+describe('six species have real positive-return pond lifecycles', () => {
+  test.for(FISH_IDS)('%s can be raised, harvested and sold at positive profit', (fishId) => {
+    let room = establishedRoom()
+    room = act(room, { type: 'upgrade-pond' })
+    room = act(room, { type: 'upgrade-pond' })
+    const before = room.players.alice.coins
+    const original = structuredClone(room)
+    room = act(room, { type: 'plant-fry', slot: 5, fishId })
+    expect(act(original, { type: 'plant-fry', slot: 5, fishId })).toEqual(room)
+    expect(() =>
+      act(room, { type: 'harvest-fish', slot: 5 }, BASE_TIME + POND_CATALOG[fishId].growMs - 1),
+    ).toThrow(/ready/)
+    room = act(room, { type: 'harvest-fish', slot: 5 }, BASE_TIME + POND_CATALOG[fishId].growMs)
+    expect(stockOf(room).fish[fishId]).toBe(4)
+    expect(stockOf(room).fishBook & (2 ** FISH_IDS.indexOf(fishId))).not.toBe(0)
+    room = act(room, { type: 'sell-fish', fishId })
+    expect(room.players.alice.coins).toBe(
+      before - POND_CATALOG[fishId].fryCost + 4 * POND_CATALOG[fishId].sellPrice,
+    )
+    expect(room.players.alice.coins).toBeGreaterThan(before)
+    expect(() =>
+      act(room, { type: 'harvest-fish', slot: 5 }, BASE_TIME + POND_CATALOG[fishId].growMs),
+    ).toThrow(/ready/)
+  })
+  test.for(FISH_IDS)(
+    '%s supports one scoop per visitor and keeps two fish for its owner',
+    (fishId) => {
+      let room = act(establishedRoom(), { type: 'plant-fry', slot: 0, fishId })
+      const ready = BASE_TIME + POND_CATALOG[fishId].growMs
+      expect(() =>
+        act(room, { type: 'steal-fish', ownerId: alice.uid, slot: 0 }, ready - 1, bob),
+      ).toThrow(/ready/)
+      room = act(room, { type: 'steal-fish', ownerId: alice.uid, slot: 0 }, ready, bob)
+      expect(() =>
+        act(room, { type: 'steal-fish', ownerId: alice.uid, slot: 0 }, ready, bob),
+      ).toThrow(/visited/)
+      room = act(room, { type: 'steal-fish', ownerId: alice.uid, slot: 0 }, ready, carol)
+      expect(() =>
+        act(room, { type: 'steal-fish', ownerId: alice.uid, slot: 0 }, ready, dave),
+      ).toThrow(/reserved/)
+      room = act(room, { type: 'harvest-fish', slot: 0 }, ready)
+      expect(stockOf(room).fish[fishId]).toBe(2)
+      expect(stockOf(room, bob.uid).fish[fishId]).toBe(1)
+      expect(stockOf(room, carol.uid).fish[fishId]).toBe(1)
+    },
+  )
+  test('pond level, slot, stock and permission failures preserve the input', () => {
+    let room = establishedRoom()
+    const before = structuredClone(room)
+    for (const slot of [-1, 2, 0.5, NaN])
+      expect(() => act(room, { type: 'plant-fry', slot, fishId: 'carp' })).toThrow(/slot/)
+    expect(() => act(room, { type: 'steal-fish', ownerId: alice.uid, slot: 0 })).toThrow(/own/)
+    expect(room).toEqual(before)
+    room.players.alice.level = 1
+    expect(() => act(room, { type: 'upgrade-pond' })).toThrow(/unlocked/)
+    room = establishedRoom()
+    room = act(room, { type: 'plant-fry', slot: 0, fishId: 'carp' })
+    stockOf(room).fish.carp = 999
+    const full = structuredClone(room)
+    expect(() => act(room, { type: 'harvest-fish', slot: 0 }, BASE_TIME + 600000)).toThrow(/full/)
+    expect(room).toEqual(full)
+  })
+})
+describe('all crops and atomic batch farming', () => {
+  test.for(CROP_IDS)('%s completes every season through harvest-all and plow-all', (cropId) => {
+    let room = establishedRoom()
+    const crop = CROP_CATALOG[cropId]
+    room.players.alice.seeds[cropId] = 1
+    room.players.alice.plots[0].soil = crop.minSoil
+    room = act(room, { type: 'plant', cropId, plotIndex: 0 })
+    const initial = room.players.alice.barn[cropId]
+    let now = BASE_TIME
+    for (let season = 0; season < crop.seasons; season++) {
+      now = computeReadyAt(room.players.alice.plots[0]) + 1
+      const original = structuredClone(room)
+      room = act(room, { type: 'harvest-all' }, now)
+      expect(act(original, { type: 'harvest-all' }, now)).toEqual(room)
+      expect(room.players.alice.plots[0].season).toBe(season < crop.seasons - 1 ? season + 2 : 0)
+    }
+    expect(room.players.alice.barn[cropId]).toBeGreaterThan(initial)
+    expect(stockOf(room).cropBook & (2 ** CROP_IDS.indexOf(cropId))).not.toBe(0)
+    room = act(room, { type: 'plow-all' }, now)
+    expect(room.players.alice.plots[0].cropId).toBeNull()
+    expect(room.players.alice.plots[0].withered).toBe(false)
+    if (cropId === 'fodder') {
+      const before = room.players.alice.barn.fodder
+      room = act(room, { type: 'add-fodder', quantity: 12, source: 'barn' }, now)
+      expect(room.players.alice.barn.fodder).toBe(before - 12)
+      expect(stockOf(room).fodder).toBe(12)
+    }
+  })
+  test('care-all clears each hazard and honors visitor help rewards and the daily cap', () => {
+    let room = establishedRoom()
+    room = act(room, { type: 'plant', cropId: 'radish', plotIndex: 0 })
+    room.players.alice.plots[0].sabotageWeeds = 3
+    room.players.alice.plots[0].sabotagePests = 3
+    const now = BASE_TIME + 250000
+    room = act(room, { type: 'care-all', ownerId: alice.uid }, now, bob)
+    const conditions = evaluatePlot(room.players.alice.plots[0], now)
+    expect(conditions).toMatchObject({ dry: false, weeds: 0, pests: 0 })
+    expect(room.players.bob.dailyHelps.count).toBeGreaterThanOrEqual(6)
+    expect(stockOf(room, bob.uid).dailyQuests!.helped).toBe(1)
+    room.players.bob.dailyHelps.count = 150
+    room.players.alice.plots[0].sabotageWeeds = 1
+    const before = room.players.bob.coins
+    room = act(room, { type: 'care-all', ownerId: alice.uid }, now, bob)
+    expect(room.players.bob.coins).toBe(before)
+  })
+  test('batch failure rolls back every plot and empty batches cannot award XP', () => {
+    let room = establishedRoom()
+    expect(() => act(room, { type: 'harvest-all' })).toThrow(/No mature/)
+    expect(() => act(room, { type: 'plow-all' })).toThrow(/No withered/)
+    expect(() => act(room, { type: 'care-all', ownerId: alice.uid })).toThrow(/No farm care/)
+    for (let plotIndex = 0; plotIndex < 2; plotIndex++)
+      room = act(room, { type: 'plant', cropId: 'radish', plotIndex })
+    room.players.alice.barn.radish = Number.MAX_SAFE_INTEGER
+    const before = structuredClone(room)
+    expect(() => act(room, { type: 'harvest-all' }, BASE_TIME + 300001)).toThrow(/corrupt/)
+    expect(room).toEqual(before)
+  })
+  test('soil upgrades enforce their fixed land and black-soil prerequisites', () => {
+    let room = establishedRoom()
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
+    for (const plot of room.players.alice.plots.slice(0, 12)) plot.unlocked = true
+    room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
+    for (const plot of room.players.alice.plots) plot.unlocked = true
+    room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
+    for (const plot of room.players.alice.plots.slice(0, 12)) plot.soil = 'black'
+    room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
+    expect(room.players.alice.plots[0].soil).toBe('gold')
+  })
+})
+describe('guard dog penalties and decorations', () => {
+  test.for(['shiba', 'spotted', 'husky'] as const)(
+    '%s catches proportionally and never makes a thief balance negative',
+    (breed) => {
+      let room = establishedRoom()
+      room = act(room, { type: 'adopt-dog', breed })
+      room.players.alice.plots[0].soil = 'gold'
+      room = act(room, { type: 'plant', cropId: 'ginseng', plotIndex: 0 })
+      const plot = room.players.alice.plots[0]
+      let now = computeReadyAt(plot) + 1
+      while (!rollsDogCatch(alice.uid, bob.uid, plot, room.players.alice.dog, now)) now++
+      for (const balance of [0, 3, 1000]) {
+        const original = structuredClone(room)
+        original.players.bob.coins = balance
+        const before = original.players.alice.coins
+        const result = applyFarmTransition(
+          original,
+          { type: 'steal', ownerId: alice.uid, plotIndex: 0 },
+          { player: bob, now },
+        )
+        const offer = GUARD_DOG_CATALOG[breed]
+        const penalty = Math.min(
+          balance,
+          Math.max(offer.minimumBite, CROP_CATALOG.ginseng.sellPrice * offer.biteMultiplier),
+        )
+        expect(result.feedback.bittenByDog).toBe(true)
+        expect(result.state.players.bob.coins).toBe(balance - penalty)
+        expect(result.state.players.alice.coins).toBe(before + penalty)
+        expect(result.state.players.bob.barn.ginseng).toBe(0)
+        expect(original.players.bob.coins).toBe(balance)
+      }
+    },
+  )
+  test('all six decorations award buy XP once and cap actual harvest bonuses at 25 percent', () => {
+    let room = establishedRoom()
+    room.players.alice.level = 100
+    for (const decorationId of DECORATION_IDS) {
+      const before = room.players.alice.xp
+      room = act(room, { type: 'buy-decoration', decorationId })
+      expect(room.players.alice.xp).toBe(before + DECORATION_CATALOG[decorationId].buyXp)
+      expect(() => act(room, { type: 'buy-decoration', decorationId })).toThrow(/already/)
+    }
+    room = act(room, { type: 'plant', cropId: 'radish', plotIndex: 0 })
+    const before = room.players.alice.xp
+    room = act(room, { type: 'harvest-all' }, BASE_TIME + 300001)
+    expect(room.players.alice.xp - before).toBe(15)
+  })
+})
+describe('daily progression and rolling check-in', () => {
+  test('all seven rewards pay once, day eight rolls over and a missed day resets the streak', () => {
+    let room = establishedRoom()
+    for (let index = 0; index < 8; index++) {
+      const reward = CHECK_IN_REWARDS[index % 7]
+      const before = structuredClone(room)
+      const now = BASE_TIME + index * 86400000
+      room = act(room, { type: 'check-in' }, now)
+      expect(act(before, { type: 'check-in' }, now)).toEqual(room)
+      expect(stockOf(room).checkIn!.streak).toBe((index % 7) + 1)
+      expect(room.players.alice.coins - before.players.alice.coins).toBe(reward.coins ?? 0)
+      expect(stockOf(room).fodder - stockOf(before).fodder).toBe(reward.fodder ?? 0)
+      for (const [key, count] of Object.entries(reward.items ?? {}))
+        expect(
+          room.players.alice.items[key as keyof typeof room.players.alice.items] -
+            before.players.alice.items[key as keyof typeof room.players.alice.items],
+        ).toBe(count)
+      expect(() => act(room, { type: 'check-in' }, now)).toThrow(/Already/)
+    }
+    room = act(room, { type: 'check-in' }, BASE_TIME + 10 * 86400000)
+    expect(stockOf(room).checkIn!.streak).toBe(1)
+  })
+  test('harvesting six crops unlocks its quest once and counters reset on the next day', () => {
+    let room = establishedRoom()
+    room.players.alice.seeds.radish = 6
+    for (let plotIndex = 0; plotIndex < 6; plotIndex++)
+      room = act(room, { type: 'plant', cropId: 'radish', plotIndex })
+    room = act(room, { type: 'harvest-all' }, BASE_TIME + 300001)
+    const before = room.players.alice.coins
+    room = act(room, { type: 'claim-daily-quest', questId: 'harvest' }, BASE_TIME + 300001)
+    expect(room.players.alice.coins - before).toBe(250)
+    expect(() =>
+      act(room, { type: 'claim-daily-quest', questId: 'harvest' }, BASE_TIME + 300001),
+    ).toThrow(/already/)
+    expect(() =>
+      act(room, { type: 'claim-daily-quest', questId: 'harvest' }, BASE_TIME + 86400000),
+    ).toThrow(/not complete/)
+  })
+  test.for(['produce', 'hazards'] as const)('pasture quest accepts its %s alternative', (mode) => {
+    let room = act(establishedRoom(), { type: 'buy-animal', species: 'chicken' })
+    if (mode === 'produce') {
+      room = act(room, { type: 'add-fodder', quantity: 4, source: 'barn' })
+      room = act(room, { type: 'collect-all-pasture' }, BASE_TIME + 45 * 60000)
+    } else {
+      for (let i = 0; i < 2; i++)
+        room = act(room, { type: 'swat-mosquito', ownerId: alice.uid }, BASE_TIME + 40 * 60000)
+    }
+    const before = room.players.alice.coins
+    room = act(room, { type: 'claim-daily-quest', questId: 'pasture' }, BASE_TIME + 45 * 60000)
+    expect(room.players.alice.coins - before).toBe(300)
+  })
+  test.for(['craft', 'order', 'friends'] as const)(
+    'workshop quest accepts its %s alternative',
+    (mode) => {
+      let room = establishedRoom()
+      let now = BASE_TIME
+      if (mode === 'craft') {
+        room = act(room, { type: 'upgrade-workshop' })
+        setByproduct(stockOf(room), 'milk', 2)
+        room = act(room, { type: 'start-machine', slot: 0, recipeId: 'cream' })
+        now += 600000
+        room = act(room, { type: 'collect-machine', slot: 0 }, now)
+      } else if (mode === 'order') {
+        const order = orderFor(room.players.alice, now, 0)
+        for (const item of order.ingredients) {
+          if (item.kind === 'crop') room.players.alice.barn[item.id] = item.quantity
+          else if (item.kind === 'byproduct') setByproduct(stockOf(room), item.id, item.quantity)
+          else if (item.kind === 'fish') stockOf(room).fish[item.id] = item.quantity
+          else stockOf(room).products[item.id] = item.quantity
+        }
+        room = act(
+          room,
+          { type: 'complete-order', slot: 0, dayKey: order.dayKey, generation: order.generation },
+          now,
+        )
+      } else {
+        room = act(room, { type: 'help-fodder', ownerId: bob.uid })
+        room = act(room, { type: 'help-fodder', ownerId: bob.uid })
+        expect(stockOf(room).dailyQuests!.helped).toBe(1)
+        room = act(room, { type: 'help-fodder', ownerId: carol.uid })
+        room = act(room, { type: 'help-fodder', ownerId: dave.uid })
+      }
+      const before = room.players.alice.coins
+      const normal = room.players.alice.items.fertilizerNormal
+      room = act(room, { type: 'claim-daily-quest', questId: 'workshop' }, now)
+      expect(room.players.alice.coins - before).toBe(400)
+      expect(room.players.alice.items.fertilizerNormal).toBe(normal + 1)
+    },
+  )
+  test('full reward storage and premature quest claims leave the save unchanged', () => {
+    const room = establishedRoom()
+    stockOf(room).fodder = 1000
+    const before = structuredClone(room)
+    expect(() => act(room, { type: 'check-in' })).toThrow(/fodder/)
+    expect(() => act(room, { type: 'claim-daily-quest', questId: 'harvest' })).toThrow(
+      /not complete/,
+    )
+    expect(room).toEqual(before)
+  })
+})
+
+test('partial stock sales keep the balance and reject a stale quantity', () => {
+  let room = establishedRoom()
+  const stock = stockOf(room)
+  stock.fish.carp = 5
+  stock.products.cream = 5
+  stock.poop = 5
+  setByproduct(stock, 'milk', 5)
+  const sales = [
+    { type: 'sell-fish', fishId: 'carp', quantity: 3 },
+    { type: 'sell-product', productId: 'cream', quantity: 3 },
+    { type: 'sell-product', productId: 'milk', quantity: 3 },
+    { type: 'sell-byproduct', byproductId: 'poop', quantity: 3 },
+  ] as const
+  for (const sale of sales) {
+    room = act(room, sale)
+    expect(() => act(room, sale)).toThrow(/quantity/)
+  }
+  const remaining = stockOf(room)
+  expect([remaining.fish.carp, remaining.products.cream, remaining.milk, remaining.poop]).toEqual([
+    2, 2, 2, 2,
+  ])
+})

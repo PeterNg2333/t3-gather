@@ -1,0 +1,535 @@
+.water-arena,
+.water-arena-notice {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.water-arena {
+  container-type: inline-size;
+}
+
+.water-arena-notice {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.water-arena-layout {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  max-width: 960px;
+  margin-inline: auto;
+  padding: clamp(8px, 3cqi, 24px);
+}
+
+@container (width >= 650px) {
+  .water-arena-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 0.6fr);
+    align-items: start;
+    min-height: 100%;
+  }
+}
+
+.water-arena-field,
+.water-arena-controls,
+.water-arena-roster {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.water-arena-field:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.water-arena-hint {
+  font-size: 0.875rem;
+}
+
+.water-arena-heading,
+.water-arena-roster h4,
+.water-arena-roster li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.water-arena-heading h3 {
+  font-size: clamp(1.15rem, 3cqi, 1.8rem);
+  font-weight: 750;
+}
+
+.water-arena-map-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.water-arena-clock,
+.water-arena-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.water-arena-clock[data-urgent='true'] {
+  font-weight: 800;
+}
+
+.water-arena-controls {
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--text), transparent 82%);
+  border-radius: 14px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.water-arena-controls p,
+.water-arena-notice p {
+  overflow-wrap: anywhere;
+}
+
+.water-arena-roster h4 {
+  font-weight: 700;
+}
+
+.water-arena-power {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text), transparent 94%);
+}
+
+.water-arena-power h4 {
+  font-weight: 750;
+}
+
+.water-arena-power ul {
+  display: grid;
+  gap: 6px;
+}
+
+.water-arena-power li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.water-arena-power li svg {
+  box-sizing: content-box;
+  width: 14px;
+  height: 14px;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--pickup-ink);
+  background: var(--pickup-fill);
+}
+
+.water-arena-roster li {
+  padding-block: 4px;
+}
+
+.water-arena-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.water-arena-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: #062736;
+  background: #75e2fb;
+  font-weight: 800;
+}
+
+.water-arena-number[data-team='1'] {
+  color: #44220d;
+  background: #ffc494;
+}
+
+.water-arena-number {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+
+.water-arena-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.water-arena-actions button {
+  touch-action: none;
+}
+
+.water-arena-actions button:last-child {
+  grid-column: 1 / -1;
+  touch-action: manipulation;
+}
+
+.water-arena-actions button,
+.water-arena-controls button,
+.water-arena-notice button {
+  display: flex;
+  min-height: 44px;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--text), transparent 58%);
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+.water-arena button[data-primary] {
+  border-color: #08666c;
+  color: #f4fffe;
+  background: #08666c;
+}
+
+.water-arena-controls button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.water-arena-actions button:hover,
+.water-arena-controls button:not(:disabled):hover,
+.water-arena-notice button:hover {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.water-arena :focus-visible,
+.water-arena-notice :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.water-arena button[data-primary]:focus-visible {
+  outline-color: var(--text);
+}
+
+.water-arena-controls summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: 700;
+}
+
+.water-arena-controls details p + p {
+  margin-top: 8px;
+}
+
+.water-arena-error {
+  font-weight: 700;
+}
+
+.water-arena-board {
+  width: 100%;
+  aspect-ratio: 9 / 7;
+  padding: clamp(6px, 1.8cqi, 14px);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 12% 18%, #ffffff33 0 6%, transparent 7%),
+    radial-gradient(circle at 88% 84%, #ffffff26 0 5%, transparent 6%),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 14px, #ffffff14 15px 16px),
+    linear-gradient(160deg, #2b8fb8, #165d86);
+  box-shadow:
+    inset 0 0 0 3px #d8f6ff80,
+    0 6px 18px #0b334a40;
+}
+
+.water-arena-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 3px #f7fffdd9,
+    0 0 0 7px #7fd6e680;
+}
+
+.water-arena-scenery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.water-arena-ripples {
+  animation: water-arena-drift 6s linear infinite;
+}
+
+@keyframes water-arena-drift {
+  to {
+    transform: translateX(-28px);
+  }
+}
+
+.water-arena-spawn {
+  fill: #75e2fb33;
+  stroke: #1a7f9c;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.water-arena-spawn[data-team='1'] {
+  fill: #ffc49433;
+  stroke: #b0612b;
+}
+
+.water-arena-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+
+.water-arena-tile[data-tile='crate']::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 12%;
+  background:
+    linear-gradient(135deg, transparent 44%, #8a5634 45% 55%, transparent 56%),
+    linear-gradient(45deg, transparent 44%, #8a5634 45% 55%, transparent 56%),
+    repeating-linear-gradient(0deg, #c98d55 0 30%, #b27744 31% 33%);
+  box-shadow:
+    inset 0 0 0 2px #6e3f20,
+    inset 0 3px 0 #e8b47a,
+    0 4px 0 #6e3f20,
+    0 6px 6px #2d1a0b55;
+}
+
+.water-arena-tile[data-splash='true']::after {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  z-index: 2;
+  border-radius: 30%;
+  background:
+    radial-gradient(circle at 30% 30%, #ffffff 0 10%, transparent 11%),
+    radial-gradient(circle at 70% 62%, #ffffffcc 0 8%, transparent 9%),
+    radial-gradient(circle at 50% 50%, #e9fdff 0 30%, #7ad7f5 55%, #2a9ed0cc 80%);
+  box-shadow: 0 0 10px #bff4ffcc;
+  animation: water-arena-splash 350ms ease-out both;
+}
+
+@keyframes water-arena-splash {
+  from {
+    transform: scale(0.4);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes water-arena-bob {
+  50% {
+    translate: 0 -4%;
+  }
+}
+
+.water-arena-pawn {
+  position: absolute;
+  z-index: 3;
+  width: calc(100% / 9);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  transition:
+    left 120ms linear,
+    top 120ms linear;
+}
+
+.water-arena-pawn::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 8%;
+  height: 18%;
+  border: 2px solid #1a7f9c;
+  border-radius: 50%;
+  background: #0b2a3a40;
+}
+
+.water-arena-pawn[data-team='1']::after {
+  border-color: #c0662a;
+}
+
+.water-arena-blob {
+  position: absolute;
+  inset: 16%;
+  z-index: 1;
+  border: 2px solid #0c2832;
+  border-radius: 50% 50% 44% 44%;
+  background:
+    radial-gradient(circle at 36% 44%, #0c2832 0 6%, transparent 7%),
+    radial-gradient(circle at 64% 44%, #0c2832 0 6%, transparent 7%),
+    radial-gradient(ellipse at 50% 66%, #ff8f9f 0 7%, transparent 8%),
+    radial-gradient(circle at 32% 24%, #ffffffb3 0 10%, transparent 12%),
+    linear-gradient(180deg, #a6f0ff, #3fbfe3);
+}
+
+.water-arena-pawn[data-team='1'] .water-arena-blob {
+  border-color: #44220d;
+  background:
+    radial-gradient(circle at 36% 44%, #3a1a08 0 6%, transparent 7%),
+    radial-gradient(circle at 64% 44%, #3a1a08 0 6%, transparent 7%),
+    radial-gradient(ellipse at 50% 66%, #e0566c 0 7%, transparent 8%),
+    radial-gradient(circle at 32% 24%, #ffffffb3 0 10%, transparent 12%),
+    linear-gradient(180deg, #ffd9b0, #f59a55);
+}
+
+.water-arena-avatar {
+  position: absolute;
+  z-index: 1;
+  bottom: 16%;
+  left: 50%;
+  height: 120%;
+  translate: -50% 0;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px #ffffffcc);
+}
+
+.water-arena-avatar[data-flip='true'] {
+  scale: -1 1;
+}
+
+.water-arena-avatar[data-pixel='true'] {
+  image-rendering: pixelated;
+}
+
+.water-arena-avatar-tint {
+  position: absolute;
+  inset: 0;
+  mask-repeat: no-repeat;
+  mix-blend-mode: multiply;
+}
+
+.water-arena-pawn-tag {
+  position: absolute;
+  z-index: 2;
+  right: 2%;
+  bottom: 0;
+  display: grid;
+  min-width: 36%;
+  place-items: center;
+  padding-inline: 2px;
+  border-radius: 6px;
+  color: #062736;
+  background: #f4fffe;
+  font-size: clamp(0.5rem, 1.4cqi, 0.75rem);
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 0 0 0 1px #0c283299;
+}
+
+.water-arena-pawn[data-self='true'] .water-arena-pawn-tag {
+  color: #f4fffe;
+  background: #08666c;
+}
+
+.water-arena-pawn[data-trapped='true']::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: -22% -4% 0;
+  border: 2px solid #ffffffd9;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 28%, #ffffff 0 7%, transparent 9%),
+    radial-gradient(circle at 50% 50%, #c8f4ff40 0 55%, #7fd6f570 75%, #b8ecffb3 100%);
+  animation: water-arena-wobble 900ms ease-in-out infinite;
+}
+
+@keyframes water-arena-wobble {
+  50% {
+    transform: scale(1.06, 0.95);
+  }
+}
+
+.water-arena-balloon {
+  position: absolute;
+  z-index: 2;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50% 50% 48% 48%;
+  background:
+    radial-gradient(circle at 34% 30%, #ffffff 0 9%, transparent 11%),
+    radial-gradient(circle at 50% 55%, #8fe6ff, #2a8fe0 65%, #1a5fb0);
+  box-shadow:
+    0 0 0 2px #0f3d6e,
+    0 5px 4px -2px #0b2a3a80;
+  animation: water-arena-pulse 600ms ease-in-out infinite alternate;
+}
+
+.water-arena-balloon::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  width: 16%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 30%;
+  background: #1a5fb0;
+}
+
+.water-arena-balloon[data-urgent='true'] {
+  animation-duration: 160ms;
+  background:
+    radial-gradient(circle at 34% 30%, #ffffff 0 9%, transparent 11%),
+    radial-gradient(circle at 50% 55%, #c2f3ff, #4aa9ff 60%, #ff6b8b);
+}
+
+@keyframes water-arena-pulse {
+  to {
+    transform: scale(1.1, 0.94);
+  }
+}
+
+.water-arena-fuse {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: clamp(0.5rem, 1.3cqi, 0.75rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #0b2a50;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water-arena-pawn {
+    transition: none;
+  }
+
+  .water-arena *,
+  .water-arena *::before,
+  .water-arena *::after {
+    animation: none !important;
+  }
+}

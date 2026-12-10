@@ -1,16 +1,27 @@
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/asset-loader.ts'
 import { AvatarService } from '@/engine/avatar.ts'
-import type { LobbyEntity, LobbySceneConfig, ProjectileLaunch } from '@/engine/types.ts'
+import type {
+  FxPlayOptions,
+  LobbyEntity,
+  LobbySceneConfig,
+  ProjectileLaunch,
+  TilePoint,
+} from '@/engine/types.ts'
+import type { EffectSpec } from '@/shared/lobby/fx/fx.types.ts'
 import { LOBBY_FALLBACK } from '@/shared/constants.ts'
 import { clamp } from '@/shared/helpers/index.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { ThemeResolver } from '@/shared/lobby/theme.resolver.ts'
 import type { ProjectileKind } from '@/shared/types.ts'
 import { LobbyDecorLayer } from './lobby-decor.layer.ts'
+import { LobbyFxLayer } from './lobby-fx.layer.ts'
 import { LobbyEntityLayer } from './lobby-entity.layer.ts'
 import { LOBBY_LAYOUT, worldToTile } from './lobby-layout.helper.ts'
 import { LobbyProjectileLayer } from './lobby-projectile.layer.ts'
+import type { CombatLabel } from '@/shared/lobby/skill/combat-text.helper.ts'
+import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
+import { LobbyCombatLayer } from './lobby-combat.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
 import { lobbyCameraZoom } from './lobby-camera.helper.ts'
@@ -34,6 +45,8 @@ interface LobbyLayers {
   reactions: LobbyReactionLayer
   entities: LobbyEntityLayer
   projectiles: LobbyProjectileLayer
+  fx: LobbyFxLayer
+  combat: LobbyCombatLayer
 }
 
 class LobbyScene extends Phaser.Scene {
@@ -88,8 +101,17 @@ class LobbyScene extends Phaser.Scene {
       tiles: new LobbyTileLayer(this, world, this.tileSize, this.assetLoader),
       decor: new LobbyDecorLayer(this, world, this.tileSize, this.assetLoader),
       reactions,
-      entities: new LobbyEntityLayer(this, this.tileSize, this.avatarService, reactions),
+      entities: new LobbyEntityLayer(
+        this,
+        this.tileSize,
+        this.avatarService,
+        reactions,
+        this.assetLoader,
+        this.config.getPersonalAppearance,
+      ),
       projectiles: new LobbyProjectileLayer(this, world, this.tileSize, this.assetLoader),
+      fx: new LobbyFxLayer(this, this.tileSize),
+      combat: new LobbyCombatLayer(this, this.tileSize),
     }
 
     this.applyThemeVisuals(this.layers)
@@ -97,6 +119,7 @@ class LobbyScene extends Phaser.Scene {
 
     this.input.on(LOBBY_SCENE_CONFIG.events.pointerDown, this.handlePointerDown)
     this.scale.on(LOBBY_SCENE_CONFIG.events.resize, this.fitCamera)
+    this.game.renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, this.redrawTilesAfterRestore)
     this.events.once(LOBBY_SCENE_CONFIG.events.shutdown, () => this.handleShutdown())
   }
 
@@ -118,7 +141,8 @@ class LobbyScene extends Phaser.Scene {
       layers.projectiles.update(clampedDelta, targets, this.config.onProjectileHit)
     }
     layers.reactions.update()
-    layers.entities.layout()
+    layers.entities.layout(this.activeNamespace)
+    layers.combat.update((entityId) => layers.entities.spriteOf(entityId))
   }
 
   setEntities(entities: readonly LobbyEntity[]): void {
@@ -130,8 +154,23 @@ class LobbyScene extends Phaser.Scene {
     this.layers?.projectiles.spawn(launch, this.activeTheme, this.activeNamespace)
   }
 
+  playEffect(spec: EffectSpec, at: TilePoint, options?: FxPlayOptions): boolean {
+    if (!this.layers) return false
+    this.layers.fx.play(spec, at, options)
+    return true
+  }
+
   playReaction(entityId: string, kind: ProjectileKind): void {
     this.layers?.reactions.play(entityId, kind, this.layers.entities.spriteOf(entityId))
+  }
+
+  showDamage(entityId: string, label: CombatLabel, reduced: boolean): void {
+    const layers = this.layers
+    layers?.combat.damage(layers.entities.spriteOf(entityId), label, { reduced })
+  }
+
+  showBadges(entityId: string, badges: readonly StatusBadge[]): void {
+    this.layers?.combat.badges(entityId, badges)
   }
 
   async setTheme(nextTheme: LobbyTheme): Promise<void> {
@@ -187,13 +226,18 @@ class LobbyScene extends Phaser.Scene {
 
     layers.projectiles.clear()
     layers.reactions.clear()
+    layers.fx.clear()
+    layers.combat.clear()
     layers.tiles.render(theme, this.activeNamespace)
     layers.decor.render(theme, this.activeNamespace, zoom)
     layers.entities.setTheme(
       { ...this.config.avatarPresets, ...theme.avatars },
       theme.nameTag,
       zoom,
+      this.activeNamespace,
       theme.avatarActions,
+      theme.appearancePackages,
+      theme.appearanceAssets,
     )
     this.fitCamera()
   }
@@ -228,8 +272,14 @@ class LobbyScene extends Phaser.Scene {
     this.config.onPointerDown?.(worldToTile(worldPoint, this.tileSize))
   }
 
+  private readonly redrawTilesAfterRestore = (): void => {
+    if (this.isShutdown || !this.layers) return
+    this.layers.tiles.render(this.activeTheme, this.activeNamespace)
+  }
+
   private handleShutdown(): void {
     this.isShutdown = true
+    this.game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, this.redrawTilesAfterRestore)
     this.input.off(LOBBY_SCENE_CONFIG.events.pointerDown, this.handlePointerDown)
     this.scale.off(LOBBY_SCENE_CONFIG.events.resize, this.fitCamera)
 
@@ -237,6 +287,8 @@ class LobbyScene extends Phaser.Scene {
     this.layers = null
     layers?.projectiles.clear()
     layers?.reactions.clear()
+    layers?.fx.clear()
+    layers?.combat.clear()
     layers?.entities.destroy()
     layers?.decor.destroy()
     layers?.tiles.destroy()

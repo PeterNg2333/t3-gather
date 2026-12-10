@@ -32,6 +32,10 @@ const createFakeSession = (uid = 'alice') => {
     setLocation: vi.fn(async () => {}),
     setT3Activity: vi.fn(async () => {}),
     setInGame: vi.fn(),
+    watchInteractions: vi.fn((_skinId, receive) => {
+      receive({})
+      return () => {}
+    }),
   } satisfies Partial<PresencePort>
   const session: SessionPort = {
     me: { uid, displayName: 'Alice', avatar: { presetId: 'default' } },

@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   doc,
+  deleteDoc,
   limit,
   onSnapshot,
   orderBy,
@@ -29,6 +30,7 @@ import type {
   DataWriter,
   DocRef,
   FailHandler,
+  PatchDoc,
   QuerySpec,
   ReceiveDoc,
   ReceiveDocs,
@@ -57,6 +59,10 @@ class FirestoreAdapter implements DataPort {
   constructor(firestore: Firestore, context: FirestoreContext) {
     this.firestore = firestore
     this.context = context
+  }
+
+  remove<TName extends CollectionName>(ref: DocRef<TName>): Promise<void> {
+    return deleteDoc(this.docRef(ref))
   }
 
   watchDoc<TName extends CollectionName>(
@@ -101,10 +107,7 @@ class FirestoreAdapter implements DataPort {
     return setDoc(this.docRef(ref), encodeDoc(data))
   }
 
-  update<TName extends CollectionName>(
-    ref: DocRef<TName>,
-    data: Partial<WriteDoc<TName>>,
-  ): Promise<void> {
+  update<TName extends CollectionName>(ref: DocRef<TName>, data: PatchDoc<TName>): Promise<void> {
     return updateDoc(this.docRef(ref), encodeDoc(data))
   }
 

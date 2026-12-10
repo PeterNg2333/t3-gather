@@ -46,6 +46,19 @@ describe('PositionPublisher', () => {
     expect(writes).toHaveLength(1)
   })
 
+  test('publishes stationary mount changes through the existing throttle without idle writes', () => {
+    publisher.publish(at(3, { m: false }))
+    publisher.publish(at(3, { m: false, mount: 'horse' }))
+    vi.advanceTimersByTime(200)
+    expect(writes.map((sample) => sample.mount)).toEqual([undefined, 'horse'])
+    publisher.publish(at(3, { m: false, mount: 'horse' }))
+    vi.advanceTimersByTime(200)
+    expect(writes).toHaveLength(2)
+    publisher.publish(at(3, { m: false }))
+    vi.advanceTimersByTime(200)
+    expect(writes.map((sample) => sample.mount)).toEqual([undefined, 'horse', undefined])
+  })
+
   test('limits straight movement to 5 writes per second', () => {
     publisher.publish(at(0))
     for (let step = 1; step <= 20; step += 1) {

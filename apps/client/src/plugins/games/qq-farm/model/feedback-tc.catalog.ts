@@ -1,4 +1,30 @@
+import { OVERHAUL_TC } from './feedback-overhaul-tc.catalog.ts'
+import type { FarmTextKey } from './locale.helper.ts'
+import type { FarmAction } from './types.ts'
+
+const SUCCESS_KEYS: Partial<Record<FarmAction['type'], FarmTextKey>> = {
+  plant: 'planted',
+  harvest: 'harvested',
+  water: 'watered',
+  weed: 'weeded',
+  spray: 'sprayed',
+  plow: 'cleared',
+  fertilize: 'fertilized',
+  'expand-plot': 'expanded',
+  'upgrade-soil': 'upgraded',
+  'buy-seed': 'bought',
+  'buy-item': 'bought',
+  'sell-crop': 'sold',
+  'sell-all': 'sold',
+  'adopt-dog': 'adopted',
+  'feed-dog': 'fed',
+  steal: 'stolen',
+  'sabotage-weed': 'pranked',
+  'sabotage-pest': 'pranked',
+}
+
 const ERROR_TC: Record<string, string> = {
+  ...OVERHAUL_TC,
   'This plot does not need water right now.': '這塊田地暫時不需要澆水。',
   'There are no weeds on this plot.': '這塊田地沒有雜草。',
   'There are no pests on this plot.': '這塊田地沒有害蟲。',
@@ -109,8 +135,14 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
     format: (match) => `加工坊已解鎖第 ${match[1]} 級。`,
   },
   {
-    pattern: /^Unlocks at Farm Lv\.(\d+)\.$/,
-    format: (match) => `需要農場等級 ${match[1]}。`,
+    pattern: /^Unlocks at (Farm|Pasture|Workshop) Lv\.(\d+)\.$/,
+    format: (match) =>
+      `需要${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}等級 ${match[2]}。`,
+  },
+  {
+    pattern: /^Reached (Farm|Pasture|Workshop) Lv\.(\d+)! Earned \+(\d+) bonus coins\.$/,
+    format: (match) =>
+      `${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}升至等級 ${match[2]}！獲得 ${match[3]} 金幣獎勵。`,
   },
   {
     pattern: /^Sold (produce|fish) for (\d+) coins\.$/,
@@ -133,4 +165,4 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
   { pattern: /prank|weeds|bugs/, format: () => '這塊田地目前不能再進行此惡作劇。' },
 ]
 
-export { CROP_MESSAGE_RULES, ERROR_TC, FARM_MESSAGE_RULES }
+export { CROP_MESSAGE_RULES, ERROR_TC, FARM_MESSAGE_RULES, SUCCESS_KEYS }

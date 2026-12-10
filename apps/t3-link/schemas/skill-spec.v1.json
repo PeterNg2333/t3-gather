@@ -1,0 +1,687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "kind": {
+      "type": "string",
+      "const": "skill"
+    },
+    "name": {
+      "type": "string"
+    },
+    "flavor": {
+      "type": "string"
+    },
+    "skillKind": {
+      "type": "string",
+      "enum": ["attack", "defence", "buff", "debuff"]
+    },
+    "element": {
+      "type": "string",
+      "enum": ["fire", "water", "snow", "light", "shadow", "nature", "arcane", "neutral"]
+    },
+    "shape": {
+      "type": "string",
+      "enum": ["single", "line", "cone", "circle", "self"]
+    },
+    "rangeTiles": {
+      "type": "number"
+    },
+    "radiusTiles": {
+      "type": "number"
+    },
+    "delivery": {
+      "type": "string",
+      "enum": ["projectile", "instant", "fromSky", "groundBurst", "pillar", "orbit"]
+    },
+    "castMs": {
+      "type": "number"
+    },
+    "hits": {
+      "type": "number"
+    },
+    "tickMs": {
+      "type": "number"
+    },
+    "damage": {
+      "type": "number"
+    },
+    "status": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["none", "knockback", "shield", "guard", "haste", "slow", "freeze", "silence"]
+        },
+        "magnitude": {
+          "type": "number"
+        },
+        "durationMs": {
+          "type": "number"
+        }
+      },
+      "required": ["type", "magnitude", "durationMs"],
+      "additionalProperties": false
+    },
+    "stacking": {
+      "type": "string",
+      "enum": ["refresh", "ignore"]
+    },
+    "cooldownMs": {
+      "type": "number"
+    },
+    "palette": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "type": "string"
+        },
+        "secondary": {
+          "type": "string"
+        },
+        "glow": {
+          "type": "string"
+        },
+        "gradient": {
+          "type": "string",
+          "enum": ["none", "radial", "vertical"]
+        }
+      },
+      "required": ["primary", "secondary", "glow", "gradient"],
+      "additionalProperties": false
+    },
+    "damageText": {
+      "type": "string",
+      "enum": ["starburst", "plain", "crit", "none"]
+    },
+    "statusIcon": {
+      "type": "string",
+      "enum": [
+        "none",
+        "runes",
+        "rings",
+        "cardSuits",
+        "stars",
+        "snowflakes",
+        "petals",
+        "hearts",
+        "leaves",
+        "flames",
+        "bubbles",
+        "feathers",
+        "notes",
+        "gifts"
+      ]
+    },
+    "shake": {
+      "type": "number"
+    },
+    "flash": {
+      "type": "number"
+    },
+    "phases": {
+      "type": "object",
+      "properties": {
+        "windup": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "piece": {
+                "type": "string",
+                "enum": [
+                  "pillar",
+                  "ringHalo",
+                  "magicCircle",
+                  "burst",
+                  "projectile",
+                  "orbit",
+                  "rain",
+                  "drop",
+                  "flyAcross",
+                  "aura",
+                  "summon",
+                  "wings",
+                  "crest",
+                  "sparkle",
+                  "groundCrack",
+                  "slash",
+                  "vortex",
+                  "swirl",
+                  "orb",
+                  "eruption",
+                  "lightning",
+                  "shockwave",
+                  "beam",
+                  "meteor",
+                  "spikes",
+                  "cross",
+                  "cone",
+                  "claw",
+                  "blades",
+                  "fissure",
+                  "explosion",
+                  "puddle",
+                  "chains",
+                  "barrier",
+                  "implode",
+                  "vines",
+                  "smoke",
+                  "rays",
+                  "portal",
+                  "wave",
+                  "wisps",
+                  "confetti",
+                  "rainbow",
+                  "cloud",
+                  "speedLines",
+                  "heal",
+                  "spotlight",
+                  "glitch",
+                  "bubbles",
+                  "notes",
+                  "coins"
+                ]
+              },
+              "anchor": {
+                "type": "string",
+                "enum": ["caster", "target", "screen"]
+              },
+              "depth": {
+                "type": "string",
+                "enum": ["ground", "body", "overhead", "sky"]
+              },
+              "motion": {
+                "type": "string",
+                "enum": [
+                  "static",
+                  "rise",
+                  "fall",
+                  "arc",
+                  "line",
+                  "orbit",
+                  "spiral",
+                  "pulse",
+                  "sweep"
+                ]
+              },
+              "motif": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "runes",
+                  "rings",
+                  "cardSuits",
+                  "stars",
+                  "snowflakes",
+                  "petals",
+                  "hearts",
+                  "leaves",
+                  "flames",
+                  "bubbles",
+                  "feathers",
+                  "notes",
+                  "gifts"
+                ]
+              },
+              "sprite": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "card",
+                  "gift",
+                  "tree",
+                  "sleigh",
+                  "star",
+                  "snowflake",
+                  "petal",
+                  "lantern",
+                  "firework",
+                  "feather",
+                  "crystal",
+                  "heart",
+                  "balloon",
+                  "bird",
+                  "snowman",
+                  "custom1",
+                  "custom2"
+                ]
+              },
+              "color": {
+                "type": "string",
+                "enum": ["primary", "secondary", "glow"]
+              },
+              "blend": {
+                "type": "string",
+                "enum": ["add", "normal"]
+              },
+              "scale": {
+                "type": "number"
+              },
+              "count": {
+                "type": "number"
+              },
+              "startMs": {
+                "type": "number"
+              },
+              "durationMs": {
+                "type": "number"
+              },
+              "spin": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "piece",
+              "anchor",
+              "depth",
+              "motion",
+              "motif",
+              "sprite",
+              "color",
+              "blend",
+              "scale",
+              "count",
+              "startMs",
+              "durationMs",
+              "spin"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "impact": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "piece": {
+                "type": "string",
+                "enum": [
+                  "pillar",
+                  "ringHalo",
+                  "magicCircle",
+                  "burst",
+                  "projectile",
+                  "orbit",
+                  "rain",
+                  "drop",
+                  "flyAcross",
+                  "aura",
+                  "summon",
+                  "wings",
+                  "crest",
+                  "sparkle",
+                  "groundCrack",
+                  "slash",
+                  "vortex",
+                  "swirl",
+                  "orb",
+                  "eruption",
+                  "lightning",
+                  "shockwave",
+                  "beam",
+                  "meteor",
+                  "spikes",
+                  "cross",
+                  "cone",
+                  "claw",
+                  "blades",
+                  "fissure",
+                  "explosion",
+                  "puddle",
+                  "chains",
+                  "barrier",
+                  "implode",
+                  "vines",
+                  "smoke",
+                  "rays",
+                  "portal",
+                  "wave",
+                  "wisps",
+                  "confetti",
+                  "rainbow",
+                  "cloud",
+                  "speedLines",
+                  "heal",
+                  "spotlight",
+                  "glitch",
+                  "bubbles",
+                  "notes",
+                  "coins"
+                ]
+              },
+              "anchor": {
+                "type": "string",
+                "enum": ["caster", "target", "screen"]
+              },
+              "depth": {
+                "type": "string",
+                "enum": ["ground", "body", "overhead", "sky"]
+              },
+              "motion": {
+                "type": "string",
+                "enum": [
+                  "static",
+                  "rise",
+                  "fall",
+                  "arc",
+                  "line",
+                  "orbit",
+                  "spiral",
+                  "pulse",
+                  "sweep"
+                ]
+              },
+              "motif": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "runes",
+                  "rings",
+                  "cardSuits",
+                  "stars",
+                  "snowflakes",
+                  "petals",
+                  "hearts",
+                  "leaves",
+                  "flames",
+                  "bubbles",
+                  "feathers",
+                  "notes",
+                  "gifts"
+                ]
+              },
+              "sprite": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "card",
+                  "gift",
+                  "tree",
+                  "sleigh",
+                  "star",
+                  "snowflake",
+                  "petal",
+                  "lantern",
+                  "firework",
+                  "feather",
+                  "crystal",
+                  "heart",
+                  "balloon",
+                  "bird",
+                  "snowman",
+                  "custom1",
+                  "custom2"
+                ]
+              },
+              "color": {
+                "type": "string",
+                "enum": ["primary", "secondary", "glow"]
+              },
+              "blend": {
+                "type": "string",
+                "enum": ["add", "normal"]
+              },
+              "scale": {
+                "type": "number"
+              },
+              "count": {
+                "type": "number"
+              },
+              "startMs": {
+                "type": "number"
+              },
+              "durationMs": {
+                "type": "number"
+              },
+              "spin": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "piece",
+              "anchor",
+              "depth",
+              "motion",
+              "motif",
+              "sprite",
+              "color",
+              "blend",
+              "scale",
+              "count",
+              "startMs",
+              "durationMs",
+              "spin"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "linger": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "piece": {
+                "type": "string",
+                "enum": [
+                  "pillar",
+                  "ringHalo",
+                  "magicCircle",
+                  "burst",
+                  "projectile",
+                  "orbit",
+                  "rain",
+                  "drop",
+                  "flyAcross",
+                  "aura",
+                  "summon",
+                  "wings",
+                  "crest",
+                  "sparkle",
+                  "groundCrack",
+                  "slash",
+                  "vortex",
+                  "swirl",
+                  "orb",
+                  "eruption",
+                  "lightning",
+                  "shockwave",
+                  "beam",
+                  "meteor",
+                  "spikes",
+                  "cross",
+                  "cone",
+                  "claw",
+                  "blades",
+                  "fissure",
+                  "explosion",
+                  "puddle",
+                  "chains",
+                  "barrier",
+                  "implode",
+                  "vines",
+                  "smoke",
+                  "rays",
+                  "portal",
+                  "wave",
+                  "wisps",
+                  "confetti",
+                  "rainbow",
+                  "cloud",
+                  "speedLines",
+                  "heal",
+                  "spotlight",
+                  "glitch",
+                  "bubbles",
+                  "notes",
+                  "coins"
+                ]
+              },
+              "anchor": {
+                "type": "string",
+                "enum": ["caster", "target", "screen"]
+              },
+              "depth": {
+                "type": "string",
+                "enum": ["ground", "body", "overhead", "sky"]
+              },
+              "motion": {
+                "type": "string",
+                "enum": [
+                  "static",
+                  "rise",
+                  "fall",
+                  "arc",
+                  "line",
+                  "orbit",
+                  "spiral",
+                  "pulse",
+                  "sweep"
+                ]
+              },
+              "motif": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "runes",
+                  "rings",
+                  "cardSuits",
+                  "stars",
+                  "snowflakes",
+                  "petals",
+                  "hearts",
+                  "leaves",
+                  "flames",
+                  "bubbles",
+                  "feathers",
+                  "notes",
+                  "gifts"
+                ]
+              },
+              "sprite": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "card",
+                  "gift",
+                  "tree",
+                  "sleigh",
+                  "star",
+                  "snowflake",
+                  "petal",
+                  "lantern",
+                  "firework",
+                  "feather",
+                  "crystal",
+                  "heart",
+                  "balloon",
+                  "bird",
+                  "snowman",
+                  "custom1",
+                  "custom2"
+                ]
+              },
+              "color": {
+                "type": "string",
+                "enum": ["primary", "secondary", "glow"]
+              },
+              "blend": {
+                "type": "string",
+                "enum": ["add", "normal"]
+              },
+              "scale": {
+                "type": "number"
+              },
+              "count": {
+                "type": "number"
+              },
+              "startMs": {
+                "type": "number"
+              },
+              "durationMs": {
+                "type": "number"
+              },
+              "spin": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "piece",
+              "anchor",
+              "depth",
+              "motion",
+              "motif",
+              "sprite",
+              "color",
+              "blend",
+              "scale",
+              "count",
+              "startMs",
+              "durationMs",
+              "spin"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["windup", "impact", "linger"],
+      "additionalProperties": false
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "number"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["size", "colors", "rows"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "v",
+    "kind",
+    "name",
+    "flavor",
+    "skillKind",
+    "element",
+    "shape",
+    "rangeTiles",
+    "radiusTiles",
+    "delivery",
+    "castMs",
+    "hits",
+    "tickMs",
+    "damage",
+    "status",
+    "stacking",
+    "cooldownMs",
+    "palette",
+    "damageText",
+    "statusIcon",
+    "shake",
+    "flash",
+    "phases",
+    "pictures"
+  ],
+  "additionalProperties": false
+}

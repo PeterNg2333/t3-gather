@@ -23,7 +23,7 @@ describe('new crops and save compatibility', () => {
       Reflect.deleteProperty(old.players.alice.barn, id)
       before.players.alice.seeds[id] = 0
     }
-    expect(normalizeRoomState(old)).toEqual(before)
+    expect(normalizeRoomState(old, alice.uid, BASE_TIME)).toEqual(before)
     expect(old.players.alice.seeds.tomato).toBeUndefined()
   })
   test.each(['tomato', 'eggplant', 'cosmos', 'marigold', 'daisy', 'tulip', 'lavender'] as const)(

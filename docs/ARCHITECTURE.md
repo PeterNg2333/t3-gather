@@ -131,6 +131,18 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
    - `/status/{uid}/sessions/{tabId}` tracks active tabs with `onDisconnect().remove()`, preserving `/status/{uid}/lastSeen`.
    - `/pos/{uid}` publishes quantized coordinates and stationary action IDs from the active tab at most **5 Hz** while moving (0 bytes idle) and unsubscribes while hidden or inside a game.
    - `/fx/{uid}` carries ephemeral lobby projectile shots, paused alongside `/pos`.
+   - `/skillFx/{uid}` carries ephemeral saved skill casts `{ k: 'skill', s, x, y, a, t, n }` on its own feed so projectile shots and skill casts never overwrite each other.
+   - `/skillEffects/{uid}` and `/skillVisuals/{uid}` hold separate revision bodies `{ s, spec }`.
+     Effect data uses bounded fields with server checks for power, damage, status, and cooldown.
+     The client caps effect JSON at 2048 characters. Visual data uses a JSON string capped at 6144 characters.
+     The first cast publishes both bodies and the pointer in one atomic update. Repeated casts update only the pointer.
+     Receivers load missing parts once from RTDB. They keep 64 revisions per part in persistent local caches.
+     Hidden visual effects do not require a visual download. Combat does not wait for visual data.
+     Body paths reject broad reads. Each account retains one latest effect body and one latest visual body.
+     Disconnect removes the pointer. The bounded shared caches survive another tab closing.
+     Receivers never use Firestore to resolve teammate casts. Existing saved skills need no migration.
+     Older browser builds do not publish these bodies. Reload clients after release.
+   - `/aifx/{uid}` is a small pointer `{ t, x, y }` for one `/ai` effect. `/aifxBody/{uid}` holds the effect spec `{ t, spec }` (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes all three, and rules require the same server time `t` in each. Rules allow one effect per 60 seconds and 20 per UTC day. Viewers receive only the pointer. A viewer reads the body once, only when it will play the effect, and keeps it in a local cache (`gather:fx-effects`, last 16 effects). The caster removes the pointer and the body when the effect ends. `onDisconnect` also removes them. Viewers skip effects that already ended and skip the elapsed part of a running effect.
 
 ### Cloud Firestore Collections
 
@@ -139,6 +151,7 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
 - `sceneObjects/{skinId}__{objectId}`: Collaborative per-skin lobby artwork overrides and added decorations (up to 64 active overrides per skin).
 - `conversations/{conversationId}` (`team-general` or canonical `dm_{minUid}_{maxUid}`) + `messages/{messageId}`: Group and private teammate chat with atomic batch updates verified by `getAfter`.
 - `userState/{uid}`: `{ readCursors }` per-user unread tracking.
+- `skills/{uid}`: `{ revision, generatedAt, spec }`, one saved `/skill` (at most 5 KB). Rules check every gameplay field, the power budget, and that the cooldown is at least two times the status duration. `spec.phases` (the visual layers) is stored as a JSON string of at most 2400 characters, because a field-by-field check of seven layers goes above the Firestore limit of 1000 rule expressions. The client cleans every layer when it reads the document. `generatedAt` must equal `request.time`, `revision` must increase by one, and a new save must come at least 10 minutes after the last one. Delete is not allowed.
 - `gameRooms/{gameId}__{roomId}`: Generic optimistic-concurrency (`revision + 1`) game state container with game-scoped rule validation (such as `qq-farm` and `personal-base`).
 - `invitations/{inviteId}`: Pending game invitations.
 

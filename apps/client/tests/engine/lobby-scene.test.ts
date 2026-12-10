@@ -6,12 +6,21 @@ vi.mock('phaser', () => {
       void config
     }
   }
-  return { default: { Scene: FakePhaserScene } }
+  return {
+    default: {
+      Scene: FakePhaserScene,
+      Renderer: { Events: { RESTORE_WEBGL: 'restorewebgl' } },
+    },
+  }
 })
 
 import { AvatarService } from '@/engine/avatar.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import { World } from '@/engine/world.ts'
+import { officeAppearance } from '@/plugins/skins/default/appearance.catalog.ts'
+import { officeAppearanceAssets } from '@/plugins/skins/default/art.manifest.ts'
+import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
+import { personalAssetKey } from '@/engine/scenes/personal-appearance-key.helper.ts'
 
 import {
   fn,
@@ -156,6 +165,27 @@ describe('LobbyScene', () => {
     expect(onFrame).toHaveBeenNthCalledWith(2, 16)
   })
 
+  test('redraws the floor after WebGL restoration and removes the renderer listener on shutdown', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    const floor = runtime.renderTexture()
+    const initialStamps = fn(floor, 'stamp').mock.calls.length
+
+    runtime.triggerRendererRestore()
+    expect(fn(floor, 'render')).toHaveBeenCalledTimes(2)
+    expect(fn(floor, 'stamp')).toHaveBeenCalledTimes(initialStamps * 2)
+
+    runtime.triggerShutdown()
+    runtime.triggerRendererRestore()
+    expect(fn(floor, 'render')).toHaveBeenCalledTimes(2)
+    expect(runtime.renderer.off).toHaveBeenCalledWith('restorewebgl', expect.any(Function))
+  })
+
   test('manages entity lifecycle, depth sorting, camera follow, and theme switching', async () => {
     const world = createWorld()
     const defaultTheme = createTheme('default', '#101820')
@@ -207,6 +237,36 @@ describe('LobbyScene', () => {
     expect(assetLoader.unloadNamespace).toHaveBeenCalledWith(scene, 'theme:2')
   })
 
+  test('camera follows ground position without inheriting walking bob or reaction lift', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    const entity = createEntity('me', 1, 1, { isSelf: true })
+    entity.motion.moving = true
+    scene.setEntities([entity])
+    const target = fn(runtime.camera, 'startFollow').mock.calls[0][0] as { x: number; y: number }
+    expect(target).toMatchObject({ x: 48, y: 64 })
+    scene.time.now = (Math.PI / 2) * 130
+    scene.update(scene.time.now, 16)
+    expect(target).toMatchObject({ x: 48, y: 64 })
+    scene.playReaction('me', 'water')
+    scene.time.now += 100
+    scene.update(scene.time.now, 16)
+    expect(target).toMatchObject({ x: 48, y: 64 })
+    entity.motion.px = 2
+    entity.motion.py = 3
+    scene.setEntities([entity])
+    expect(target).toMatchObject({ x: 80, y: 128 })
+    expect(fn(runtime.camera, 'startFollow')).toHaveBeenCalledOnce()
+    scene.setEntities([])
+    expect(fn(runtime.camera, 'stopFollow')).toHaveBeenCalledOnce()
+    runtime.triggerShutdown()
+  })
+
   test('drives sprite-sheet avatars from facing and walk frame', () => {
     const world = createWorld()
     const theme = createTheme('default', '#101820')
@@ -224,6 +284,348 @@ describe('LobbyScene', () => {
     const [, walkerSprite] = runtime.ofKind('sprite')
     expect(fn(walkerSprite, 'setTexture')).toHaveBeenLastCalledWith('theme:1:walker', 8)
     expect(fn(walkerSprite, 'setScale')).toHaveBeenLastCalledWith(1, 1)
+  })
+
+  test('advances official frames during render updates and mirrors the left side', () => {
+    const theme = createTheme('default', '#101820')
+    theme.appearancePackages = { [officeAppearance.packageId]: officeAppearance }
+    theme.avatars = { ...theme.avatars, default: { asset: 'hero' } }
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    for (const facing of ['down', 'up', 'right'])
+      runtime.registerTexture(`theme:1:appearance-avatar-one-${facing}`)
+    scene.create()
+
+    const official = createEntity('official', 1, 1, {
+      appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+      motion: { px: 1, py: 1, facing: 'right', moving: true, frame: 0 },
+    })
+    scene.setEntities([official])
+    const officialSprite = runtime.ofKind('sprite').at(-1)!
+    expect(fn(officialSprite, 'setTexture')).toHaveBeenLastCalledWith(
+      'theme:1:appearance-avatar-one-right',
+      'appearance-studio-avatar-one-v1-0-0-32-48',
+    )
+
+    scene.time.now = 150
+    scene.update(150, 16)
+    expect(fn(officialSprite, 'setTexture')).toHaveBeenLastCalledWith(
+      'theme:1:appearance-avatar-one-right',
+      'appearance-studio-avatar-one-v1-32-0-32-48',
+    )
+    expect(fn(officialSprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
+
+    scene.setEntities([{ ...official, motion: { ...official.motion, facing: 'left' } }])
+    expect(fn(officialSprite, 'setFlipX')).toHaveBeenLastCalledWith(true)
+    expect(fn(officialSprite, 'setTexture')).toHaveBeenLastCalledWith(
+      'theme:1:appearance-avatar-one-right',
+      'appearance-studio-avatar-one-v1-32-0-32-48',
+    )
+
+    scene.setEntities([
+      createEntity('legacy', 2, 1, { spec: { presetId: 'walker' } }),
+      createEntity('missing', 3, 1, {
+        appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v2' },
+      }),
+    ])
+    const [legacySprite, missingSprite] = runtime.ofKind('sprite').slice(-2)
+    expect(fn(legacySprite, 'setTexture')).toHaveBeenCalledWith('theme:1:walker', 0)
+    expect(fn(missingSprite, 'setVisible')).toHaveBeenLastCalledWith(false)
+  })
+
+  test.each([
+    { facing: 'right', moving: false },
+    { facing: 'left', moving: false },
+    { facing: 'right', moving: true },
+    { facing: 'left', moving: true },
+  ] as const)(
+    'keeps the foot anchor stable during entity sync ($facing, moving=$moving)',
+    ({ facing, moving }) => {
+      const theme = createTheme('default', '#101820')
+      theme.appearancePackages = { [officeAppearance.packageId]: officeAppearance }
+      const scene = new LobbyScene(
+        { world: createWorld(), theme, fallbackTheme: theme },
+        createStubLoader(),
+      )
+      const runtime = attachFakePhaserRuntime(scene)
+      for (const facing of ['down', 'up', 'right'])
+        runtime.registerTexture(`theme:1:appearance-avatar-one-${facing}`)
+      scene.create()
+      const entity = createEntity('player', 1, 1, {
+        appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+        motion: { px: 1, py: 1, facing, moving, frame: 0 },
+      })
+      scene.setEntities([entity])
+      const sprite = runtime.ofKind('sprite').at(-1)!
+      for (const time of [16, 64, 140, 156, 280, 296]) {
+        scene.time.now = time
+        scene.setEntities([entity])
+        expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
+        scene.update(time, 16)
+        expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
+      }
+      scene.setEntities([
+        createEntity('player', 1, 1, {
+          spec: { presetId: 'walker' },
+          motion: { px: 1, py: 1, facing, moving: true, frame: 0 },
+        }),
+      ])
+      expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 1)
+      scene.setEntities([entity])
+      expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
+      runtime.triggerShutdown()
+    },
+  )
+
+  test('keeps a hidden older official version available to existing players', () => {
+    const theme = createTheme('default', '#101820')
+    theme.appearancePackages = {
+      old: { ...officeAppearance, galleryVisible: false },
+      current: { ...officeAppearance, versionId: 'v2' },
+    }
+    theme.avatars = { ...theme.avatars, default: { asset: 'hero' } }
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    for (const facing of ['down', 'up', 'right'])
+      runtime.registerTexture(`theme:1:appearance-avatar-one-${facing}`)
+    scene.create()
+    scene.setEntities([
+      createEntity('old-version', 1, 1, {
+        appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+        motion: { px: 1, py: 1, facing: 'right', moving: false, frame: 0 },
+      }),
+      createEntity('new-version', 2, 1, {
+        appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v2' },
+        motion: { px: 2, py: 1, facing: 'right', moving: false, frame: 0 },
+      }),
+    ])
+    const [oldSprite, newSprite] = runtime.ofKind('sprite').slice(-2)
+    expect(fn(oldSprite, 'setTexture')).toHaveBeenLastCalledWith(
+      'theme:1:appearance-avatar-one-right',
+      'appearance-studio-avatar-one-v1-32-0-32-48',
+    )
+    expect(fn(newSprite, 'setTexture')).toHaveBeenLastCalledWith(
+      'theme:1:appearance-avatar-one-right',
+      'appearance-studio-avatar-one-v2-32-0-32-48',
+    )
+  })
+
+  test('shows no character until the entire animation set loads, then reuses every cached view', async () => {
+    const theme = createTheme('default', '#101820')
+    theme.appearancePackages = { [officeAppearance.packageId]: officeAppearance }
+    theme.appearanceAssets = officeAppearanceAssets
+    theme.avatars = { ...theme.avatars, default: { asset: 'hero' } }
+    const loader = createStubLoader()
+    const scene = new LobbyScene({ world: createWorld(), theme, fallbackTheme: theme }, loader)
+    const runtime = attachFakePhaserRuntime(scene)
+    const loaded: string[] = []
+    const releases = new Map<string, () => void>()
+    loader.loadManifestNow = vi.fn(async (...args: unknown[]) => {
+      const manifest = args[1] as { assets: Record<string, unknown> }
+      const options = args[2] as { namespace: string }
+      const key = Object.keys(manifest.assets)[0]
+      loaded.push(key)
+      await new Promise<void>((resolve) => releases.set(key, resolve))
+      runtime.registerTexture(`${options.namespace}:${key}`)
+    })
+    scene.create()
+    const official = createEntity('official', 1, 1, {
+      appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+    })
+    scene.setEntities([official])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(false)
+    expect(loaded).toEqual([
+      'appearance-avatar-one-down',
+      'appearance-avatar-one-up',
+      'appearance-avatar-one-right',
+    ])
+    releases.get('appearance-avatar-one-down')!()
+    releases.get('appearance-avatar-one-up')!()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(false)
+    expect(fn(sprite, 'setTexture')).not.toHaveBeenCalled()
+    releases.get('appearance-avatar-one-right')!()
+    await vi.waitFor(() =>
+      expect(fn(sprite, 'setTexture')).toHaveBeenLastCalledWith(
+        'theme:1:appearance-avatar-one-down',
+        'appearance-studio-avatar-one-v1-32-0-32-48',
+      ),
+    )
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(true)
+
+    scene.setEntities([{ ...official, motion: { ...official.motion, facing: 'left' } }])
+    expect(fn(sprite, 'setFlipX')).toHaveBeenLastCalledWith(true)
+    scene.setEntities([{ ...official, motion: { ...official.motion, facing: 'right' } }])
+    scene.setEntities([{ ...official, motion: { ...official.motion, facing: 'up' } }])
+    expect(fn(sprite, 'setTexture')).toHaveBeenLastCalledWith(
+      'theme:1:appearance-avatar-one-up',
+      'appearance-studio-avatar-one-v1-32-0-32-48',
+    )
+    for (let frame = 0; frame < 20; frame += 1) {
+      scene.setEntities([official])
+      scene.update(frame * 16, 16)
+    }
+    expect(loaded).toHaveLength(3)
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(true)
+    expect(fn(sprite, 'setTexture')).not.toHaveBeenCalledWith('theme:1:hero', undefined)
+    scene.setEntities([
+      {
+        ...official,
+        appearanceRef: {
+          source: 'official',
+          packageId: 'studio-avatar-one',
+          versionId: 'pending-version',
+        },
+      },
+    ])
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(false)
+    scene.setEntities([official])
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(true)
+    expect(loaded).toHaveLength(3)
+  })
+
+  test('keeps the entire character hidden after a failed load without retrying every update', async () => {
+    const theme = createTheme('default', '#101820')
+    theme.appearancePackages = { [officeAppearance.packageId]: officeAppearance }
+    theme.appearanceAssets = officeAppearanceAssets
+    theme.avatars = { ...theme.avatars, default: { asset: 'hero' } }
+    const loader = createStubLoader()
+    loader.loadManifestNow = vi.fn(async () => {
+      throw new Error('image unavailable')
+    })
+    const scene = new LobbyScene({ world: createWorld(), theme, fallbackTheme: theme }, loader)
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    const official = createEntity('official', 1, 1, {
+      appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+    })
+    scene.setEntities([official])
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    scene.setEntities([official])
+    scene.update(16, 16)
+    expect(loader.loadManifestNow).toHaveBeenCalledTimes(3)
+    expect(fn(runtime.ofKind('sprite').at(-1)!, 'setVisible')).toHaveBeenLastCalledWith(false)
+    expect(fn(runtime.ofKind('sprite').at(-1)!, 'setTexture')).not.toHaveBeenCalled()
+  })
+
+  test('discards a direction that finishes loading after scene shutdown', async () => {
+    const theme = createTheme('default', '#101820')
+    theme.appearancePackages = { [officeAppearance.packageId]: officeAppearance }
+    theme.appearanceAssets = officeAppearanceAssets
+    theme.avatars = { ...theme.avatars, default: { asset: 'hero' } }
+    const loader = createStubLoader()
+    const scene = new LobbyScene({ world: createWorld(), theme, fallbackTheme: theme }, loader)
+    const runtime = attachFakePhaserRuntime(scene)
+    let releaseLoad!: () => void
+    const blocked = new Promise<void>((resolve) => {
+      releaseLoad = resolve
+    })
+    loader.loadManifestNow = vi.fn(async (...args: unknown[]) => {
+      await blocked
+      const manifest = args[1] as { assets: Record<string, unknown> }
+      runtime.registerTexture(`theme:1:${Object.keys(manifest.assets)[0]}`)
+    })
+    scene.create()
+    scene.setEntities([
+      createEntity('official', 1, 1, {
+        appearanceRef: { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' },
+      }),
+    ])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    runtime.triggerShutdown()
+    releaseLoad()
+    await vi.waitFor(() =>
+      expect(scene.textures.remove).toHaveBeenCalledWith('theme:1:appearance-avatar-one-down'),
+    )
+    expect(sprite.destroyed).toBe(true)
+    for (const facing of ['down', 'up', 'right'])
+      expect(scene.textures.remove).toHaveBeenCalledWith(`theme:1:appearance-avatar-one-${facing}`)
+  })
+
+  test('waits for every personal payload to decode and ignores an old version finishing late', async () => {
+    const theme = createTheme('default', '#101820')
+    const loader = createStubLoader()
+    const ref = {
+      source: 'personal' as const,
+      ownerUid: 'owner',
+      packageId: 'my-avatar',
+      versionId: 'v1',
+    }
+    const manifest: AppearanceManifest = { ...officeAppearance, ...ref }
+    manifest.payloads = [
+      ...manifest.payloads,
+      { ...manifest.payloads[0], id: 'optional-extra', layer: 'extra' },
+    ]
+    const payload = vi.fn(async () => new Blob(['validated image'], { type: 'image/png' }))
+    const reader = { manifest: vi.fn(async () => manifest), payload, useExtraFrames: () => false }
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme, getPersonalAppearance: () => reader },
+      loader,
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    const releases = new Map<string, () => void>()
+    loader.loadManifestNow = vi.fn(async (...args: unknown[]) => {
+      const assets = (args[1] as { assets: Record<string, unknown> }).assets
+      const key = Object.keys(assets)[0]
+      await new Promise<void>((resolve) => releases.set(key, resolve))
+      runtime.registerTexture(`theme:1:${key}`)
+    })
+    scene.create()
+    const entity = createEntity('personal', 1, 1, {
+      appearanceRef: ref,
+      isSelf: true,
+      bubble: 'Hello',
+    })
+    scene.setEntities([entity])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(false)
+    await vi.waitFor(() => expect(payload).toHaveBeenCalledTimes(4))
+    await vi.waitFor(() => expect(releases.size).toBeGreaterThan(0))
+    const base = manifest.payloads.filter((item) => item.layer !== 'thumbnail')
+    for (const item of base.slice(0, -1)) {
+      const key = personalAssetKey(ref, item.id)
+      await vi.waitFor(() => expect(releases.has(key)).toBe(true))
+      releases.get(key)!()
+    }
+    const lastKey = personalAssetKey(ref, base.at(-1)!.id)
+    await vi.waitFor(() => expect(releases.has(lastKey)).toBe(true))
+    for (let frame = 0; frame < 10; frame += 1) scene.setEntities([entity])
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(false)
+    expect(fn(sprite, 'setTexture')).not.toHaveBeenCalled()
+    for (const chrome of runtime.ofKind('container'))
+      expect(fn(chrome, 'setVisible')).toHaveBeenLastCalledWith(false)
+    const nextRef = { ...ref, versionId: 'v2' }
+    reader.manifest.mockResolvedValue({ ...manifest, versionId: 'v2' })
+    const next = { ...entity, appearanceRef: nextRef }
+    scene.setEntities([next])
+    releases.get(lastKey)!()
+    await vi.waitFor(() => expect(payload).toHaveBeenCalledTimes(8))
+    expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(false)
+    expect(fn(sprite, 'setTexture')).not.toHaveBeenCalled()
+    for (const item of base) {
+      const key = personalAssetKey(nextRef, item.id)
+      await vi.waitFor(() => expect(releases.has(key)).toBe(true))
+      releases.get(key)!()
+    }
+    await vi.waitFor(() => expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(true))
+    expect(fn(sprite, 'setTexture')).toHaveBeenLastCalledWith(
+      `theme:1:${personalAssetKey(nextRef, 'avatar-down')}`,
+      expect.stringContaining('v2'),
+    )
+    for (const facing of ['down', 'up', 'right', 'left'] as const) {
+      scene.setEntities([{ ...next, motion: { ...next.motion, facing, moving: true } }])
+      scene.update(160, 16)
+    }
+    expect(payload).toHaveBeenCalledTimes(8)
+    expect(loader.loadManifestNow).toHaveBeenCalledTimes(8)
+    runtime.triggerShutdown()
   })
 
   test('raises facades above the floor and occludes avatars behind tall furniture', () => {

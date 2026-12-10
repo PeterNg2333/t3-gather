@@ -23,10 +23,11 @@ Summarize the user's original request in plain language, what was actually built
 
 ## Mandatory Pre-PR Automated Checks
 
-- [ ] `pnpm check:safety` passed (no unsafe DOM/eval patterns, secrets, disabled tests, or layout violations)
+- [ ] `pnpm check:safety`, `pnpm check:smells`, and `pnpm check:verification` passed (no unsafe DOM/eval patterns, secrets, disabled tests, code smells, or missing verification contracts)
+- [ ] `pnpm verify:feature <slug>` passed against the seeded snapshot and real screenshots were inspected (or opened as Draft PR for CI E2E + screenshots if Java is unavailable locally)
 - [ ] `pnpm verify:pr` passed locally (or explain why any emulator/E2E step was deferred to CI)
 - [ ] If touching Tier 1 only as a contributor: `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor` passed
-- [ ] Verified all non-negotiable invariants in `.agents/skills/gather-pr-gate/SKILL.md`
+- [ ] Verified all non-negotiable invariants in `.agents/skills/gather-pr-gate/SKILL.md` and `.agents/skills/mc-verify-gather/SKILL.md`
 - [ ] Any new or updated documentation is in English and follows `.agents/skills/asd-ste100/SKILL.md` (personal scratch notes stay in `.docs/`, never committed)
 
 ## Edge Cases & Boundary Checks

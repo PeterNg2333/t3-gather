@@ -56,6 +56,9 @@
           ".validate": "newData.isString() && newData.val().matches(/^(up|down|left|right)$/)"
         },
         "m": { ".validate": "newData.isBoolean()" },
+        "mount": {
+          ".validate": "newData.val() === 'horse' && !newData.parent().child('arena').exists() && !(newData.parent().child('x').val() >= 10.5 && newData.parent().child('x').val() < 20.5 && newData.parent().child('y').val() >= 16.5 && newData.parent().child('y').val() < 21.5)"
+        },
         "arena": {
           ".validate": "newData.hasChildren(['hp', 'maxHp']) && newData.parent().child('x').val() >= 11 && newData.parent().child('x').val() < 21 && newData.parent().child('y').val() >= 17 && newData.parent().child('y').val() < 22",
           "hp": {
@@ -75,12 +78,48 @@
         "$other": { ".validate": false }
       }
     },
+    "interactions": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$skinId": {
+        "$objectId": {
+          "$anchorId": {
+            ".write": "{{RTDB_ALLOWED}} && ((newData.exists() && newData.child('actorUid').val() === auth.uid && ((!data.exists() || data.child('leaseExpiresAt').val() <= now) && newData.child('phaseId').val() === 'approach' && newData.child('phaseRevision').val() === 0 || (data.exists() && data.child('actorUid').val() === auth.uid && data.child('leaseExpiresAt').val() > now && newData.child('sessionId').val() === data.child('sessionId').val() && newData.child('presetId').val() === data.child('presetId').val() && newData.child('versionId').val() === data.child('versionId').val() && newData.child('phaseRevision').val() === data.child('phaseRevision').val() + 1 && ((newData.child('phaseId').val() === data.child('phaseId').val() && newData.child('phaseStartedAt').val() === data.child('phaseStartedAt').val()) || (data.child('phaseId').val() === 'approach' && newData.child('phaseId').val() === 'sit' && newData.child('phaseStartedAt').val() === now) || (data.child('phaseId').val() === 'sit' && now >= data.child('phaseStartedAt').val() + 250 && (newData.child('phaseId').val() === 'typing' || newData.child('phaseId').val() === 'seated') && newData.child('phaseStartedAt').val() === now) || ((data.child('phaseId').val() === 'typing' || data.child('phaseId').val() === 'seated') && newData.child('phaseId').val() === 'exit' && newData.child('phaseStartedAt').val() === now))))) || (!newData.exists() && data.child('actorUid').val() === auth.uid))",
+            ".validate": "$skinId.matches(/^[a-z][a-z0-9-]{0,63}$/) && $objectId.matches(/^[A-Za-z0-9-]{1,100}$/) && $anchorId.matches(/^[A-Za-z0-9-]{1,100}$/) && newData.hasChildren(['sessionId', 'actorUid', 'objectId', 'anchorId', 'presetId', 'versionId', 'phaseId', 'phaseRevision', 'phaseStartedAt', 'leaseExpiresAt']) && newData.child('objectId').val() === $objectId && newData.child('anchorId').val() === $anchorId && newData.child('leaseExpiresAt').val() > now && newData.child('leaseExpiresAt').val() <= now + 15000",
+            "sessionId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9-]{1,100}$/)"
+            },
+            "actorUid": { ".validate": "newData.isString() && newData.val() === auth.uid" },
+            "objectId": { ".validate": "newData.isString() && newData.val() === $objectId" },
+            "anchorId": { ".validate": "newData.isString() && newData.val() === $anchorId" },
+            "presetId": {
+              ".validate": "newData.isString() && (newData.val() === 'seat' || newData.val() === 'computer')"
+            },
+            "versionId": { ".validate": "newData.val() === 'v1'" },
+            "phaseId": {
+              ".validate": "newData.isString() && newData.val().matches(/^(approach|sit|seated|typing|exit)$/)"
+            },
+            "phaseRevision": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0"
+            },
+            "phaseStartedAt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now"
+            },
+            "leaseExpiresAt": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() > now && newData.val() <= now + 15000"
+            },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
     "fx": {
       ".read": "{{RTDB_ALLOWED}}",
       "$uid": {
         ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
         ".validate": "newData.hasChildren(['k', 'x', 'y', 'a', 't', 'n'])",
-        "k": { ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow)$/)" },
+        "k": {
+          ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow)$/)"
+        },
         "x": {
           ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 10000"
         },
@@ -95,6 +134,294 @@
         },
         "n": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
         "$other": { ".validate": false }
+      }
+    },
+    "skillFx": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['k', 's', 'x', 'y', 'a', 't', 'n'])",
+        "k": {
+          ".validate": "newData.val() === 'skill'"
+        },
+        "s": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+        },
+        "x": {
+          ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 10000"
+        },
+        "y": {
+          ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 10000"
+        },
+        "a": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() < 360"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
+        },
+        "n": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+        "$other": { ".validate": false }
+      }
+    },
+    "skillEffects": {
+      "$uid": {
+        ".read": "{{RTDB_ALLOWED}}",
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['s', 'spec']) && newData.child('s').val() === newData.parent().parent().child('skillFx').child($uid).child('s').val()",
+        "s": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1" },
+        "spec": {
+          ".validate": "newData.hasChildren(['v','kind','name','flavor','skillKind','element','shape','rangeTiles','radiusTiles','delivery','castMs','hits','tickMs','damage','status','stacking','cooldownMs','damageText','statusIcon']) && ((newData.child('skillKind').val() === 'defence' || newData.child('skillKind').val() === 'buff') ? (newData.child('shape').val() === 'self' && newData.child('damage').val() === 0) : newData.child('shape').val() !== 'self') && (newData.child('skillKind').val() + ' ' + newData.child('status/type').val()).matches(/^((attack knockback)|(defence (shield|guard))|(buff haste)|(debuff (slow|freeze|silence))|([a-z]+ none))$/) && newData.child('damage').val() * newData.child('hits').val() <= 60 && (25 * newData.child('damage').val() * newData.child('hits').val() * (newData.child('shape').val() === 'line' ? 5 : newData.child('shape').val() === 'cone' ? 6 : newData.child('shape').val() === 'circle' ? 4 + newData.child('radiusTiles').val() : 4) + (newData.child('status/type').val() === 'knockback' ? 500 : newData.child('status/type').val() === 'shield' ? 80 * newData.child('status/magnitude').val() : newData.child('status/type').val() === 'guard' ? 5 * newData.child('status/magnitude').val() * newData.child('status/durationMs').val() / 100 : newData.child('status/type').val() === 'haste' ? 3 * newData.child('status/magnitude').val() * newData.child('status/durationMs').val() / 100 : newData.child('status/type').val() === 'slow' ? 5 * newData.child('status/magnitude').val() * newData.child('status/durationMs').val() / 100 : newData.child('status/type').val() === 'freeze' ? 3 * newData.child('status/durationMs').val() : newData.child('status/type').val() === 'silence' ? 1.5 * newData.child('status/durationMs').val() : 0)) <= 12000 && (25 * newData.child('damage').val() * newData.child('hits').val() * (newData.child('shape').val() === 'line' ? 5 : newData.child('shape').val() === 'cone' ? 6 : newData.child('shape').val() === 'circle' ? 4 + newData.child('radiusTiles').val() : 4) + (newData.child('status/type').val() === 'knockback' ? 500 : newData.child('status/type').val() === 'shield' ? 80 * newData.child('status/magnitude').val() : newData.child('status/type').val() === 'guard' ? 5 * newData.child('status/magnitude').val() * newData.child('status/durationMs').val() / 100 : newData.child('status/type').val() === 'haste' ? 3 * newData.child('status/magnitude').val() * newData.child('status/durationMs').val() / 100 : newData.child('status/type').val() === 'slow' ? 5 * newData.child('status/magnitude').val() * newData.child('status/durationMs').val() / 100 : newData.child('status/type').val() === 'freeze' ? 3 * newData.child('status/durationMs').val() : newData.child('status/type').val() === 'silence' ? 1.5 * newData.child('status/durationMs').val() : 0)) * 10 <= 8 * newData.child('cooldownMs').val() && newData.child('cooldownMs').val() >= 2 * newData.child('status/durationMs').val()",
+          "v": {
+            ".validate": "newData.val() === 1"
+          },
+          "kind": {
+            ".validate": "newData.val() === 'skill'"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32 && !newData.val().matches(/[<>{}]/) && !newData.val().contains('\\\\')"
+          },
+          "flavor": {
+            ".validate": "newData.isString() && newData.val().length <= 120 && !newData.val().matches(/[<>{}]/) && !newData.val().contains('\\\\')"
+          },
+          "skillKind": {
+            ".validate": "newData.isString() && newData.val().matches(/^(attack|defence|buff|debuff)$/)"
+          },
+          "element": {
+            ".validate": "newData.isString() && newData.val().matches(/^(fire|water|snow|light|shadow|nature|arcane|neutral)$/)"
+          },
+          "shape": {
+            ".validate": "newData.isString() && newData.val().matches(/^(single|line|cone|circle|self)$/)"
+          },
+          "rangeTiles": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 8 && (newData.parent().child('shape').val() === 'self' ? newData.val() === 0 : newData.val() >= 1)"
+          },
+          "radiusTiles": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 3 && (newData.parent().child('shape').val() === 'circle' || newData.val() === 0)"
+          },
+          "delivery": {
+            ".validate": "newData.isString() && newData.val().matches(/^(projectile|instant|fromSky|groundBurst|pillar|orbit)$/)"
+          },
+          "castMs": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1500"
+          },
+          "hits": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 5"
+          },
+          "tickMs": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 200 && newData.val() <= 1000"
+          },
+          "damage": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 30"
+          },
+          "status": {
+            ".validate": "newData.hasChildren(['type', 'magnitude', 'durationMs'])",
+            "type": {
+              ".validate": "newData.isString() && newData.val().matches(/^(none|knockback|shield|guard|haste|slow|freeze|silence)$/)"
+            },
+            "magnitude": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 40 && (newData.parent().child('type').val().matches(/^(none|freeze|silence)$/) ? newData.val() === 0 : newData.val() >= 1)"
+            },
+            "durationMs": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 6000 && newData.val() % 100 === 0 && (newData.parent().child('type').val().matches(/^(none|knockback)$/) ? newData.val() === 0 : newData.val() >= 100)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "stacking": {
+            ".validate": "newData.isString() && newData.val().matches(/^(refresh|ignore)$/)"
+          },
+          "cooldownMs": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 4000 && newData.val() <= 20000"
+          },
+          "damageText": {
+            ".validate": "newData.isString() && newData.val().matches(/^(starburst|plain|crit|none)$/)"
+          },
+          "statusIcon": {
+            ".validate": "newData.isString() && newData.val().matches(/^(none|runes|rings|cardSuits|stars|snowflakes|petals|hearts|leaves|flames|bubbles|feathers|notes|gifts)$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "skillVisuals": {
+      "$uid": {
+        ".read": "{{RTDB_ALLOWED}}",
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['s', 'spec']) && newData.child('s').val() === newData.parent().parent().child('skillFx').child($uid).child('s').val()",
+        "s": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1" },
+        "spec": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 6144"
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "aifx": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['t', 'x', 'y']) && newData.parent().parent().child('aifxQuota').child($uid).child('t').val() === now && newData.parent().parent().child('aifxBody').child($uid).child('t').val() === now",
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "x": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 255"
+        },
+        "y": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 255"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "aifxBody": {
+      ".read": "{{RTDB_ALLOWED}}",
+      "$uid": {
+        ".write": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['t', 'spec']) && newData.parent().parent().child('aifx').child($uid).child('t').val() === now",
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "spec": {
+          ".validate": "newData.hasChildren(['v', 'kind', 'name', 'palette', 'durationMs', 'shake', 'flash', 'layers'])",
+          "v": {
+            ".validate": "newData.val() === 1"
+          },
+          "kind": {
+            ".validate": "newData.val() === 'effect'"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32 && !newData.val().matches(/[<>{}]/) && !newData.val().contains('\\\\')"
+          },
+          "palette": {
+            ".validate": "newData.hasChildren(['primary', 'secondary', 'glow', 'gradient'])",
+            "primary": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+            },
+            "secondary": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+            },
+            "glow": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+            },
+            "gradient": {
+              ".validate": "newData.isString() && newData.val().matches(/^(none|radial|vertical)$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "durationMs": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 500 && newData.val() <= 10000"
+          },
+          "shake": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2"
+          },
+          "flash": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2"
+          },
+          "layers": {
+            ".validate": "newData.hasChildren()",
+            "$i": {
+              ".validate": "$i.matches(/^[0-5]$/) && newData.hasChildren(['piece', 'anchor', 'depth', 'motion', 'motif', 'sprite', 'color', 'blend', 'scale', 'count', 'startMs', 'durationMs', 'spin']) && newData.child('startMs').val() + newData.child('durationMs').val() <= newData.parent().parent().child('durationMs').val()",
+              "piece": {
+                ".validate": "newData.isString() && newData.val().matches(/^(pillar|ringHalo|magicCircle|burst|projectile|orbit|rain|drop|flyAcross|aura|summon|wings|crest|sparkle|groundCrack|slash|vortex|swirl|orb|eruption|lightning|shockwave|beam|meteor|spikes|cross|cone|claw|blades|fissure|explosion|puddle|chains|barrier|implode|vines|smoke|rays|portal|wave|wisps|confetti|rainbow|cloud|speedLines|heal|spotlight|glitch|bubbles|notes|coins)$/)"
+              },
+              "anchor": {
+                ".validate": "newData.isString() && newData.val().matches(/^(caster|target|screen)$/)"
+              },
+              "depth": {
+                ".validate": "newData.isString() && newData.val().matches(/^(ground|body|overhead|sky)$/)"
+              },
+              "motion": {
+                ".validate": "newData.isString() && newData.val().matches(/^(static|rise|fall|arc|line|orbit|spiral|pulse|sweep)$/)"
+              },
+              "motif": {
+                ".validate": "newData.isString() && newData.val().matches(/^(none|runes|rings|cardSuits|stars|snowflakes|petals|hearts|leaves|flames|bubbles|feathers|notes|gifts)$/)"
+              },
+              "sprite": {
+                ".validate": "newData.isString() && newData.val().matches(/^(none|card|gift|tree|sleigh|star|snowflake|petal|lantern|firework|feather|crystal|heart|balloon|bird|snowman|custom1|custom2)$/)"
+              },
+              "color": {
+                ".validate": "newData.isString() && newData.val().matches(/^(primary|secondary|glow)$/)"
+              },
+              "blend": {
+                ".validate": "newData.isString() && newData.val().matches(/^(add|normal)$/)"
+              },
+              "scale": {
+                ".validate": "newData.isNumber() && newData.val() >= 0.25 && newData.val() <= 4"
+              },
+              "count": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 24"
+              },
+              "startMs": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9900"
+              },
+              "durationMs": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 100 && newData.val() <= 10000"
+              },
+              "spin": {
+                ".validate": "newData.isNumber() && newData.val() >= -2 && newData.val() <= 2"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "pictures": {
+            ".validate": "newData.hasChildren(['0'])",
+            "$p": {
+              ".validate": "$p.matches(/^[0-1]$/) && newData.hasChildren(['size', 'colors', 'rows'])",
+              "size": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 8 && newData.val() <= 16"
+              },
+              "colors": {
+                ".validate": "newData.hasChildren(['0']) && (!newData.hasChild('2') || newData.hasChild('1')) && (!newData.hasChild('3') || newData.hasChild('2')) && (!newData.hasChild('4') || newData.hasChild('3')) && (!newData.hasChild('5') || newData.hasChild('4'))",
+                "$c": {
+                  ".validate": "$c.matches(/^[0-5]$/) && newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+                }
+              },
+              "rows": {
+                ".validate": "newData.hasChildren(['0', '1', '2', '3', '4', '5', '6', '7']) && (newData.parent().child('size').val() < 9 || newData.hasChild('8')) && (newData.parent().child('size').val() < 10 || newData.hasChild('9')) && (newData.parent().child('size').val() < 11 || newData.hasChild('10')) && (newData.parent().child('size').val() < 12 || newData.hasChild('11')) && (newData.parent().child('size').val() < 13 || newData.hasChild('12')) && (newData.parent().child('size').val() < 14 || newData.hasChild('13')) && (newData.parent().child('size').val() < 15 || newData.hasChild('14')) && (newData.parent().child('size').val() < 16 || newData.hasChild('15'))",
+                "$r": {
+                  ".validate": "$r.matches(/^([0-9]|1[0-5])$/) && ($r !== '8' || newData.parent().parent().child('size').val() >= 9) && ($r !== '9' || newData.parent().parent().child('size').val() >= 10) && ($r !== '10' || newData.parent().parent().child('size').val() >= 11) && ($r !== '11' || newData.parent().parent().child('size').val() >= 12) && ($r !== '12' || newData.parent().parent().child('size').val() >= 13) && ($r !== '13' || newData.parent().parent().child('size').val() >= 14) && ($r !== '14' || newData.parent().parent().child('size').val() >= 15) && ($r !== '15' || newData.parent().parent().child('size').val() >= 16) && newData.isString() && newData.val().matches(/^[.1-6]{8,16}$/) && newData.val().length === newData.parent().parent().child('size').val()"
+                }
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "aifxQuota": {
+      "$uid": {
+        ".read": "$uid === auth.uid && {{RTDB_ALLOWED}}",
+        ".write": "$uid === auth.uid && newData.exists() && {{RTDB_ALLOWED}}",
+        ".validate": "newData.hasChildren(['t', 'd', 'c']) && (!data.exists() || now >= data.child('t').val() + 60000)",
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "d": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() === (now - now % 86400000) / 86400000"
+        },
+        "c": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 20 && ((data.exists() && data.parent().child('d').val() === newData.parent().child('d').val()) ? newData.val() === data.val() + 1 : newData.val() === 1)"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

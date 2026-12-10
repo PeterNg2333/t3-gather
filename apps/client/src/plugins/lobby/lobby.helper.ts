@@ -1,7 +1,8 @@
-import type { Facing, GridPosition } from '@/kernel/sdk.ts'
-import type { WorldMap } from '@/engine/types.ts'
+import type { Facing, GridPosition, KernelContext, PositionSample } from '@/kernel/sdk.ts'
+import type { LobbyEntity, MotionState, WorldMap } from '@/engine/types.ts'
+import { LobbyLayoutSchema, type LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import type { LobbySnapshot } from './types.ts'
-import { ARENA } from '@/shared/lobby/arena.helper.ts'
+import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
 
 const facingAngle = (facing: Facing): number => ({ right: 0, down: 90, left: 180, up: 270 })[facing]
 
@@ -41,14 +42,50 @@ const initialSnapshot = (): LobbySnapshot => ({
   projectile: null,
   routeTarget: null,
   interaction: null,
+  interfaceId: null,
   layoutRevision: 0,
+  bindingsRevision: 0,
   portal: null,
   frozen: false,
   lastHit: null,
   hitCount: 0,
   entities: [],
   locateUid: null,
+  effects: [],
   arena: { active: false, hp: ARENA.defaultHp, maxHp: ARENA.defaultHp, respawnAt: 0 },
 })
 
-export { initialSnapshot, aimedAngle, describeLobby, facingAngle, nearbyPortal, spawnFor }
+const positionSampleFor = (
+  motion: MotionState,
+  arena: LobbySnapshot['arena'],
+  action: LobbyEntity['action'],
+  now: number,
+): PositionSample => ({
+  x: motion.px,
+  y: motion.py,
+  f: motion.facing,
+  m: motion.moving,
+  t: now,
+  ...(motion.mount ? { mount: motion.mount } : {}),
+  ...(!motion.moving && action ? { action } : {}),
+  ...(arena.active ? { arena: { hp: arena.hp, maxHp: arena.maxHp } } : {}),
+})
+
+const selectBaseLayout = (
+  state: ReturnType<KernelContext['host']['getState']>,
+  fallback: LobbyLayout,
+): LobbyLayout => {
+  const declared = state.skins[state.skinId]?.lobby.layout ?? state.skins.default?.lobby.layout
+  return declared && LobbyLayoutSchema.safeParse(declared).success ? declared : fallback
+}
+
+export {
+  aimedAngle,
+  describeLobby,
+  facingAngle,
+  initialSnapshot,
+  nearbyPortal,
+  positionSampleFor,
+  selectBaseLayout,
+  spawnFor,
+}

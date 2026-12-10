@@ -11,7 +11,7 @@ const seedOffer = (farm: PlayerFarm | undefined, selected: CropId) => {
     owned,
     coins,
     locked: level < crop.unlockLevel,
-    affordable: coins >= crop.seedCost,
+    affordable: crop.source === 'shop' && coins >= crop.seedCost,
   }
 }
 

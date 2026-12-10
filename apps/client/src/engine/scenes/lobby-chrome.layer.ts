@@ -99,6 +99,12 @@ class LobbyChromeLayer {
     node.bubble?.setPosition(x, bubbleBottom).setDepth(LOBBY_LAYOUT.depth.bubbles + row)
   }
 
+  setVisible(entityId: string, visible: boolean): void {
+    const node = this.nodes.get(entityId)
+    node?.nameTag?.setVisible(visible)
+    node?.bubble?.setVisible(visible)
+  }
+
   remove(entityId: string): void {
     const node = this.nodes.get(entityId)
     node?.nameTag?.destroy()

@@ -13,6 +13,62 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-skill-button',
+    revision: 7,
+    date: '2026-12-09',
+    title: 'Skill button',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Your saved skill now has a "4 Skill" button in the top bar. Hover over the button to read what the skill does. The button also shows the time until you can cast it again.',
+      },
+      {
+        kind: 'feature',
+        text: 'Skills are now fair by design. Every attack deals 15 damage per cast and every debuff deals 5, however you describe them. A bigger area or a longer range gives a longer cooldown, and a longer wind-up gives a shorter one.',
+      },
+      {
+        kind: 'feature',
+        text: "Defence and speed now have a cost. A shield or a guard makes you move slower while it lasts, and haste makes you take more damage. One skill cast also takes at most 40% of a player's HP.",
+      },
+    ],
+  },
+  {
+    id: 'gather-2026-12-effect-shapes',
+    revision: 6,
+    date: '2026-12-09',
+    title: 'New effect shapes',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Effects and skills can now use 37 new shapes, such as ground cracks, blade slashes, tornadoes, meteors, lightning, laser beams, ice spikes, shield domes, confetti, rainbows, rain clouds, music notes and coins. Any idea you type now finds a matching shape, and fewer effects start with a magic circle.',
+      },
+      {
+        kind: 'feature',
+        text: 'When you name an object that has no built-in picture, such as a pizza or a cat, your own T3 Code now draws a small pixel-art picture of it for the effect. Effects also show more clearly where they start and where they land.',
+      },
+    ],
+  },
+  {
+    id: 'gather-2026-12-effects-skills',
+    revision: 5,
+    date: '2026-12-08',
+    title: 'Effects and skills made by your T3',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Type /ai and a short idea in the chat box. Your own T3 Code makes a lobby effect, and everyone online sees it. Link to T3 in Settings first. Each person gets one effect a minute.',
+      },
+      {
+        kind: 'feature',
+        text: 'Type /skill and a short idea to design a skill for Arena duels. Preview it, reroll or discard it, then save it. A saved skill starts a 10 minute wait before you can save another. Press 4 to cast it.',
+      },
+      {
+        kind: 'feature',
+        text: 'In the Arena you now see damage numbers and status icons above your character. Settings has an Effects panel to hide effects from others or reduce flashing.',
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-completion',
     revision: 4,
     date: '2026-12-08',

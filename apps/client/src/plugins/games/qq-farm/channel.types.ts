@@ -55,6 +55,8 @@ type FarmPanel =
   | 'workshop'
   | 'pond'
   | 'decorations'
+  | 'daily'
+  | 'book'
   | 'entry-summary'
   | null
 

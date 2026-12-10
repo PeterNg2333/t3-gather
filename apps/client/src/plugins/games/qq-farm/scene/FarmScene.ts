@@ -20,8 +20,12 @@ class FarmScene extends Phaser.Scene {
   private readonly session: FarmSession
   private view: FarmFieldView | null = null
   private lastSecond = -1
+  private lastDisplayScale = 1
 
-  constructor(private readonly runtime: GameRuntimeContext<FarmChannel>) {
+  constructor(
+    private readonly runtime: GameRuntimeContext<FarmChannel>,
+    private readonly displayScale: () => number = () => 1,
+  ) {
     super({ key: 'qq-farm-scene' })
     this.session = new FarmSession(
       runtime,
@@ -42,6 +46,7 @@ class FarmScene extends Phaser.Scene {
       this.runtime.me.uid,
       (asset) => this.textureKey(asset),
       (index) => this.interact(index),
+      this.displayScale,
     )
     const resize = (): void => this.render()
     const focus = (): void => this.game.canvas.focus()
@@ -74,6 +79,7 @@ class FarmScene extends Phaser.Scene {
   }
 
   update(): void {
+    if (this.displayScale() !== this.lastDisplayScale) this.render()
     const now = this.runtime.now()
     const second = Math.floor(now / 1000)
     if (second === this.lastSecond) return
@@ -87,6 +93,7 @@ class FarmScene extends Phaser.Scene {
   }
 
   private render(): void {
+    this.lastDisplayScale = this.displayScale()
     this.view?.render(this.session.snapshot, this.runtime.now())
   }
 

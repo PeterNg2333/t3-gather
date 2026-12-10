@@ -1,0 +1,30 @@
+import chicken from '../assets/actor-chicken-walk.webp?url'
+import rabbit from '../assets/actor-rabbit-walk.webp?url'
+import duck from '../assets/actor-duck-walk.webp?url'
+import goose from '../assets/actor-goose-walk.webp?url'
+import peacock from '../assets/actor-peacock-walk.webp?url'
+import swan from '../assets/actor-swan-walk.webp?url'
+import cow from '../assets/actor-cow-walk.webp?url'
+import sheep from '../assets/actor-sheep-walk.webp?url'
+import pig from '../assets/actor-pig-walk.webp?url'
+import goat from '../assets/actor-goat-walk.webp?url'
+import alpaca from '../assets/actor-alpaca-walk.webp?url'
+import deer from '../assets/actor-deer-walk.webp?url'
+import type { AnimalId } from '../model/types.ts'
+
+const ANIMAL_WALK_SHEETS: Readonly<Record<AnimalId, string>> = {
+  chicken,
+  rabbit,
+  duck,
+  goose,
+  peacock,
+  swan,
+  cow,
+  sheep,
+  pig,
+  goat,
+  alpaca,
+  deer,
+}
+
+export { ANIMAL_WALK_SHEETS }

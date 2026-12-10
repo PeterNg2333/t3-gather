@@ -5,7 +5,13 @@ import {
   ROOM_LIMITS,
 } from '@/plugins/games/qq-farm/model/constants.ts'
 import { utcDayKey, xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
-import type { ActivityKind, CurrencyKind, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
+import { recordFriendHelp } from '../model/daily.helper.ts'
+import type {
+  ActivityKind,
+  CurrencyKind,
+  FarmDomain,
+  PlayerFarm,
+} from '@/plugins/games/qq-farm/model/types.ts'
 
 interface LevelGatedPrice {
   coins: number
@@ -24,8 +30,12 @@ const appendLog = (
   message: string,
 ): void => {
   farm.log = farm.log.filter((entry) => entry.at >= now - PROGRESSION_CONFIG.activityLogMaxAgeMs)
+  const idPrefix = now.toString(36)
+  let entrySequence = 0
+  while (farm.log.some((entry) => entry.id === idPrefix + '-' + entrySequence.toString(36)))
+    entrySequence += 1
   farm.log.unshift({
-    id: `${now}-${kind}-${actor.uid}-${farm.log.length}`,
+    id: idPrefix + '-' + entrySequence.toString(36),
     at: now,
     kind,
     actorUid: actor.uid,
@@ -35,30 +45,53 @@ const appendLog = (
   farm.log.length = Math.min(farm.log.length, PROGRESSION_CONFIG.maxActivityLogEntries)
 }
 
-const grantXp = (farm: PlayerFarm, xpGain: number, now: number, actor: User): number => {
+const grantXp = (
+  farm: PlayerFarm,
+  xpGain: number,
+  now: number,
+  actor: User,
+  domain: FarmDomain = 'farm',
+): number => {
   if (xpGain <= 0) {
     return 0
   }
-  farm.xp += xpGain
+  const progress =
+    domain === 'farm'
+      ? farm
+      : (farm[domain === 'pasture' ? 'pastureProgress' : 'workshopProgress'] ??= {
+          xp: 0,
+          level: 1,
+        })
+  progress.xp += xpGain
   let levelsGained = 0
-  while (farm.xp >= xpForNextLevel(farm.level)) {
-    farm.xp -= xpForNextLevel(farm.level)
-    farm.level += 1
+  while (progress.xp >= xpForNextLevel(progress.level)) {
+    progress.xp -= xpForNextLevel(progress.level)
+    progress.level += 1
     levelsGained += 1
-    const coinBonus = farm.level * PROGRESSION_CONFIG.levelUpCoinPerLevel
+    const coinBonus = progress.level * PROGRESSION_CONFIG.levelUpCoinPerLevel
     farm.coins += coinBonus
     appendLog(
       farm,
       now,
       'level-up',
       actor,
-      `Reached Farm Lv.${farm.level}! Earned +${coinBonus} bonus coins.`,
+      `Reached ${domain === 'farm' ? 'Farm' : domain === 'pasture' ? 'Pasture' : 'Workshop'} Lv.${progress.level}! Earned +${coinBonus} bonus coins.`,
     )
   }
   return levelsGained
 }
 
-const grantVisitorHelpReward = (visitor: PlayerFarm, now: number, actor: User): boolean => {
+const grantVisitorHelpReward = (
+  visitor: PlayerFarm,
+  now: number,
+  actor: User,
+  reward = {
+    xp: CARE_REWARDS.visitorHelpXp as number,
+    coins: CARE_REWARDS.visitorHelpCoins as number,
+  },
+  ownerSeat?: number,
+  domain: FarmDomain = 'farm',
+): boolean => {
   const today = utcDayKey(now)
   if (visitor.dailyHelps.dayKey !== today) {
     visitor.dailyHelps = { dayKey: today, count: 0 }
@@ -67,8 +100,9 @@ const grantVisitorHelpReward = (visitor: PlayerFarm, now: number, actor: User): 
     return false
   }
   visitor.dailyHelps.count += 1
-  visitor.coins += CARE_REWARDS.visitorHelpCoins
-  grantXp(visitor, CARE_REWARDS.visitorHelpXp, now, actor)
+  visitor.coins += reward.coins
+  grantXp(visitor, reward.xp, now, actor, domain)
+  if (ownerSeat !== undefined) recordFriendHelp(visitor, now, ownerSeat)
   return true
 }
 

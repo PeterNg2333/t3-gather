@@ -8,7 +8,7 @@ const FARM_TUNING = {
   dailyVoucherCap: 1200,
 } as const
 
-const BASE_XP_PER_LEVEL = 200
+const BASE_XP_PER_LEVEL = 160
 
 const BASE_FERTILIZER_SECONDS = {
   normal: 10 * 60,
@@ -84,9 +84,6 @@ const STEAL_CONFIG = {
   minOwnerReserve: 2,
   stealAmount: 1,
   stealXp: 2,
-  shibaCatchChancePercent: 40,
-  spottedCatchChancePercent: 50,
-  dogBiteCoinPenalty: 25,
 } as const
 
 const GUARD_DOG_CONFIG = {
@@ -98,6 +95,34 @@ const GUARD_DOG_CONFIG = {
   foodVoucherCost: 15,
   foodDurationMs: 12 * 60 * 60 * 1000,
   maxStackedDurationMs: 72 * 60 * 60 * 1000,
+} as const
+
+const GUARD_DOG_IDS = ['shiba', 'spotted', 'husky'] as const
+const GUARD_DOG_CATALOG = {
+  shiba: {
+    level: 2,
+    cost: 1200,
+    voucherCost: 80,
+    catchChancePercent: 10,
+    minimumBite: 1,
+    biteMultiplier: 1,
+  },
+  spotted: {
+    level: 6,
+    cost: 4000,
+    voucherCost: 220,
+    catchChancePercent: 15,
+    minimumBite: 1,
+    biteMultiplier: 1,
+  },
+  husky: {
+    level: 14,
+    cost: 15000,
+    voucherCost: 450,
+    catchChancePercent: 20,
+    minimumBite: 1,
+    biteMultiplier: 1,
+  },
 } as const
 
 const CARE_REWARDS = {
@@ -112,8 +137,8 @@ const CARE_REWARDS = {
 
 const PROGRESSION_CONFIG = {
   baseXpPerLevel: BASE_XP_PER_LEVEL,
-  xpIncreasePerLevel: 30,
-  levelUpCoinPerLevel: 100,
+  xpIncreasePerLevel: 120,
+  levelUpCoinPerLevel: 150,
   maxActivityLogEntries: 20,
   activityLogMaxAgeMs: 7 * 86_400_000,
 } as const
@@ -146,6 +171,8 @@ export {
   FERTILIZER_CONFIG,
   GROWTH_THRESHOLDS,
   GUARD_DOG_CONFIG,
+  GUARD_DOG_IDS,
+  GUARD_DOG_CATALOG,
   HAZARD_LIMITS,
   PLAYER_DEFAULTS,
   PLOT_GRID,

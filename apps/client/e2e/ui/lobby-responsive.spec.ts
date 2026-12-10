@@ -106,6 +106,11 @@ for (const viewport of [
       .all()) {
       await expect.poll(() => controlGeometry(control)).toEqual(usableGeometry)
     }
+    await page.getByRole('button', { name: 'Ride horse', exact: true }).click()
+    const dismount = page.getByRole('button', { name: 'Dismount horse', exact: true })
+    await expect.poll(() => controlGeometry(dismount)).toEqual(usableGeometry)
+    await dismount.click()
+    await expect(page.getByRole('button', { name: 'Ride horse', exact: true })).toBeEnabled()
     await message.click()
     await expect(message).toBeFocused()
     await expect(history).toBeVisible()
