@@ -51,7 +51,11 @@ const decode = (value: FireValue): JsonValue => {
 const farmFixture = async (request: APIRequestContext, name: string) => {
   expect(process.env.GCLOUD_PROJECT ?? 'demo-t3-gather').toBe('demo-t3-gather')
   const host = process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'
-  expect(host).toMatch(/^(127\.0\.0\.1|localhost):8080$/)
+  const address = new URL(`http://${host}`)
+  expect(['127.0.0.1', 'localhost']).toContain(address.hostname)
+  expect(Number(address.port)).toBeGreaterThan(0)
+  expect(Number(address.port)).toBeLessThanOrEqual(65535)
+  expect(address.host).toBe(host)
   const url = `http://${host}/v1/projects/demo-t3-gather/databases/(default)/documents/gameRooms/qq-farm__team-farm`
   const headers = { Authorization: 'Bearer owner' }
   const players = async () => {
@@ -80,6 +84,14 @@ const farmFixture = async (request: APIRequestContext, name: string) => {
   return {
     uid,
     read,
+    revision: async () => {
+      const response = await request.get(url, { headers })
+      expect(response.ok(), await response.text()).toBe(true)
+      const document = (await response.json()) as { fields: Record<string, FireValue> }
+      const revision = decode(document.fields.revision)
+      if (typeof revision !== 'number') throw new Error('Expected room revision')
+      return revision
+    },
     update: async (mutate: (farm: JsonObject) => void) => {
       const farm = await read()
       mutate(farm)
@@ -165,6 +177,8 @@ const productionFixture = (now: number): JsonObject => ({
 const establishFarm = (farm: JsonObject, now = Date.now()): void => {
   farm.level = 30
   farm.xp = 0
+  farm.pastureProgress = { level: 30, xp: 0 }
+  farm.workshopProgress = { level: 30, xp: 0 }
   farm.coins = 1_000_000
   farm.vouchers = 10000
   farm.barn = Object.fromEntries(Object.keys(record(farm.barn)).map((id) => [id, 100]))

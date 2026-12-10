@@ -1,4 +1,5 @@
 const OVERHAUL_TC: Record<string, string> = {
+  'Raise your Farm level before training.': '請先提升農場等級，再進行訓練。',
   'This collection is not complete.': '這類圖鑑尚未收集完整。',
   'This collection reward was already claimed.': '這類圖鑑的獎勵已領取。',
   'Collection milestone claimed.': '已領取圖鑑完成獎勵。',

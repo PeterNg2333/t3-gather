@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "tool": "image_gen.imagegen (built-in)",
+  "prompt": "Use case: stylized-concept. Asset type: production 2D farming game animal ACTION POSE atlas, genuine transparent alpha. Create an EXACT regular grid of 4 columns by6 rows, equal square cells; portrait 1024x1536 canvas. Each row is one species from the specified order. Every animal faces RIGHT in side/three-quarter view. Preserve exact species identity, fur/feathers, warm painterly style and delicate contours of reference. Four genuinely different full-body action poses per row: COLUMN1 feeding with head lowered to peck/graze/sniff/nibble; COLUMN2 resting or lying/crouching asleep with visibly CLOSED EYES; COLUMN3 stretching, extending a leg or wing and neck visibly; COLUMN4 alert greeting/reaction, upright with head raised and eyes open, ears/perky feathers. Use real changed anatomy and posture, not duplicate static poses. Body size consistent within row, center horizontally, feet/ground line at85% cell height even when resting. Every entire animal including tails, wings, antlers, beaks, trunk and feet stays WITHIN its own cell with at least12% transparent padding left andright; never touch adjacent cells or canvas edges. No animal crosses a cell. No scenery, floor, food props, shadows, letters, labels, numbers, border, gridlines, watermark, hearts or floating symbols. Actual alpha, no checkerboard or solid background. Do not add extra animals. Reference image is a3columns x2rows style/identity guide read left to right then top tobottom. NEW atlas roworder exactly: row1 black-white Holstein dairy cow pink muzzle and gold bell, row2 fluffy cream wool sheep dark face, row3 peach pink pig, row4 alpine cream-brown goat horns/beard, row5 cream fluffy alpaca tall neck, row6 tan spotted sika deer with antlers. Feeding pose is head lowered to graze/sniff; sleep pose is relaxed lying with folded legs and closed eyes; stretch extends foreleg and neck naturally. Preserve spots and antlers.",
+  "transparentBackground": true,
+  "poses": ["feed", "sleep", "stretch", "alert"],
+  "sourceImage": {
+    "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\actionsB.png",
+    "sha256": "2f00ed7591cb6c4834d28392ace716a57e6c0e8563c67376a5005741170f6e73",
+    "dimensions": [1024, 1536],
+    "row": 2
+  },
+  "extraction": {
+    "ffmpegFilter": "split=4[s0][s1][s2][s3];[s0]crop=256:256:0:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c0];[s1]crop=256:256:256:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c1];[s2]crop=256:256:512:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c2];[s3]crop=256:256:768:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c3];[c0][c1][c2][c3]hstack=inputs=4,format=rgba",
+    "encoding": "WebP quality92, original alpha preserved,20px transparent padding perframe"
+  },
+  "output": {
+    "file": "actor-pig-actions.webp",
+    "bytes": 50752,
+    "sha256": "37ba90f930665a09dd6217fc60aa499c1754070a4f084dd684dd7fee89582907",
+    "dimensions": [1024, 256]
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\actionsB-review.png",
+      "sha256": "f10d20502033e3b9de31b9bd22c8d53cfea046eb0c9470514184bb1e878b8be0"
+    },
+    "notes": "Inspected all four genuinely different full-body poses per species. Sleep eyes closed; real head-down feeding, stretching anatomy, and alert posture. Transparent margins retained."
+  }
+}

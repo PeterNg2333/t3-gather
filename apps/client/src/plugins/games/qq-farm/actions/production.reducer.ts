@@ -1,7 +1,8 @@
-import { CAT_SPEC } from '../model/pasture.catalog.ts'
+import { ANIMAL_CATALOG, CAT_SPEC } from '../model/pasture.catalog.ts'
+import { animalTimings } from '../model/pasture.helper.ts'
 import { WORKSHOP_RECIPES, RECIPE_IDS } from '../model/workshop.catalog.ts'
 import { DECORATION_CATALOG } from '../model/decorations.catalog.ts'
-import { POND_CATALOG } from '../model/pond.catalog.ts'
+import { POND_CATALOG, fishGrowMs } from '../model/pond.catalog.ts'
 import { productionFor, addStock, wholeQuantity } from '../model/production.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
 import { PASTURE_HANDLERS, pastureFor } from './pasture.reducer.ts'
@@ -27,7 +28,7 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
     if (animal === 'cow') {
       if (stock.cow) throw new Error('You already have a cow.')
       const result = PASTURE_HANDLERS['buy-animal'](context, { type: 'buy-animal', species: 'cow' })
-      stock.milkReadyAt = context.now + 35 * 60_000
+      stock.milkReadyAt = context.now + ANIMAL_CATALOG.cow.growMs + ANIMAL_CATALOG.cow.cycleMs
       return result
     }
     if (stock.cat) throw new Error('You already have a cat.')
@@ -57,7 +58,7 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
       type: 'collect-pasture',
       animalId: cow.id,
     })
-    stock.milkReadyAt = context.now + 15 * 60_000
+    stock.milkReadyAt = context.now + animalTimings(cow).cycleMs
     return result
   },
   'pet-cat': (context) => {
@@ -124,9 +125,7 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
   },
   fish: (context) => {
     const stock = productionFor(context.self, context.now)
-    const ready = stock.pondSlots.find(
-      (fish) => fish.placedAt + POND_CATALOG[fish.fishId].growMs <= context.now,
-    )
+    const ready = stock.pondSlots.find((fish) => fish.placedAt + fishGrowMs(fish) <= context.now)
     if (ready)
       return POND_HANDLERS['harvest-fish'](context, { type: 'harvest-fish', slot: ready.slot })
     const slot = Array.from({ length: stock.pondLevel * 2 }, (_, index) => index).find(

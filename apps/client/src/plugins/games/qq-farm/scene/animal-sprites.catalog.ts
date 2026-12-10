@@ -10,6 +10,12 @@ import pig from '../assets/actor-pig-walk.webp?url'
 import goat from '../assets/actor-goat-walk.webp?url'
 import alpaca from '../assets/actor-alpaca-walk.webp?url'
 import deer from '../assets/actor-deer-walk.webp?url'
+import penguin from '../assets/actor-penguin-walk.webp?url'
+import turkey from '../assets/actor-turkey-walk.webp?url'
+import squirrel from '../assets/actor-squirrel-walk.webp?url'
+import flamingo from '../assets/actor-flamingo-walk.webp?url'
+import horse from '../assets/actor-horse-walk.webp?url'
+import elephant from '../assets/actor-elephant-walk.webp?url'
 import type { AnimalId } from '../model/types.ts'
 
 const ANIMAL_WALK_SHEETS: Readonly<Record<AnimalId, string>> = {
@@ -25,6 +31,12 @@ const ANIMAL_WALK_SHEETS: Readonly<Record<AnimalId, string>> = {
   goat,
   alpaca,
   deer,
+  penguin,
+  turkey,
+  squirrel,
+  flamingo,
+  horse,
+  elephant,
 }
 
 export { ANIMAL_WALK_SHEETS }

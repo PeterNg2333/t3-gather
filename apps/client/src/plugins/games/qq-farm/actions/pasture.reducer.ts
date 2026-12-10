@@ -97,6 +97,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
       species,
       enclosure: spec.enclosure,
       placedAt: context.now,
+      timingVersion: 2,
       lastProducedAt: context.now + spec.growMs,
       cyclesDone: 0,
       readyBatches: 0,

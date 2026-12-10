@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
+import { matureCropUrl } from '../assets.manifest.ts'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
@@ -29,17 +30,48 @@ const FarmFieldControls = ({
 }: FarmFieldControlsProps) => {
   const { locale, t } = useFarmLocale()
   const [touchPlot, setTouchPlot] = useState<number | null>(null)
+  const seedGhost = useRef<HTMLSpanElement>(null)
+  const holdingSeed = own && snapshot.selectedTool === 'plant'
   const farm = snapshot.roomState?.players[snapshot.ownerId]
   const next = farm?.plots.findIndex((plot) => !plot.unlocked)
   const plots = farm?.plots.filter((plot) => plot.unlocked || plot.index === next) ?? []
   const layout = fieldLayout(width, height, displayScale)
   return (
-    <div className="farm-field-controls" role="group" aria-label={t('selectPlot')}>
+    <div
+      className="farm-field-controls"
+      role="group"
+      aria-label={t('selectPlot')}
+      onPointerMove={(event) => {
+        if (!holdingSeed || event.pointerType === 'touch' || !seedGhost.current) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        if (bounds.width <= 0 || bounds.height <= 0) return
+        const x = ((event.clientX - bounds.left) * width) / bounds.width
+        const y = ((event.clientY - bounds.top) * height) / bounds.height
+        seedGhost.current.style.transform = `translate(${x + 12 / displayScale}px, ${y + 12 / displayScale}px)`
+        seedGhost.current.style.opacity = '1'
+      }}
+      onPointerLeave={() => {
+        if (seedGhost.current) seedGhost.current.style.opacity = '0'
+      }}
+    >
+      <span
+        ref={seedGhost}
+        className="farm-seed-ghost"
+        hidden={!holdingSeed}
+        aria-hidden="true"
+        style={{
+          width: 30 / Math.max(0.2, displayScale),
+          height: 30 / Math.max(0.2, displayScale),
+        }}
+      >
+        <img src={matureCropUrl(snapshot.selectedSeed)} alt="" />
+      </span>
       {plots.map((plot) => {
         if (!own && !plot.unlocked) return null
         const pos = plotPosition(plot.index, layout)
         const conditions = evaluatePlot(plot, now)
         const stage = plot.unlocked ? conditions.stage : 'locked'
+        const planting = own && snapshot.selectedTool === 'plant' && stage === 'empty'
         const actionable =
           plot.unlocked &&
           (stage === 'mature' ||
@@ -61,6 +93,7 @@ const FarmFieldControls = ({
               aria-describedby={`farm-plot-status-${plot.index}`}
               data-plot={plot.index}
               data-stage={stage}
+              data-planting={planting || undefined}
               data-selected={touchPlot === plot.index || undefined}
               disabled={snapshot.busy}
               onBlur={() => setTouchPlot(null)}
@@ -71,6 +104,7 @@ const FarmFieldControls = ({
                   event.detail > 0 &&
                   window.matchMedia('(hover: none)').matches &&
                   !actionable &&
+                  !planting &&
                   touchPlot !== plot.index
                 ) {
                   setTouchPlot(plot.index)

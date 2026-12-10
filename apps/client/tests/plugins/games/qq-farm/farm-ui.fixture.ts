@@ -87,7 +87,7 @@ const populatedRoom = (): FarmRoomState => {
   let room = stockedRoom()
   for (const enclosure of ['nest', 'pen'] as const)
     for (let tier = 1; tier < 3; tier++) room = act(room, { type: 'upgrade-enclosure', enclosure })
-  for (const species of ANIMAL_IDS) room = act(room, { type: 'buy-animal', species })
+  for (const species of ANIMAL_IDS.slice(0, 12)) room = act(room, { type: 'buy-animal', species })
   room = act(room, { type: 'adopt-animal', animal: 'cat' })
   for (let slot = 0; slot < 6; slot++) room = act(room, { type: 'upgrade-workshop' })
   for (let tier = 1; tier < 3; tier++) room = act(room, { type: 'upgrade-pond' })

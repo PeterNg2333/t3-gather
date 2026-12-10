@@ -15,6 +15,7 @@ import { FarmFieldControls } from './FarmFieldControls.tsx'
 import { FarmHudBar } from './FarmHudBar.tsx'
 import { FarmToolDock } from './FarmToolDock.tsx'
 import { FarmFriendRail } from './FarmFriendRail.tsx'
+import { FarmHomeButton } from './FarmHomeButton.tsx'
 import { FarmBuildings } from './FarmBuildings.tsx'
 import { useFarmOverlay } from './farm-overlay.hooks.ts'
 import { FarmNotices } from './FarmNotices.tsx'
@@ -119,6 +120,7 @@ const FarmOverlay = ({ runtime }: GameOverlayProps<FarmChannel>) => {
           {!production && <FarmToolDock overlay={overlay} />}
         </div>
         <FarmFriendRail overlay={overlay} me={runtime.me.uid} />
+        <FarmHomeButton overlay={overlay} me={runtime.me.uid} />
         <FarmNotices snapshot={snapshot} notice={notice} viewedFarm={viewedFarm} />
         <FarmActivityPanels runtime={runtime} overlay={overlay} />
         <FarmSocialPanels runtime={runtime} overlay={overlay} />

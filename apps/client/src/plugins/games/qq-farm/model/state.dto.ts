@@ -22,6 +22,14 @@ const NonNegIntSchema = z.int().check(z.gte(0))
 const FarmProgressSchema = z.object({
   xp: NonNegIntSchema,
   level: z.int().check(z.gte(1)),
+  training: z.optional(
+    z.object({
+      dayKey: NonNegIntSchema,
+      count: z.int().check(z.gte(0), z.lte(3)),
+      lastAt: NonNegIntSchema,
+      sessionXp: NonNegIntSchema,
+    }),
+  ),
 })
 const FarmSocialSchema = z.object({
   visits: NonNegIntSchema,
@@ -37,6 +45,7 @@ const PlotStateSchema = z.object({
   cropId: z.nullable(CropIdSchema),
   season: NonNegIntSchema,
   plantedAt: NonNegIntSchema,
+  timingVersion: z.optional(z.literal(2)),
   withered: z.boolean(),
   reducedMs: NonNegIntSchema,
   normalFertUsed: z.boolean(),

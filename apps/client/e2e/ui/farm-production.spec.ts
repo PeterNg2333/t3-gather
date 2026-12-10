@@ -7,7 +7,7 @@ import {
   objects,
   animalIds,
   fishIds,
-} from '#e2e/ui/farm-fixture.helper.ts'
+} from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
 test('guard dog upgrades, all decorations and collection rewards survive reload', async ({
@@ -104,9 +104,10 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
         enclosure === 'nest' ? 0 : 6,
         enclosure === 'nest' ? 6 : 12,
       )) {
+        await panel.locator(`[data-species="${id}"]`).locator('.farm-market-select').click()
         await panel
-          .locator(`[data-species="${id}"]`)
-          .getByRole('button', { name: /^Adopt / })
+          .getByRole('alertdialog')
+          .getByRole('button', { name: 'Buy', exact: true })
           .click()
         await expect(farm.locator(`.farm-world-animal[data-species="${id}"]`)).toHaveCount(1)
       }

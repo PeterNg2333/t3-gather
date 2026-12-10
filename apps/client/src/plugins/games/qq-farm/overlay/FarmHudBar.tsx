@@ -3,7 +3,7 @@ import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { farmBalance } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
-import { getProgress } from '../model/progression.helper.ts'
+import { getProgress, isDomainLevelCapped } from '../model/progression.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import './farm-hud.css'
 interface FarmHudBarProps {
@@ -25,6 +25,7 @@ const FarmProfile = ({
   const { level, xp } = getProgress(viewedFarm, domain)
   const name = t(domain)
   const nextLevelXp = xpForNextLevel(level)
+  const capped = isDomainLevelCapped(viewedFarm, domain)
   return (
     <div className="farm-profile farm-profile-card">
       <span className="farm-level" title={t('domainLevel', { name, level })}>
@@ -44,7 +45,9 @@ const FarmProfile = ({
           max={nextLevelXp}
         />
         <span className="farm-xp-value">
-          {t('xpValue', { xp: xp.toLocaleString(), total: nextLevelXp.toLocaleString() })}
+          {capped
+            ? t('farmLevelCap', { n: viewedFarm?.level ?? 1 })
+            : t('xpValue', { xp: xp.toLocaleString(), total: nextLevelXp.toLocaleString() })}
         </span>
       </div>
     </div>

@@ -1,13 +1,24 @@
 import type { animalPresentation } from './farm-world.helper.ts'
+import {
+  ANIMAL_BEHAVIORS,
+  animalActionPose,
+  animalRestBehavior,
+  type AnimalBehavior,
+} from './animal-behavior.catalog.ts'
 
 const ANIMAL_WALK_FRAMES = 8
+const ANIMAL_ACTION_POSES = 4
 type AnimalMotion = ReturnType<typeof animalPresentation>
 interface AnimalAnimation {
   x: number
   y: number
   facing: 1 | -1
   frame: number
-  state: 'walk' | 'idle'
+  state: AnimalBehavior
+  sheet: 'walk' | 'action'
+  actionPose: number
+  tilt: number
+  lift: number
 }
 const advanceAnimalTime = (elapsedMs: number, deltaMs: number, paused: boolean): number =>
   Math.max(0, Number.isFinite(elapsedMs) ? elapsedMs : 0) +
@@ -21,10 +32,10 @@ const animalAnimation = (motion: AnimalMotion, elapsedMs: number): AnimalAnimati
   const points = [
     { phase: 0, x: 0, y: 0, facing: direction },
     { phase: 0.08, x: 0, y: 0, facing: direction },
-    { phase: 0.3, x: motion.travelX, y: motion.travelY, facing: direction },
-    { phase: 0.42, x: motion.travelX, y: motion.travelY, facing: direction },
-    { phase: 0.66, x: -motion.travelX, y: motion.travelY * 0.25, facing: -direction },
-    { phase: 0.78, x: -motion.travelX, y: motion.travelY * 0.25, facing: -direction },
+    { phase: 0.25, x: motion.travelX, y: motion.travelY, facing: direction },
+    { phase: 0.37, x: motion.travelX, y: motion.travelY, facing: direction },
+    { phase: 0.71, x: -motion.travelX, y: motion.travelY * 0.25, facing: -direction },
+    { phase: 0.83, x: -motion.travelX, y: motion.travelY * 0.25, facing: -direction },
     { phase: 1, x: 0, y: 0, facing: direction },
   ]
   const segment = Math.min(
@@ -34,18 +45,39 @@ const animalAnimation = (motion: AnimalMotion, elapsedMs: number): AnimalAnimati
   const from = points[segment]
   const to = points[segment + 1]
   const progress = (phase - from.phase) / (to.phase - from.phase)
+  const eased = progress * progress * (3 - 2 * progress)
   const distance = Math.hypot(to.x - from.x, to.y - from.y)
   const walking = distance > 0
+  const speciesBehavior = ANIMAL_BEHAVIORS[motion.species]
+  const behavior = walking
+    ? speciesBehavior.movement
+    : animalRestBehavior(
+        motion.species,
+        motion.seed + Math.floor(time / duration) * 3 + segment / 2,
+      )
+  const feeding = behavior === speciesBehavior.feeding
+  const rhythm = Math.sin(progress * Math.PI * speciesBehavior.cadence)
   const stride = Math.max(14, motion.size * 0.24)
   const steps = Math.max(1, Math.round(distance / stride))
   return {
-    x: from.x + (to.x - from.x) * progress,
-    y: from.y + (to.y - from.y) * progress,
+    x: from.x + (to.x - from.x) * eased,
+    y: from.y + (to.y - from.y) * eased,
     facing: walking ? (to.x >= from.x ? 1 : -1) : from.facing < 0 ? -1 : 1,
-    frame: walking ? Math.floor(progress * steps * ANIMAL_WALK_FRAMES) % ANIMAL_WALK_FRAMES : 0,
-    state: walking ? 'walk' : 'idle',
+    frame: walking ? Math.floor(eased * steps * ANIMAL_WALK_FRAMES) % ANIMAL_WALK_FRAMES : 0,
+    state: behavior,
+    sheet: walking || behavior === 'idle' ? 'walk' : 'action',
+    actionPose: animalActionPose(behavior),
+    tilt: feeding ? rhythm * 2 : behavior === 'stretch' ? Math.sin(progress * Math.PI) * -2 : 0,
+    lift:
+      behavior === 'hop'
+        ? -Math.abs(Math.sin(eased * steps * Math.PI)) * speciesBehavior.hopHeight
+        : feeding
+          ? -Math.abs(rhythm)
+          : behavior === 'look'
+            ? -Math.sin(progress * Math.PI) * 2
+            : 0,
   }
 }
 
-export { ANIMAL_WALK_FRAMES, advanceAnimalTime, animalAnimation }
+export { ANIMAL_WALK_FRAMES, ANIMAL_ACTION_POSES, advanceAnimalTime, animalAnimation }
 export type { AnimalMotion, AnimalAnimation }

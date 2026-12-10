@@ -30,7 +30,6 @@ test('two Google players visit, plant, and reload a shared farm', async ({ brows
     await expect(farmingPlayers).toContainText('Alice is farming in the garden')
     await aliceFarm.getByRole('button', { name: 'Plot 1: Empty' }).click()
     await aliceFarm.getByRole('button', { name: 'White Radish', exact: true }).click()
-    await aliceFarm.getByRole('button', { name: 'Plant', exact: true }).click()
     await expect(aliceFarm.getByRole('button', { name: /Plot 1:.*radish/i })).toBeVisible()
     await expect(farmingPlayers).toContainText('Alice is planting crops in the garden')
     await expect(farmingPlayers).toContainText('Alice is farming in the garden', {

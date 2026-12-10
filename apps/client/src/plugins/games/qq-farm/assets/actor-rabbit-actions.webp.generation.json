@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "tool": "image_gen.imagegen (built-in)",
+  "prompt": "Use case: stylized-concept. Asset type: production 2D farming game animal ACTION POSE atlas, genuine transparent alpha. Create an EXACT regular grid of 4 columns by6 rows, equal square cells; portrait 1024x1536 canvas. Each row is one species from the specified order. Every animal faces RIGHT in side/three-quarter view. Preserve exact species identity, fur/feathers, warm painterly style and delicate contours of reference. Four genuinely different full-body action poses per row: COLUMN1 feeding with head lowered to peck/graze/sniff/nibble; COLUMN2 resting or lying/crouching asleep with visibly CLOSED EYES; COLUMN3 stretching, extending a leg or wing and neck visibly; COLUMN4 alert greeting/reaction, upright with head raised and eyes open, ears/perky feathers. Use real changed anatomy and posture, not duplicate static poses. Body size consistent within row, center horizontally, feet/ground line at85% cell height even when resting. Every entire animal including tails, wings, antlers, beaks, trunk and feet stays WITHIN its own cell with at least12% transparent padding left andright; never touch adjacent cells or canvas edges. No animal crosses a cell. No scenery, floor, food props, shadows, letters, labels, numbers, border, gridlines, watermark, hearts or floating symbols. Actual alpha, no checkerboard or solid background. Do not add extra animals. Reference image is a3columns x2rows style/identity guide read left to right then top tobottom. NEW atlas roworder exactly: row1 golden brown hen, row2 white rabbit pink ears, row3 golden duck orange beak, row4 white goose orange beak, row5 blue-green peacock with fan, row6 cream white swan black-orange beak. Peacock may lower/relax tail for sleep but preserve eyespot feathers. Birds peck in feeding pose, rabbit nibbles; no carried props.\n\nAlpha correction request:\nUse case: background-extraction. Edit target: supplied 4columns by6rows animal action atlas. REMOVE ONLY ALL PAPER/BACKGROUND between and around every animal to TRUE FULLY TRANSPARENT ALPHA (alpha0). Current image has a translucent white/gray paper matte; absolutely remove that matte, including between legs, under wings, around ears and inside empty gaps. Preserve all24 full-body animal poses EXACTLY, same identities, colors, detailed feather/fur edges, positions, dimensions, grid, scale and order. Do not alter white rabbit fur or white goose/swan feathers; these stay opaque. Column1feed, column2sleep closedeyes, column3stretch,column4alert. Rows chicken,rabbit,duck,goose,peacock,swan. Entire canvas background must be completely invisible on a black background, not partly transparentpaper, notcheckerboard, notshadow, not white. Actual alpha transparent cutouts. No new subjects, symbols, text or border. Keep1024x1536 4by6 grid. No animals touching cell edges.",
+  "transparentBackground": true,
+  "poses": ["feed", "sleep", "stretch", "alert"],
+  "sourceImage": {
+    "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\actionsA.png",
+    "sha256": "3b44976cc347368d93a5cb6f9b3ddf5c11ad4904672f028d4c2f68f7a60ff086",
+    "dimensions": [1024, 1536],
+    "row": 1
+  },
+  "extraction": {
+    "ffmpegFilter": "split=4[s0][s1][s2][s3];[s0]crop=256:256:0:256,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c0];[s1]crop=256:256:256:256,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c1];[s2]crop=256:256:512:256,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c2];[s3]crop=256:256:768:256,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c3];[c0][c1][c2][c3]hstack=inputs=4,format=rgba",
+    "encoding": "WebP quality92, original alpha preserved,20px transparent padding perframe"
+  },
+  "output": {
+    "file": "actor-rabbit-actions.webp",
+    "bytes": 48270,
+    "sha256": "2ea622b590e08f81106fd56989371efd6361d7d64ef025ad9e224f70b86c5d4f",
+    "dimensions": [1024, 256]
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\actionsA-review.png",
+      "sha256": "3b7e8427e8a670d9049e723c12e4f1411273ece3829f2f2f39660c654a911edb"
+    },
+    "notes": "Inspected all four genuinely different full-body poses per species. Sleep eyes closed; real head-down feeding, stretching anatomy, and alert posture. Transparent margins retained."
+  }
+}

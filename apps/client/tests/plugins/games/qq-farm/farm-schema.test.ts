@@ -167,7 +167,7 @@ const invalidCases: { name: string; alter: (farm: PlayerFarm) => void }[] = [
   {
     name: 'overflowing animal book',
     alter: (farm) => {
-      farm.production!.animalBook = 2 ** 12
+      farm.production!.animalBook = 2 ** 18
     },
   },
   {

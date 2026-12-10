@@ -1,14 +1,14 @@
 import { DATA_VALUES } from '@/shared/constants.ts'
 
 const FARM_TUNING = {
-  difficultyRatio: 0.5,
+  difficultyRatio: 1,
   roundSeconds: 30 * 60,
-  seedCostRatio: 0.5,
+  seedCostRatio: 1,
   vouchersPerT3Hour: 100,
   dailyVoucherCap: 1200,
 } as const
 
-const BASE_XP_PER_LEVEL = 160
+const BASE_XP_PER_LEVEL = 180
 
 const BASE_FERTILIZER_SECONDS = {
   normal: 10 * 60,
@@ -137,7 +137,8 @@ const CARE_REWARDS = {
 
 const PROGRESSION_CONFIG = {
   baseXpPerLevel: BASE_XP_PER_LEVEL,
-  xpIncreasePerLevel: 120,
+  xpIncreasePerLevel: 100,
+  xpCurvePerLevel: 14,
   levelUpCoinPerLevel: 150,
   maxActivityLogEntries: 20,
   activityLogMaxAgeMs: 7 * 86_400_000,

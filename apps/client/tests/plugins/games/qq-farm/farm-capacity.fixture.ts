@@ -18,9 +18,10 @@ import { appendLog } from '@/plugins/games/qq-farm/actions/ledger.helper.ts'
 const maxedPlayer = (seat: number): PlayerFarm => {
   const uid = 'player-' + String(seat).padStart(21, '0')
   const farm = createNewPlayerFarm(uid, 'Farmer ' + seat, seat, BASE_TIME)
-  farm.level = 30
-  farm.pastureProgress = { level: 30, xp: 1759 }
-  farm.workshopProgress = { level: 30, xp: 1759 }
+  farm.level = 55
+  const training = { dayKey: 20_000, count: 3, lastAt: BASE_TIME, sessionXp: 3202 }
+  farm.pastureProgress = { level: 55, xp: 40031, training: { ...training } }
+  farm.workshopProgress = { level: 55, xp: 40031, training: { ...training } }
   farm.coins = 10_000_000
   farm.vouchers = 1_000_000
   farm.xp = 1759
@@ -41,6 +42,7 @@ const maxedPlayer = (seat: number): PlayerFarm => {
       cropId: 'golden-lotus',
       season: 4,
       plantedAt: BASE_TIME,
+      timingVersion: 2,
       reducedMs: 1_000_000,
       normalFertUsed: true,
       wateredAt: BASE_TIME,
@@ -66,7 +68,7 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     ordersCompletedToday: 10,
     orderRefreshAt: BASE_TIME,
     cropBook: 2 ** 24 - 1,
-    animalBook: 2 ** 12 - 1,
+    animalBook: 2 ** 18 - 1,
     fishBook: 63,
     recipeBook: 2 ** 14 - 1,
     bookRewards: 15,
@@ -74,11 +76,12 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     casts: 1_000_000,
   })
   stock.decorations = [...DECORATION_IDS]
-  stock.animals = ANIMAL_IDS.map((species, index) => ({
+  stock.animals = ANIMAL_IDS.slice(0, 12).map((species, index) => ({
     id: 'a-' + (999980 + index),
     species,
     enclosure: ANIMAL_CATALOG[species].enclosure,
     placedAt: BASE_TIME,
+    timingVersion: 2 as const,
     lastProducedAt: BASE_TIME,
     cyclesDone: ANIMAL_CATALOG[species].maxCycles,
     readyBatches: ANIMAL_CATALOG[species].maxCycles,
@@ -98,6 +101,7 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     slot,
     fishId,
     placedAt: BASE_TIME,
+    timingVersion: 2 as const,
     stolenCount: 2,
     stolenBySeats: 2 ** 50 - 1,
   }))

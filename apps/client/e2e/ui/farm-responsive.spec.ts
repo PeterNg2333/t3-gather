@@ -1,6 +1,6 @@
 import { openFarm } from '#e2e/support/farm.ts'
 import { signInAs } from '#e2e/support/auth.ts'
-import { farmFixture, objects, record } from '#e2e/ui/farm-fixture.helper.ts'
+import { farmFixture, objects, record } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { captureVerificationViews } from '#e2e/support/verification.ts'
 
@@ -50,8 +50,8 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
       await farm.getByRole('button', { name: 'Market', exact: true }).first().click()
       const market = farm.getByRole('dialog', { name: 'Market', exact: true })
       await market.getByRole('button', { name: 'Daisy', exact: true }).click()
-      await expect(market).toContainText('10m')
-      const buy = market.getByRole('button', { name: /^Buy ·/ })
+      await expect(market.getByRole('alertdialog')).toHaveAccessibleName('Confirm purchase')
+      const buy = market.getByRole('alertdialog').getByRole('button', { name: 'Buy', exact: true })
       await expect(buy).toBeEnabled()
       await buy.click({ trial: true })
       const bounds = await market.boundingBox()
@@ -69,7 +69,6 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
     const status = farm.locator('#farm-plot-status-0')
     await plot.click()
     await farm.getByRole('button', { name: 'Daisy', exact: true }).click()
-    await farm.getByRole('button', { name: 'Plant', exact: true }).click()
     await expect(status).toHaveAttribute('data-stage', 'seed')
     const host = process.env.FIRESTORE_EMULATOR_HOST
     const project = process.env.GCLOUD_PROJECT

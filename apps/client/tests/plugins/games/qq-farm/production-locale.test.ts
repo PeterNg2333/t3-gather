@@ -102,6 +102,7 @@ describe('farm production language coverage', () => {
     const pastureOverlay = overlayFor('pasture', stock)
     const projected = projectProduction(pastureOverlay.viewedFarm, BASE_TIME)
     const cow = projected.animals[0]
+    cow.timingVersion = 2
     cow.fedMs = ANIMAL_CATALOG.cow.cycleMs - 60_000
     const pasture = renderFarm(
       'tc',

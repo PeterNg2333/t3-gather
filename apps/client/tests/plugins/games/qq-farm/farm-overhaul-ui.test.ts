@@ -59,9 +59,13 @@ describe('CP-4 production scenes use the real catalogs and game actions', () => 
           overlay: overlayFor(room, { panel: 'pasture', locale }),
         }),
       )
-      for (const id of ANIMAL_IDS) expect(pasture.html).toContain(`data-species="${id}"`)
+      for (const id of ANIMAL_IDS.slice(0, 12))
+        expect(pasture.html).toContain(`data-species="${id}"`)
       expect(pasture.html.match(/data-species=/g) ?? []).toHaveLength(12)
       expect(pasture.html).toContain('actor-cat.webp')
+      const cat = pasture.html.match(/<button[^>]*farm-pasture-cat[^>]*>([\s\S]*?)<\/button>/)?.[1]
+      expect(cat).toBeDefined()
+      expect(cat).not.toContain('farm-small-bubble')
       expect(pasture.text).toContain(
         farmText(locale, 'enclosureCapacity', {
           name: farmText(locale, 'pen'),
@@ -174,7 +178,7 @@ describe('CP-4 production scenes use the real catalogs and game actions', () => 
       provisionRecipe(room, RECIPE_IDS[slot])
       room = act(room, { type: 'start-machine', slot, recipeId: RECIPE_IDS[slot] })
     }
-    const now = BASE_TIME + 10 * 60_000
+    const now = BASE_TIME + WORKSHOP_RECIPES[RECIPE_IDS[0]].durationMs
     const overlay = overlayFor(room, { panel: 'workshop', now })
     const html = renderFarm('tc', createElement(FarmProductionScene, { overlay })).html
     expect(html).toContain('data-state="ready"')
@@ -208,11 +212,9 @@ describe('CP-4 production scenes use the real catalogs and game actions', () => 
           overlay: overlayFor(room, { actorId: bob.uid, ownerId: alice.uid, now }),
         }),
       )
-      const article =
-        visitor.html.match(
-          new RegExp(`<article[^>]*aria-label="養殖位 ${slot + 1}"[^>]*>([\\s\\S]*?)</article>`),
-        )?.[1] ?? ''
-      expect(article).toMatch(/<button[^>]*disabled=""[^>]*>撈一隻魚<\/button>/)
+      expect(visitor.html).toMatch(
+        new RegExp(`<button[^>]*aria-label="養殖位 ${slot + 1} ·[^"]*"[^>]*aria-disabled="true"`),
+      )
       expect(() => act(room, { type: 'steal-fish', ownerId: alice.uid, slot }, now, bob)).toThrow()
     },
   )

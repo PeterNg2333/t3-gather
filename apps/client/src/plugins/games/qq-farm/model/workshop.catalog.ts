@@ -6,6 +6,9 @@ import type {
   ProductId,
   WorkshopRecipeId,
 } from './types.ts'
+import { CROP_CATALOG } from './crops.catalog.ts'
+import { ANIMAL_CATALOG, PASTURE_LIMITS } from './pasture.catalog.ts'
+import { POND_CATALOG } from './pond.catalog.ts'
 const RECIPE_IDS = [
   'craft-fert-normal',
   'craft-dog-food',
@@ -49,7 +52,7 @@ interface WorkshopRecipe {
   valueCurrency: CurrencyKind
   craftXp: number
 }
-const WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> = {
+const BASE_WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> = {
   'craft-fert-normal': {
     id: 'craft-fert-normal',
     tab: 'items',
@@ -278,13 +281,63 @@ const WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> = {
     craftXp: 340,
   },
 }
+const RECIPE_BALANCE: Readonly<Record<WorkshopRecipeId, { level: number; hours: number }>> = {
+  'craft-fert-normal': { level: 1, hours: 0.5 },
+  'craft-dog-food': { level: 4, hours: 1 },
+  'craft-fert-fast': { level: 12, hours: 2 },
+  'craft-fert-instant': { level: 30, hours: 4 },
+  'seed-crystal-berry': { level: 35, hours: 6 },
+  'seed-starfruit': { level: 45, hours: 12 },
+  'seed-golden-lotus': { level: 55, hours: 24 },
+  cream: { level: 1, hours: 1 },
+  jam: { level: 8, hours: 2 },
+  bouquet: { level: 15, hours: 4 },
+  'cheese-cake': { level: 20, hours: 6 },
+  'knit-scarf': { level: 25, hours: 8 },
+  'truffle-pasta': { level: 35, hours: 12 },
+  'royal-feast': { level: 50, hours: 24 },
+}
+const ingredientValue = (ingredient: WorkshopIngredient): number => {
+  const price =
+    ingredient.kind === 'poop'
+      ? PASTURE_LIMITS.poopPrice
+      : ingredient.kind === 'crop'
+        ? CROP_CATALOG[ingredient.id].sellPrice
+        : ingredient.kind === 'fish'
+          ? POND_CATALOG[ingredient.id].sellPrice
+          : ingredient.kind === 'byproduct'
+            ? Object.values(ANIMAL_CATALOG).find((animal) => animal.byproductId === ingredient.id)!
+                .byproductPrice
+            : BASE_WORKSHOP_RECIPES[ingredient.id].value
+  return ingredient.quantity * price
+}
+const WORKSHOP_RECIPES = Object.fromEntries(
+  RECIPE_IDS.map((id) => {
+    const base = BASE_WORKSHOP_RECIPES[id]
+    const balance = RECIPE_BALANCE[id]
+    const rawValue = base.ingredients.reduce(
+      (sum, ingredient) => sum + ingredientValue(ingredient),
+      0,
+    )
+    return [
+      id,
+      {
+        ...base,
+        level: balance.level,
+        durationMs: Math.round(balance.hours * 3_600_000),
+        craftXp: Math.round((30 + balance.level * 2) * Math.sqrt(balance.hours)),
+        value: base.output.kind === 'product' ? Math.ceil(rawValue * 1.6) : base.value,
+      },
+    ]
+  }),
+) as Readonly<Record<WorkshopRecipeId, WorkshopRecipe>>
 const WORKSHOP_UPGRADES = [
   { level: 1, cost: 500, slots: 1 },
-  { level: 5, cost: 2000, slots: 2 },
-  { level: 9, cost: 5500, slots: 3 },
-  { level: 14, cost: 14000, slots: 4 },
-  { level: 20, cost: 32000, slots: 5 },
-  { level: 26, cost: 70000, slots: 6 },
+  { level: 8, cost: 2000, slots: 2 },
+  { level: 18, cost: 5500, slots: 3 },
+  { level: 28, cost: 14000, slots: 4 },
+  { level: 40, cost: 32000, slots: 5 },
+  { level: 50, cost: 70000, slots: 6 },
 ] as const
 const ORDER_CONFIG = {
   active: 3,

@@ -1,6 +1,14 @@
 import * as z from 'zod/mini'
 import { DECORATION_IDS } from './decorations.catalog.ts'
-import { ANIMAL_CATALOG, ANIMAL_IDS, BYPRODUCT_IDS } from './pasture.catalog.ts'
+import {
+  ANIMAL_BALANCE_V2,
+  ANIMAL_CATALOG,
+  ANIMAL_IDS,
+  BYPRODUCT_IDS,
+  FODDER_SCALE,
+  FODDER_UNIT,
+  LEGACY_ANIMAL_TIMES,
+} from './pasture.catalog.ts'
 import { FISH_IDS } from './pond.catalog.ts'
 import { RECIPE_IDS } from './workshop.catalog.ts'
 
@@ -14,11 +22,12 @@ const animal = z
     species: z.enum(ANIMAL_IDS),
     enclosure: z.enum(['nest', 'pen']),
     placedAt: timestamp,
+    timingVersion: z.optional(z.literal(2)),
     lastProducedAt: timestamp,
     cyclesDone: integer(6),
     readyBatches: integer(6),
     stolenBySeats: seatMask,
-    fedMs: z.optional(integer(30 * 60_000)),
+    fedMs: z.optional(integer(172_800_000)),
     stolenCount: z.optional(integer(6)),
   })
   .check(
@@ -28,7 +37,10 @@ const animal = z
         value.enclosure === spec.enclosure &&
         value.cyclesDone <= spec.maxCycles &&
         value.readyBatches <= value.cyclesDone &&
-        (value.fedMs ?? 0) < spec.cycleMs &&
+        (value.fedMs ?? 0) <
+          (value.timingVersion === 2
+            ? ANIMAL_BALANCE_V2[value.species].cycleHours * 3_600_000
+            : LEGACY_ANIMAL_TIMES[value.species].cycleMs) &&
         (value.stolenCount ?? 0) <= value.readyBatches
       )
     }),
@@ -38,6 +50,7 @@ const fishSlot = z.object({
   slot: integer(5),
   fishId: z.enum(FISH_IDS),
   placedAt: timestamp,
+  timingVersion: z.optional(z.literal(2)),
   stolenCount: integer(2),
   stolenBySeats: seatMask,
 })
@@ -80,7 +93,8 @@ const FarmProductionSchema = z
     nestLevel: z.optional(integer(3).check(z.gte(1))),
     penLevel: z.optional(integer(3).check(z.gte(1))),
     fodder: z.optional(integer(1000)),
-    fodderUsed: z.optional(integer(17_999_999)),
+    fodderUsed: z.optional(integer(FODDER_UNIT - 1)),
+    fodderScale: z.optional(z.literal(FODDER_SCALE)),
     troughUpdatedAt: z.optional(timestamp),
     poop: z.optional(stock),
     poopClearedAt: z.optional(timestamp),
@@ -96,7 +110,7 @@ const FarmProductionSchema = z
     pondLevel: z.optional(integer(3).check(z.gte(1))),
     pondSlots: z.optional(z.array(fishSlot).check(z.maxLength(6))),
     cropBook: z.optional(integer(2 ** 24 - 1)),
-    animalBook: z.optional(integer(2 ** 12 - 1)),
+    animalBook: z.optional(integer(2 ** ANIMAL_IDS.length - 1)),
     recipeBook: z.optional(integer(2 ** 14 - 1)),
     bookRewards: z.optional(integer(15)),
     checkIn: z.optional(z.object({ lastDayKey: integer(), streak: integer(7).check(z.gte(1)) })),
@@ -120,7 +134,9 @@ const FarmProductionSchema = z
       const animals = value.animals ?? []
       const machines = value.machines ?? []
       const pond = value.pondSlots ?? []
-      const validFodder = value.fodder !== 0 || (value.fodderUsed ?? 0) === 0
+      const validFodder =
+        (value.fodderUsed ?? 0) < (value.fodderScale === FODDER_SCALE ? FODDER_UNIT : 18_000_000) &&
+        (value.fodder !== 0 || (value.fodderUsed ?? 0) === 0)
       const validAnimals =
         new Set(animals.map((entry) => entry.id)).size === animals.length &&
         animals.filter((entry) => entry.enclosure === 'nest').length <=

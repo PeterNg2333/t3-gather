@@ -24,6 +24,7 @@ import {
   FARM_CHROME,
   MACHINE_ANCHORS,
   PASTURE_ANCHORS,
+  PASTURE_FLOOR,
   productionContextLayout,
   friendRailLayout,
 } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
@@ -267,13 +268,15 @@ describe('CP-4 scene and context geometry', () => {
     },
   )
 
-  test('all animals have unique anchors inside the correct enclosure and all six machine pads are distinct', () => {
-    for (const [enclosure, points] of Object.entries(PASTURE_ANCHORS)) {
+  test('all animals have unique anchors on the shared pasture and all six machine pads are distinct', () => {
+    const allPoints = Object.values(PASTURE_ANCHORS).flat()
+    expect(new Set(allPoints.map((point) => `${point.x}:${point.y}`)).size).toBe(12)
+    for (const points of Object.values(PASTURE_ANCHORS)) {
       expect(points).toHaveLength(6)
       expect(new Set(points.map((point) => `${point.x}:${point.y}`)).size).toBe(6)
       for (const point of points) {
-        expect(point.x).toBeGreaterThan(enclosure === 'pen' ? 100 : 740)
-        expect(point.x).toBeLessThan(enclosure === 'pen' ? 600 : 1150)
+        expect(point.x).toBeGreaterThan(PASTURE_FLOOR.left)
+        expect(point.x).toBeLessThan(PASTURE_FLOOR.right)
         expect(point.y).toBeLessThan(540)
       }
     }

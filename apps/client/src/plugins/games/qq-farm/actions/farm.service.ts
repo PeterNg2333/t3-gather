@@ -19,6 +19,7 @@ import { WORKSHOP_HANDLERS } from './workshop.reducer.ts'
 import { ORDERS_HANDLERS } from './orders.reducer.ts'
 import { POND_HANDLERS } from './pond.reducer.ts'
 import { DAILY_HANDLERS } from './daily.reducer.ts'
+import { TRAINING_HANDLERS } from './training.reducer.ts'
 import type {
   FarmActionHandler,
   FarmActionHandlers,
@@ -42,6 +43,7 @@ const FARM_ACTION_HANDLERS: FarmActionHandlers<FarmActionType> = {
   ...ORDERS_HANDLERS,
   ...POND_HANDLERS,
   ...DAILY_HANDLERS,
+  ...TRAINING_HANDLERS,
 }
 
 const applyFarmTransition = (

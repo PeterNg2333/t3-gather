@@ -6,7 +6,7 @@ import {
   populateFarm,
   record,
   objects,
-} from '#e2e/ui/farm-fixture.helper.ts'
+} from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import type { Locator } from '@playwright/test'
 
@@ -47,6 +47,10 @@ test('farm progress cannot unlock pasture or workshop purchases and production g
     const hen = market.locator('[data-species="chicken"] button')
     await expect(hen).toBeEnabled()
     await hen.click()
+    await market
+      .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+      .getByRole('button', { name: 'Buy', exact: true })
+      .click()
     await expect
       .poll(async () => objects(record((await fixture.read()).production).animals).length)
       .toBe(1)
@@ -328,6 +332,11 @@ test.describe('pasture animation', () => {
         await expect(farm.locator('.farm-pasture-mosquito[data-fly]')).toHaveCount(fliesBefore - 1)
         await page.mouse.move(1, 1)
         await expect(fly).toHaveCSS('animation-play-state', 'running')
+        await expect(
+          farm.getByRole('group', { name: 'Farm interface', exact: true }),
+        ).toHaveAttribute('aria-busy', 'false')
+        const savedBeforeSelection = await fixture.read()
+        const revisionBeforeSelection = await fixture.revision()
         await cow.click()
         await expect(cow).toHaveAttribute('data-selected', 'true')
         const care = farm.getByRole('dialog', { name: 'Dairy cow', exact: true })
@@ -339,6 +348,8 @@ test.describe('pasture animation', () => {
         await page.clock.runFor(350)
         expect(await cow.getAttribute('data-frame')).toBe(selectedFrame)
         expect(await animalPosition(cow)).toEqual(selectedPosition)
+        expect(await fixture.read()).toEqual(savedBeforeSelection)
+        expect(await fixture.revision()).toBe(revisionBeforeSelection)
         await page.keyboard.press('Escape')
         await expect(care).toBeHidden()
         await expect(cow).toBeFocused()
@@ -371,12 +382,16 @@ test('pond fry actions stay the same size and purchases are separate from fish s
   await openFarm(page)
   const fixture = await farmFixture(request, 'Heidi')
   try {
-    await fixture.update(establishFarm)
+    await fixture.update((state) => {
+      establishFarm(state)
+      state.level = 55
+    })
     const farm = page.getByRole('region', { name: 'Farm', exact: true })
     await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
     await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
     const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
-    await pond.getByRole('button', { name: 'Pond slot 1', exact: true }).click()
+    await pond.getByRole('button', { name: 'Fish nursery', exact: true }).first().click()
+    await pond.getByRole('button', { name: /^Pond slot 1 ·/ }).click()
     const shortName = pond.getByRole('button', { name: 'Stock Pond carp fry', exact: true })
     const longName = pond.getByRole('button', { name: 'Stock Golden Arowana fry', exact: true })
     for (const viewport of [
@@ -384,8 +399,8 @@ test('pond fry actions stay the same size and purchases are separate from fish s
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(viewport)
-      expect(await shortName.innerText()).toBe('Stock fry')
-      expect(await longName.innerText()).toBe('Stock fry')
+      await expect(shortName).toContainText('Pond carp')
+      await expect(longName).toContainText('Golden Arowana')
       const short = (await shortName.boundingBox())!
       const long = (await longName.boundingBox())!
       expect(Math.abs(short.height - long.height)).toBeLessThan(1)
@@ -395,22 +410,31 @@ test('pond fry actions stay the same size and purchases are separate from fish s
     await shortName.scrollIntoViewIfNeeded()
     await page.screenshot({ path: '../../output/playwright/farm-parity-pond-nursery.png' })
     await shortName.click()
+    const receipt = pond.getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+    const total = await receipt.locator('.farm-trade-total').innerText()
+    const cost = Number((total.match(/[\d,]+/)?.[0] ?? '').replaceAll(',', ''))
+    expect(cost).toBeGreaterThan(0)
+    await receipt.getByRole('button', { name: 'Buy', exact: true }).click()
     await expect
       .poll(async () => objects(record((await fixture.read()).production).pondSlots).length)
       .toBe(1)
-    await expect.poll(async () => (await fixture.read()).coins).toBe(999975)
-    await expect(pond.getByRole('button', { name: /^Sell \+/ })).toHaveCount(0)
+    await expect.poll(async () => (await fixture.read()).coins).toBe(1_000_000 - cost)
+    await expect(pond.getByRole('button', { name: 'Sell', exact: true })).toHaveCount(0)
     await pond.getByRole('button', { name: 'Fish storage', exact: true }).click()
     await expect(pond.getByRole('button', { name: /^Stock .* fry$/ })).toHaveCount(0)
     const carp = pond.locator('[data-fish="carp"]')
-    const quantity = carp.getByRole('spinbutton', { name: 'Quantity to sell' })
-    const held = Number(await quantity.inputValue())
+    const sale = pond.getByRole('alertdialog', { name: 'Confirm sale', exact: true })
+    const heldCarp = async () => Number(record(record((await fixture.read()).production).fish).carp)
+    const held = await heldCarp()
     expect(held).toBeGreaterThan(1)
+    await carp.getByRole('button', { name: 'Sell', exact: true }).click()
+    const quantity = sale.getByRole('spinbutton', { name: 'Quantity', exact: true })
+    await expect(quantity).toHaveValue(String(held))
     await quantity.fill('1')
-    const sell = carp.getByRole('button', { name: /^Sell \+/ })
-    await sell.click()
-    await expect(quantity).toHaveValue(String(held - 1))
-    await sell.click()
+    await sale.getByRole('button', { name: 'Sell', exact: true }).click()
+    await expect.poll(heldCarp).toBe(held - 1)
+    await carp.getByRole('button', { name: 'Sell', exact: true }).click()
+    await sale.getByRole('button', { name: 'Sell', exact: true }).click()
     await expect
       .poll(async () => record(record((await fixture.read()).production).fish).carp)
       .toBe(0)

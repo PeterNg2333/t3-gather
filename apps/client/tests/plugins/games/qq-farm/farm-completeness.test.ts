@@ -135,19 +135,19 @@ const expectedNewKeys = [
 
 describe('QQ Farm CP-3 asset completeness', () => {
   test('covers the full authoritative asset inventory without vectors or placeholders', async () => {
-    expect(ANIMAL_IDS).toHaveLength(12)
+    expect(ANIMAL_IDS).toHaveLength(18)
     expect(CROP_IDS).toHaveLength(24)
     expect(newCropIds).toHaveLength(9)
     expect(FISH_IDS).toHaveLength(6)
-    expect(BYPRODUCT_IDS).toHaveLength(12)
+    expect(BYPRODUCT_IDS).toHaveLength(16)
     expect(RECIPE_IDS).toHaveLength(14)
     expect(DECORATION_IDS).toHaveLength(6)
-    expect(expectedNewKeys).toHaveLength(87)
+    expect(expectedNewKeys).toHaveLength(97)
     expect(Object.keys(OVERHAUL_ASSET_URLS).sort()).toEqual([...expectedNewKeys].sort())
     expect(Object.keys(vectorFiles)).toEqual([])
     const hashes = await Promise.all(expectedNewKeys.map((key) => sha256(bytesFor(key))))
-    expect(new Set(hashes).size).toBe(87)
-    expect(new Set(Object.values(OVERHAUL_ASSET_URLS)).size).toBe(87)
+    expect(new Set(hashes).size).toBe(97)
+    expect(new Set(Object.values(OVERHAUL_ASSET_URLS)).size).toBe(97)
   })
 
   test.each(animalKeys)(
@@ -164,10 +164,10 @@ describe('QQ Farm CP-3 asset completeness', () => {
     },
   )
 
-  test('all thirteen animal images have distinct URLs and binary content', async () => {
-    expect(new Set(animalKeys.map(registered)).size).toBe(13)
+  test('all nineteen animal images have distinct URLs and binary content', async () => {
+    expect(new Set(animalKeys.map(registered)).size).toBe(19)
     const hashes = await Promise.all(animalKeys.map((key) => sha256(bytesFor(key))))
-    expect(new Set(hashes).size).toBe(13)
+    expect(new Set(hashes).size).toBe(19)
   })
 
   test.each(CROP_IDS)('%s has all three real growth-stage sprites', (id) => {
@@ -212,7 +212,7 @@ describe('QQ Farm CP-3 asset completeness', () => {
   })
 
   test.each(expectedNewKeys)(
-    '%s preserves actual Gemini provenance and inspected output',
+    '%s preserves actual generator provenance and inspected output',
     async (key) => {
       registered(key)
       const manifest = object(provenance[assetPath(key) + '.generation.json'])
@@ -220,8 +220,13 @@ describe('QQ Farm CP-3 asset completeness', () => {
       const review = object(manifest.visualReview)
       const source = object(manifest.sourceImage)
       const alpha = object(output.alpha)
-      expect(manifest.model).toBe('gemini-3.1-flash-image')
-      expect(manifest.returnedModel).toBe('gemini-3.1-flash-image')
+      if (manifest.tool === 'image_gen.imagegen (built-in)') {
+        expect(manifest.transparentBackground).toBe(true)
+        expect(manifest.model).toBeUndefined()
+      } else {
+        expect(manifest.model).toBe('gemini-3.1-flash-image')
+        expect(manifest.returnedModel).toBe('gemini-3.1-flash-image')
+      }
       expect(manifest.prompt).toBeTypeOf('string')
       expect(manifest.referenceImages).toBeInstanceOf(Array)
       expect(source.sha256).toMatch(/^[a-f0-9]{64}$/)

@@ -166,6 +166,40 @@ class FarmActionEffect {
     })
   }
 
+  private catchHarvest(): void {
+    const { scene, layer, options } = this
+    const { x, y, scale, texture } = options
+    const basket = scene.add
+      .image(x + 64 * scale, y - 78 * scale, texture('basket'))
+      .setDisplaySize(42 * scale, 42 * scale)
+    layer.add(basket)
+    this.animate(basket, {
+      y: y - 91 * scale,
+      alpha: 0,
+      delay: 500,
+      duration: 600,
+      ease: 'Sine.easeOut',
+    })
+    if (!options.crop) return
+    const asset =
+      `${options.crop}-${`${options.crop}-harvest` in FARM_ASSET_URLS ? 'harvest' : 'mature'}` as FarmAssetKey
+    for (let index = 0; index < 3; index++) {
+      const crop = scene.add
+        .image(x + (index - 1) * 14 * scale, y - 18 * scale, texture(asset))
+        .setDisplaySize(25 * scale, 25 * scale)
+      layer.add(crop)
+      this.animate(crop, {
+        x: x + 64 * scale,
+        y: y - 78 * scale,
+        angle: (index - 1) * 25,
+        alpha: 0,
+        delay: index * 90,
+        duration: 580,
+        ease: 'Back.easeIn',
+      })
+    }
+  }
+
   play(): void {
     const { scene, layer, action, feedback, options } = this
     this.showLabel()
@@ -189,6 +223,7 @@ class FarmActionEffect {
     })
     this.scatterParticles(action.type === 'water', color)
     this.animateActionSprite()
+    if (action.type === 'harvest' || action.type === 'steal') this.catchHarvest()
   }
 }
 

@@ -11,10 +11,13 @@ import { FarmProductionToolbar, FarmSceneTool } from './FarmProductionToolbar.ts
 import { recipeName } from './recipe-display.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
+import { FarmTrainingPanel } from './FarmTrainingPanel.tsx'
 
 const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { locale, t } = useFarmLocale()
-  const [selected, select] = useState<number | 'orders' | 'stock' | 'upgrade' | null>(null)
+  const [selected, select] = useState<number | 'orders' | 'stock' | 'upgrade' | 'training' | null>(
+    null,
+  )
   const stock = projectProduction(overlay.viewedFarm, overlay.now)
   const point = typeof selected === 'number' ? MACHINE_ANCHORS[selected] : { x: 930, y: 260 }
   const title =
@@ -24,7 +27,9 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         ? t('hotOrders')
         : selected === 'stock'
           ? t('workshopStock')
-          : t('upgradeMachine')
+          : selected === 'training'
+            ? t('training')
+            : t('upgradeMachine')
   return (
     <div
       className="farm-production-world"
@@ -105,6 +110,13 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
           />
         )}
         <FarmSceneTool label={t('workshopStock')} asset="basket" onClick={() => select('stock')} />
+        {overlay.own && (
+          <FarmSceneTool
+            label={t('training')}
+            asset="icon-upgrade"
+            onClick={() => select('training')}
+          />
+        )}
       </FarmProductionToolbar>
       {selected !== null && (
         <FarmProductionContext
@@ -120,6 +132,7 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
           {selected === 'orders' && <FarmOrdersPanel overlay={overlay} stock={stock} />}
           {selected === 'stock' && <FarmWorkshopStock overlay={overlay} stock={stock} />}
           {selected === 'upgrade' && <FarmWorkshopUpgrade overlay={overlay} stock={stock} />}
+          {selected === 'training' && <FarmTrainingPanel overlay={overlay} domain="workshop" />}
         </FarmProductionContext>
       )}
     </div>

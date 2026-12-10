@@ -1,6 +1,5 @@
 import type { AnimalId, DecorationId } from '../model/types.ts'
-import type { WorldPoint } from './production-layout.helper.ts'
-import { MOSQUITO_ANCHORS } from './pasture-hazards.catalog.ts'
+import { PASTURE_FLOOR, type WorldPoint } from './production-layout.helper.ts'
 
 const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
   chicken: 58,
@@ -15,6 +14,12 @@ const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
   goat: 92,
   alpaca: 104,
   deer: 106,
+  penguin: 64,
+  turkey: 76,
+  squirrel: 54,
+  flamingo: 92,
+  horse: 116,
+  elephant: 128,
 }
 
 const motionSeed = (id: string): number =>
@@ -25,17 +30,34 @@ const animalPresentation = (species: AnimalId, id: string, point: WorldPoint) =>
   const depth = Math.max(0, Math.min(1, (point.y - 350) / 180))
   const size = Math.round(ANIMAL_VISUAL_SIZES[species] * (0.94 + depth * 0.06))
   return {
+    species,
+    seed,
+    anchorX: point.x,
+    anchorY: point.y,
     size,
-    travelX: (seed % 2 === 0 ? 1 : -1) * (40 + (seed % 7)),
-    travelY: -Math.min(20 + (seed % 7), Math.max(0, point.y - size - 272)),
+    travelX:
+      (seed % 2 === 0 ? 1 : -1) *
+      Math.max(
+        0,
+        Math.min(
+          90 + (seed % 41),
+          point.x - size / 2 - PASTURE_FLOOR.left,
+          PASTURE_FLOOR.right - point.x - size / 2,
+        ),
+      ),
+    travelY: -Math.min(32 + (seed % 19), Math.max(0, point.y - size - PASTURE_FLOOR.top)),
     direction: seed % 2 === 0 ? 1 : -1,
-    duration: 12 + (seed % 5),
+    duration: 20 + (seed % 7),
     delay: -(seed % 160) / 10,
   }
 }
 
 const mosquitoPresentation = (index: number) => {
-  const anchors = MOSQUITO_ANCHORS
+  const anchors = [
+    { x: 400, y: 360 },
+    { x: 830, y: 400 },
+    { x: 610, y: 460 },
+  ]
   const slot = Math.max(0, Math.min(anchors.length - 1, Math.floor(index)))
   const seed = motionSeed(`mosquito-${slot}`)
   return {
@@ -46,6 +68,12 @@ const mosquitoPresentation = (index: number) => {
     delay: -(seed % 50) / 10,
   }
 }
+const poopPresentation = (index: number): WorldPoint =>
+  [
+    { x: 330, y: 475 },
+    { x: 700, y: 435 },
+    { x: 1010, y: 490 },
+  ][Math.max(0, Math.min(2, Math.floor(index)))]
 
 interface DecorationPlacement extends WorldPoint {
   width: number
@@ -61,4 +89,10 @@ const DECORATION_WORLD_LAYOUT: Readonly<Record<DecorationId, DecorationPlacement
   'golden-fountain': { x: 1080, y: 465, width: 180, height: 160 },
 }
 
-export { ANIMAL_VISUAL_SIZES, animalPresentation, mosquitoPresentation, DECORATION_WORLD_LAYOUT }
+export {
+  ANIMAL_VISUAL_SIZES,
+  animalPresentation,
+  mosquitoPresentation,
+  poopPresentation,
+  DECORATION_WORLD_LAYOUT,
+}

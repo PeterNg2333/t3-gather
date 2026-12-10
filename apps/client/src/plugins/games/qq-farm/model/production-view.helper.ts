@@ -2,8 +2,8 @@ import { createProduction } from './production.catalog.ts'
 import { migrateProduction } from './production-migration.helper.ts'
 import { byproductCount, type ReadyProduction } from './production.helper.ts'
 import { ANIMAL_CATALOG } from './pasture.catalog.ts'
-import { pastureHazards, pastureStage, settlePasture } from './pasture.helper.ts'
-import { POND_CATALOG } from './pond.catalog.ts'
+import { animalTimings, pastureHazards, pastureStage, settlePasture } from './pasture.helper.ts'
+import { fishGrowMs } from './pond.catalog.ts'
 import { canVisitorStealPlot, evaluatePlot } from './growth.helper.ts'
 import { hasSeat } from './seat.helper.ts'
 import type { WorkshopIngredient, WorkshopRecipe } from './workshop.catalog.ts'
@@ -16,12 +16,13 @@ const projectProduction = (farm: PlayerFarm | undefined, now: number): ReadyProd
 }
 const animalStatus = (animal: PastureAnimalSlot, stock: ReadyProduction, now: number) => {
   const spec = ANIMAL_CATALOG[animal.species]
+  const timing = animalTimings(animal)
   const stage = pastureStage(animal, now)
   const remaining =
     stage === 'cub' || stage === 'growing'
-      ? Math.max(0, animal.placedAt + spec.growMs - now)
+      ? Math.max(0, animal.placedAt + timing.growMs - now)
       : animal.cyclesDone < spec.maxCycles
-        ? spec.cycleMs - (animal.fedMs ?? 0)
+        ? timing.cycleMs - (animal.fedMs ?? 0)
         : 0
   return {
     stage,
@@ -49,7 +50,7 @@ const pastureCollectionFits = (stock: ReadyProduction): boolean => {
 }
 const canScoopFish = (fish: PondFishSlot, seat: number | undefined, now: number): boolean =>
   seat !== undefined &&
-  now >= fish.placedAt + POND_CATALOG[fish.fishId].growMs &&
+  now >= fish.placedAt + fishGrowMs(fish) &&
   fish.stolenCount < 2 &&
   !hasSeat(fish.stolenBySeats, seat)
 const heldIngredient = (

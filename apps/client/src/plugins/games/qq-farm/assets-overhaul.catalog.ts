@@ -9,6 +9,12 @@ import actorPigUrl from './assets/actor-pig.webp?url'
 import actorGoatUrl from './assets/actor-goat.webp?url'
 import actorAlpacaUrl from './assets/actor-alpaca.webp?url'
 import actorDeerUrl from './assets/actor-deer.webp?url'
+import actorPenguinUrl from './assets/actor-penguin.webp?url'
+import actorTurkeyUrl from './assets/actor-turkey.webp?url'
+import actorSquirrelUrl from './assets/actor-squirrel.webp?url'
+import actorFlamingoUrl from './assets/actor-flamingo.webp?url'
+import actorHorseUrl from './assets/actor-horse.webp?url'
+import actorElephantUrl from './assets/actor-elephant.webp?url'
 import fodderSeedlingUrl from './assets/fodder-seedling.webp?url'
 import fodderGrowingUrl from './assets/fodder-growing.webp?url'
 import fodderMatureUrl from './assets/fodder-mature.webp?url'
@@ -65,6 +71,10 @@ import byproductTruffleUrl from './assets/byproduct-truffle.webp?url'
 import byproductGoatMilkUrl from './assets/byproduct-goat-milk.webp?url'
 import byproductAlpacaFleeceUrl from './assets/byproduct-alpaca-fleece.webp?url'
 import byproductAntlerVelvetUrl from './assets/byproduct-antler-velvet.webp?url'
+import byproductPineConeUrl from './assets/byproduct-pine-cone.webp?url'
+import byproductFlamingoFeatherUrl from './assets/byproduct-flamingo-feather.webp?url'
+import byproductHorsehairUrl from './assets/byproduct-horsehair.webp?url'
+import byproductForageBasketUrl from './assets/byproduct-forage-basket.webp?url'
 import productCreamUrl from './assets/product-cream.webp?url'
 import productJamUrl from './assets/product-jam.webp?url'
 import productBouquetUrl from './assets/product-bouquet.webp?url'
@@ -98,6 +108,12 @@ const OVERHAUL_ASSET_URLS = {
   'actor-goat': actorGoatUrl,
   'actor-alpaca': actorAlpacaUrl,
   'actor-deer': actorDeerUrl,
+  'actor-penguin': actorPenguinUrl,
+  'actor-turkey': actorTurkeyUrl,
+  'actor-squirrel': actorSquirrelUrl,
+  'actor-flamingo': actorFlamingoUrl,
+  'actor-horse': actorHorseUrl,
+  'actor-elephant': actorElephantUrl,
   'fodder-seedling': fodderSeedlingUrl,
   'fodder-growing': fodderGrowingUrl,
   'fodder-mature': fodderMatureUrl,
@@ -154,6 +170,10 @@ const OVERHAUL_ASSET_URLS = {
   'byproduct-goat-milk': byproductGoatMilkUrl,
   'byproduct-alpaca-fleece': byproductAlpacaFleeceUrl,
   'byproduct-antler-velvet': byproductAntlerVelvetUrl,
+  'byproduct-pine-cone': byproductPineConeUrl,
+  'byproduct-flamingo-feather': byproductFlamingoFeatherUrl,
+  'byproduct-horsehair': byproductHorsehairUrl,
+  'byproduct-forage-basket': byproductForageBasketUrl,
   'product-cream': productCreamUrl,
   'product-jam': productJamUrl,
   'product-bouquet': productBouquetUrl,

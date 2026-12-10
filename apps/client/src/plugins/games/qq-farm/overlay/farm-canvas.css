@@ -336,10 +336,6 @@
   > .farm-small-bubble {
   visibility: hidden;
 }
-.farm-canvas .farm-pasture-cat {
-  width: 76px;
-  height: 76px;
-}
 .farm-canvas .farm-pasture-mosquito {
   animation: farm-mosquito-flight var(--fly-duration) ease-in-out var(--fly-delay) infinite;
 }

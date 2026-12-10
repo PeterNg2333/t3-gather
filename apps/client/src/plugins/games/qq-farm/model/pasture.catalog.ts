@@ -1,4 +1,6 @@
 import type { AnimalId, ByproductId, Enclosure } from './types.ts'
+const FODDER_UNIT = 2_592_000_000
+const FODDER_SCALE = 144
 
 const ANIMAL_IDS = [
   'chicken',
@@ -13,6 +15,12 @@ const ANIMAL_IDS = [
   'goat',
   'alpaca',
   'deer',
+  'penguin',
+  'turkey',
+  'squirrel',
+  'flamingo',
+  'horse',
+  'elephant',
 ] as const satisfies readonly AnimalId[]
 const BYPRODUCT_IDS = [
   'egg',
@@ -27,6 +35,10 @@ const BYPRODUCT_IDS = [
   'goat-milk',
   'alpaca-fleece',
   'antler-velvet',
+  'pine-cone',
+  'flamingo-feather',
+  'horsehair',
+  'forage-basket',
 ] as const satisfies readonly ByproductId[]
 interface AnimalSpec {
   id: AnimalId
@@ -45,7 +57,7 @@ interface AnimalSpec {
   wholeHarvestXp: number
   assetKey: string
 }
-const ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
+const BASE_ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
   chicken: {
     id: 'chicken',
     enclosure: 'nest',
@@ -250,7 +262,162 @@ const ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
     wholeHarvestXp: 300,
     assetKey: 'actor-deer',
   },
+  penguin: {
+    id: 'penguin',
+    enclosure: 'nest',
+    name: 'Penguin',
+    level: 30,
+    cost: 6000,
+    growMs: 86_400_000,
+    cycleMs: 86_400_000,
+    maxCycles: 6,
+    fodderPerCycle: 6,
+    byproductId: 'down-feather',
+    batchQty: 12,
+    byproductPrice: 88,
+    wholeHarvestCoins: 7200,
+    wholeHarvestXp: 800,
+    assetKey: 'actor-penguin',
+  },
+  turkey: {
+    id: 'turkey',
+    enclosure: 'nest',
+    name: 'Turkey',
+    level: 35,
+    cost: 8000,
+    growMs: 86_400_000,
+    cycleMs: 86_400_000,
+    maxCycles: 6,
+    fodderPerCycle: 6,
+    byproductId: 'egg',
+    batchQty: 42,
+    byproductPrice: 28,
+    wholeHarvestCoins: 9600,
+    wholeHarvestXp: 1000,
+    assetKey: 'actor-turkey',
+  },
+  squirrel: {
+    id: 'squirrel',
+    enclosure: 'nest',
+    name: 'Squirrel',
+    level: 40,
+    cost: 12000,
+    growMs: 86_400_000,
+    cycleMs: 86_400_000,
+    maxCycles: 6,
+    fodderPerCycle: 7,
+    byproductId: 'pine-cone',
+    batchQty: 3,
+    byproductPrice: 480,
+    wholeHarvestCoins: 14400,
+    wholeHarvestXp: 1200,
+    assetKey: 'actor-squirrel',
+  },
+  flamingo: {
+    id: 'flamingo',
+    enclosure: 'pen',
+    name: 'Flamingo',
+    level: 45,
+    cost: 18000,
+    growMs: 129_600_000,
+    cycleMs: 86_400_000,
+    maxCycles: 6,
+    fodderPerCycle: 8,
+    byproductId: 'flamingo-feather',
+    batchQty: 3,
+    byproductPrice: 720,
+    wholeHarvestCoins: 21600,
+    wholeHarvestXp: 1600,
+    assetKey: 'actor-flamingo',
+  },
+  horse: {
+    id: 'horse',
+    enclosure: 'pen',
+    name: 'Horse',
+    level: 50,
+    cost: 26000,
+    growMs: 129_600_000,
+    cycleMs: 129_600_000,
+    maxCycles: 6,
+    fodderPerCycle: 9,
+    byproductId: 'horsehair',
+    batchQty: 3,
+    byproductPrice: 1050,
+    wholeHarvestCoins: 31200,
+    wholeHarvestXp: 2200,
+    assetKey: 'actor-horse',
+  },
+  elephant: {
+    id: 'elephant',
+    enclosure: 'pen',
+    name: 'Elephant',
+    level: 55,
+    cost: 40000,
+    growMs: 172_800_000,
+    cycleMs: 172_800_000,
+    maxCycles: 6,
+    fodderPerCycle: 12,
+    byproductId: 'forage-basket',
+    batchQty: 3,
+    byproductPrice: 1600,
+    wholeHarvestCoins: 48000,
+    wholeHarvestXp: 3000,
+    assetKey: 'actor-elephant',
+  },
 }
+const ANIMAL_BALANCE_V2 = {
+  chicken: { level: 1, growHours: 0.5, cycleHours: 2 },
+  cow: { level: 1, growHours: 1, cycleHours: 2 },
+  rabbit: { level: 4, growHours: 1, cycleHours: 2 },
+  sheep: { level: 5, growHours: 2, cycleHours: 4 },
+  duck: { level: 7, growHours: 2, cycleHours: 4 },
+  pig: { level: 9, growHours: 4, cycleHours: 4 },
+  goose: { level: 11, growHours: 4, cycleHours: 6 },
+  goat: { level: 14, growHours: 6, cycleHours: 8 },
+  peacock: { level: 17, growHours: 8, cycleHours: 8 },
+  alpaca: { level: 22, growHours: 12, cycleHours: 12 },
+  swan: { level: 26, growHours: 18, cycleHours: 12 },
+  deer: { level: 29, growHours: 24, cycleHours: 18 },
+  penguin: { level: 30, growHours: 24, cycleHours: 24 },
+  turkey: { level: 35, growHours: 24, cycleHours: 24 },
+  squirrel: { level: 40, growHours: 24, cycleHours: 24 },
+  flamingo: { level: 45, growHours: 36, cycleHours: 24 },
+  horse: { level: 50, growHours: 36, cycleHours: 36 },
+  elephant: { level: 55, growHours: 48, cycleHours: 48 },
+} as const satisfies Readonly<
+  Record<AnimalId, { level: number; growHours: number; cycleHours: number }>
+>
+const LEGACY_ANIMAL_TIMES = Object.fromEntries(
+  ANIMAL_IDS.map((id) => [
+    id,
+    { growMs: BASE_ANIMAL_CATALOG[id].growMs, cycleMs: BASE_ANIMAL_CATALOG[id].cycleMs },
+  ]),
+) as Readonly<Record<AnimalId, { growMs: number; cycleMs: number }>>
+const ANIMAL_CATALOG = Object.fromEntries(
+  ANIMAL_IDS.map((id) => {
+    const base = BASE_ANIMAL_CATALOG[id]
+    const balance = ANIMAL_BALANCE_V2[id]
+    const lifetimeHours = balance.growHours + base.maxCycles * balance.cycleHours
+    return [
+      id,
+      {
+        ...base,
+        level: balance.level,
+        growMs: Math.round(balance.growHours * 3_600_000),
+        cycleMs: Math.round(balance.cycleHours * 3_600_000),
+        wholeHarvestXp: Math.round(lifetimeHours * (12 + balance.level * 0.5)),
+      },
+    ]
+  }),
+) as Readonly<Record<AnimalId, AnimalSpec>>
+const ANIMAL_REFERENCE_LEVELS = {
+  penguin: 9,
+  turkey: 13,
+  squirrel: 12,
+  flamingo: 31,
+  horse: 37,
+  elephant: 43,
+} as const
 const ENCLOSURE_UPGRADES = {
   nest: [
     { level: 1, cost: 0, slots: 2 },
@@ -306,8 +473,13 @@ export {
   ANIMAL_IDS,
   BYPRODUCT_IDS,
   ANIMAL_CATALOG,
+  ANIMAL_BALANCE_V2,
+  ANIMAL_REFERENCE_LEVELS,
+  LEGACY_ANIMAL_TIMES,
   ENCLOSURE_UPGRADES,
   CAT_SPEC,
   PASTURE_LIMITS,
+  FODDER_UNIT,
+  FODDER_SCALE,
 }
 export type { AnimalSpec }

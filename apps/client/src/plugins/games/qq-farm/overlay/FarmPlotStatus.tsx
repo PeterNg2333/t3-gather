@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { Bug, Droplets, Leaf } from 'lucide-react'
+import { Bug, Droplets, Leaf, Sparkles } from 'lucide-react'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName, farmDuration } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { EffectivePlotConditions, PlotState } from '@/plugins/games/qq-farm/model/types.ts'
@@ -45,6 +45,7 @@ const FarmPlotStatus = ({ plot, now, style }: FarmPlotStatusProps) => {
       {plot.cropId && <span className="sr-only">{cropName(locale, plot.cropId)}</span>}
       <span className="farm-plot-status-caption">
         <span className="farm-plot-status-stage">{t(stage)}</span>
+        {stage === 'mature' && <Sparkles size={12} aria-hidden="true" />}
         {hasGrowth && stage !== 'mature' && (
           <span className="farm-plot-status-time">{countdown}</span>
         )}

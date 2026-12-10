@@ -77,7 +77,7 @@ describe('every pasture animal has a complete real lifecycle', () => {
         /ready/,
       )
       room = act(room, { type: 'collect-pasture', animalId }, firstReady)
-      expect(stockOf(room).byproducts[spec.byproductId]).toBe(2)
+      expect(stockOf(room).byproducts[spec.byproductId]).toBe(spec.batchQty)
       expect(stockOf(room).fodder).toBe(0)
       const refilledAt = firstReady + spec.cycleMs * 3
       expect(() => act(room, { type: 'collect-pasture', animalId }, refilledAt)).toThrow(/ready/)
@@ -96,8 +96,9 @@ describe('every pasture animal has a complete real lifecycle', () => {
       ).toEqual(room)
       expect(stockOf(room, bob.uid).byproducts[spec.byproductId]).toBe(1)
       expect(
-        stockOf(room).animals[0].readyBatches * 2 - stockOf(room).animals[0].stolenCount!,
-      ).toBe(1)
+        stockOf(room).animals[0].readyBatches * spec.batchQty -
+          stockOf(room).animals[0].stolenCount!,
+      ).toBe(spec.batchQty - 1)
       expect(() =>
         act(room, { type: 'steal-pasture', ownerId: alice.uid, animalId }, secondReady, bob),
       ).toThrow(/visited|reserved/)
@@ -113,7 +114,7 @@ describe('every pasture animal has a complete real lifecycle', () => {
       )
       const lastReady = secondReady + remaining * spec.cycleMs
       room = act(room, { type: 'collect-all-pasture' }, lastReady)
-      expect(stockOf(room).byproducts[spec.byproductId]).toBe(spec.maxCycles * 2 - 1)
+      expect(stockOf(room).byproducts[spec.byproductId]).toBe(spec.maxCycles * spec.batchQty - 1)
       if (species === 'cow') expect(stockOf(room).milk).toBe(stockOf(room).byproducts.milk)
       expect(pastureStage(stockOf(room).animals[0], lastReady)).toBe('harvestable')
       const beforeCoins = room.players.alice.coins
@@ -131,10 +132,17 @@ describe('every pasture animal has a complete real lifecycle', () => {
       for (let level = 1; level < 3; level++)
         room = act(room, { type: 'upgrade-enclosure', enclosure })
     room = act(room, { type: 'add-fodder', quantity: 1000, source: 'barn' })
-    for (const species of ANIMAL_IDS) room = act(room, { type: 'buy-animal', species })
+    for (const species of ANIMAL_IDS.slice(0, 12)) room = act(room, { type: 'buy-animal', species })
     const coarse = structuredClone(stockOf(room))
     const fine = structuredClone(stockOf(room))
-    const end = BASE_TIME + 8 * 3600000
+    const end =
+      BASE_TIME +
+      Math.max(
+        ...ANIMAL_IDS.slice(0, 12).map(
+          (id) =>
+            ANIMAL_CATALOG[id].growMs + ANIMAL_CATALOG[id].cycleMs * ANIMAL_CATALOG[id].maxCycles,
+        ),
+      )
     settlePasture(coarse, end)
     for (let now = BASE_TIME + 60000; now <= end; now += 60000) settlePasture(fine, now)
     expect(fine).toEqual(coarse)
@@ -143,7 +151,7 @@ describe('every pasture animal has a complete real lifecycle', () => {
         (animal) => animal.cyclesDone === ANIMAL_CATALOG[animal.species].maxCycles,
       ),
     ).toBe(true)
-    const spent = ANIMAL_IDS.reduce(
+    const spent = ANIMAL_IDS.slice(0, 12).reduce(
       (sum, id) => sum + ANIMAL_CATALOG[id].maxCycles * ANIMAL_CATALOG[id].fodderPerCycle,
       0,
     )
@@ -226,8 +234,14 @@ describe('every pasture animal has a complete real lifecycle', () => {
     const before = withCat.players.alice.pastureProgress!.xp
     noCat = act(noCat, { type: 'collect-pasture', animalId: 'a-0' })
     withCat = act(withCat, { type: 'collect-pasture', animalId: 'a-0' })
-    expect(noCat.players.alice.pastureProgress!.xp).toBe(43)
-    expect(withCat.players.alice.pastureProgress!.xp - before).toBe(51)
+    expect(noCat.players.alice.pastureProgress!.xp).toBe(
+      Math.round((ANIMAL_CATALOG.deer.wholeHarvestXp / ANIMAL_CATALOG.deer.maxCycles) * 0.85),
+    )
+    expect(withCat.players.alice.pastureProgress!.xp - before).toBe(
+      Math.round(
+        (ANIMAL_CATALOG.deer.wholeHarvestXp / ANIMAL_CATALOG.deer.maxCycles) * 0.925 * 1.1,
+      ),
+    )
   })
   test('rejects capacity, level, stock and permission failures without altering the input', () => {
     let room = establishedRoom()

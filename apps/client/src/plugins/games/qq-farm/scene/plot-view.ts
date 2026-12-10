@@ -69,19 +69,45 @@ const addCrop = (
   }
   if (conditions.stage !== 'mature') return
   if (!options.own && !canVisitorStealPlot(plot, options.visitorSeat, options.now)) return
+  const badge = scene.add.container(35, -41)
+  const glow = scene.add.ellipse(0, 0, 31, 31, 0xffdf72, 0.2)
   const pill = scene.add.graphics().fillStyle(options.own ? 0xfacc15 : 0xf97316, 0.96)
-  pill.fillCircle(35, -35, 9).lineStyle(1.5, 0xfffbeb).strokeCircle(35, -35, 9)
-  container.add(pill)
-  container.add(
+  pill.fillCircle(0, 0, 11).lineStyle(1.5, 0xfffbeb).strokeCircle(0, 0, 11)
+  badge.add([glow, pill])
+  badge.add(
     scene.add
-      .text(35, -35, options.own ? '✓' : '!', {
-        fontSize: '11px',
+      .text(0, 0, options.own ? '★' : '!', {
+        fontSize: '15px',
         color: '#3b240b',
         fontStyle: 'bold',
       })
       .setOrigin(0.5)
       .setResolution(2),
   )
+  container.add(badge)
+  if (!options.reducedMotion) {
+    const float = scene.tweens.add({
+      targets: badge,
+      y: -46,
+      duration: 900 + plot.index * 33,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: -1,
+    })
+    const shine = scene.tweens.add({
+      targets: glow,
+      alpha: 0.65,
+      scale: 1.2,
+      duration: 1050,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: -1,
+    })
+    badge.once('destroy', () => {
+      float.remove()
+      shine.remove()
+    })
+  }
 }
 
 const addPlotMarkers = (

@@ -6,7 +6,7 @@ import {
   PLOT_GRID,
   buildFertilizerDurationsMs,
 } from '@/plugins/games/qq-farm/model/constants.ts'
-import { BASE_CROP_SPECS, buildCropCatalog } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
+import { buildCropCatalog } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import {
   BASE_SOIL_SPECS,
@@ -18,7 +18,7 @@ import { alice, seedRoomWithPlayers } from './farm.fixture.ts'
 
 describe('qq-farm farm-catalog', () => {
   test('keeps starter growth pacing separate from economy and unlock tuning', () => {
-    expect(FARM_TUNING.difficultyRatio).toBe(0.5)
+    expect(FARM_TUNING.difficultyRatio).toBe(1)
 
     const classic = buildCropCatalog(1)
     const halved = buildCropCatalog(0.5)
@@ -31,12 +31,12 @@ describe('qq-farm farm-catalog', () => {
       }
     }
 
-    expect(classic.strawberry.unlockLevel).toBe(18)
-    expect(halved.strawberry.unlockLevel).toBe(9)
-    expect(fast.strawberry.unlockLevel).toBe(2)
+    expect(classic.strawberry.unlockLevel).toBe(24)
+    expect(halved.strawberry.unlockLevel).toBe(12)
+    expect(fast.strawberry.unlockLevel).toBe(3)
 
-    expect(halved.radish.seedCost).toBe(Math.round(BASE_CROP_SPECS.radish.seedCost / 2))
-    expect(fast.radish.sellPrice).toBe(BASE_CROP_SPECS.radish.sellPrice)
+    expect(halved.radish.seedCost).toBe(classic.radish.seedCost)
+    expect(fast.radish.sellPrice).toBe(classic.radish.sellPrice)
 
     const classicSoils = buildSoilCatalog(1)
     const halvedSoils = buildSoilCatalog(0.5)
@@ -45,7 +45,7 @@ describe('qq-farm farm-catalog', () => {
     expect(halvedSoils.red.unlockLevel).toBe(10)
     expect(halvedSoils.red.upgradeCost).toBe(6000)
     expect(halvedSoils.black.yieldMultiplier).toBe(3)
-    expect(fastSoils.gold.unlockLevel).toBe(6)
+    expect(fastSoils.gold.unlockLevel).toBe(5)
 
     const halvedExpansions = buildLandExpansionTable(0.5)
     const fastExpansions = buildLandExpansionTable(0.1)
@@ -53,9 +53,9 @@ describe('qq-farm farm-catalog', () => {
     expect(halvedExpansions[0].unlockLevel).toBe(2)
     expect(fastExpansions[0].cost).toBe(200)
 
-    expect(xpForNextLevel(1, 1)).toBe(160)
-    expect(xpForNextLevel(1, 0.5)).toBe(80)
-    expect(xpForNextLevel(5, 0.5)).toBe(320)
+    expect(xpForNextLevel(1, 1)).toBe(180)
+    expect(xpForNextLevel(1, 0.5)).toBe(90)
+    expect(xpForNextLevel(5, 0.5)).toBe(402)
     expect(xpForNextLevel(1, 0.1)).toBe(20)
 
     const classicFert = buildFertilizerDurationsMs(1)

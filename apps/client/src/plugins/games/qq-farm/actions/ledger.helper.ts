@@ -62,9 +62,12 @@ const grantXp = (
           xp: 0,
           level: 1,
         })
+  const levelCap = domain === 'farm' ? Infinity : farm.level
+  if (progress.level > levelCap) return 0
+  const previousXp = progress.xp
   progress.xp += xpGain
   let levelsGained = 0
-  while (progress.xp >= xpForNextLevel(progress.level)) {
+  while (progress.level < levelCap && progress.xp >= xpForNextLevel(progress.level)) {
     progress.xp -= xpForNextLevel(progress.level)
     progress.level += 1
     levelsGained += 1
@@ -78,6 +81,8 @@ const grantXp = (
       `Reached ${domain === 'farm' ? 'Farm' : domain === 'pasture' ? 'Pasture' : 'Workshop'} Lv.${progress.level}! Earned +${coinBonus} bonus coins.`,
     )
   }
+  if (progress.level === levelCap)
+    progress.xp = Math.min(progress.xp, Math.max(previousXp, xpForNextLevel(progress.level)))
   return levelsGained
 }
 

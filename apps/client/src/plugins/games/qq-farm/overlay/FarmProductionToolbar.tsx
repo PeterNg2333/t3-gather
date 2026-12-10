@@ -1,9 +1,30 @@
 import { Children, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { FARM_ASSET_URLS, type FarmAssetKey } from '../assets.manifest.ts'
+import type { FarmTextKey } from '../model/locale.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { FARM_CANVAS, farmCanvasLayout } from '../scene/canvas-layout.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
-import { TOOL_HINTS } from './tool-hints.catalog.ts'
+
+const TOOL_HINTS: Partial<Record<FarmAssetKey, FarmTextKey>> = {
+  'tool-home': 'hintHome',
+  'tool-harvest': 'hintSmart',
+  'tool-harvest-all': 'hintHarvestAll',
+  'tool-care-all': 'hintCareAll',
+  'tool-plow-all': 'hintPlowAll',
+  'tool-water': 'hintWater',
+  'tool-shovel': 'hintClear',
+  'icon-weed': 'hintWeed',
+  'icon-spray': 'hintSpray',
+  'tool-seeds': 'hintSeeds',
+  'icon-fertilizer': 'hintTools',
+  'icon-fodder': 'hintFeed',
+  'tool-swatter': 'hintSwat',
+  'tool-broom': 'hintSweep',
+  basket: 'hintStock',
+  'tool-shop': 'hintShop',
+  'icon-upgrade': 'hintUpgrade',
+  'icon-orders': 'hintOrders',
+}
 
 const FarmSceneTool = ({
   label,
@@ -125,19 +146,24 @@ const FarmProductionToolbar = ({
     nav.current?.querySelector<HTMLButtonElement>('button')?.focus()
   }, [])
   const tools = Children.toArray(children)
+  const canvasWidth = FARM_CANVAS.width * frame.scale
+  const narrow = canvasWidth < 640
+  const primaryCount = narrow ? 2 : 4
   const name = overlay.panel.name === 'pasture' ? 'workshop' : 'pasture'
   const toolbar = (
     <nav
       ref={nav}
       className="farm-scene-rail"
+      data-narrow={narrow}
       aria-label={t('productionAreas')}
       style={
         {
-          width: Math.min(680, FARM_CANVAS.width * frame.scale - 16),
+          width: Math.min(680, canvasWidth - (narrow ? 68 : 16)),
+          left: narrow ? 8 / frame.scale : '50%',
           maxWidth: 'none',
           bottom: 8 / frame.scale,
-          transform: `translateX(-50%) scale(${1 / frame.scale})`,
-          transformOrigin: 'bottom center',
+          transform: `${narrow ? '' : 'translateX(-50%) '}scale(${1 / frame.scale})`,
+          transformOrigin: narrow ? 'bottom left' : 'bottom center',
           '--farm-popover-height': `${Math.max(80, size.height - 90)}px`,
         } as CSSProperties
       }
@@ -148,8 +174,8 @@ const FarmProductionToolbar = ({
         asset={name === 'pasture' ? 'actor-cow' : 'tool-workshop'}
         onClick={() => overlay.open(name)}
       />
-      {tools.slice(0, 4)}
-      {tools.length > 4 && <FarmMoreTools>{tools.slice(4)}</FarmMoreTools>}
+      {tools.slice(0, primaryCount)}
+      {tools.length > primaryCount && <FarmMoreTools>{tools.slice(primaryCount)}</FarmMoreTools>}
     </nav>
   )
   return toolbar

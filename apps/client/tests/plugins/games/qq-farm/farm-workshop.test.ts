@@ -75,14 +75,26 @@ describe('all fourteen recipes and six real machine slots', () => {
     expect(() => act(room, { type: 'start-machine', slot: 0, recipeId: 'cream' })).toThrow(
       /current/,
     )
-    room = act(room, { type: 'collect-machine', slot: 0 }, BASE_TIME + 600000)
+    room = act(
+      room,
+      { type: 'collect-machine', slot: 0 },
+      BASE_TIME + WORKSHOP_RECIPES.cream.durationMs,
+    )
     expect(stockOf(room).machines).toHaveLength(5)
     expect(stockOf(room).products.cream).toBe(1)
-    expect(() => act(room, { type: 'collect-machine', slot: 1 }, BASE_TIME + 600000)).toThrow(
-      /ready/,
-    )
+    expect(() =>
+      act(
+        room,
+        { type: 'collect-machine', slot: 1 },
+        BASE_TIME + WORKSHOP_RECIPES.cream.durationMs,
+      ),
+    ).toThrow(/ready/)
     for (let slot = 1; slot < 6; slot++)
-      room = act(room, { type: 'collect-machine', slot }, BASE_TIME + 900000)
+      room = act(
+        room,
+        { type: 'collect-machine', slot },
+        BASE_TIME + WORKSHOP_RECIPES.cream.durationMs + 300000,
+      )
     expect(stockOf(room).products.cream).toBe(6)
   })
   test('full output storage preserves the ready job, and selling permits a safe retry', () => {
@@ -92,12 +104,24 @@ describe('all fourteen recipes and six real machine slots', () => {
     supply(room, WORKSHOP_RECIPES.cream.ingredients)
     room = act(room, { type: 'start-machine', slot: 0, recipeId: 'cream' })
     const ready = structuredClone(room)
-    expect(() => act(room, { type: 'collect-machine', slot: 0 }, BASE_TIME + 600000)).toThrow(
-      /full/,
-    )
+    expect(() =>
+      act(
+        room,
+        { type: 'collect-machine', slot: 0 },
+        BASE_TIME + WORKSHOP_RECIPES.cream.durationMs,
+      ),
+    ).toThrow(/full/)
     expect(room).toEqual(ready)
-    room = act(room, { type: 'sell-product', productId: 'cream' }, BASE_TIME + 600000)
-    room = act(room, { type: 'collect-machine', slot: 0 }, BASE_TIME + 600000)
+    room = act(
+      room,
+      { type: 'sell-product', productId: 'cream' },
+      BASE_TIME + WORKSHOP_RECIPES.cream.durationMs,
+    )
+    room = act(
+      room,
+      { type: 'collect-machine', slot: 0 },
+      BASE_TIME + WORKSHOP_RECIPES.cream.durationMs,
+    )
     expect(stockOf(room).products.cream).toBe(1)
   })
   test('rejects missing ingredients, locked levels, invalid slots and maximum upgrades atomically', () => {

@@ -6,6 +6,7 @@ import {
   animalAnimation,
 } from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
 import { ANIMAL_IDS } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
+import { ANIMAL_BEHAVIORS } from '@/plugins/games/qq-farm/scene/animal-behavior.catalog.ts'
 
 test.each(ANIMAL_IDS)(
   '%s advances through all eight poses only while its feet travel',
@@ -17,7 +18,7 @@ test.each(ANIMAL_IDS)(
       const pose = animalAnimation(motion, time)
       expect(pose.frame).toBeGreaterThanOrEqual(0)
       expect(pose.frame).toBeLessThan(ANIMAL_WALK_FRAMES)
-      if (pose.state === 'walk') frames.add(pose.frame)
+      if (pose.state === 'walk' || pose.state === 'hop') frames.add(pose.frame)
       else expect(pose.frame).toBe(0)
       expect(Math.abs(pose.x)).toBeLessThanOrEqual(Math.abs(motion.travelX))
       expect(pose.y).toBeGreaterThanOrEqual(motion.travelY)
@@ -27,12 +28,20 @@ test.each(ANIMAL_IDS)(
   },
 )
 
-test('walking speed has constant ground travel, and facing follows the actual direction', () => {
+test('walking starts and ends gently, and facing follows the actual direction', () => {
   const motion = animalPresentation('cow', 'cow', { x: 350, y: 480 })
   const duration = motion.duration * 1000
-  const poses = [0.1, 0.15, 0.2, 0.25].map((phase) => animalAnimation(motion, duration * phase))
-  expect(poses[1].x - poses[0].x).toBeCloseTo(poses[2].x - poses[1].x)
-  expect(poses[2].x - poses[1].x).toBeCloseTo(poses[3].x - poses[2].x)
+  const start = Math.abs(
+    animalAnimation(motion, duration * 0.08 + 10).x - animalAnimation(motion, duration * 0.08).x,
+  )
+  const middle = Math.abs(
+    animalAnimation(motion, duration * 0.16 + 10).x - animalAnimation(motion, duration * 0.16).x,
+  )
+  const end = Math.abs(
+    animalAnimation(motion, duration * 0.25).x - animalAnimation(motion, duration * 0.25 - 10).x,
+  )
+  expect(start).toBeLessThan(middle / 10)
+  expect(end).toBeLessThan(middle / 10)
   for (const phase of [0.15, 0.5, 0.9]) {
     const before = animalAnimation(motion, duration * phase)
     const after = animalAnimation(motion, duration * phase + 10)
@@ -58,21 +67,42 @@ test('all resting intervals have stationary ground positions and a stable restin
   const duration = motion.duration * 1000
   for (const [start, end] of [
     [0, 0.07],
-    [0.31, 0.41],
-    [0.67, 0.77],
+    [0.26, 0.36],
+    [0.72, 0.82],
   ]) {
     const a = animalAnimation(motion, duration * start)
     const b = animalAnimation(motion, duration * end)
-    expect(a).toEqual(b)
-    expect(a.state).toBe('idle')
+    expect(a.x).toBe(b.x)
+    expect(a.y).toBe(b.y)
+    expect(a.state).toBe(b.state)
+    expect(a.state).not.toBe('walk')
+    expect(a.state).not.toBe('hop')
     expect(a.frame).toBe(0)
+    expect(Math.abs(a.tilt)).toBeLessThanOrEqual(5)
+    expect(Math.abs(b.tilt)).toBeLessThanOrEqual(5)
   }
 })
+
+test.each(['rabbit', 'squirrel'] as const)(
+  '%s hops with species-specific height and no ground jump',
+  (species) => {
+    const motion = animalPresentation(species, species, { x: 500, y: 480 })
+    const duration = motion.duration * 1000
+    const poses = Array.from({ length: 100 }, (_, index) =>
+      animalAnimation(motion, duration * (0.08 + index * 0.0017)),
+    )
+    expect(poses.some((pose) => pose.state === 'hop' && pose.lift < -1)).toBe(true)
+    for (const pose of poses) {
+      expect(pose.lift).toBeLessThanOrEqual(0)
+      expect(pose.lift).toBeGreaterThanOrEqual(-ANIMAL_BEHAVIORS[species].hopHeight)
+    }
+  },
+)
 
 test('each walking leg completes its last bitmap pose before settling into the resting pose', () => {
   const motion = animalPresentation('cow', 'cow', { x: 350, y: 480 })
   const duration = motion.duration * 1000
-  for (const endpoint of [0.3, 0.66, 1]) {
+  for (const endpoint of [0.25, 0.71, 1]) {
     expect(animalAnimation(motion, duration * endpoint - 1).frame).toBe(7)
     expect(animalAnimation(motion, duration * endpoint).frame).toBe(0)
   }
