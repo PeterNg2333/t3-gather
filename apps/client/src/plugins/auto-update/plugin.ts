@@ -37,8 +37,7 @@ const autoUpdatePlugin = defineFeature({
     const markRead = async () => {
       const session = ctx.session.get()
       if (!session) return
-      await notes.saveRead(session.data, session.me.uid, release.id, release.revision)
-      if (ctx.session.get()?.me.uid !== session.me.uid) return
+      notes.acknowledge(session.data, session.me.uid, release.id, release.revision)
       unread.setState(0, true)
       if (ctx.host.getState().modal?.id === 'update-log') ctx.host.closeModal()
       if (ctx.host.getState().sidebar === 'update-log') ctx.host.toggleSidebar('update-log')
@@ -60,13 +59,10 @@ const autoUpdatePlugin = defineFeature({
       if (!uid || !isUnread || presented.has(uid) || ctx.host.getState().modal) return
       presented.add(uid)
       ctx.host.openModal({ id: 'update-log', title: 'Update log', Component: Log })
-      notes.markRead(uid, release.id, release.revision)
       unread.setState(0, true)
       const session = ctx.session.get()
       if (session?.me.uid === uid)
-        void notes
-          .saveRead(session.data, uid, release.id, release.revision)
-          .catch((error) => console.warn('Update receipt sync failed', error))
+        notes.acknowledge(session.data, uid, release.id, release.revision)
     }
     const connectNotes = () => {
       const session = ctx.session.get()

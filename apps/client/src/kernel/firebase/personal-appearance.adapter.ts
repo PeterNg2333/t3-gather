@@ -55,6 +55,12 @@ const AUTHORIZED_MS = 15 * 60_000
 
 const fixed = (location: Location) => () => Promise.resolve(location)
 
+const permissionDenied = (cause: unknown): boolean =>
+  typeof cause === 'object' &&
+  cause !== null &&
+  'code' in cause &&
+  cause.code === 'permission-denied'
+
 const cachedVersion = async (reference: DocumentReference) => {
   try {
     return versionState((await getDocFromCache(reference)).data())
@@ -129,8 +135,9 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
       }
       const manifest = await this.manifest(ref)
       return manifest ? { ref, manifest } : null
-    } catch {
-      return null
+    } catch (cause) {
+      if (permissionDenied(cause)) return null
+      throw cause
     }
   }
 
@@ -308,8 +315,9 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
       )
       const parsed = parsePersonalManifest(ref, version)
       return parsed ? { manifest: parsed, locate: fixed({ slot: null, importId: id }) } : null
-    } catch {
-      return null
+    } catch (cause) {
+      if (permissionDenied(cause)) return null
+      throw cause
     }
   }
 
@@ -326,7 +334,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
         throw new Error(`${declared.id} does not match the manifest.`)
       if ((await this.verifier.hash(blob)) !== declared.sha256)
         throw new Error(`${declared.id} has a different SHA-256 hash.`)
-      if (!(await this.verifier.verify(blob, declared, `publish/${declared.id}`)))
+      if (!(await this.verifier.verify(blob, declared, `publish/${declared.id}`, 'self')))
         throw new Error(`${declared.id} could not be decoded at its declared size.`)
     }
     return files
@@ -339,7 +347,9 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
   ): Promise<Blob | null> {
     if (ref.source !== 'personal') return null
     const access = this.authorized.get(refKey(ref))
-    if (!access || access.until <= Date.now()) return null
+    if (!access) return null
+    if (access.until <= Date.now())
+      throw new Error('Appearance authorization needs to be refreshed.')
     const generation = this.generation
     const declared = access.manifest.payloads.find((item) => item.id === payloadId)
     if (!declared) return null
@@ -353,11 +363,14 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     if (!key) return null
     const blob = await this.content.load(
       key,
-      this.verifier.kind(declared, key),
-      () => this.download(ref, access, declared, key),
+      this.verifier.kind(declared, key, priority),
+      () => this.download(ref, access, declared, key, priority),
       priority,
     )
-    return blob && this.generation === generation && access.until > Date.now() ? blob : null
+    if (this.generation !== generation) return null
+    if (access.until <= Date.now())
+      throw new Error('Appearance authorization needs to be refreshed.')
+    return blob
   }
 
   private async download(
@@ -365,6 +378,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     access: Access,
     declared: DeclaredPayload,
     key: string,
+    priority: ContentPriority,
   ): Promise<Blob | null> {
     const generation = this.generation
     const location = await access.locate()
@@ -374,7 +388,12 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
         ? this.importStorage.payloadRef(ref.ownerUid, location.importId, declared.id)
         : null
     if (!payloadRef) return null
-    const data = (await getDocFromServer(payloadRef)).data()
+    const data = await getDocFromServer(payloadRef)
+      .then((snapshot) => snapshot.data())
+      .catch((cause: unknown) => {
+        if (permissionDenied(cause)) return undefined
+        throw cause
+      })
     const raw: unknown = data?.bytes
     if (!(raw instanceof Bytes)) return null
     const value = raw.toUint8Array()
@@ -385,8 +404,11 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
       return null
     if (data?.mime !== declared.mime || data?.sha256 !== declared.sha256) return null
     const blob = blobFromBytes(value, declared.mime)
-    if (!(await this.verifier.verify(blob, declared, key))) return null
-    return this.generation === generation && access.until > Date.now() ? blob : null
+    if (!(await this.verifier.verify(blob, declared, key, priority))) return null
+    if (this.generation !== generation) return null
+    if (access.until <= Date.now())
+      throw new Error('Appearance authorization needs to be refreshed.')
+    return blob
   }
 }
 

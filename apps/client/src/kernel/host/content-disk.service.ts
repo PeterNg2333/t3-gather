@@ -46,6 +46,8 @@ const isMeta = (value: unknown): value is ContentMeta =>
 
 class ContentDisk {
   private tasks: Promise<void> = Promise.resolve()
+  private generation = 0
+  private readonly writes = new Set<IDBTransaction>()
 
   constructor(
     private readonly limitBytes: number,
@@ -89,24 +91,33 @@ class ContentDisk {
   }
 
   write(key: string, kind: string, blob: Blob, still: () => boolean): Promise<void> {
+    const generation = this.generation
     return this.enqueue(async (database) => {
-      if (!still()) return
+      if (!still() || generation !== this.generation) return
       const transaction = database.transaction([CONTENT_DISK.meta, CONTENT_DISK.blobs], 'readwrite')
-      const metaStore = transaction.objectStore(CONTENT_DISK.meta)
-      const blobStore = transaction.objectStore(CONTENT_DISK.blobs)
-      const now = Date.now()
-      metaStore.put({ key, kind, bytes: blob.size, lastUsed: now } satisfies ContentMeta)
-      blobStore.put({ key, blob } satisfies ContentBlob)
-      const rows: unknown[] = await requestResult(metaStore.getAll())
-      const metas = rows.filter(isMeta)
-      let total = metas.reduce((sum, meta) => sum + meta.bytes, 0)
-      for (const meta of metas.sort((left, right) => left.lastUsed - right.lastUsed)) {
-        if (total <= this.limitBytes) break
-        metaStore.delete(meta.key)
-        blobStore.delete(meta.key)
-        total -= meta.bytes
+      const done = transactionDone(transaction)
+      void done.catch(() => undefined)
+      this.writes.add(transaction)
+      try {
+        const metaStore = transaction.objectStore(CONTENT_DISK.meta)
+        const blobStore = transaction.objectStore(CONTENT_DISK.blobs)
+        const now = Date.now()
+        metaStore.put({ key, kind, bytes: blob.size, lastUsed: now } satisfies ContentMeta)
+        blobStore.put({ key, blob } satisfies ContentBlob)
+        const rows: unknown[] = await requestResult(metaStore.getAll())
+        const metas = rows.filter(isMeta)
+        let total = metas.reduce((sum, meta) => sum + meta.bytes, 0)
+        for (const meta of metas.sort((left, right) => left.lastUsed - right.lastUsed)) {
+          if (total <= this.limitBytes) break
+          metaStore.delete(meta.key)
+          blobStore.delete(meta.key)
+          total -= meta.bytes
+        }
+        if (!still() || generation !== this.generation) transaction.abort()
+        await done
+      } finally {
+        this.writes.delete(transaction)
       }
-      await transactionDone(transaction)
     })
   }
 
@@ -120,6 +131,7 @@ class ContentDisk {
   }
 
   clear(): Promise<void> {
+    this.invalidate()
     return this.enqueue(async (database) => {
       const transaction = database.transaction([CONTENT_DISK.meta, CONTENT_DISK.blobs], 'readwrite')
       transaction.objectStore(CONTENT_DISK.meta).clear()
@@ -129,6 +141,7 @@ class ContentDisk {
   }
 
   async usageBytes(): Promise<number | null> {
+    await this.tasks
     const database = await this.open().catch(() => null)
     if (!database) return null
     try {
@@ -142,6 +155,17 @@ class ContentDisk {
       return null
     } finally {
       database.close()
+    }
+  }
+
+  invalidate(): void {
+    this.generation += 1
+    for (const transaction of this.writes) {
+      try {
+        transaction.abort()
+      } catch {
+        this.writes.delete(transaction)
+      }
     }
   }
 
@@ -163,8 +187,17 @@ class ContentDisk {
     const factory = this.factory()
     if (!factory) return Promise.resolve(null)
     return new Promise((resolve, reject) => {
+      let blocked = false
       const request = factory.open(CONTENT_DISK.name, CONTENT_DISK.version)
+      request.onblocked = () => {
+        blocked = true
+        reject(new Error('Device storage is blocked by another tab.'))
+      }
       request.onupgradeneeded = () => {
+        if (blocked) {
+          request.transaction?.abort()
+          return
+        }
         const database = request.result
         if (database.objectStoreNames.contains(CONTENT_DISK.legacy))
           database.deleteObjectStore(CONTENT_DISK.legacy)
@@ -173,7 +206,10 @@ class ContentDisk {
         if (!database.objectStoreNames.contains(CONTENT_DISK.blobs))
           database.createObjectStore(CONTENT_DISK.blobs, { keyPath: 'key' })
       }
-      request.onsuccess = () => resolve(request.result)
+      request.onsuccess = () => {
+        if (blocked) request.result.close()
+        else resolve(request.result)
+      }
       request.onerror = () => reject(request.error)
     })
   }

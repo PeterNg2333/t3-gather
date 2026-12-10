@@ -5,9 +5,13 @@ interface Job<TValue> {
   priority: ContentPriority
   run(): Promise<TValue | null>
   resolve(value: TValue | null): void
+  reject(error: Error): void
   promise: Promise<TValue | null>
+  completion: Promise<TValue | null>
+  complete(value: TValue | null): void
+  fail(error: Error): void
   timedOut: boolean
-  timer: ReturnType<typeof setTimeout>
+  timer?: ReturnType<typeof setTimeout>
 }
 
 const RANK: Record<ContentPriority, number> = { self: 0, visible: 1, gallery: 2 }
@@ -31,24 +35,22 @@ class ContentQueue<TValue> {
     const existing = this.jobs.get(key)
     if (existing) {
       this.promote(key, priority)
-      return existing.promise
+      return existing.timedOut ? existing.completion : existing.promise
     }
-    const { promise, resolve } = Promise.withResolvers<TValue | null>()
+    const { promise, resolve, reject } = Promise.withResolvers<TValue | null>()
+    const completion = Promise.withResolvers<TValue | null>()
+    void completion.promise.catch(() => undefined)
     const job: Job<TValue> = {
       key,
       priority,
       run,
       resolve,
+      reject,
       promise,
+      completion: completion.promise,
+      complete: completion.resolve,
+      fail: completion.reject,
       timedOut: false,
-      timer: setTimeout(() => {
-        job.timedOut = true
-        job.resolve(null)
-        if (this.pending.includes(job)) {
-          this.pending.splice(this.pending.indexOf(job), 1)
-          this.jobs.delete(job.key)
-        }
-      }, this.timeoutMs),
     }
     this.jobs.set(key, job)
     this.pending.push(job)
@@ -79,26 +81,36 @@ class ContentQueue<TValue> {
       const [job] = this.pending.splice(index, 1)
       if (job.priority !== 'gallery') this.lastServed = job.priority
       this.active += 1
+      job.timer = setTimeout(() => {
+        job.timedOut = true
+        job.reject(new Error('The content request timed out.'))
+      }, this.timeoutMs)
       void this.execute(job)
     }
   }
 
   private async execute(job: Job<TValue>): Promise<void> {
-    let result: TValue | null = null
     try {
       for (let attempt = 0; attempt < 3 && !job.timedOut; attempt += 1) {
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) break
+        if (typeof navigator !== 'undefined' && navigator.onLine === false)
+          throw new Error('Content is unavailable while offline.')
         try {
-          result = await job.run()
-          break
-        } catch {
-          if (attempt >= 2 || job.timedOut) break
+          const result = await job.run()
+          job.complete(result)
+          job.resolve(result)
+          return
+        } catch (cause) {
+          if (attempt >= 2 || job.timedOut) throw cause
           await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 200 : 500))
         }
       }
+      throw new Error('The content request timed out.')
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error('Content could not be loaded.')
+      job.fail(error)
+      job.reject(error)
     } finally {
       clearTimeout(job.timer)
-      if (!job.timedOut) job.resolve(result)
       this.jobs.delete(job.key)
       this.active -= 1
       this.pump()

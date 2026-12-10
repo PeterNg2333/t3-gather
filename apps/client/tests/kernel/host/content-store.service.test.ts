@@ -82,6 +82,7 @@ describe('DeviceContentStore', () => {
     const first = storeOn(factory, { channel })
     const { key, hash } = await keyFor('a', 'alpha')
     await first.load(key, textKind(hash), counted('alpha'), 'visible')
+    await first.usageBytes()
     first.dispose()
     expect(close).toHaveBeenCalledOnce()
     const fetch = counted('alpha')
@@ -96,6 +97,7 @@ describe('DeviceContentStore', () => {
     const first = storeOn(factory)
     expect(await first.load(key, textKind(hash), fetch, 'visible')).toBe('alpha')
     expect(await first.load(key, textKind(hash), fetch, 'visible')).toBe('alpha')
+    await first.usageBytes()
     const reloaded = storeOn(factory)
     expect(await reloaded.load(key, textKind(hash), fetch, 'self')).toBe('alpha')
     expect(fetch).toHaveBeenCalledTimes(1)
@@ -169,7 +171,82 @@ describe('DeviceContentStore', () => {
     const reloaded = storeOn(factory)
     expect(await reloaded.load(key, textKind(hash), fetch, 'visible')).toBe('alpha')
     expect(fetch).toHaveBeenCalledTimes(1)
+    await reloaded.usageBytes()
     expect(await storeOn(factory).load(key, textKind(hash), counted(null), 'visible')).toBe('alpha')
+  })
+
+  test('keeps a valid disk entry when verification is temporarily unavailable', async () => {
+    const factory = new IDBFactory()
+    const { key, hash } = await keyFor('recovering', 'alpha')
+    const first = storeOn(factory)
+    await first.load(key, textKind(hash), counted('alpha'), 'self')
+    await first.usageBytes()
+    const kind = textKind(hash)
+    const decode = vi.spyOn(kind, 'decode').mockRejectedValueOnce(new Error('decoder busy'))
+    const reloaded = storeOn(factory)
+    await expect(reloaded.load(key, kind, counted(null), 'self')).rejects.toThrow('decoder busy')
+    expect(await reloaded.usageBytes()).toBe(5)
+    expect(await reloaded.load(key, kind, counted(null), 'self')).toBe('alpha')
+    expect(decode).toHaveBeenCalledTimes(2)
+  })
+
+  test('returns verified content while persistence is pending and cancels a late write on clear', async () => {
+    const factory = new IDBFactory()
+    const disk = new ContentDisk(CONTENT_STORE.diskBytes, () => factory)
+    const original = disk.write.bind(disk)
+    let release: () => void = () => {}
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.spyOn(disk, 'write').mockImplementation(async (...args) => {
+      await blocked
+      return original(...args)
+    })
+    const store = new DeviceContentStore({ channel: null, disk })
+    const { key, hash } = await keyFor('pending', 'alpha')
+    expect(await store.load(key, textKind(hash), counted('alpha'), 'self')).toBe('alpha')
+    expect(await store.load(key, textKind(hash), counted(null), 'self')).toBe('alpha')
+    await store.clear()
+    release()
+    await vi.waitFor(async () => expect(await store.usageBytes()).toBe(0))
+    expect(await storeOn(factory).load(key, textKind(hash), counted(null), 'self')).toBeNull()
+  })
+
+  test('dispose prevents pending cache writes from appearing after the store closes', async () => {
+    const factory = new IDBFactory()
+    const disk = new ContentDisk(CONTENT_STORE.diskBytes, () => factory)
+    const write = disk.write.bind(disk)
+    let release: () => void = () => {}
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.spyOn(disk, 'write').mockImplementation(async (...args) => {
+      await blocked
+      return write(...args)
+    })
+    const store = new DeviceContentStore({ channel: null, disk })
+    const { key, hash } = await keyFor('disposed', 'alpha')
+    expect(await store.load(key, textKind(hash), counted('alpha'), 'self')).toBe('alpha')
+    store.dispose()
+    release()
+    await vi.waitFor(async () => expect(await disk.usageBytes()).toBe(0))
+  })
+
+  test('a cache upgrade blocked by an older tab falls back to network content', async () => {
+    const factory = new IDBFactory()
+    const old = await new Promise<IDBDatabase>((resolve) => {
+      const request = factory.open(CONTENT_DISK.name, 1)
+      request.onsuccess = () => resolve(request.result)
+    })
+    const disk = new ContentDisk(CONTENT_STORE.diskBytes, () => factory)
+    const store = new DeviceContentStore({ channel: null, disk })
+    const { key, hash } = await keyFor('blocked', 'alpha')
+    expect(await store.load(key, textKind(hash), counted('alpha'), 'self')).toBe('alpha')
+    store.dispose()
+    old.close()
+    await expect(new ContentDisk(CONTENT_STORE.diskBytes, () => factory).available()).resolves.toBe(
+      true,
+    )
   })
 
   test('keeps working from memory and the network when IndexedDB is unavailable', async () => {

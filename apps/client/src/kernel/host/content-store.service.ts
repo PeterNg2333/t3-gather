@@ -59,6 +59,7 @@ class DeviceContentStore implements ContentStore {
       )
         return
       this.generation += 1
+      this.disk.invalidate()
       this.clearMemory()
     })
   }
@@ -94,6 +95,7 @@ class DeviceContentStore implements ContentStore {
 
   dispose(): void {
     this.generation += 1
+    this.disk.invalidate()
     this.clearMemory()
     this.channel?.close()
   }
@@ -138,7 +140,7 @@ class DeviceContentStore implements ContentStore {
     if (blob.size <= 0 || blob.size > kind.maxBytes) return value
     this.remember(key, kind.name, value, blob.size)
     if (this.enabled())
-      await this.disk
+      void this.disk
         .write(key, kind.name, blob, () => generation === this.generation && this.enabled())
         .catch(() => undefined)
     return value
@@ -151,9 +153,9 @@ class DeviceContentStore implements ContentStore {
     if (!this.enabled()) return null
     const blob = await this.disk.read(key, kind.name).catch(() => null)
     if (!blob) return null
-    const value = blob.size <= kind.maxBytes ? await kind.decode(blob).catch(() => null) : null
+    const value = blob.size <= kind.maxBytes ? await kind.decode(blob) : null
     if (value === null) {
-      await this.disk.remove(key).catch(() => undefined)
+      void this.disk.remove(key).catch(() => undefined)
       return null
     }
     void this.disk.touch(key).catch(() => undefined)
