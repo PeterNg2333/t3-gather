@@ -9,7 +9,8 @@ interface FireValue {
   doubleValue?: number
   stringValue?: string
   booleanValue?: boolean
-  nullValue?: null
+  nullValue?: null | 'NULL_VALUE'
+  timestampValue?: string
   mapValue?: { fields?: Record<string, FireValue> }
   arrayValue?: { values?: FireValue[] }
 }
@@ -40,7 +41,12 @@ const decode = (value: FireValue): JsonValue => {
   if (value.doubleValue !== undefined) return value.doubleValue
   if (value.stringValue !== undefined) return value.stringValue
   if (value.booleanValue !== undefined) return value.booleanValue
-  if (value.nullValue === null) return null
+  if (value.nullValue === null || value.nullValue === 'NULL_VALUE') return null
+  if (value.timestampValue !== undefined) {
+    const time = Date.parse(value.timestampValue)
+    if (!Number.isFinite(time)) throw new Error('Invalid emulator timestamp')
+    return time
+  }
   if (value.arrayValue) return (value.arrayValue.values ?? []).map(decode)
   if (value.mapValue)
     return Object.fromEntries(
