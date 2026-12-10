@@ -280,7 +280,7 @@ describe('FirestoreAdapter between two teammates', () => {
       feeds,
     })
     const ref = { collection: 'userState', id: alice.uid } as const
-    await data.set(ref, { readCursors: { shared: 1 } })
+    await data.merge(ref, { readCursors: { shared: 1 } })
     const seen: number[][] = [[], []]
     const fail = (error: Error) => {
       throw error
