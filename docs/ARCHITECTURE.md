@@ -146,6 +146,10 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
    - `/aifx/{uid}` is a small pointer `{ t, x, y }` for one `/ai` effect. `/aifxBody/{uid}` holds the effect spec `{ t, spec }` (at most 16 KB, validated field by field in rules). `/aifxQuota/{uid}` holds the last cast time, the UTC day, and the day count. One multi-path update writes all three, and rules require the same server time `t` in each. Rules allow one effect per 60 seconds and 20 per UTC day. Viewers receive only the pointer. A viewer reads the body once, only when it will play the effect, and keeps it in a local cache (`gather:fx-effects`, last 16 effects). The caster removes the pointer and the body when the effect ends. `onDisconnect` also removes them. Viewers skip effects that already ended and skip the elapsed part of a running effect.
    - `/relay/{gameId}~{roomId}~{round}/{to}/{from}` carries game packets when a direct WebRTC connection is not open. Each sender overwrites one string node (at most 16,000 characters) for each recipient. Only the sender can write the node and only the recipient can read its inbox. `onDisconnect` removes the node. Water Balloon Arena sends inputs with a window of the last 8 packets and frames as the latest packet only, and stops using the relay for a player when WebRTC opens.
 
+### Sync Tiers and Game Archetypes
+
+Each piece of shared state belongs to one sync tier: `durable`, `live`, `peer`, `content`, or `local`. Before you design a new game or change a sync path, read [Sync Architecture and Game Archetypes](sync-architecture.md).
+
 ### Cloud Firestore Collections
 
 - `members/{uid}`: `{ displayName, avatar, createdAt, updatedAt }` (no plaintext emails or client-writable roles).

@@ -216,5 +216,15 @@ const populateFarm = (farm: JsonObject, now = Date.now()): void => {
     })
   }
 }
-export { farmFixture, record, objects, establishFarm, populateFarm, animalIds, fishIds }
+export {
+  farmFixture,
+  record,
+  objects,
+  encode,
+  decode,
+  establishFarm,
+  populateFarm,
+  animalIds,
+  fishIds,
+}
 export type { JsonObject, JsonValue }
