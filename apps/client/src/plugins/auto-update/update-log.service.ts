@@ -11,8 +11,16 @@ interface ReadMarker {
   revision: number
 }
 
-const updateLogKey = (uid: string): string => `gather:update-log:${uid}`
+const updateLogKey = (uid: string): string => `gather:update-log:v2:${uid}`
+const legacyUpdateLogKey = (uid: string): string => `gather:update-log:${uid}`
 const pendingKey = (uid: string): string => `gather:update-log-pending:${uid}`
+
+const newestMarker = (...markers: (ReadMarker | null | undefined)[]): ReadMarker | null => {
+  let newest: ReadMarker | null = null
+  for (const marker of markers)
+    if (marker && (!newest || marker.revision > newest.revision)) newest = marker
+  return newest
+}
 
 class UpdateLogService {
   private readonly readInSession = new Map<string, ReadMarker>()
@@ -22,42 +30,50 @@ class UpdateLogService {
 
   constructor(private readonly storage: ReadMarkerStorage) {}
 
-  private pendingReceipt(uid: string): ReadMarker | null {
-    if (this.pendingReceipts.has(uid)) return this.pendingReceipts.get(uid) ?? null
+  private storedMarker(key: string, legacy = false): ReadMarker | null {
     try {
-      const parsed = UpdateLogReadSchema.safeParse(
-        JSON.parse(this.storage.getItem(pendingKey(uid)) ?? 'null'),
-      )
-      return parsed.success ? parsed.data : null
-    } catch {
-      return null
-    }
-  }
-
-  private storePending(uid: string, marker: ReadMarker | null): void {
-    this.pendingReceipts.set(uid, marker)
-    try {
-      this.storage.setItem(pendingKey(uid), JSON.stringify(marker))
-    } catch {
-      return
-    }
-  }
-
-  private readMarker(uid: string): ReadMarker | null {
-    const cached = this.readInSession.get(uid)
-    if (cached) return cached
-    try {
-      const value = this.storage.getItem(updateLogKey(uid))
+      const value = this.storage.getItem(key)
       if (!value) return null
       try {
         const parsed = UpdateLogReadSchema.safeParse(JSON.parse(value))
         return parsed.success ? parsed.data : null
       } catch {
-        return { releaseId: value, revision: 0 }
+        return legacy ? { releaseId: value, revision: 0 } : null
       }
     } catch {
       return null
     }
+  }
+
+  private pendingReceipt(uid: string): ReadMarker | null {
+    const marker = newestMarker(this.pendingReceipts.get(uid), this.storedMarker(pendingKey(uid)))
+    this.pendingReceipts.set(uid, marker)
+    return marker
+  }
+
+  private storePending(uid: string, marker: ReadMarker | null): void {
+    const next = marker ? newestMarker(this.pendingReceipt(uid), marker) : null
+    this.pendingReceipts.set(uid, next)
+    try {
+      this.storage.setItem(pendingKey(uid), JSON.stringify(next))
+    } catch {
+      return
+    }
+  }
+
+  private clearPending(uid: string, revision: number): void {
+    if ((this.pendingReceipt(uid)?.revision ?? -1) <= revision) this.storePending(uid, null)
+  }
+
+  private readMarker(uid: string): ReadMarker | null {
+    const marker = newestMarker(
+      this.readInSession.get(uid),
+      this.storedMarker(updateLogKey(uid)),
+      this.storedMarker(legacyUpdateLogKey(uid), true),
+      this.pendingReceipt(uid),
+    )
+    if (marker) this.readInSession.set(uid, marker)
+    return marker
   }
 
   markRead(uid: string, releaseId: string, revision: number): void {
@@ -89,8 +105,7 @@ class UpdateLogService {
         return next
       })
       this.markRead(uid, marker.releaseId, marker.revision)
-      const queued = this.pendingReceipt(uid)
-      if (queued && queued.revision <= marker.revision) this.storePending(uid, null)
+      this.clearPending(uid, marker.revision)
     })().finally(() => saves.delete(key))
     saves.set(key, save)
     return save
@@ -152,8 +167,7 @@ class UpdateLogService {
         if (state?.updateLogRead) {
           const { releaseId, revision } = state.updateLogRead
           this.markRead(uid, releaseId, revision)
-          if ((this.pendingReceipt(uid)?.revision ?? Infinity) <= revision)
-            this.storePending(uid, null)
+          this.clearPending(uid, revision)
         }
         reconnect()
         receive()
