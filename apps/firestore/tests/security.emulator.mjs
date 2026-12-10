@@ -385,18 +385,22 @@ describe('partitioned room parts', () => {
     const target = boardRef(clients.alice, roomId)
     await denied(setDoc(target, room(clients.alice, roomId, { partWriters: 'everyone' })))
     await setDoc(target, room(clients.alice, roomId, { partWriters: 'owner-only' }))
-    await denied(setDoc(target, room(clients.bob, roomId, { revision: 2 })))
+    const teammateTarget = boardRef(clients.bob, roomId)
+    await denied(setDoc(teammateTarget, room(clients.bob, roomId, { revision: 2 })))
     await denied(
-      setDoc(target, room(clients.bob, roomId, { revision: 2, partWriters: 'any-member' })),
+      setDoc(teammateTarget, room(clients.bob, roomId, { revision: 2, partWriters: 'any-member' })),
     )
-    await setDoc(target, room(clients.bob, roomId, { revision: 2, partWriters: 'owner-only' }))
+    await setDoc(
+      teammateTarget,
+      room(clients.bob, roomId, { revision: 2, partWriters: 'owner-only' }),
+    )
   })
 
   it('keeps legacy single-document rooms writable without partWriters', async () => {
     const roomId = `legacy-${runId}`
     const target = boardRef(clients.alice, roomId)
     await setDoc(target, room(clients.alice, roomId))
-    await setDoc(target, room(clients.bob, roomId, { revision: 2 }))
+    await setDoc(boardRef(clients.bob, roomId), room(clients.bob, roomId, { revision: 2 }))
   })
 
   it('rejects part reads and writes from accounts outside the allowlist', async () => {
