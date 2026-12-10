@@ -95,7 +95,7 @@ describe('SessionService', () => {
     expect(alice.session.get()).toBeNull()
     const after = (await alice.client.connectData()).firestore
     expect(after).not.toBe(before)
-    await expect(getDoc(doc(before, 'members', uid))).rejects.toThrow('terminated')
+    expect(() => getDoc(doc(before, 'members', uid))).toThrow('terminated')
     await waitFor(() => bob.session.get()?.presence.roster.get()[uid]?.online === false)
   })
 

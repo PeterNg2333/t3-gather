@@ -75,7 +75,7 @@ const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHa
 
 const purgeFirestore = async (firestore: Firestore): Promise<void> => {
   await terminate(firestore)
-  void clearIndexedDbPersistence(firestore).catch((error: unknown) =>
+  await clearIndexedDbPersistence(firestore).catch((error: unknown) =>
     console.warn('Firestore cache cleanup failed', error),
   )
 }

@@ -75,6 +75,20 @@ afterEach(() => {
 })
 
 describe('DeviceContentStore', () => {
+  test('dispose closes the channel and preserves content for the next store', async () => {
+    const factory = new IDBFactory()
+    const channel = openChannel(`dispose-${crypto.randomUUID()}`)
+    const close = vi.spyOn(channel, 'close')
+    const first = storeOn(factory, { channel })
+    const { key, hash } = await keyFor('a', 'alpha')
+    await first.load(key, textKind(hash), counted('alpha'), 'visible')
+    first.dispose()
+    expect(close).toHaveBeenCalledOnce()
+    const fetch = counted('alpha')
+    expect(await storeOn(factory).load(key, textKind(hash), fetch, 'visible')).toBe('alpha')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   test('serves a second load from memory and a reloaded store from the device cache', async () => {
     const factory = new IDBFactory()
     const { key, hash } = await keyFor('a', 'alpha')

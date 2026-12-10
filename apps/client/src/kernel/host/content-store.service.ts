@@ -92,6 +92,12 @@ class DeviceContentStore implements ContentStore {
     return this.disk.usageBytes()
   }
 
+  dispose(): void {
+    this.generation += 1
+    this.clearMemory()
+    this.channel?.close()
+  }
+
   load<TValue>(
     key: ContentKey,
     kind: ContentKind<TValue>,

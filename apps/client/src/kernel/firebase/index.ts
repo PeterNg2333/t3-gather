@@ -35,7 +35,8 @@ const createFirebaseBackend = ({
   }
   const client = new FirebaseClient(config)
   const auth = new AuthAdapter(client)
-  const session = new SessionService({ client, auth, tab, content: new DeviceContentStore() })
+  const content = new DeviceContentStore()
+  const session = new SessionService({ client, auth, tab, content })
   return {
     status: 'ready',
     mode: config.kind,
@@ -43,6 +44,7 @@ const createFirebaseBackend = ({
     session,
     dispose: async () => {
       await session.dispose()
+      content.dispose()
       auth.dispose()
       await client.dispose()
     },

@@ -182,7 +182,7 @@ class SessionService implements Readable<SessionPort | null> {
     this.active = null
     this.store.setState(null, true)
     try {
-      await active?.personalAppearance.clear()
+      if (purge) await active?.personalAppearance.clear()
     } catch (error) {
       console.warn('Personal appearance cache cleanup failed', error)
     }
