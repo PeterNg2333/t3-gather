@@ -117,7 +117,14 @@ describe('chat service between teammates', () => {
     expect(alice.chat.get().selectedId).toBe(dmId)
 
     await alice.chat.send(dmId, 'hi bob')
-    await waitFor(() => hasMessage(bob, dmId, 'hi bob'))
+    await waitFor(() => {
+      const header = alice.chat.get().dms[dmId]
+      return (
+        hasMessage(bob, dmId, 'hi bob') &&
+        header?.lastMessageText === 'hi bob' &&
+        header.lastSenderId === alice.uid
+      )
+    })
     await expect.poll(() => unreadCount(bob.chat.get(), dmId), { timeout: 10_000 }).toBe(1)
     expect(bob.chat.get().dms[dmId]?.participantIds.toSorted()).toEqual(
       [alice.uid, bob.uid].toSorted(),
@@ -125,7 +132,14 @@ describe('chat service between teammates', () => {
     expect(totalUnread(alice.chat.get())).toBe(0)
 
     await bob.chat.send(dmId, 'hi alice')
-    await waitFor(() => hasMessage(alice, dmId, 'hi alice'))
+    await waitFor(() => {
+      const header = bob.chat.get().dms[dmId]
+      return (
+        hasMessage(alice, dmId, 'hi alice') &&
+        header?.lastMessageText === 'hi alice' &&
+        header.lastSenderId === bob.uid
+      )
+    })
     await expect.poll(() => unreadCount(alice.chat.get(), dmId), { timeout: 10_000 }).toBe(1)
     expect(unreadCount(bob.chat.get(), dmId)).toBe(0)
 
