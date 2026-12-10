@@ -68,11 +68,13 @@ class SessionService implements Readable<SessionPort | null> {
       .slice(0, DATA_VALUES.displayNameMaxLength)
     let me: User = { uid: user.uid, displayName: fallbackName, avatar: SESSION_DEFAULTS.avatar }
     try {
-      const [handles, layer] = await Promise.all([
+      const [handles, layer, liveLayer] = await Promise.all([
         client.connectData(),
         import('@/kernel/firebase/data.layer.ts'),
+        import('@/kernel/firebase/live.adapter.ts'),
       ])
       const services = layer.createDataServices(handles, { uid: user.uid, tab, player: () => me })
+      const live = new liveLayer.LiveAdapter(handles.database, user.uid)
       me = await this.ensureMember(services.data, me)
       if (sequence !== this.openSequence) {
         return
@@ -86,6 +88,7 @@ class SessionService implements Readable<SessionPort | null> {
         presence: services.presence,
         personalAppearance: services.personalAppearance,
         relay: services.relay,
+        live,
       }
       this.store.setState(currentSession, true)
       void migrateLegacyAppearance(currentSession).catch((error: unknown) =>
@@ -116,6 +119,7 @@ class SessionService implements Readable<SessionPort | null> {
               presence: services.presence,
               personalAppearance: services.personalAppearance,
               relay: services.relay,
+              live,
             },
             true,
           )

@@ -1,5 +1,8 @@
-import { KERNEL_HOST_CONFIG } from '@/kernel/constants.ts'
+import { KERNEL_HOST_CONFIG, LIVE_CONFIG, PEER_CONFIG } from '@/kernel/constants.ts'
 import { EventBus } from '@/kernel/event-bus.ts'
+import { kernelIceConfig } from '@/kernel/host/ice.resolver.ts'
+import { openLiveChannel } from '@/kernel/host/live-channel.service.ts'
+import { openPeerSession, type ConnectPeer } from '@/kernel/host/peer-session.service.ts'
 import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type {
@@ -16,7 +19,10 @@ import type { Dispose, KernelEvents } from '@/shared/types.ts'
 interface GameRuntimeOptions extends KernelServices {
   host: PluginHostContract
   events: EventBusContract<KernelEvents>
+  connectPeer?: ConnectPeer
 }
+
+const connectBrowserPeer: ConnectPeer = (config) => new RTCPeerConnection(config)
 
 const LOBBY: PresenceLocation = { area: 'lobby' }
 const entryKey = (uid: string, active: ActiveGameSession): string =>
@@ -27,9 +33,11 @@ class GameRuntimeService {
   private readonly stops: Dispose[]
   private readonly entryCounts = new Map<string, number>()
   private readonly entryListeners = new Map<string, Set<(count: number) => void>>()
+  private readonly connectPeer: ConnectPeer
 
   constructor(options: GameRuntimeOptions) {
     this.options = options
+    this.connectPeer = options.connectPeer ?? connectBrowserPeer
     this.stops = [
       options.host.subscribe((state, previous) => {
         if (state.activeGame !== previous.activeGame) {
@@ -79,6 +87,25 @@ class GameRuntimeService {
       now: () => session.presence.now(),
       openRoom: (targetRoomId) => session.data.openGameRoom(gameId, targetRoomId),
       openRelay: (channelId) => session.relay?.open(`${gameId}~${channelId}`) ?? null,
+      openPeer: (sessionId, peerOptions) => {
+        const relay = session.relay
+        if (!relay || !PEER_CONFIG.sessionIdPattern.test(sessionId)) return null
+        const prefix = `${gameId}~${sessionId}~`
+        return openPeerSession(session.me.uid, peerOptions, () => ({
+          signal: relay.open(`${prefix}${PEER_CONFIG.signalSuffix}`),
+          data: relay.open(`${prefix}${PEER_CONFIG.relaySuffix}`),
+          ice: kernelIceConfig(),
+          connect: this.connectPeer,
+        }))
+      },
+      openLive: (spec) => {
+        const live = session.live
+        if (!live) return null
+        const liveRoomId = spec.scope === 'global' ? LIVE_CONFIG.globalRoomId : roomId
+        return openLiveChannel(spec, () =>
+          live.open({ gameId, roomId: liveRoomId, channelId: spec.id }),
+        )
+      },
       avatarArt: (spec, facing = 'down') => {
         const { skins, skinId } = host.getState()
         return resolveAvatarArt(spec, facing, [skins[skinId]?.lobby, skins.default?.lobby])

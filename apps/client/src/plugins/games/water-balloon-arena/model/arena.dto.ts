@@ -5,6 +5,7 @@ import {
   MATCH_MS,
   MAX_POWER,
   POWER_UPS,
+  ROOM_VERSION,
   STARTING_POWER,
 } from './constants.ts'
 
@@ -56,18 +57,13 @@ const frame = z.object({
   splashUntil: elapsed,
   result: z.nullable(z.object({ winner: z.nullable(team) })),
 })
-const publicKey = z.string().check(z.length(88))
-const sealed = z.string().check(z.minLength(40), z.maxLength(12_000))
-const signal = z.object({ uid, publicKey, offer: sealed, answer: z.nullable(sealed) })
 const room = z.object({
-  version: z.literal(2),
+  version: z.literal([2, ROOM_VERSION]),
   round: timestamp,
   phase: z.enum(['waiting', 'connecting', 'playing', 'finished']),
   updatedAt: timestamp,
   players: z.array(seat).check(z.maxLength(4)),
   hostUid: z.nullable(uid),
-  publicKey: z.nullable(publicKey),
-  signals: z.array(signal).check(z.maxLength(3)),
   result: z.nullable(z.object({ winner: z.nullable(team), aborted: z.boolean() })),
 })
 const input = z.discriminatedUnion('kind', [
@@ -80,7 +76,6 @@ type Player = ArenaFrame['players'][number]
 type Balloon = ArenaFrame['balloons'][number]
 type RoomState = z.infer<typeof room>
 type Seat = z.infer<typeof seat>
-type Signal = z.infer<typeof signal>
 type Move = z.infer<typeof move>
 type Input = z.infer<typeof input>
 type Team = z.infer<typeof team>
@@ -91,7 +86,7 @@ const readRoom = (value: unknown): RoomState | null => {
   if (value === null || z.safeParse(legacyRoom, value).success) return null
   const result = z.safeParse(room, value)
   if (!result.success) throw new Error('This arena could not be loaded. Please update Gather.')
-  return result.data
+  return { ...result.data, version: ROOM_VERSION }
 }
 
 const readPacket = (data: unknown): unknown => {
@@ -114,4 +109,4 @@ const readInput = (data: unknown): Input | null => {
 }
 
 export { readFrame, readInput, readRoom }
-export type { ArenaFrame, Balloon, Controls, Input, Move, Player, RoomState, Seat, Signal, Team }
+export type { ArenaFrame, Balloon, Controls, Input, Move, Player, RoomState, Seat, Team }

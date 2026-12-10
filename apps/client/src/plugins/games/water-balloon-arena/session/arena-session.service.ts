@@ -1,4 +1,4 @@
-import type { Dispose, GameRoom } from '@/kernel/sdk.ts'
+import type { Dispose, GameRoom, PeerLink, PeerOptions, PeerSession } from '@/kernel/sdk.ts'
 import {
   readFrame,
   readInput,
@@ -6,15 +6,13 @@ import {
   type ArenaFrame,
   type Input,
   type RoomState,
-  type Signal,
 } from '@/plugins/games/water-balloon-arena/model/arena.dto.ts'
+import { DIRECT_GRACE_MS } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 import {
   changeRoom,
   type RoomAction,
 } from '@/plugins/games/water-balloon-arena/model/room.reducer.ts'
 import { MatchLoop } from './match-loop.service.ts'
-import { createIdentity } from './peer.helper.ts'
-import { PeerMesh, type MeshTransports } from './peer-mesh.service.ts'
 
 interface SessionView {
   room: RoomState | null
@@ -27,6 +25,16 @@ interface SessionView {
 
 type UserAction = 'join' | 'start' | 'leave' | 'reopen' | 'cancel'
 
+type OpenPeer = (round: number, options: PeerOptions) => PeerSession | null
+
+interface ActivePeer {
+  round: number
+  session: PeerSession
+  stops: Dispose[]
+  graceOver: boolean
+  grace: ReturnType<typeof setTimeout>
+}
+
 const initialView: SessionView = {
   room: null,
   frame: null,
@@ -36,30 +44,30 @@ const initialView: SessionView = {
   connectionError: false,
 }
 
+const openSafely = (open: OpenPeer, round: number, options: PeerOptions) => {
+  try {
+    return open(round, options)
+  } catch (error) {
+    console.warn('Arena peer session could not open', error)
+    return null
+  }
+}
+
 class ArenaSession {
   private readonly stop: Dispose
   private view = initialView
   private disposed = false
   private startPending = false
-  private identity: Awaited<ReturnType<typeof createIdentity>> | null = null
   private loop: MatchLoop | null = null
+  private peer: ActivePeer | null = null
   private readonly disconnected = new Set<string>()
-  private readonly mesh: PeerMesh
 
   constructor(
     private readonly room: GameRoom<unknown>,
     private readonly uid: string,
     private readonly publish: (view: SessionView) => void,
-    transports: MeshTransports,
+    private readonly openPeer: OpenPeer,
   ) {
-    this.mesh = new PeerMesh(
-      {
-        opened: (_remoteUid, round) => this.startIfReady(round),
-        closed: (remoteUid, round) => this.peerClosed(remoteUid, round),
-        message: (remoteUid, round, data) => this.receive(remoteUid, round, data),
-      },
-      transports,
-    )
     this.stop = room.subscribe(
       (value) => {
         try {
@@ -77,7 +85,8 @@ class ArenaSession {
     const round = this.view.room?.round ?? 0
     this.update({ busy: true, error: '' })
     try {
-      return await this.perform(kind, round)
+      await this.write(kind === 'join' ? { kind } : { kind: actionOf(kind), round })
+      return true
     } catch (error) {
       this.fail(error)
       return false
@@ -90,14 +99,13 @@ class ArenaSession {
     const room = this.view.room
     if (room?.phase !== 'playing' || this.view.frame?.result || !room.hostUid) return
     if (room.hostUid === this.uid) this.loop?.record(this.uid, input)
-    else this.mesh.send(room.hostUid, JSON.stringify(input))
+    else this.peer?.session.send(room.hostUid, JSON.stringify(input))
   }
 
   dispose() {
     this.disposed = true
     this.stop()
     this.resetNetwork()
-    this.identity = null
   }
 
   private update(patch: Partial<SessionView>) {
@@ -128,17 +136,6 @@ class ArenaSession {
     )
   }
 
-  private async perform(kind: UserAction, round: number) {
-    if (kind !== 'start') {
-      await this.write(kind === 'join' ? { kind } : { kind, round })
-      return true
-    }
-    this.identity = await createIdentity()
-    if (this.disposed) return false
-    await this.write({ kind: 'prepare', round, publicKey: this.identity.publicKey })
-    return true
-  }
-
   private sync(room: RoomState | null) {
     const changed = room?.round !== this.view.room?.round
     const live = room && this.inMatch(room) ? room : null
@@ -158,50 +155,37 @@ class ArenaSession {
 
   private follow(room: RoomState, hostUid: string) {
     if (room.phase === 'playing') this.syncPlaying(room)
-    else if (this.uid === hostUid) this.hostConnect(room)
-    else this.guestConnect(room, hostUid)
+    else if (!this.connect(room, hostUid)) this.fail(null, true)
+    else this.startIfReady(room.round)
   }
 
-  private hostConnect(room: RoomState) {
-    for (const { uid } of room.players.filter((seat) => seat.uid !== this.uid)) {
-      this.mesh.relayTo(uid, room.round)
+  private connect(room: RoomState, hostUid: string) {
+    if (this.peer?.round === room.round) return true
+    const members = room.players.map(({ uid }) => uid)
+    const session = openSafely(this.openPeer, room.round, { host: hostUid, members })
+    if (!session) return false
+    const round = room.round
+    const peer: ActivePeer = {
+      round,
+      session,
+      graceOver: false,
+      grace: setTimeout(() => {
+        peer.graceOver = true
+        this.startIfReady(round)
+      }, DIRECT_GRACE_MS),
+      stops: [],
     }
-    const identity = this.identity
-    if (!identity || identity.publicKey !== room.publicKey) {
-      this.fail(null, true)
-      return
-    }
-    for (const signal of room.signals.filter(({ uid }) => !this.mesh.has(uid))) {
-      this.answer(signal, room.round, identity.secret).catch(() => this.peerFailed(room.round))
-    }
-    this.startIfReady(room.round)
-  }
-
-  private guestConnect(room: RoomState, hostUid: string) {
-    this.mesh.relayTo(hostUid, room.round)
-    const known = this.mesh.has(hostUid)
-    const signal = room.signals.find(({ uid }) => uid === this.uid)
-    const failed = () => this.peerFailed(room.round)
-    if (!known && signal) this.fail(null, true)
-    else if (!known && room.publicKey) this.offer(room.round, hostUid, room.publicKey).catch(failed)
-    else if (signal?.answer) this.mesh.accept(hostUid, signal.answer).catch(failed)
+    this.peer = peer
+    peer.stops.push(
+      session.watchLinks((remoteUid, link) => this.linkChanged(remoteUid, round, link)),
+      session.watch((remoteUid, data) => this.receive(remoteUid, round, data)),
+    )
+    return true
   }
 
   private syncPlaying(room: RoomState) {
-    if (!this.mesh.size) this.fail(null, true)
+    if (this.peer?.round !== room.round) this.fail(null, true)
     else if (this.uid === room.hostUid && !this.loop && !this.view.frame?.result) this.run(room)
-  }
-
-  private async offer(round: number, hostUid: string, hostKey: string) {
-    const signal = await this.mesh.offer(hostUid, round, hostKey)
-    if (this.isCurrent(round, 'connecting')) await this.write({ kind: 'offer', round, ...signal })
-  }
-
-  private async answer(signal: Signal, round: number, secret: CryptoKey) {
-    const answer = await this.mesh.answer(signal, round, secret)
-    if (this.isCurrent(round, 'connecting')) {
-      await this.write({ kind: 'answer', round, guest: signal.uid, answer })
-    }
   }
 
   private isCurrent(round: number, phase: RoomState['phase']) {
@@ -212,6 +196,11 @@ class ArenaSession {
     if (this.isCurrent(round, 'connecting')) this.fail(null, true)
   }
 
+  private linkChanged(remoteUid: string, round: number, link: PeerLink) {
+    if (link.open) this.startIfReady(round)
+    else this.peerClosed(remoteUid, round)
+  }
+
   private peerClosed(remoteUid: string, round: number) {
     if (!this.isCurrent(round, 'playing')) this.peerFailed(round)
     else if (this.view.room?.hostUid === this.uid) this.disconnected.add(remoteUid)
@@ -220,7 +209,7 @@ class ArenaSession {
 
   private receive(remoteUid: string, round: number, data: unknown) {
     const room = this.view.room
-    if (room?.round !== round) return
+    if (room?.round !== round || this.peer?.round !== round) return
     if (room.hostUid === this.uid) this.receiveInput(room, remoteUid, data)
     else if (remoteUid === room.hostUid) this.receiveFrame(room, data)
   }
@@ -246,9 +235,13 @@ class ArenaSession {
   }
 
   private ready(room: RoomState) {
-    const answered = room.signals.every(({ answer }) => answer)
-    const open = room.players.every(({ uid }) => uid === this.uid || this.mesh.isOpen(uid))
-    return answered && room.signals.length === room.players.length - 1 && open
+    const peer = this.peer
+    if (peer?.round !== room.round) return false
+    const links = room.players
+      .filter(({ uid }) => uid !== this.uid)
+      .map(({ uid }) => peer.session.link(uid))
+    if (!links.every(({ open }) => open)) return false
+    return peer.graceOver || links.every(({ via }) => via === 'rtc')
   }
 
   private run(room: RoomState) {
@@ -272,7 +265,7 @@ class ArenaSession {
 
   private broadcast(frame: ArenaFrame, round: number) {
     this.update({ frame })
-    this.mesh.broadcast(JSON.stringify(frame), frame.result !== null)
+    this.peer?.session.broadcast(JSON.stringify(frame), frame.result !== null)
     if (!frame.result) return
     const disconnected = [...this.disconnected]
     void this.write({ kind: 'finish', round, winner: frame.result.winner, disconnected }).catch(
@@ -283,11 +276,21 @@ class ArenaSession {
   private resetNetwork() {
     this.loop?.stop()
     this.loop = null
-    this.mesh.close()
+    const peer = this.peer
+    this.peer = null
+    if (peer) {
+      clearTimeout(peer.grace)
+      peer.stops.forEach((stop) => stop())
+      peer.session
+        .close()
+        .catch((error: unknown) => console.warn('Arena peer cleanup failed', error))
+    }
     this.disconnected.clear()
     this.startPending = false
   }
 }
 
+const actionOf = (kind: Exclude<UserAction, 'join'>) => (kind === 'start' ? 'prepare' : kind)
+
 export { ArenaSession, initialView }
-export type { SessionView, UserAction }
+export type { OpenPeer, SessionView, UserAction }

@@ -1,4 +1,5 @@
 import type { DataPort } from '@/kernel/ports/data.port.ts'
+import type { LivePort } from '@/kernel/ports/live.port.ts'
 import type { PresencePort } from '@/kernel/ports/presence.port.ts'
 import type { PersonalAppearancePort } from '@/kernel/ports/personal-appearance.port.ts'
 import type { RelayPort } from '@/kernel/ports/relay.port.ts'
@@ -10,6 +11,7 @@ interface SessionPort {
   presence: PresencePort
   personalAppearance?: PersonalAppearancePort
   relay?: RelayPort
+  live?: LivePort
 }
 
 export type { SessionPort }

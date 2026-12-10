@@ -20,12 +20,6 @@ import {
   TRAP_MS,
 } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 import {
-  createIdentity,
-  seal,
-  sharedKey,
-  unseal,
-} from '@/plugins/games/water-balloon-arena/session/peer.helper.ts'
-import {
   changeRoom,
   type RoomAction,
 } from '@/plugins/games/water-balloon-arena/model/room.reducer.ts'
@@ -154,10 +148,11 @@ describe('real-time Water Balloon Arena', () => {
     expect(readRoom({ version: 1 })).toBeNull()
     expect(() => readRoom({ version: 99 })).toThrow()
     const a = act(null, 'a', { kind: 'join' })
-    const publicKey = 'x'.repeat(88)
-    expect(() => act(a, 'a', { kind: 'prepare', round: 0, publicKey })).toThrow('two or four')
+    expect(a.version).toBe(3)
+    expect(() => act(a, 'a', { kind: 'prepare', round: 0 })).toThrow('two or four')
     const both = act(a, 'b', { kind: 'join' })
-    const connecting = act(both, 'a', { kind: 'prepare', round: 0, publicKey })
+    const connecting = act(both, 'a', { kind: 'prepare', round: 0 })
+    expect(connecting).toMatchObject({ phase: 'connecting', hostUid: 'a', round: 1 })
     expect(() => act(connecting, 'b', { kind: 'play', round: 1 })).toThrow()
     expect(() =>
       act(connecting, 'b', { kind: 'cancel', round: 1 }, 1000 + CONNECT_MS - 1),
@@ -165,35 +160,31 @@ describe('real-time Water Balloon Arena', () => {
     expect(
       act(connecting, 'b', { kind: 'cancel', round: 1 }, 1000 + CONNECT_MS).result?.aborted,
     ).toBe(true)
-    const offered = act(connecting, 'b', {
-      kind: 'offer',
-      round: 1,
-      publicKey,
-      offer: 'x'.repeat(40),
-    })
-    const answered = act(offered, 'a', {
-      kind: 'answer',
-      round: 1,
-      guest: 'b',
-      answer: 'x'.repeat(40),
-    })
-    const playing = act(answered, 'a', { kind: 'play', round: 1 })
-    expect(playing).toMatchObject({ phase: 'playing', publicKey: null, signals: [] })
+    const playing = act(connecting, 'a', { kind: 'play', round: 1 })
+    expect(playing).toMatchObject({ phase: 'playing', version: 3 })
+    expect(playing).not.toHaveProperty('signals')
+    expect(playing).not.toHaveProperty('publicKey')
     expect(readRoom(JSON.parse(JSON.stringify(playing)))).toEqual(playing)
     expect(act(playing, 'a', { kind: 'leave', round: 1 }).result?.aborted).toBe(true)
   })
 
-  it('encrypts signaling so other team members cannot read connection descriptions', async () => {
-    const [a, b, outsider] = await Promise.all([
-      createIdentity(),
-      createIdentity(),
-      createIdentity(),
-    ])
-    const encrypted = await seal('test description', await sharedKey(a.secret, b.publicKey))
-    await expect(unseal(encrypted, await sharedKey(b.secret, a.publicKey))).resolves.toBe(
-      'test description',
-    )
-    await expect(unseal(encrypted, await sharedKey(outsider.secret, a.publicKey))).rejects.toThrow()
+  it('reads a version 2 room with connection signals as a version 3 room without them', () => {
+    const legacy = {
+      version: 2,
+      round: 4,
+      phase: 'connecting',
+      updatedAt: 1000,
+      players: seats.slice(0, 2),
+      hostUid: 'a',
+      publicKey: 'x'.repeat(88),
+      signals: [{ uid: 'b', publicKey: 'y'.repeat(88), offer: 'z'.repeat(40), answer: null }],
+      result: null,
+    }
+    const room = readRoom(legacy)
+    expect(room).toMatchObject({ version: 3, round: 4, phase: 'connecting', hostUid: 'a' })
+    expect(room).not.toHaveProperty('signals')
+    expect(room).not.toHaveProperty('publicKey')
+    expect(act(room, 'a', { kind: 'play', round: 4 })).toMatchObject({ phase: 'playing' })
   })
 })
 

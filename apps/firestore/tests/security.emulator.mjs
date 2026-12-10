@@ -16,6 +16,7 @@ import {
   remove,
   set,
   update,
+  databaseTimestamp,
 } from './security.fixture.mjs'
 import {
   denied,
@@ -462,6 +463,83 @@ describe('presence and projectile payload boundaries', () => {
     await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, s: 1.5 }))
     await denied(set(ref(alice.database, `skillFx/${alice.uid}`), { ...validCast, extra: 1 }))
     await remove(ref(alice.database, `skillFx/${alice.uid}`))
+  })
+})
+
+describe('live channel boundaries', () => {
+  const room = `room-${runId.slice(0, 12)}`
+  const channelPath = (channel, game = 'water-balloon-arena', roomId = room) =>
+    `live/${game}/${roomId}/${channel}`
+  const nodeOf = (client, channel, owner = client.uid) =>
+    ref(client.database, `${channelPath(channel)}/${owner}`)
+  const live = (p = '{"kind":"wave"}') => ({ p, t: databaseTimestamp() })
+  const seed = async (path, value) => {
+    const namespace = `${process.env.GCLOUD_PROJECT ?? 'demo-t3-gather'}-default-rtdb`
+    const response = await fetch(
+      `http://${process.env.FIREBASE_DATABASE_EMULATOR_HOST}/${path}.json?ns=${namespace}`,
+      { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(value) },
+    )
+    assert.equal(response.status, 200, await response.text())
+  }
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  it('lets only the owner write a node that allowlisted teammates can read', async () => {
+    const { alice, bob, mallory } = clients
+    await set(nodeOf(alice, 'owner'), live())
+    const seen = (await get(ref(bob.database, channelPath('owner')))).val()
+    assert.equal(seen[alice.uid].p, '{"kind":"wave"}')
+    await denied(set(nodeOf(bob, 'owner', alice.uid), live()))
+    await denied(remove(nodeOf(bob, 'owner', alice.uid)))
+    await denied(get(ref(mallory.database, channelPath('owner'))))
+    await denied(set(nodeOf(mallory, 'owner'), live()))
+    await denied(get(ref(alice.database, 'live')))
+    await remove(nodeOf(alice, 'owner'))
+    assert.equal((await get(nodeOf(bob, 'owner', alice.uid))).exists(), false)
+  })
+
+  it('accepts a payload of 1,024 characters and rejects 1,025 characters', async () => {
+    const { alice } = clients
+    await set(nodeOf(alice, 'size-max'), live('x'.repeat(1024)))
+    await denied(set(nodeOf(alice, 'size-over'), live('x'.repeat(1025))))
+    await denied(set(nodeOf(alice, 'size-type'), { p: 42, t: databaseTimestamp() }))
+    await denied(set(nodeOf(alice, 'size-extra'), { ...live(), admin: true }))
+    await denied(set(nodeOf(alice, 'size-missing'), { p: 'x' }))
+  })
+
+  it('requires the server time and rejects a stale or future client time', async () => {
+    const { alice } = clients
+    await denied(set(nodeOf(alice, 'stale'), { p: 'x', t: Date.now() - 5000 }))
+    await denied(set(nodeOf(alice, 'stale'), { p: 'x', t: Date.now() + 5000 }))
+    await set(nodeOf(alice, 'stale'), live())
+  })
+
+  it('rejects a write less than 100 ms after the stored time and accepts 100 ms', async () => {
+    const { alice } = clients
+    const path = `${channelPath('interval')}/${alice.uid}`
+    await seed(path, { p: 'seed', t: Date.now() + 60_000 })
+    await denied(set(nodeOf(alice, 'interval'), live()))
+    await seed(path, { p: 'seed', t: Date.now() - 100 })
+    await set(nodeOf(alice, 'interval'), live())
+    await pause(150)
+    await set(nodeOf(alice, 'interval'), live('again'))
+    await remove(nodeOf(alice, 'interval'))
+  })
+
+  it('rejects invalid game, room, and channel ids', async () => {
+    const { alice } = clients
+    for (const path of [
+      channelPath('emote', 'Water'),
+      channelPath('emote', 'water_arena'),
+      channelPath('emote', 'water-balloon-arena', 'bad_room'),
+      channelPath('emote', 'water-balloon-arena', 'r'.repeat(65)),
+      channelPath('Emote'),
+      channelPath('1emote'),
+      channelPath('e'.repeat(33)),
+    ]) {
+      await denied(set(ref(alice.database, `${path}/${alice.uid}`), live()))
+      await denied(get(ref(alice.database, path)))
+    }
+    await set(ref(alice.database, `${channelPath('e'.repeat(32))}/${alice.uid}`), live())
   })
 })
 

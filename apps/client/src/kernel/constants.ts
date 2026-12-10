@@ -6,4 +6,25 @@ const KERNEL_HOST_CONFIG = {
   ownedEvents: new Set<string>(['ui:toast', 'skin:changed', 'game:launch', 'game:exit']),
 } as const
 
-export { KERNEL_HOST_CONFIG }
+const PEER_CONFIG = {
+  sessionIdPattern: /^[A-Za-z0-9-][A-Za-z0-9~-]{0,99}$/,
+  maxMembers: 8,
+  dataLabel: 'peer',
+  signalSuffix: 'sig',
+  relaySuffix: 'net',
+  gatherTimeoutMs: 2200,
+  maxSealedChars: 12_000,
+  maxBufferedBytes: 8192,
+  sendWindow: 8,
+  broadcastWindow: 1,
+} as const
+
+const LIVE_CONFIG = {
+  channelIdPattern: /^[a-z][a-z0-9-]{0,31}$/,
+  globalRoomId: '-global',
+  maxChars: 1024,
+  serverIntervalMs: 100,
+  clientIntervalMs: 125,
+} as const
+
+export { KERNEL_HOST_CONFIG, LIVE_CONFIG, PEER_CONFIG }

@@ -1,5 +1,7 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { DataPort, GameRoom } from '@/kernel/ports/data.port.ts'
+import type { LiveChannel, LiveChannelSpec } from '@/kernel/ports/live.port.ts'
+import type { PeerOptions, PeerSession } from '@/kernel/ports/peer.port.ts'
 import type { RelayChannel } from '@/kernel/ports/relay.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { GameActivityAction, PresenceLocation } from '@/shared/data/presence.dto.ts'
@@ -89,6 +91,8 @@ interface GameRuntimeContext<TChannel = NoChannel> {
   now(): number
   openRoom<TState>(roomId: string): GameRoom<TState>
   openRelay(channelId: string): RelayChannel | null
+  openPeer(sessionId: string, options: PeerOptions): PeerSession | null
+  openLive<TValue>(spec: LiveChannelSpec<TValue>): LiveChannel<TValue> | null
   avatarArt(spec: AvatarSpec, facing?: Facing): AvatarArt | null
   events: KernelEventsApi
   actions: GameActions

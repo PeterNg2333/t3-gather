@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ReceiveRelay, RelayChannel } from '@/kernel/sdk.ts'
-import { PeerMesh } from '@/plugins/games/water-balloon-arena/session/peer-mesh.service.ts'
-import { RelayLinks } from '@/plugins/games/water-balloon-arena/session/relay-link.service.ts'
+import { RelayLinks } from '@/kernel/host/relay-link.service.ts'
+import type { ReceiveRelay, RelayChannel } from '@/kernel/ports/relay.port.ts'
 
 const fakeChannel = () => {
   const sent: { to: string; packet: { s: number; p: string[] } }[] = []
@@ -27,7 +26,7 @@ const linksWith = () => {
   return { ...fake, events, links: new RelayLinks(fake.channel, events) }
 }
 
-describe('arena relay links', () => {
+describe('kernel relay links', () => {
   it('sends one empty hello per remote and opens on the first packet from it', () => {
     const { links, sent, deliver, events } = linksWith()
     links.connect('bob')
@@ -102,66 +101,5 @@ describe('arena relay links', () => {
     deliver('bob', { s: 0, p: [] })
     expect(channel.close).toHaveBeenCalledOnce()
     expect(events.opened).not.toHaveBeenCalled()
-  })
-})
-
-describe('arena peer mesh relay fallback', () => {
-  const meshWith = (channel: RelayChannel | null) => {
-    const events = { opened: vi.fn(), closed: vi.fn(), message: vi.fn() }
-    const openRelay = vi.fn(() => channel)
-    const mesh = new PeerMesh(events, { iceServers: [], openRelay })
-    return { mesh, events, openRelay }
-  }
-
-  it('opens a remote through the relay and sends inputs and frames over it', () => {
-    const fake = fakeChannel()
-    const { mesh, events, openRelay } = meshWith(fake.channel)
-    mesh.relayTo('bob', 7)
-    mesh.relayTo('bob', 7)
-    expect(openRelay).toHaveBeenCalledOnce()
-    expect(openRelay).toHaveBeenCalledWith(7)
-    expect(mesh.size).toBe(1)
-    expect(mesh.isOpen('bob')).toBe(false)
-    fake.deliver('bob', { s: 0, p: [] })
-    expect(events.opened).toHaveBeenCalledWith('bob', 7, 'relay')
-    expect(mesh.isOpen('bob')).toBe(true)
-    mesh.send('bob', 'input-1')
-    mesh.send('bob', 'input-2')
-    mesh.broadcast('frame-1', false)
-    expect(fake.sent.map(({ packet }) => packet.p)).toEqual([
-      [],
-      ['input-1'],
-      ['input-1', 'input-2'],
-      ['frame-1'],
-    ])
-    fake.deliver('bob', { s: 1, p: ['hello host'] })
-    expect(events.message).toHaveBeenCalledWith('bob', 7, 'hello host')
-  })
-
-  it('reports a relay remote as closed when its sender node disappears', () => {
-    const fake = fakeChannel()
-    const { mesh, events } = meshWith(fake.channel)
-    mesh.relayTo('bob', 1)
-    fake.deliver('bob', { s: 0, p: [] })
-    fake.deliver('bob', null)
-    expect(events.closed).toHaveBeenCalledWith('bob', 1)
-    expect(mesh.isOpen('bob')).toBe(false)
-  })
-
-  it('works without a relay and opens a new relay after close', async () => {
-    const { mesh, openRelay } = meshWith(null)
-    mesh.relayTo('bob', 1)
-    mesh.send('bob', 'dropped')
-    expect(mesh.size).toBe(0)
-    expect(openRelay).toHaveBeenCalledOnce()
-
-    const fake = fakeChannel()
-    const second = meshWith(fake.channel)
-    second.mesh.relayTo('bob', 1)
-    second.mesh.close()
-    await Promise.resolve()
-    expect(fake.channel.close).toHaveBeenCalledOnce()
-    second.mesh.relayTo('bob', 2)
-    expect(second.openRelay).toHaveBeenLastCalledWith(2)
   })
 })

@@ -1,5 +1,6 @@
+import * as z from 'zod/mini'
 import { describe, expect, test, vi } from 'vitest'
-import { createKernel, type AnyGamePlugin } from '@/kernel/sdk.ts'
+import { createKernel, type AnyGamePlugin, type LiveLine, type RelayChannel } from '@/kernel/sdk.ts'
 import { createFakeSession } from './session.fixture.ts'
 
 const farm: AnyGamePlugin = {
@@ -178,5 +179,63 @@ describe('GameRuntimeService', () => {
     const fresh = refreshed.kernel.games.create(refreshed.kernel.host.getState().activeGame!)!
     expect(fresh.entryCount.get()).toBe(1)
     refreshed.kernel.dispose()
+  })
+
+  test('opens peer sessions over the kernel relay channels for valid session ids only', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { fake, kernel } = bootKernel()
+    const runtime = kernel.games.create({ gameId: 'qq-farm', roomId: 'team-farm' })!
+    expect(runtime.openPeer('room-1~1', { host: 'alice', members: ['alice', 'bob'] })).toBeNull()
+    const channel = (): RelayChannel => ({
+      send: vi.fn(),
+      watch: vi.fn(() => () => undefined),
+      close: vi.fn(async () => undefined),
+    })
+    const opened: { id: string; channel: RelayChannel }[] = []
+    const open = vi.fn((id: string) => {
+      const created = channel()
+      opened.push({ id, channel: created })
+      return created
+    })
+    fake.session.relay = { open }
+    expect(runtime.openPeer('bad id', { host: 'alice', members: ['alice', 'bob'] })).toBeNull()
+    expect(open).not.toHaveBeenCalled()
+    expect(() => runtime.openPeer('room-1~1', { host: 'bob', members: ['bob', 'carol'] })).toThrow()
+    expect(open).not.toHaveBeenCalled()
+    const peer = runtime.openPeer('room-1~1', { host: 'alice', members: ['alice', 'bob'] })!
+    expect(peer.role).toBe('host')
+    expect(opened.map(({ id }) => id)).toEqual(['qq-farm~room-1~1~sig', 'qq-farm~room-1~1~net'])
+    await peer.close()
+    for (const { channel: created } of opened) expect(created.close).toHaveBeenCalledOnce()
+    warn.mockRestore()
+    kernel.dispose()
+  })
+
+  test('opens live channels under the room or the global scope', () => {
+    const { fake, kernel } = bootKernel()
+    const runtime = kernel.games.create({ gameId: 'qq-farm', roomId: 'team-farm' })!
+    const spec = {
+      id: 'cursor',
+      schema: z.object({ x: z.number() }),
+      maxChars: 32,
+      minIntervalMs: 250,
+      scope: 'room' as const,
+    }
+    expect(runtime.openLive(spec)).toBeNull()
+    const line: LiveLine = {
+      write: vi.fn(),
+      watch: vi.fn(() => () => undefined),
+      close: vi.fn(async () => undefined),
+    }
+    const open = vi.fn(() => line)
+    fake.session.live = { open }
+    expect(runtime.openLive(spec)?.publish({ x: 1 })).toBe(true)
+    runtime.openLive({ ...spec, scope: 'global' })
+    expect(open.mock.calls).toEqual([
+      [{ gameId: 'qq-farm', roomId: 'team-farm', channelId: 'cursor' }],
+      [{ gameId: 'qq-farm', roomId: '-global', channelId: 'cursor' }],
+    ])
+    expect(line.write).toHaveBeenCalledWith('{"x":1}')
+    kernel.dispose()
   })
 })
