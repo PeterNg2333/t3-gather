@@ -20,6 +20,7 @@ interface FakeGameRecord {
     pause: ReturnType<typeof vi.fn>
     resume: ReturnType<typeof vi.fn>
     destroy: ReturnType<typeof vi.fn>
+    step: ReturnType<typeof vi.fn>
   }
   triggerPostBoot(): void
   loseContext: ReturnType<typeof vi.fn>
@@ -50,11 +51,7 @@ const createFakePhaserEnvironment = (
           started: false,
           sleep: vi.fn(),
           wake: vi.fn(),
-          tick: vi.fn(() => {
-            if (!destroyRequested) return
-            cleanupOrder.push('renderer')
-            instance.loop.started = false
-          }),
+          tick: vi.fn(),
         },
         canvas: {
           tabIndex: -1,
@@ -71,6 +68,11 @@ const createFakePhaserEnvironment = (
         }),
         destroy: vi.fn(() => {
           destroyRequested = true
+        }),
+        step: vi.fn(() => {
+          if (!destroyRequested) return
+          cleanupOrder.push('renderer')
+          instance.loop.started = false
         }),
       }
 
@@ -320,7 +322,8 @@ describe('PhaserHost', () => {
     const record = fake.createdGames[0]
     expect(record.loseContext).not.toHaveBeenCalled()
     await Promise.resolve()
-    expect(record.instance.loop.tick).toHaveBeenCalledOnce()
+    expect(record.instance.step).toHaveBeenCalledWith(expect.any(Number), 0)
+    expect(record.instance.loop.tick).not.toHaveBeenCalled()
     expect(record.cleanupOrder).toEqual(['renderer', 'context'])
   })
 })

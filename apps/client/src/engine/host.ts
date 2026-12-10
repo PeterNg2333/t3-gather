@@ -99,7 +99,7 @@ class PhaserHost implements PhaserHandle {
       const renderer = game.renderer
       const extension =
         renderer && 'gl' in renderer ? renderer.gl?.getExtension('WEBGL_lose_context') : null
-      game.loop.tick()
+      game.step(performance.now(), 0)
       extension?.loseContext()
     })
   }
