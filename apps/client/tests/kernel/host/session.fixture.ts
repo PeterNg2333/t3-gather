@@ -50,6 +50,11 @@ const createFakeSession = (uid = 'alice') => {
       return stopMembers
     }),
     openGameRoom: vi.fn(() => ({ subscribe: vi.fn(), transact: vi.fn() })),
+    openPartitionedRoom: vi.fn(() => ({
+      watchBoard: vi.fn(),
+      watchPart: vi.fn(),
+      transact: vi.fn(),
+    })),
     add: vi.fn(async () => 'invite-1'),
   }
   const presence = {

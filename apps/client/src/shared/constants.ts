@@ -3,6 +3,7 @@ const SHARED_PATTERNS = {
   pluginId: /^[a-z][a-z0-9-]{0,63}$/,
   assetKey: /^[a-z0-9][a-z0-9.-]{0,63}$/,
   roomId: /^[A-Za-z0-9-]{1,64}$/,
+  partKey: /^[A-Za-z0-9_-]{1,128}$/,
 } as const
 
 const ASSET_FILTERS = ['smooth', 'pixel'] as const
@@ -37,6 +38,7 @@ const DATA_VALUES = {
   teamConversationId: 'team-general',
   conversationTypes: ['group', 'dm'],
   invitationStatuses: ['pending', 'accepted', 'declined'],
+  partWriters: ['owner-only', 'any-member'],
   presenceAreas: ['lobby', 'game'],
   facings: ['up', 'down', 'left', 'right'],
   displayNameMaxLength: 80,

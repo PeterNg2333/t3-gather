@@ -2,12 +2,14 @@ import { KERNEL_HOST_CONFIG } from '@/kernel/constants.ts'
 import { EventBus } from '@/kernel/event-bus.ts'
 import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
+import type { PartitionedRoom } from '@/kernel/ports/room.port.ts'
 import type {
   ActiveGameSession,
+  CreatedGameRuntime,
   EventBusContract,
-  GameRuntimeContext,
   KernelServices,
   PluginHostContract,
+  SyncManifest,
 } from '@/kernel/types.ts'
 import { GameActivityActionSchema, type PresenceLocation } from '@/shared/data/presence.dto.ts'
 import { resolveAvatarArt } from '@/shared/lobby/avatar-art.helper.ts'
@@ -51,7 +53,7 @@ class GameRuntimeService {
     ]
   }
 
-  create<TChannel>(active: ActiveGameSession): GameRuntimeContext<TChannel> | null {
+  create<TChannel>(active: ActiveGameSession): CreatedGameRuntime<TChannel> | null {
     const session = this.options.session.get()
     if (!session) {
       return null
@@ -61,7 +63,7 @@ class GameRuntimeService {
     const key = entryKey(session.me.uid, active)
     const listeners = this.entryListeners.get(key) ?? new Set<(count: number) => void>()
     this.entryListeners.set(key, listeners)
-    return {
+    const context: CreatedGameRuntime<TChannel> = {
       get me() {
         const player = currentSession.get()?.me
         return player?.uid === session.me.uid ? player : session.me
@@ -126,6 +128,24 @@ class GameRuntimeService {
       },
       channel: new EventBus<TChannel>(),
     }
+    return this.withRoom(context, session, active)
+  }
+
+  private withRoom<TChannel>(
+    context: CreatedGameRuntime<TChannel>,
+    session: SessionPort,
+    active: ActiveGameSession,
+  ): CreatedGameRuntime<TChannel> {
+    const sync: SyncManifest | undefined = this.options.host.getState().games[active.gameId]?.sync
+    const spec = sync?.room
+    if (!spec) {
+      return context
+    }
+    let room: PartitionedRoom<unknown, unknown> | null = null
+    return Object.defineProperty(context, 'room', {
+      enumerable: true,
+      get: () => (room ??= session.data.openPartitionedRoom(active.gameId, active.roomId, spec)),
+    })
   }
 
   dispose(): void {

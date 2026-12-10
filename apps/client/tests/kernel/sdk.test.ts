@@ -1,5 +1,12 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest'
-import { createKernel, defineGame, type GameRuntimeContext } from '@/kernel/sdk.ts'
+import * as z from 'zod/mini'
+import {
+  createKernel,
+  defineGame,
+  toPartKey,
+  type GameRuntimeContext,
+  type PartitionedRoom,
+} from '@/kernel/sdk.ts'
 import { createFakeSession } from '@tests/kernel/host/session.fixture.ts'
 
 describe('createKernel', () => {
@@ -71,5 +78,55 @@ describe('defineGame', () => {
       }),
     })
     expect(game.id).toBe('shop')
+  })
+
+  test('defineGame exposes runtime.room only when the sync manifest declares a room', () => {
+    const BoardSchema = z.object({ round: z.number() })
+    const PartSchema = z.object({ coins: z.number() })
+    const game = defineGame({
+      kind: 'game',
+      id: 'table',
+      name: 'Table',
+      icon: 'T',
+      defaultRoomId: 'main',
+      layout: 'scene',
+      sync: {
+        archetype: 'turn-based',
+        room: {
+          schemaVersion: 1,
+          board: BoardSchema,
+          part: PartSchema,
+          emptyBoard: () => ({ round: 0 }),
+          maxParts: 8,
+          partWriters: 'any-member',
+        },
+      },
+      load: async () => ({
+        mount: (_container, runtime) => {
+          expectTypeOf(runtime.room).toEqualTypeOf<
+            PartitionedRoom<{ round: number }, { coins: number }>
+          >()
+          void runtime.room.transact([toPartKey(runtime.me.uid)], (view) => ({
+            board: { round: view.board.round + 1 },
+          }))
+          return () => {}
+        },
+      }),
+    })
+    const plain = defineGame({
+      kind: 'game',
+      id: 'plain',
+      name: 'Plain',
+      icon: 'P',
+      defaultRoomId: 'main',
+      layout: 'scene',
+      load: async () => ({
+        mount: (_container, runtime) => {
+          expectTypeOf(runtime).not.toHaveProperty('room')
+          return () => {}
+        },
+      }),
+    })
+    expect([game.sync?.archetype, plain.sync]).toEqual(['turn-based', undefined])
   })
 })

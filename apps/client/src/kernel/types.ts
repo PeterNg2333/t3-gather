@@ -1,6 +1,7 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { DataPort, GameRoom } from '@/kernel/ports/data.port.ts'
 import type { RelayChannel } from '@/kernel/ports/relay.port.ts'
+import type { PartitionedRoom, RoomSpec } from '@/kernel/ports/room.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { GameActivityAction, PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
@@ -95,12 +96,40 @@ interface GameRuntimeContext<TChannel = NoChannel> {
   channel: GameChannel<TChannel>
 }
 
-interface GameModule<TChannel = NoChannel> {
-  mount: MountFn<GameRuntimeContext<TChannel>>
+type GameArchetype =
+  'turn-based' | 'persistent-social' | 'personal-space' | 'realtime-action' | 'spatial-world'
+
+interface SyncManifest<TBoard = unknown, TPart = unknown> {
+  archetype: GameArchetype
+  room?: RoomSpec<TBoard, TPart>
 }
 
-interface GameOverlayProps<TChannel = NoChannel> {
-  runtime: GameRuntimeContext<TChannel>
+type GameSync = SyncManifest | undefined
+
+interface RoomHandle<TBoard, TPart> {
+  readonly room: PartitionedRoom<TBoard, TPart>
+}
+
+type NoSyncHandles = Record<never, never>
+
+type SyncHandles<TSync> = TSync extends { room: RoomSpec<infer TBoard, infer TPart> }
+  ? RoomHandle<TBoard, TPart>
+  : NoSyncHandles
+
+type SyncedGameRuntime<TChannel = NoChannel, TSync extends GameSync = undefined> =
+  SyncHandles<TSync> extends RoomHandle<infer TBoard, infer TPart>
+    ? GameRuntimeContext<TChannel> & RoomHandle<TBoard, TPart>
+    : GameRuntimeContext<TChannel>
+
+type CreatedGameRuntime<TChannel = NoChannel> = GameRuntimeContext<TChannel> &
+  Partial<RoomHandle<unknown, unknown>>
+
+interface GameModule<TChannel = NoChannel, TSync extends GameSync = undefined> {
+  mount: MountFn<SyncedGameRuntime<TChannel, TSync>>
+}
+
+interface GameOverlayProps<TChannel = NoChannel, TSync extends GameSync = undefined> {
+  runtime: SyncedGameRuntime<TChannel, TSync>
 }
 
 interface GameBase {
@@ -114,21 +143,24 @@ interface GameBase {
   lobbyPortal?: { label: string }
 }
 
-type SceneGamePlugin<TChannel = NoChannel> = GameBase & {
+type SceneGamePlugin<TChannel = NoChannel, TSync extends GameSync = undefined> = GameBase & {
   layout: 'scene'
-  load(): Promise<GameModule<TChannel>>
-  overlay?: LazyExoticComponent<ComponentType<GameOverlayProps<TChannel>>>
+  sync?: TSync
+  load(): Promise<GameModule<TChannel, TSync>>
+  overlay?: LazyExoticComponent<ComponentType<GameOverlayProps<TChannel, TSync>>>
 }
 
-type PanelGamePlugin = GameBase & {
+type PanelGamePlugin<TSync extends GameSync = undefined> = GameBase & {
   layout: 'panel'
-  View: LazyExoticComponent<ComponentType<GameRuntimeContext>>
+  sync?: TSync
+  View: LazyExoticComponent<ComponentType<SyncedGameRuntime<NoChannel, TSync>>>
 }
 
-type GamePlugin<TChannel = NoChannel> = SceneGamePlugin<TChannel> | PanelGamePlugin
+type GamePlugin<TChannel = NoChannel, TSync extends GameSync = undefined> =
+  SceneGamePlugin<TChannel, TSync> | PanelGamePlugin<TSync>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyGamePlugin = GamePlugin<any>
+type AnyGamePlugin = GamePlugin<any, any>
 
 interface FailedPluginRecord {
   id: string
@@ -217,12 +249,14 @@ interface PluginHostContract extends FeatureHostTarget {
 export type {
   ActiveGameSession,
   AnyGamePlugin,
+  CreatedGameRuntime,
   EventBusContract,
   EventHandler,
   FailedPluginRecord,
   FeatureHostTarget,
   FeaturePlugin,
   GameActions,
+  GameArchetype,
   GameBase,
   GameChannel,
   GameLocation,
@@ -230,24 +264,30 @@ export type {
   GameOverlayProps,
   GamePlugin,
   GameRuntimeContext,
+  GameSync,
   HostApi,
   KernelContext,
   KernelEventsApi,
   KernelServices,
   ModalEntry,
   NoChannel,
+  NoSyncHandles,
   PanelGamePlugin,
   Plugin,
   PluginHostContract,
   PluginHostOptions,
   PluginHostState,
   RegisteredSlot,
+  RoomHandle,
   SceneGamePlugin,
   ScopedSlotsApi,
   SkinPlugin,
   SlotEntry,
   SlotIcon,
   SlotMeta,
+  SyncHandles,
+  SyncManifest,
+  SyncedGameRuntime,
   Teammate,
   ToastOptions,
 }

@@ -23,6 +23,7 @@ import { collectionSegments, schemaFor } from '@/kernel/firebase/collection.regi
 import { decodeDoc, encodeDoc } from '@/kernel/firebase/converter.helper.ts'
 import { GameRoomService } from '@/kernel/firebase/game-room.service.ts'
 import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
+import { PartitionedRoomService } from '@/kernel/firebase/partitioned-room.service.ts'
 import type {
   CollectionName,
   CollectionRef,
@@ -39,6 +40,7 @@ import type {
 } from '@/kernel/ports/data.port.ts'
 import type { GameRoom } from '@/kernel/ports/data.port.ts'
 import type { FeedRegistry, Interest } from '@/kernel/ports/feed.port.ts'
+import type { PartitionedRoom, RoomSpec } from '@/kernel/ports/room.port.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 interface FirestoreContext {
@@ -183,6 +185,19 @@ class FirestoreAdapter implements DataPort {
 
   openGameRoom<TState>(gameId: string, roomId: string): GameRoom<TState> {
     return new GameRoomService<TState>(this, { gameId, roomId, ...this.context })
+  }
+
+  openPartitionedRoom<TBoard, TPart>(
+    gameId: string,
+    roomId: string,
+    spec: RoomSpec<TBoard, TPart>,
+  ): PartitionedRoom<TBoard, TPart> {
+    return new PartitionedRoomService<TBoard, TPart>(this, {
+      gameId,
+      roomId,
+      spec,
+      ...this.context,
+    })
   }
 
   private writerFor(target: SetTarget): DataWriter {

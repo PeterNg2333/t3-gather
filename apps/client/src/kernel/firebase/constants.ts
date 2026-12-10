@@ -55,6 +55,9 @@ const GAME_ROOMS = {
   idSeparator: '__',
   schemaVersion: 1,
   maxAttempts: 5,
+  maxTurnKeys: 4,
+  maxPartStateKeys: 64,
+  maxPartChars: 65_536,
 } as const
 
 const SESSION_DEFAULTS = {
