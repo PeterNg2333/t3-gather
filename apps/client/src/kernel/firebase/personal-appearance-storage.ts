@@ -236,5 +236,5 @@ class PersonalAppearanceStorage {
   }
 }
 
-export { PersonalAppearanceStorage, indexState, versionState }
+export { PersonalAppearanceStorage, SLOTS, indexState, versionState }
 export type { Slot }

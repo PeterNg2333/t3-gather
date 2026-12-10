@@ -304,8 +304,11 @@ test('pond upgrades, all six fish, batch farming and daily rewards persist', asy
         placedAt: Date.now() - 86_400_000,
       }))
     })
-    for (let i = 0; i < 6; i++)
-      await pond.getByRole('button', { name: 'Harvest fish', exact: true }).first().click()
+    for (let i = 0; i < 6; i++) {
+      const slot = pond.locator('.farm-pond-slot').nth(i)
+      await slot.getByRole('button', { name: 'Harvest fish', exact: true }).click()
+      await expect(slot).toHaveAttribute('data-state', 'empty')
+    }
     await expect(pond.locator('.farm-pond-slot[data-state="empty"]')).toHaveCount(6)
     await expect.poll(async () => record((await fixture.read()).production).fishBook).toBe(63)
     await pond.getByRole('button', { name: 'Close', exact: true }).click()

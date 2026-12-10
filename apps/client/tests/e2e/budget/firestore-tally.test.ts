@@ -15,7 +15,7 @@ describe('Firestore budget tally', () => {
     expect(write(4)).toBe(8)
     expect(write(5)).toBe(10)
     expect(remove()).toBe('gone')
-    expect(tally.usage).toEqual({ reads: 0, writes: 2, deletes: 1, listeners: 0 })
+    expect(tally.usage).toEqual({ reads: 0, writes: 2, deletes: 1, listeners: 0, docBytes: 0 })
   })
 
   test('a query read costs one read per returned document and at least one for an empty result', async () => {
@@ -45,7 +45,7 @@ describe('Firestore budget tally', () => {
     batch.set().update().delete()
     await batch.get()
     expect(await batch.commit()).toBe('committed')
-    expect(tally.usage).toEqual({ reads: 1, writes: 2, deletes: 1, listeners: 0 })
+    expect(tally.usage).toEqual({ reads: 1, writes: 2, deletes: 1, listeners: 0, docBytes: 0 })
   })
 
   test('a query listener pays for server changes only and pays one read for an empty first result', () => {
@@ -57,7 +57,7 @@ describe('Firestore budget tally', () => {
     listener(querySnapshot(3))
     listener(querySnapshot(2, { fromCache: false, hasPendingWrites: true }))
     expect(receive).toHaveBeenCalledTimes(4)
-    expect(tally.usage).toEqual({ reads: 4, writes: 0, deletes: 0, listeners: 1 })
+    expect(tally.usage).toEqual({ reads: 4, writes: 0, deletes: 0, listeners: 1, docBytes: 0 })
   })
 
   test('a document listener and an observer listener pay one read per server snapshot', () => {
@@ -69,6 +69,24 @@ describe('Firestore budget tally', () => {
     docListener({ metadata: server })
     observer.next(querySnapshot(2))
     expect(next).toHaveBeenCalledTimes(1)
-    expect(tally.usage).toEqual({ reads: 4, writes: 0, deletes: 0, listeners: 2 })
+    expect(tally.usage).toEqual({ reads: 4, writes: 0, deletes: 0, listeners: 2, docBytes: 0 })
+  })
+
+  test('listeners and reads add the JSON size of delivered documents, with binary data as base64', async () => {
+    const tally = createTally()
+    const doc = (value: unknown) => ({ doc: { data: () => value } })
+    const query = tally.listening(() => undefined) as (snapshot: unknown) => void
+    query({ metadata: server, docChanges: () => [doc({ a: 1 }), doc({ b: 'xy' })] })
+    const single = tally.listening(() => undefined) as (snapshot: unknown) => void
+    single({ metadata: server, data: () => ({ bytes: { toBase64: () => 'AAAA' } }) })
+    single({
+      metadata: { fromCache: true, hasPendingWrites: false },
+      data: () => ({ big: 'x'.repeat(99) }),
+    })
+    const read = tally.read(async () => ({ data: () => ({ c: true }) }))
+    await read()
+    const missing = tally.read(async () => ({ data: () => undefined }))
+    await missing()
+    expect(tally.usage).toEqual({ reads: 5, writes: 0, deletes: 0, listeners: 2, docBytes: 43 })
   })
 })

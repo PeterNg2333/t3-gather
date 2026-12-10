@@ -2,6 +2,7 @@ import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
 import { doc, getDocFromServer, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 import { PersonalAppearanceAdapter } from '@/kernel/firebase/personal-appearance.adapter.ts'
+import { DeviceContentStore } from '@/kernel/host/content-store.service.ts'
 import { PersonalAppearanceStorage } from '@/kernel/firebase/personal-appearance-storage.ts'
 import { staticAppearancePackage } from '@/shared/assets/static-appearance.helper.ts'
 import { createTestClient } from './emulator.helper.ts'
@@ -35,7 +36,11 @@ describe('original avatar data patch', () => {
     )
     const image = new Blob([bytes], { type: 'image/png' })
     const built = await staticAppearancePackage(uid, image)
-    const service = new PersonalAppearanceAdapter(db, uid)
+    const service = new PersonalAppearanceAdapter(
+      db,
+      uid,
+      new DeviceContentStore({ channel: null }),
+    )
     const expected = { assetId: 'old-image' }
     const ref = await service.publish(built.manifest, built.payloads, expected)
     expect(ref).toMatchObject({ source: 'personal', packageId: 'original-avatar' })
@@ -87,7 +92,11 @@ describe('original avatar data patch', () => {
       (character) => character.charCodeAt(0),
     )
     const built = await staticAppearancePackage(uid, new Blob([bytes], { type: 'image/png' }))
-    const service = new PersonalAppearanceAdapter(db, uid)
+    const service = new PersonalAppearanceAdapter(
+      db,
+      uid,
+      new DeviceContentStore({ channel: null }),
+    )
     const ref = await service.archive(
       built.manifest,
       built.payloads,

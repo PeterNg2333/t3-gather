@@ -27,6 +27,14 @@ class FirebaseClient {
     return this.dataHandles
   }
 
+  async resetData(): Promise<void> {
+    const current = this.dataHandles
+    this.dataHandles = null
+    if (!current) return
+    const [handles, layer] = await Promise.all([current, import('@/kernel/firebase/data.layer.ts')])
+    await layer.purgeFirestore(handles.firestore)
+  }
+
   dispose(): Promise<void> {
     return deleteApp(this.app)
   }

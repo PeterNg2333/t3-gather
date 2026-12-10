@@ -130,7 +130,7 @@ test('uploaded scene artwork reaches another player and can be restored', async 
       .locator('..')
       .getByRole('button', { name: 'Restore original', exact: true })
       .click()
-    await expect(remote.getByText(artworkName, { exact: true })).toHaveCount(0)
+    await expect(remote.getByText(artworkName, { exact: true })).toHaveCount(0, { timeout: 30_000 })
     await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',
       'true',

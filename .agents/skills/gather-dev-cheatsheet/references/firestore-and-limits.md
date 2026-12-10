@@ -8,6 +8,10 @@ Plugins NEVER import `firebase/*`. Use the kernel SDK (`@/kernel/sdk.ts`) instea
 - `room.transact((current, turn) => nextState)` runs an atomic Firestore transaction with optimistic concurrency (`revision + 1`).
 - `room.subscribe(listener)` receives validated state snapshots and returns a `Dispose` function. Always call `dispose()` on unmount or exit.
 
+## Sync Tiers and Archetypes
+
+Before you add a listener, a room, or an RTDB path, read [docs/sync-architecture.md](../../../../docs/sync-architecture.md). Select a game archetype. Give each fact one writer. Keep display-only data out of Firebase.
+
 ## Deterministic Reducer Rules
 
 Firestore transactions automatically retry on contention. Every game reducer MUST be pure and deterministic:

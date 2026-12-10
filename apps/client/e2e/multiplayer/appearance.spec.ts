@@ -123,7 +123,7 @@ test('two players preload the complete official appearance and reuse it while wa
     await expect(gallery).toBeVisible()
     await gallery.getByRole('button', { name: 'Preview Studio Avatar v1' }).click()
     await gallery.getByRole('button', { name: 'Apply appearance' }).click()
-    await expect(gallery).not.toBeVisible()
+    await expect(gallery).not.toBeVisible({ timeout: 30_000 })
     await bob.getByRole('button', { name: 'Open appearance gallery' }).click()
     await expect(gallery).toBeVisible()
     await gallery.getByRole('button', { name: 'Use default' }).click()

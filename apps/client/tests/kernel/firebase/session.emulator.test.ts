@@ -1,7 +1,9 @@
+import { doc, getDoc } from 'firebase/firestore'
 import { afterAll, describe, expect, test } from 'vitest'
 import { AuthAdapter } from '@/kernel/firebase/auth.adapter.ts'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { SessionService } from '@/kernel/firebase/session.service.ts'
+import { DeviceContentStore } from '@/kernel/host/content-store.service.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
@@ -18,7 +20,12 @@ const accounts: Account[] = []
 const openAccount = (name: TestUserName): Account => {
   const client = createTestClient(`session-${name}`)
   const auth = new AuthAdapter(client)
-  const account = { client, auth, session: new SessionService({ client, auth, tab: activeTab }) }
+  const content = new DeviceContentStore({ channel: null })
+  const account = {
+    client,
+    auth,
+    session: new SessionService({ client, auth, tab: activeTab, content }),
+  }
   accounts.push(account)
   return account
 }
@@ -81,10 +88,14 @@ describe('SessionService', () => {
     expect(alice.session.get()?.presence).toBe(before.presence)
   })
 
-  test('signing out closes the session before Firebase signs out', async () => {
+  test('signing out closes the session and drops the Firestore cache before Firebase signs out', async () => {
     const uid = alice.auth.get().user?.uid ?? ''
+    const before = (await alice.client.connectData()).firestore
     await alice.auth.signOut()
     expect(alice.session.get()).toBeNull()
+    const after = (await alice.client.connectData()).firestore
+    expect(after).not.toBe(before)
+    expect(() => getDoc(doc(before, 'members', uid))).toThrow('terminated')
     await waitFor(() => bob.session.get()?.presence.roster.get()[uid]?.online === false)
   })
 

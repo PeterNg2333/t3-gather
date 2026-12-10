@@ -15,6 +15,7 @@ const updateLogKey = (uid: string): string => `gather:update-log:${uid}`
 
 const createUpdateLogService = (storage: ReadMarkerStorage) => {
   const readInSession = new Map<string, ReadMarker>()
+  const pendingSaves = new WeakMap<DataPort, Map<string, Promise<void>>>()
   const readMarker = (uid: string): ReadMarker | null => {
     const cached = readInSession.get(uid)
     if (cached) return cached
@@ -60,23 +61,27 @@ const createUpdateLogService = (storage: ReadMarkerStorage) => {
         fail,
       )
     },
-    async saveRead(
-      data: DataPort,
-      uid: string,
-      releaseId: string,
-      revision: number,
-    ): Promise<void> {
-      const ref = { collection: 'userState', id: uid } as const
-      const next = UpdateLogReadSchema.parse({ releaseId, revision })
-      const marker = await data.transact(async (transaction) => {
-        const state = await transaction.get(ref)
-        if (state?.updateLogRead && state.updateLogRead.revision >= revision)
-          return state.updateLogRead
-        if (state) transaction.merge(ref, { updateLogRead: next })
-        else transaction.set(ref, { readCursors: {}, updateLogRead: next })
-        return next
-      })
-      markRead(uid, marker.releaseId, marker.revision)
+    saveRead(data: DataPort, uid: string, releaseId: string, revision: number): Promise<void> {
+      const saves = pendingSaves.get(data) ?? new Map<string, Promise<void>>()
+      pendingSaves.set(data, saves)
+      const key = JSON.stringify([uid, releaseId, revision])
+      const pending = saves.get(key)
+      if (pending) return pending
+      const save = (async () => {
+        const ref = { collection: 'userState', id: uid } as const
+        const next = UpdateLogReadSchema.parse({ releaseId, revision })
+        const marker = await data.transact(async (transaction) => {
+          const state = await transaction.get(ref)
+          if (state?.updateLogRead && state.updateLogRead.revision >= revision)
+            return state.updateLogRead
+          if (state) transaction.merge(ref, { updateLogRead: next })
+          else transaction.set(ref, { readCursors: {}, updateLogRead: next })
+          return next
+        })
+        markRead(uid, marker.releaseId, marker.revision)
+      })().finally(() => saves.delete(key))
+      saves.set(key, save)
+      return save
     },
   }
 }

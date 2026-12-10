@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { PersonalLoadQueue } from '@/kernel/firebase/personal-load-queue.ts'
+import { ContentQueue } from '@/kernel/host/content-queue.service.ts'
 
-describe('personal payload loading', () => {
+describe('content queue', () => {
   test('keeps the hard two-request limit after a visible request times out', async () => {
-    const queue = new PersonalLoadQueue<string>(2, 20)
+    const queue = new ContentQueue<string>(2, 20)
     let active = 0
     let peak = 0
     const releases: (() => void)[] = []
@@ -34,7 +34,7 @@ describe('personal payload loading', () => {
   })
 
   test('starts current player and visible players before gallery images', async () => {
-    const queue = new PersonalLoadQueue<string>(1, 1_000)
+    const queue = new ContentQueue<string>(1, 1_000)
     const started: string[] = []
     const releases: Record<string, () => void> = {}
     const run = (name: string) => () =>

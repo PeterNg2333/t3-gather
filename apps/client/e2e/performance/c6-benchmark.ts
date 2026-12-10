@@ -437,17 +437,17 @@ const indexedDbBytes = (page: Page): Promise<number | null> =>
               resolveResult(0)
               return
             }
-            const request = indexedDB.open('t3-personal-appearance-cache', 1)
+            const request = indexedDB.open('t3-personal-appearance-cache', 2)
             request.onerror = () => resolveResult(null)
             request.onsuccess = () => {
               const database = request.result
-              if (!database.objectStoreNames.contains('payloads')) {
+              if (!database.objectStoreNames.contains('meta')) {
                 database.close()
                 resolveResult(0)
                 return
               }
-              const transaction = database.transaction('payloads', 'readonly')
-              const records = transaction.objectStore('payloads').getAll()
+              const transaction = database.transaction('meta', 'readonly')
+              const records = transaction.objectStore('meta').getAll()
               records.onerror = () => resolveResult(null)
               records.onsuccess = () => {
                 const rows = records.result as { bytes: number }[]

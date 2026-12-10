@@ -5,6 +5,7 @@ import type { DataServices } from '@/kernel/firebase/data.layer.ts'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import type { AuthSnapshot, AuthUser } from '@/kernel/ports/auth.port.ts'
+import type { ContentStore } from '@/kernel/ports/content.port.ts'
 import { SERVER_TIME, type DataPort } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
@@ -15,6 +16,7 @@ interface SessionOptions {
   client: FirebaseClient
   auth: AuthAdapter
   tab: TabActivity
+  content: ContentStore
 }
 
 class SessionService implements Readable<SessionPort | null> {
@@ -33,7 +35,7 @@ class SessionService implements Readable<SessionPort | null> {
       options.auth.subscribe((snapshot) => this.follow(snapshot)),
       options.auth.beforeSignOut(() => {
         this.openUid = null
-        return this.close()
+        return this.close(true)
       }),
     ]
     this.follow(options.auth.get())
@@ -47,7 +49,7 @@ class SessionService implements Readable<SessionPort | null> {
   async dispose(): Promise<void> {
     this.cleanups.splice(0).forEach((cleanup) => cleanup())
     this.openUid = null
-    await this.close()
+    await this.close(false)
   }
 
   private follow(snapshot: AuthSnapshot): void {
@@ -56,12 +58,13 @@ class SessionService implements Readable<SessionPort | null> {
     if (uid === this.openUid) {
       return
     }
+    const purge = this.openUid !== null
     this.openUid = uid
-    void this.close().then(() => (user ? this.open(user) : undefined))
+    void this.close(purge).then(() => (user ? this.open(user) : undefined))
   }
 
   private async open(user: AuthUser): Promise<void> {
-    const { client, auth, tab } = this.options
+    const { client, auth, tab, content } = this.options
     const sequence = ++this.openSequence
     const fallbackName = (user.displayName || user.email?.split('@')[0] || SESSION_DEFAULTS.name)
       .trim()
@@ -72,7 +75,12 @@ class SessionService implements Readable<SessionPort | null> {
         client.connectData(),
         import('@/kernel/firebase/data.layer.ts'),
       ])
-      const services = layer.createDataServices(handles, { uid: user.uid, tab, player: () => me })
+      const services = layer.createDataServices(handles, {
+        uid: user.uid,
+        tab,
+        content,
+        player: () => me,
+      })
       me = await this.ensureMember(services.data, me)
       if (sequence !== this.openSequence) {
         return
@@ -86,6 +94,7 @@ class SessionService implements Readable<SessionPort | null> {
         presence: services.presence,
         personalAppearance: services.personalAppearance,
         relay: services.relay,
+        content,
       }
       this.store.setState(currentSession, true)
       void migrateLegacyAppearance(currentSession).catch((error: unknown) =>
@@ -116,6 +125,7 @@ class SessionService implements Readable<SessionPort | null> {
               presence: services.presence,
               personalAppearance: services.personalAppearance,
               relay: services.relay,
+              content,
             },
             true,
           )
@@ -124,7 +134,7 @@ class SessionService implements Readable<SessionPort | null> {
           if (this.active !== services) return
           if ((error as { code?: string }).code === FIRESTORE_ERRORS.permissionDenied) {
             auth.setAccess('denied', error.message)
-            void this.close()
+            void this.close(true)
           } else {
             console.warn('Profile subscription failed', error)
           }
@@ -164,7 +174,7 @@ class SessionService implements Readable<SessionPort | null> {
     })
   }
 
-  private async close(): Promise<void> {
+  private async close(purge: boolean): Promise<void> {
     this.openSequence += 1
     this.stopMember()
     this.stopMember = () => {}
@@ -172,11 +182,15 @@ class SessionService implements Readable<SessionPort | null> {
     this.active = null
     this.store.setState(null, true)
     try {
-      await active?.personalAppearance.clear()
+      if (purge) await active?.personalAppearance.clear()
     } catch (error) {
       console.warn('Personal appearance cache cleanup failed', error)
     }
     await active?.presence.stop()
+    if (purge)
+      await this.options.client
+        .resetData()
+        .catch((error: unknown) => console.warn('Firestore cache cleanup failed', error))
   }
 }
 

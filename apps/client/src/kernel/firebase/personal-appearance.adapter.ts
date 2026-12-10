@@ -1,4 +1,11 @@
-import { Bytes, getDocFromServer, updateDoc, type Firestore } from 'firebase/firestore'
+import {
+  Bytes,
+  getDocFromCache,
+  getDocFromServer,
+  updateDoc,
+  type DocumentReference,
+  type Firestore,
+} from 'firebase/firestore'
 import {
   APPEARANCE_LIMITS,
   validateAppearanceManifest,
@@ -10,7 +17,8 @@ import type {
   PersonalPayloadInput,
   LegacyAppearanceExpectation,
 } from '@/kernel/ports/personal-appearance.port.ts'
-import { PersonalBlobCache } from './personal-blob-cache.ts'
+import { contentKey } from '@/kernel/host/content-key.helper.ts'
+import type { ContentPriority, ContentStore } from '@/kernel/ports/content.port.ts'
 import { blobFromBytes, parsePersonalManifest, refKey } from './personal-appearance-codec.helper.ts'
 import {
   IMPORT_IDS,
@@ -20,49 +28,76 @@ import {
 } from './personal-appearance-import.storage.ts'
 import {
   PersonalAppearanceStorage,
+  SLOTS,
   indexState,
   versionState,
   type Slot,
 } from './personal-appearance-storage.ts'
-import { PersonalLoadQueue } from './personal-load-queue.ts'
-import { runPersonalDecode } from '@/shared/assets/personal-decode-gate.ts'
+import { PersonalPayloadVerifier, type DeclaredPayload } from './personal-payload-verify.service.ts'
+
+type PersonalRef = Extract<AppearanceRef, { source: 'personal' }>
+
+interface Location {
+  slot: Slot | null
+  importId: ImportId | null
+}
+
+interface Known {
+  manifest: AppearanceManifest
+  locate(): Promise<Location | null>
+}
+
+interface Access extends Known {
+  until: number
+}
+
+const AUTHORIZED_MS = 15 * 60_000
+
+const fixed = (location: Location) => () => Promise.resolve(location)
+
+const cachedVersion = async (reference: DocumentReference) => {
+  try {
+    return versionState((await getDocFromCache(reference)).data())
+  } catch {
+    return null
+  }
+}
 
 class PersonalAppearanceAdapter implements PersonalAppearancePort {
-  private readonly authorized = new Map<
-    string,
-    { manifest: AppearanceManifest; until: number; slot: Slot | null; importId: ImportId | null }
-  >()
+  private readonly authorized = new Map<string, Access>()
+  private readonly known = new Map<string, Known>()
   private readonly storage: PersonalAppearanceStorage
   private readonly importStorage: PersonalAppearanceImportStorage
-  private readonly cache: PersonalBlobCache
-  private readonly downloadQueue = new PersonalLoadQueue<Blob>()
-  private readonly decodeQueue = new PersonalLoadQueue<Blob>(1)
+  private readonly verifier = new PersonalPayloadVerifier()
+  private generation = 0
 
   constructor(
     private readonly firestore: Firestore,
     private readonly uid: string,
+    private readonly content: ContentStore,
   ) {
     this.storage = new PersonalAppearanceStorage(firestore, uid)
     this.importStorage = new PersonalAppearanceImportStorage(firestore, uid)
-    this.cache = new PersonalBlobCache()
   }
 
   async clear(): Promise<void> {
+    this.generation += 1
     this.authorized.clear()
-    await this.cache.clearSession(this.uid)
+    this.known.clear()
+    await this.content.clear()
   }
 
   cacheEnabled(): boolean {
-    return this.cache.enabled()
+    return this.content.enabled()
   }
   setCacheEnabled(enabled: boolean): Promise<void> {
-    return this.cache.setEnabled(enabled)
+    return this.content.setEnabled(enabled)
   }
   clearCache(): Promise<void> {
-    return this.cache.clearCache()
+    return this.content.clear()
   }
   cacheUsageBytes(): Promise<number | null> {
-    return this.cache.usageBytes()
+    return this.content.usageBytes()
   }
   useExtraFrames(): boolean {
     try {
@@ -122,12 +157,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
       }
       const manifest = parsePersonalManifest(ref, version)
       if (!manifest) continue
-      this.authorized.set(refKey(ref), {
-        manifest,
-        until: Date.now() + 15 * 60_000,
-        slot: null,
-        importId: id,
-      })
+      this.authorize(ref, { manifest, locate: fixed({ slot: null, importId: id }) })
       results.push({ ref, manifest })
     }
     return results
@@ -151,12 +181,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     )
     const id = importId(ref.packageId)
     if (!id) throw new Error('The original appearance has an invalid package ID.')
-    this.authorized.set(refKey(ref), {
-      manifest,
-      until: Date.now() + 15 * 60_000,
-      slot: null,
-      importId: id,
-    })
+    this.authorize(ref, { manifest, locate: fixed({ slot: null, importId: id }) })
     return ref
   }
 
@@ -205,24 +230,19 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
         const raw: unknown = storedPayload.data()?.bytes
         if (
           !(raw instanceof Bytes) ||
-          (await this.hash(blobFromBytes(raw.toUint8Array()))) !== declared.sha256
+          (await this.verifier.hash(blobFromBytes(raw.toUint8Array()))) !== declared.sha256
         )
           throw new Error(`Could not verify ${declared.id} after upload.`)
       }
       await this.storage.clearSlot('previous')
       await this.storage.activate(slot, manifest, expectedLegacy)
-      const ref: AppearanceRef = {
+      const ref: PersonalRef = {
         source: 'personal',
         ownerUid: this.uid,
         packageId: manifest.packageId,
         versionId: manifest.versionId,
       }
-      this.authorized.set(refKey(ref), {
-        manifest,
-        until: Date.now() + 15 * 60_000,
-        slot,
-        importId: null,
-      })
+      this.authorize(ref, { manifest, locate: fixed({ slot, importId: null }) })
       return ref
     } catch (error) {
       await this.storage.clearSlot('candidate').catch(() => undefined)
@@ -233,6 +253,44 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
   async manifest(ref: AppearanceRef): Promise<AppearanceManifest | null> {
     if (ref.source !== 'personal') return null
     this.authorized.delete(refKey(ref))
+    const known =
+      this.known.get(refKey(ref)) ??
+      (await this.cachedManifest(ref)) ??
+      (await this.serverManifest(ref))
+    if (!known) return null
+    this.authorize(ref, known)
+    return known.manifest
+  }
+
+  private authorize(ref: PersonalRef, known: Known): void {
+    this.known.set(refKey(ref), { manifest: known.manifest, locate: known.locate })
+    this.authorized.set(refKey(ref), { ...known, until: Date.now() + AUTHORIZED_MS })
+  }
+
+  private async cachedManifest(ref: PersonalRef): Promise<Known | null> {
+    const id = importId(ref.packageId)
+    if (id) {
+      const parsed = parsePersonalManifest(
+        ref,
+        await cachedVersion(this.importStorage.importRef(ref.ownerUid, id)),
+      )
+      if (parsed) return { manifest: parsed, locate: fixed({ slot: null, importId: id }) }
+    }
+    for (const slot of SLOTS) {
+      const parsed = parsePersonalManifest(
+        ref,
+        await cachedVersion(this.storage.versionRef(ref.ownerUid, slot)),
+      )
+      if (!parsed) continue
+      let located: Promise<Location | null> | null = null
+      const locate = () =>
+        (located ??= this.serverManifest(ref).then((fresh) => fresh?.locate() ?? null))
+      return { manifest: parsed, locate }
+    }
+    return null
+  }
+
+  private async serverManifest(ref: PersonalRef): Promise<Known | null> {
     try {
       const index = indexState((await getDocFromServer(this.storage.indexRef(ref.ownerUid))).data())
       for (const slot of [index?.activeSlot, index?.previousSlot]) {
@@ -241,35 +299,18 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
           (await getDocFromServer(this.storage.versionRef(ref.ownerUid, slot))).data(),
         )
         const parsed = parsePersonalManifest(ref, version)
-        if (!parsed) continue
-        this.authorized.set(refKey(ref), {
-          manifest: parsed,
-          until: Date.now() + 15 * 60_000,
-          slot,
-          importId: null,
-        })
-        return parsed
+        if (parsed) return { manifest: parsed, locate: fixed({ slot, importId: null }) }
       }
       const id = importId(ref.packageId)
-      if (id) {
-        const version = versionState(
-          (await getDocFromServer(this.importStorage.importRef(ref.ownerUid, id))).data(),
-        )
-        const parsed = parsePersonalManifest(ref, version)
-        if (parsed) {
-          this.authorized.set(refKey(ref), {
-            manifest: parsed,
-            until: Date.now() + 15 * 60_000,
-            slot: null,
-            importId: id,
-          })
-          return parsed
-        }
-      }
+      if (!id) return null
+      const version = versionState(
+        (await getDocFromServer(this.importStorage.importRef(ref.ownerUid, id))).data(),
+      )
+      const parsed = parsePersonalManifest(ref, version)
+      return parsed ? { manifest: parsed, locate: fixed({ slot: null, importId: id }) } : null
     } catch {
       return null
     }
-    return null
   }
 
   private async validatePayloads(
@@ -283,9 +324,9 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
       const blob = files.get(declared.id)
       if (!blob || blob.size !== declared.byteLength || blob.type !== declared.mime)
         throw new Error(`${declared.id} does not match the manifest.`)
-      if ((await this.hash(blob)) !== declared.sha256)
+      if ((await this.verifier.hash(blob)) !== declared.sha256)
         throw new Error(`${declared.id} has a different SHA-256 hash.`)
-      if (!(await this.verifyImage(blob, declared, `publish/${declared.id}`)))
+      if (!(await this.verifier.verify(blob, declared, `publish/${declared.id}`)))
         throw new Error(`${declared.id} could not be decoded at its declared size.`)
     }
     return files
@@ -294,98 +335,58 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
   async payload(
     ref: AppearanceRef,
     payloadId: string,
-    priority: 'self' | 'visible' | 'gallery' = 'visible',
+    priority: ContentPriority = 'visible',
   ): Promise<Blob | null> {
     if (ref.source !== 'personal') return null
     const access = this.authorized.get(refKey(ref))
     if (!access || access.until <= Date.now()) return null
+    const generation = this.generation
     const declared = access.manifest.payloads.find((item) => item.id === payloadId)
     if (!declared) return null
-    const key = `${this.uid}/${refKey(ref)}/${payloadId}`
-    const cached = await this.cache.get(key, declared.sha256)
-    if (cached) {
-      if (await this.verifyImage(cached, declared, key))
-        return this.authorized.get(refKey(ref)) === access && access.until > Date.now()
-          ? cached
-          : null
-      await this.cache.evict(key)
-    }
-    const generation = this.cache.token()
-    return this.downloadQueue.load(key, priority, async () => {
-      const payloadRef = access.slot
-        ? this.storage.payloadRef(ref.ownerUid, access.slot, payloadId)
-        : access.importId
-          ? this.importStorage.payloadRef(ref.ownerUid, access.importId, payloadId)
-          : null
-      if (!payloadRef) return null
-      const snapshot = await getDocFromServer(payloadRef)
-      const data = snapshot.data()
-      const raw: unknown = data?.bytes
-      if (!(raw instanceof Bytes)) return null
-      const value = raw.toUint8Array()
-      if (
-        value.byteLength !== declared.byteLength ||
-        value.byteLength > APPEARANCE_LIMITS.payloadBytes
-      )
-        return null
-      if (data?.mime !== declared.mime || data?.sha256 !== declared.sha256) return null
-      const blob = blobFromBytes(value, declared.mime)
-      if (!(await this.verifyImage(blob, declared, key))) return null
-      if (
-        this.authorized.get(refKey(ref)) !== access ||
-        access.until <= Date.now() ||
-        generation !== this.cache.token()
-      )
-        return null
-      await this.cache.put(key, declared.sha256, blob, generation)
-      return blob
+    const key = contentKey({
+      kind: 'appearance',
+      scope: [ref.ownerUid, ref.packageId],
+      version: ref.versionId,
+      name: payloadId,
+      sha256: declared.sha256,
     })
+    if (!key) return null
+    const blob = await this.content.load(
+      key,
+      this.verifier.kind(declared, key),
+      () => this.download(ref, access, declared, key),
+      priority,
+    )
+    return blob && this.generation === generation && access.until > Date.now() ? blob : null
   }
 
-  private verifyImage(
-    blob: Blob,
-    declared: AppearanceManifest['payloads'][number],
+  private async download(
+    ref: PersonalRef,
+    access: Access,
+    declared: DeclaredPayload,
     key: string,
-  ): Promise<boolean> {
-    return this.decodeQueue
-      .load(key, 'visible', async () => {
-        if (
-          blob.size !== declared.byteLength ||
-          blob.type !== declared.mime ||
-          (await this.hash(blob)) !== declared.sha256
-        )
-          return null
-        const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer())
-        const png =
-          header.length >= 8 &&
-          [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => header[index] === byte)
-        const webp =
-          header.length >= 12 &&
-          String.fromCharCode(...header.slice(0, 4)) === 'RIFF' &&
-          String.fromCharCode(...header.slice(8, 12)) === 'WEBP'
-        if (declared.mime === 'image/png' ? !png : !webp) return null
-        if (typeof createImageBitmap === 'function') {
-          const valid = await runPersonalDecode(async () => {
-            const bitmap = await createImageBitmap(blob)
-            const matches =
-              bitmap.width === declared.width &&
-              bitmap.height === declared.height &&
-              bitmap.width <= APPEARANCE_LIMITS.atlasSide &&
-              bitmap.height <= APPEARANCE_LIMITS.atlasSide &&
-              bitmap.width * bitmap.height * 4 <= APPEARANCE_LIMITS.atlasRgbaBytes
-            bitmap.close()
-            return matches
-          })
-          if (!valid) return null
-        }
-        return blob
-      })
-      .then((result) => result !== null)
-  }
-
-  private async hash(blob: Blob): Promise<string> {
-    const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
-    return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  ): Promise<Blob | null> {
+    const generation = this.generation
+    const location = await access.locate()
+    const payloadRef = location?.slot
+      ? this.storage.payloadRef(ref.ownerUid, location.slot, declared.id)
+      : location?.importId
+        ? this.importStorage.payloadRef(ref.ownerUid, location.importId, declared.id)
+        : null
+    if (!payloadRef) return null
+    const data = (await getDocFromServer(payloadRef)).data()
+    const raw: unknown = data?.bytes
+    if (!(raw instanceof Bytes)) return null
+    const value = raw.toUint8Array()
+    if (
+      value.byteLength !== declared.byteLength ||
+      value.byteLength > APPEARANCE_LIMITS.payloadBytes
+    )
+      return null
+    if (data?.mime !== declared.mime || data?.sha256 !== declared.sha256) return null
+    const blob = blobFromBytes(value, declared.mime)
+    if (!(await this.verifier.verify(blob, declared, key))) return null
+    return this.generation === generation && access.until > Date.now() ? blob : null
   }
 }
 
