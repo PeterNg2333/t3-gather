@@ -6,4 +6,8 @@ const KERNEL_HOST_CONFIG = {
   ownedEvents: new Set<string>(['ui:toast', 'skin:changed', 'game:launch', 'game:exit']),
 } as const
 
-export { KERNEL_HOST_CONFIG }
+const FEED_SYNC = {
+  hiddenGraceMs: 60_000,
+} as const
+
+export { FEED_SYNC, KERNEL_HOST_CONFIG }

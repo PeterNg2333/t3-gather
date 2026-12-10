@@ -73,8 +73,12 @@ class SessionService implements Readable<SessionPort | null> {
         import('@/kernel/firebase/data.layer.ts'),
       ])
       const services = layer.createDataServices(handles, { uid: user.uid, tab, player: () => me })
-      me = await this.ensureMember(services.data, me)
+      me = await this.ensureMember(services.data, me).catch((error: unknown) => {
+        services.feeds.dispose()
+        throw error
+      })
       if (sequence !== this.openSequence) {
+        services.feeds.dispose()
         return
       }
       this.active = services
@@ -171,6 +175,7 @@ class SessionService implements Readable<SessionPort | null> {
     const active = this.active
     this.active = null
     this.store.setState(null, true)
+    active?.feeds.dispose()
     try {
       await active?.personalAppearance.clear()
     } catch (error) {

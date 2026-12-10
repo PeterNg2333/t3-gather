@@ -8,8 +8,9 @@ import {
   type Database,
 } from 'firebase/database'
 import { PRESENCE_SYNC, RTDB_PATHS } from '@/kernel/firebase/constants.ts'
-import { GatedFeed } from '@/kernel/firebase/position.service.ts'
+import { LobbyFeed } from '@/kernel/firebase/position.service.ts'
 import { watchFreshChildren } from '@/kernel/firebase/presence.helper.ts'
+import type { FeedKey, FeedRegistry } from '@/kernel/ports/feed.port.ts'
 import type { EffectCast, ReceiveEffect, ReceiveQuota } from '@/kernel/ports/presence.port.ts'
 import {
   EffectBodySchema,
@@ -20,15 +21,25 @@ import { dayIndex, type EffectQuota } from '@/shared/lobby/fx/fx-quota.helper.ts
 import type { Dispose, Uid } from '@/shared/types.ts'
 
 class EffectChannel {
-  private readonly feed: GatedFeed<Parameters<ReceiveEffect>>
+  private readonly feed: LobbyFeed<Parameters<ReceiveEffect>>
+  private readonly quota: FeedKey<EffectQuota | null>
   private clearTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
     private readonly database: Database,
     private readonly uid: Uid,
     private readonly now: () => number,
+    private readonly feeds: FeedRegistry,
   ) {
-    this.feed = new GatedFeed((receive) =>
+    this.quota = {
+      id: `rtdb:${RTDB_PATHS.aifxQuota}/${uid}`,
+      open: (deliver) =>
+        onValue(this.ownRef(RTDB_PATHS.aifxQuota), (snapshot) => {
+          const parsed = EffectQuotaSchema.safeParse(snapshot.val())
+          deliver(parsed.success ? parsed.data : null)
+        }),
+    }
+    this.feed = new LobbyFeed(feeds, 'view', RTDB_PATHS.aifx, (receive) =>
       watchFreshChildren(
         {
           database,
@@ -41,10 +52,6 @@ class EffectChannel {
         receive,
       ),
     )
-  }
-
-  setOpen(open: boolean): void {
-    this.feed.setOpen(open)
   }
 
   watch(receive: ReceiveEffect): Dispose {
@@ -97,10 +104,9 @@ class EffectChannel {
   }
 
   watchQuota(receive: ReceiveQuota): Dispose {
-    return onValue(this.ownRef(RTDB_PATHS.aifxQuota), (snapshot) => {
-      const parsed = EffectQuotaSchema.safeParse(snapshot.val())
-      receive(parsed.success ? parsed.data : null)
-    })
+    return this.feeds.watch(this.quota, 'focus', receive, (error) =>
+      console.warn('Effect quota feed failed', error),
+    )
   }
 
   private ownRef(path: string) {

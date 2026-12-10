@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
+import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
 import {
   SERVER_TIME,
   type DataPort,
@@ -267,5 +268,50 @@ describe('FirestoreAdapter between two teammates', () => {
 
   test('game room IDs are validated before any network call', () => {
     expect(() => player('alice').data.openGameRoom('gomoku', 'bad room')).toThrow(/room ID/)
+  })
+
+  test('two watchers of one document share one listener, and sign-out leaves none', async () => {
+    const alice = player('alice')
+    const { firestore } = await alice.client.connectData()
+    const feeds = new SharedFeedRegistry()
+    const data = new FirestoreAdapter(firestore, {
+      player: () => ({ uid: alice.uid, displayName: 'Alice', avatar: { presetId: 'default' } }),
+      now: () => Date.now(),
+      feeds,
+    })
+    const ref = { collection: 'userState', id: alice.uid } as const
+    await data.set(ref, { readCursors: { shared: 1 } })
+    const seen: number[][] = [[], []]
+    const fail = (error: Error) => {
+      throw error
+    }
+    const stops = seen.map((values) =>
+      data.watchDoc(ref, (doc) => values.push(doc?.readCursors.shared ?? 0), fail, 'view'),
+    )
+    await waitFor(() => seen.every((values) => values.includes(1)))
+    expect(feeds.stats()).toEqual({ feeds: 1, listeners: 1, watchers: 2 })
+    await data.merge(ref, { readCursors: { shared: 2 } })
+    await waitFor(() => seen.every((values) => values.includes(2)))
+    stops[0]!()
+    expect(feeds.stats().listeners).toBe(1)
+    feeds.dispose()
+    expect(feeds.stats()).toEqual({ feeds: 0, listeners: 0, watchers: 0 })
+    stops[1]!()
+  })
+
+  test('a rejected shared query reaches every watcher', async () => {
+    const mallory = player('mallory')
+    const failures = await Promise.all(
+      [0, 1].map(
+        () =>
+          new Promise<Error>((resolve) => {
+            mallory.data.watchQuery({ collection: 'members' }, () => {}, resolve)
+          }),
+      ),
+    )
+    expect(failures.map((error) => (error as { code?: string }).code)).toEqual([
+      'permission-denied',
+      'permission-denied',
+    ])
   })
 })

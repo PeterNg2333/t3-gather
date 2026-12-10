@@ -2,6 +2,13 @@ import { describe, expect, test } from 'vitest'
 import { buildTeam, TeamDirectory } from '@/kernel/host/team.directory.ts'
 import { createFakeSession, member } from './session.fixture.ts'
 
+const IMAGE_URL = 'data:image/png;base64,aGVsbG8='
+
+const libraryWith = (assetId: string) => ({
+  slots: { '0': { id: assetId, name: 'Art', kind: 'avatar' as const, imageUrl: IMAGE_URL } },
+  updatedAt: 2,
+})
+
 describe('TeamDirectory', () => {
   test('resolves an uploaded mount for teammates and ignores a deleted one', () => {
     const imageUrl = 'data:image/png;base64,aGVsbG8='
@@ -96,6 +103,75 @@ describe('TeamDirectory', () => {
     ])
     expect(team.get().find(({ uid }) => uid === 'bob')?.appearanceRef).toEqual(appearanceRef)
     expect(team.get().find(({ uid }) => uid === 'alice')?.appearanceRef).toBeUndefined()
+    team.dispose()
+  })
+
+  test('loads a legacy avatar library once with view interest and stops listening after it resolves', () => {
+    const fake = createFakeSession('alice')
+    const team = new TeamDirectory(fake.readable)
+    const rider = { ...member('Bob'), avatar: { presetId: 'avatar-2', assetId: 'art-1' } }
+    fake.setMembers([
+      { id: 'alice', data: member('Alice') },
+      { id: 'bob', data: rider },
+    ])
+    expect(fake.libraryWatches.map(({ id, interest }) => [id, interest])).toEqual([['bob', 'view']])
+    const [watch] = fake.libraryWatches
+    watch!.receive({ slots: {}, updatedAt: 1 })
+    expect(watch!.stop).not.toHaveBeenCalled()
+    watch!.receive(libraryWith('art-1'))
+    expect(watch!.stop).toHaveBeenCalledTimes(1)
+    expect(team.get().find(({ uid }) => uid === 'bob')?.avatar.customImageUrl).toBe(IMAGE_URL)
+
+    fake.setMembers([
+      { id: 'alice', data: { ...member('Alice'), statusText: 'Lunch' } },
+      { id: 'bob', data: rider },
+    ])
+    expect(fake.libraryWatches).toHaveLength(1)
+    expect(team.get().find(({ uid }) => uid === 'bob')?.avatar.customImageUrl).toBe(IMAGE_URL)
+    team.dispose()
+  })
+
+  test('reloads a library only when the referenced assets change and drops members without art', () => {
+    const fake = createFakeSession('alice')
+    const team = new TeamDirectory(fake.readable)
+    const withArt = (assetId: string) => ({
+      ...member('Bob'),
+      avatar: { presetId: 'avatar-2', assetId },
+    })
+    fake.setMembers([{ id: 'bob', data: withArt('art-1') }])
+    fake.libraryWatches[0]!.receive(libraryWith('art-1'))
+    fake.setMembers([{ id: 'bob', data: withArt('art-2') }])
+    expect(fake.libraryWatches).toHaveLength(2)
+    fake.setMembers([{ id: 'bob', data: withArt('art-3') }])
+    expect(fake.libraryWatches[1]!.stop).toHaveBeenCalledTimes(1)
+    expect(fake.libraryWatches).toHaveLength(3)
+    fake.setMembers([{ id: 'bob', data: member('Bob') }])
+    expect(fake.libraryWatches[2]!.stop).toHaveBeenCalledTimes(1)
+    expect(team.get()[0]?.avatar).not.toHaveProperty('customImageUrl')
+    team.dispose()
+  })
+
+  test('a failed library load falls back to the preset and is not retried', () => {
+    const fake = createFakeSession('alice')
+    const team = new TeamDirectory(fake.readable)
+    const rider = { ...member('Bob'), avatar: { presetId: 'avatar-2', mountAssetId: 'm-1' } }
+    fake.setMembers([{ id: 'bob', data: rider }])
+    fake.libraryWatches[0]!.fail(new Error('permission-denied'))
+    expect(fake.libraryWatches[0]!.stop).toHaveBeenCalledTimes(1)
+    fake.setMembers([{ id: 'bob', data: rider }])
+    expect(fake.libraryWatches).toHaveLength(1)
+    expect(team.get()[0]?.avatar.customMountImageUrl).toBeUndefined()
+    team.dispose()
+  })
+
+  test('sign-out stops pending library loads', () => {
+    const fake = createFakeSession('alice')
+    const team = new TeamDirectory(fake.readable)
+    fake.setMembers([
+      { id: 'bob', data: { ...member('Bob'), avatar: { presetId: 'a', assetId: 'x' } } },
+    ])
+    fake.signOut()
+    expect(fake.libraryWatches[0]!.stop).toHaveBeenCalledTimes(1)
     team.dispose()
   })
 })

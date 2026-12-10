@@ -22,6 +22,7 @@ import {
 import { collectionSegments, schemaFor } from '@/kernel/firebase/collection.registry.ts'
 import { decodeDoc, encodeDoc } from '@/kernel/firebase/converter.helper.ts'
 import { GameRoomService } from '@/kernel/firebase/game-room.service.ts'
+import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
 import type {
   CollectionName,
   CollectionRef,
@@ -37,11 +38,13 @@ import type {
   WriteDoc,
 } from '@/kernel/ports/data.port.ts'
 import type { GameRoom } from '@/kernel/ports/data.port.ts'
+import type { FeedRegistry, Interest } from '@/kernel/ports/feed.port.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 interface FirestoreContext {
   player(): User
   now(): number
+  feeds?: FeedRegistry
 }
 
 interface SetTarget {
@@ -52,13 +55,23 @@ const SNAPSHOT_OPTIONS: SnapshotOptions = { serverTimestamps: 'estimate' }
 
 const MERGE: SetOptions = { merge: true }
 
+const queryId = <TName extends CollectionName>(spec: QuerySpec<TName>): string =>
+  JSON.stringify([
+    collectionSegments(spec),
+    spec.where ?? [],
+    spec.orderBy ?? null,
+    spec.limit ?? null,
+  ])
+
 class FirestoreAdapter implements DataPort {
   private readonly firestore: Firestore
   private readonly context: FirestoreContext
+  private readonly feeds: FeedRegistry
 
   constructor(firestore: Firestore, context: FirestoreContext) {
     this.firestore = firestore
     this.context = context
+    this.feeds = context.feeds ?? new SharedFeedRegistry()
   }
 
   remove<TName extends CollectionName>(ref: DocRef<TName>): Promise<void> {
@@ -69,20 +82,27 @@ class FirestoreAdapter implements DataPort {
     ref: DocRef<TName>,
     receive: ReceiveDoc<TName>,
     fail: FailHandler,
+    interest: Interest = 'focus',
   ): Dispose {
     const target = this.docRef(ref)
-    return onSnapshot(
-      target,
-      (snapshot) =>
-        receive(decodeDoc(schemaFor<TName>(ref), snapshot.data(SNAPSHOT_OPTIONS), target.path)),
-      fail,
-    )
+    const key = {
+      id: `doc:${target.path}`,
+      open: (deliver: ReceiveDoc<TName>, failed: FailHandler) =>
+        onSnapshot(
+          target,
+          (snapshot) =>
+            deliver(decodeDoc(schemaFor<TName>(ref), snapshot.data(SNAPSHOT_OPTIONS), target.path)),
+          failed,
+        ),
+    }
+    return this.feeds.watch(key, interest, receive, fail)
   }
 
   watchQuery<TName extends CollectionName>(
     spec: QuerySpec<TName>,
     receive: ReceiveDocs<TName>,
     fail: FailHandler,
+    interest: Interest = 'focus',
   ): Dispose {
     const schema = schemaFor<TName>(spec)
     const constraints: QueryConstraint[] = [
@@ -90,17 +110,23 @@ class FirestoreAdapter implements DataPort {
       ...(spec.orderBy ? [orderBy(spec.orderBy.field, spec.orderBy.direction)] : []),
       ...(spec.limit ? [limit(spec.limit)] : []),
     ]
-    return onSnapshot(
-      query(this.collectionRef(spec), ...constraints),
-      (snapshot) =>
-        receive(
-          snapshot.docs.flatMap((entry) => {
-            const data = decodeDoc(schema, entry.data(SNAPSHOT_OPTIONS), entry.ref.path)
-            return data ? [{ id: entry.id, data }] : []
-          }),
+    const target = query(this.collectionRef(spec), ...constraints)
+    const key = {
+      id: `query:${queryId(spec)}`,
+      open: (deliver: ReceiveDocs<TName>, failed: FailHandler) =>
+        onSnapshot(
+          target,
+          (snapshot) =>
+            deliver(
+              snapshot.docs.flatMap((entry) => {
+                const data = decodeDoc(schema, entry.data(SNAPSHOT_OPTIONS), entry.ref.path)
+                return data ? [{ id: entry.id, data }] : []
+              }),
+            ),
+          failed,
         ),
-      fail,
-    )
+    }
+    return this.feeds.watch(key, interest, receive, fail)
   }
 
   set<TName extends CollectionName>(ref: DocRef<TName>, data: WriteDoc<TName>): Promise<void> {

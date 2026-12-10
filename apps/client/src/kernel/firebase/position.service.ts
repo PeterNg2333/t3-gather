@@ -1,5 +1,6 @@
 import { PRESENCE_SYNC } from '@/kernel/firebase/constants.ts'
 import { isSameMotion, quantizeSample } from '@/kernel/firebase/presence.helper.ts'
+import type { FeedGate, FeedKey, FeedRegistry, Interest } from '@/kernel/ports/feed.port.ts'
 import { Throttler } from '@/shared/helpers/index.ts'
 import type { Dispose, PositionSample } from '@/shared/types.ts'
 
@@ -40,46 +41,30 @@ class PositionPublisher {
   }
 }
 
-class GatedFeed<TArgs extends unknown[]> {
-  private readonly attach: (receive: (...args: TArgs) => void) => Dispose
-  private readonly listeners = new Set<(...args: TArgs) => void>()
-  private detach: Dispose | null = null
-  private open = false
+const LOBBY_FEED_GATE: FeedGate = { area: 'lobby', hidden: 'close' }
 
-  constructor(attach: (receive: (...args: TArgs) => void) => Dispose) {
-    this.attach = attach
-  }
+const ignoreFailure = (): void => {}
 
-  get isAttached(): boolean {
-    return this.detach !== null
+class LobbyFeed<TArgs extends unknown[]> {
+  private readonly key: FeedKey<TArgs>
+
+  constructor(
+    private readonly feeds: FeedRegistry,
+    private readonly interest: Interest,
+    id: string,
+    attach: (receive: (...args: TArgs) => void) => Dispose,
+  ) {
+    this.key = {
+      id: `rtdb:${id}`,
+      gate: LOBBY_FEED_GATE,
+      replay: 'none',
+      open: (deliver) => attach((...args) => deliver(args)),
+    }
   }
 
   watch(receive: (...args: TArgs) => void): Dispose {
-    this.listeners.add(receive)
-    this.sync()
-    return () => {
-      this.listeners.delete(receive)
-      this.sync()
-    }
-  }
-
-  setOpen(open: boolean): void {
-    this.open = open
-    this.sync()
-  }
-
-  private sync(): void {
-    const wanted = this.open && this.listeners.size > 0
-    if (wanted && this.detach === null) {
-      this.detach = this.attach((...args) =>
-        this.listeners.forEach((listener) => listener(...args)),
-      )
-    }
-    if (!wanted && this.detach !== null) {
-      this.detach()
-      this.detach = null
-    }
+    return this.feeds.watch(this.key, this.interest, (args) => receive(...args), ignoreFailure)
   }
 }
 
-export { GatedFeed, PositionPublisher }
+export { LobbyFeed, PositionPublisher }

@@ -18,9 +18,11 @@ import { PRESENCE_SYNC, RTDB_PATHS } from '@/kernel/firebase/constants.ts'
 import { EffectChannel } from '@/kernel/firebase/effect-channel.service.ts'
 import { ShotChannel } from '@/kernel/firebase/shot-channel.service.ts'
 import { SkillChannel } from '@/kernel/firebase/skill-channel.service.ts'
-import { GatedFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
-import { buildRoster } from '@/kernel/firebase/presence.helper.ts'
+import { LobbyFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
+import { buildRoster, liveInteractions } from '@/kernel/firebase/presence.helper.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
+import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
+import type { FeedKey } from '@/kernel/ports/feed.port.ts'
 import type {
   EffectCast,
   PresencePort,
@@ -46,7 +48,10 @@ interface PresenceOptions {
   uid: Uid
   tab: TabActivity
   tabId?: string
+  feeds?: SharedFeedRegistry
 }
+
+type InteractionSessions = Readonly<Record<string, InteractionSession>>
 
 const LOBBY: PresenceLocation = { area: 'lobby' }
 
@@ -58,7 +63,8 @@ class PresenceAdapter implements PresencePort {
   private readonly tab: TabActivity
   private readonly rosterStore: StoreApi<Roster>
   private readonly publisher: PositionPublisher
-  private readonly feed: GatedFeed<Parameters<ReceivePosition>>
+  private readonly feeds: SharedFeedRegistry
+  private readonly feed: LobbyFeed<Parameters<ReceivePosition>>
   private readonly shots: ShotChannel
   private readonly skills: SkillChannel
   private readonly effects: EffectChannel
@@ -88,10 +94,14 @@ class PresenceAdapter implements PresencePort {
       (sample) => this.writePosition(sample),
       () => this.now(),
     )
-    this.feed = new GatedFeed((receive) => this.attachPositions(receive))
-    this.shots = new ShotChannel(database, options.uid, () => this.now())
-    this.skills = new SkillChannel(database, options.uid, () => this.now())
-    this.effects = new EffectChannel(database, options.uid, () => this.now())
+    this.feeds = options.feeds ?? new SharedFeedRegistry({ visibility: options.tab })
+    this.feed = new LobbyFeed(this.feeds, 'detect', RTDB_PATHS.pos, (receive) =>
+      this.attachPositions(receive),
+    )
+    const now = () => this.now()
+    this.shots = new ShotChannel(database, options.uid, now, this.feeds)
+    this.skills = new SkillChannel(database, options.uid, now, this.feeds)
+    this.effects = new EffectChannel(database, options.uid, now, this.feeds)
   }
 
   start(location: PresenceLocation = LOBBY): void {
@@ -214,25 +224,22 @@ class PresenceAdapter implements PresencePort {
     return this.started && !this.inGame && this.tab.isActive()
   }
 
-  watchInteractions(
-    skinId: string,
-    receive: (sessions: Readonly<Record<string, InteractionSession>>) => void,
-  ): Dispose {
-    return onValue(ref(this.database, `${RTDB_PATHS.interactions}/${skinId}`), (snapshot) => {
-      const value: unknown = snapshot.val()
-      const sessions: Record<string, InteractionSession> = {}
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        for (const [objectId, rawAnchors] of Object.entries(value)) {
-          if (!rawAnchors || typeof rawAnchors !== 'object' || Array.isArray(rawAnchors)) continue
-          for (const [anchorId, rawSession] of Object.entries(rawAnchors)) {
-            const parsed = InteractionSessionSchema.safeParse(rawSession)
-            if (parsed.success && parsed.data.leaseExpiresAt > this.now())
-              sessions[`${objectId}/${anchorId}`] = parsed.data
-          }
-        }
-      }
-      receive(sessions)
-    })
+  watchInteractions(skinId: string, receive: (sessions: InteractionSessions) => void): Dispose {
+    return this.feeds.watch(this.interactionFeed(skinId), 'detect', receive, (error) =>
+      console.warn('Object interaction feed failed', error),
+    )
+  }
+
+  private interactionFeed(skinId: string): FeedKey<InteractionSessions> {
+    const path = `${RTDB_PATHS.interactions}/${skinId}`
+    return {
+      id: `rtdb:${path}`,
+      gate: { area: 'lobby' },
+      open: (deliver) =>
+        onValue(ref(this.database, path), (snapshot) =>
+          deliver(liveInteractions(snapshot.val(), this.now())),
+        ),
+    }
   }
 
   async claimInteraction(
@@ -323,12 +330,8 @@ class PresenceAdapter implements PresencePort {
   }
 
   private syncGates(): void {
-    const open = this.isOpen()
-    this.publisher.setEnabled(open)
-    this.feed.setOpen(open)
-    this.shots.setOpen(open)
-    this.skills.setOpen(open)
-    this.effects.setOpen(open)
+    this.publisher.setEnabled(this.isOpen())
+    this.feeds.setArea(this.started ? (this.inGame ? 'game' : 'lobby') : null)
   }
 
   private async registerSession(): Promise<void> {

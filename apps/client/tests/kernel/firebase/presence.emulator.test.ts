@@ -114,6 +114,43 @@ describe('PresenceAdapter between two teammates', () => {
     stop()
   })
 
+  test('positions stop at once when Bob hides the tab and come back when the tab is visible', async () => {
+    let visible = true
+    const listeners = new Set<(active: boolean) => void>()
+    const hiddenTab: TabActivity = {
+      isActive: () => visible,
+      onChange: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    }
+    const client = createTestClient('presence-bob-hidden')
+    await signInTestUser(client, 'bob')
+    const { database } = await client.connectData()
+    const watcher = new PresenceAdapter(database, { uid: bob.uid, tab: hiddenTab })
+    watcher.start()
+    const received: PositionSample[] = []
+    const stop = watcher.watchPositions((uid, sample) => {
+      if (uid === alice.uid && sample) received.push(sample)
+    })
+    try {
+      alice.presence.publishPosition({ x: 7, y: 5, f: 'down', m: true, t: 0 })
+      await waitFor(() => received.some((sample) => sample.x === 7))
+      visible = false
+      listeners.forEach((listener) => listener(false))
+      alice.presence.publishPosition({ x: 8, y: 5, f: 'up', m: false, t: 0 })
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(received.some((sample) => sample.x === 8)).toBe(false)
+      visible = true
+      listeners.forEach((listener) => listener(true))
+      await waitFor(() => received.at(-1)?.x === 8)
+    } finally {
+      stop()
+      await watcher.stop()
+      await client.dispose()
+    }
+  })
+
   test('teammates receive mount changes and the rules reject unsupported and arena mounts', async () => {
     const { database } = await alice.client.connectData()
     const target = ref(database, `pos/${alice.uid}`)
