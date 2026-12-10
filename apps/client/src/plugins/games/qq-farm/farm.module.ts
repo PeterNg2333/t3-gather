@@ -13,6 +13,7 @@ const farmModule: GameModule<FarmChannel> = {
     const mountScene = mountPhaser<GameRuntimeContext<FarmChannel>>({
       label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
       background: '#7ab855',
+      fps: 30,
       fixedSize: FARM_CANVAS,
       scenes: (runtime) => [new FarmScene(runtime, () => displayScale)],
     })

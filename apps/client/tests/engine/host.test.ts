@@ -158,6 +158,7 @@ describe('PhaserHost', () => {
     expect(config.backgroundColor).toBe('#112233')
     expect(config.banner).toBe(false)
     expect(config.audio).toEqual({ noAudio: true })
+    expect(config.fps).toEqual({ target: 60, limit: 60 })
     expect(config.dom).toEqual({ createContainer: true })
     expect(instance.canvas.tabIndex).toBe(0)
     expect(instance.canvas.setAttribute).toHaveBeenCalledWith('role', 'application')
@@ -297,6 +298,7 @@ describe('mountPhaser', () => {
       {
         scenes: (runtime) => [{ key: runtime.roomId } as unknown as Phaser.Types.Scenes.SceneType],
         label: 'Mini Game',
+        fps: 30,
         onReady,
       },
       loadPhaser,
@@ -309,6 +311,7 @@ describe('mountPhaser', () => {
     })
     expect(createdGames).toHaveLength(1)
     expect(createdGames[0].config.scene).toEqual([{ key: 'farm-1' }])
+    expect(createdGames[0].config.fps).toEqual({ target: 30, limit: 30 })
 
     dispose()
     expect(createdGames[0].instance.destroy).toHaveBeenCalledWith(true)

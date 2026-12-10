@@ -94,6 +94,7 @@ type ResolvedAssetRef = { texture: string; frame?: string | number } | { animati
 interface PhaserHostOptions {
   scenes: Phaser.Types.Scenes.SceneType[]
   label: string
+  fps?: 30 | 60
   background?: HexColor
   dom?: boolean
   fixedSize?: { width: number; height: number }
@@ -111,6 +112,7 @@ interface PhaserHandle {
 interface MountPhaserOptions<TRuntime> {
   scenes(runtime: TRuntime): Phaser.Types.Scenes.SceneType[]
   label: string
+  fps?: 30 | 60
   background?: HexColor
   dom?: boolean
   fixedSize?: { width: number; height: number }
