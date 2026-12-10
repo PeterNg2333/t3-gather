@@ -1,6 +1,13 @@
 import { createStore } from 'zustand/vanilla'
 import { vi } from 'vitest'
-import type { DataPort, ReceiveDocs, StoredDoc } from '@/kernel/ports/data.port.ts'
+import type {
+  DataPort,
+  FailHandler,
+  ReceiveDoc,
+  ReceiveDocs,
+  StoredDoc,
+} from '@/kernel/ports/data.port.ts'
+import type { Interest } from '@/kernel/ports/feed.port.ts'
 import type { PresencePort, Roster } from '@/kernel/ports/presence.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { MemberDoc } from '@/shared/data/member.dto.ts'
@@ -17,7 +24,26 @@ const createFakeSession = (uid = 'alice') => {
   const roster = createStore<Roster>()(() => ({}))
   let receiveMembers!: ReceiveDocs<'members'>
   const stopMembers = vi.fn()
+  const libraryWatches: {
+    id: string
+    receive: ReceiveDoc<'assetLibraries'>
+    fail: FailHandler
+    interest: Interest | undefined
+    stop: ReturnType<typeof vi.fn>
+  }[] = []
   const data = {
+    watchDoc: vi.fn(
+      (
+        ref: { collection: string; id: string },
+        receive: ReceiveDoc<'assetLibraries'>,
+        fail: FailHandler,
+        interest?: Interest,
+      ) => {
+        const stop = vi.fn()
+        libraryWatches.push({ id: ref.id, receive, fail, interest, stop })
+        return stop
+      },
+    ),
     watchQuery: vi.fn((query, receive) => {
       if (query.collection !== 'members') return vi.fn()
       receiveMembers = receive
@@ -53,6 +79,7 @@ const createFakeSession = (uid = 'alice') => {
     data,
     presence,
     stopMembers,
+    libraryWatches,
     signOut: () => store.setState(null, true),
     signIn: () => store.setState(session, true),
     setRoster: (next: Roster) => roster.setState(next, true),

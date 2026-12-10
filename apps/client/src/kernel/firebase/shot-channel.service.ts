@@ -7,8 +7,9 @@ import {
   type DatabaseReference,
 } from 'firebase/database'
 import { PRESENCE_SYNC, RTDB_PATHS } from '@/kernel/firebase/constants.ts'
-import { GatedFeed } from '@/kernel/firebase/position.service.ts'
+import { LobbyFeed } from '@/kernel/firebase/position.service.ts'
 import { watchFreshChildren } from '@/kernel/firebase/presence.helper.ts'
+import type { FeedRegistry } from '@/kernel/ports/feed.port.ts'
 import type { ProjectileThrow, ReceiveProjectile } from '@/kernel/ports/presence.port.ts'
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import { ProjectileShotSchema } from '@/shared/data/presence.dto.ts'
@@ -16,7 +17,7 @@ import type { Dispose, Uid } from '@/shared/types.ts'
 
 class ShotChannel {
   private readonly ownFxRef: DatabaseReference
-  private readonly projectiles: GatedFeed<Parameters<ReceiveProjectile>>
+  private readonly projectiles: LobbyFeed<Parameters<ReceiveProjectile>>
   private shotSequence = 0
   private lastShotAt = Number.NEGATIVE_INFINITY
 
@@ -24,6 +25,7 @@ class ShotChannel {
     database: Database,
     uid: Uid,
     private readonly now: () => number,
+    feeds: FeedRegistry,
   ) {
     this.ownFxRef = ref(database, `${RTDB_PATHS.fx}/${uid}`)
     const base = {
@@ -32,13 +34,9 @@ class ShotChannel {
       now,
       staleMs: PRESENCE_SYNC.projectileStaleMs,
     }
-    this.projectiles = new GatedFeed((receive) =>
+    this.projectiles = new LobbyFeed(feeds, 'detect', RTDB_PATHS.fx, (receive) =>
       watchFreshChildren({ ...base, path: RTDB_PATHS.fx, schema: ProjectileShotSchema }, receive),
     )
-  }
-
-  setOpen(open: boolean): void {
-    this.projectiles.setOpen(open)
   }
 
   async registerDisconnect(): Promise<void> {

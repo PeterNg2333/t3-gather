@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import type { StoredDoc } from '@/kernel/ports/data.port.ts'
+import type { DataPort, StoredDoc } from '@/kernel/ports/data.port.ts'
 import type { Roster } from '@/kernel/ports/presence.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { Teammate } from '@/kernel/types.ts'
@@ -50,6 +50,84 @@ const buildTeam = (
     }))
     .sort(compareTeammates)
 
+const avatarAssetIds = ({ avatar }: MemberDoc): readonly string[] =>
+  [avatar.assetId, avatar.actionAssetId, avatar.mountAssetId].filter((assetId): assetId is string =>
+    Boolean(assetId),
+  )
+
+interface LibraryLoad {
+  signature: string
+  stop: Dispose
+  done: boolean
+}
+
+class AvatarLibraries {
+  readonly loaded = new Map<string, AssetLibraryDoc>()
+  private readonly resolved = new Map<string, string>()
+  private readonly loads = new Map<string, LibraryLoad>()
+
+  constructor(
+    private readonly data: DataPort,
+    private readonly changed: () => void,
+  ) {}
+
+  follow(members: readonly StoredDoc<MemberDoc>[]): void {
+    const wanted = new Map(
+      members.flatMap(({ id, data }) => {
+        const assetIds = avatarAssetIds(data)
+        return assetIds.length > 0 ? [[id, assetIds] as const] : []
+      }),
+    )
+    for (const [uid, load] of this.loads)
+      if (wanted.get(uid)?.join('|') !== load.signature) this.finish(uid, load)
+    for (const uid of [...this.loaded.keys(), ...this.resolved.keys()])
+      if (!wanted.has(uid)) {
+        this.loaded.delete(uid)
+        this.resolved.delete(uid)
+      }
+    for (const [uid, assetIds] of wanted) this.load(uid, assetIds)
+  }
+
+  dispose(): void {
+    for (const [uid, load] of this.loads) this.finish(uid, load)
+  }
+
+  private load(uid: string, assetIds: readonly string[]): void {
+    const signature = assetIds.join('|')
+    if (this.resolved.get(uid) === signature || this.loads.has(uid)) return
+    const load: LibraryLoad = { signature, stop: () => {}, done: false }
+    this.loads.set(uid, load)
+    load.stop = this.data.watchDoc(
+      { collection: 'assetLibraries', id: uid },
+      (library) => {
+        if (library) this.loaded.set(uid, library)
+        else this.loaded.delete(uid)
+        if (assetIds.every((assetId) => resolveAsset(library, assetId))) this.settle(uid, load)
+        this.changed()
+      },
+      () => {
+        this.loaded.delete(uid)
+        this.settle(uid, load)
+        this.changed()
+      },
+      'view',
+    )
+    if (load.done) load.stop()
+  }
+
+  private settle(uid: string, load: LibraryLoad): void {
+    this.resolved.set(uid, load.signature)
+    this.finish(uid, load)
+  }
+
+  private finish(uid: string, load: LibraryLoad): void {
+    if (this.loads.get(uid) === load) this.loads.delete(uid)
+    if (load.done) return
+    load.done = true
+    load.stop()
+  }
+}
+
 class TeamDirectory implements Readable<readonly Teammate[]> {
   private readonly store: StoreApi<readonly Teammate[]>
   private readonly stopSession: Dispose
@@ -92,50 +170,18 @@ class TeamDirectory implements Readable<readonly Teammate[]> {
       return
     }
     let members: readonly StoredDoc<MemberDoc>[] = []
-    const libraries = new Map<string, AssetLibraryDoc>()
-    const libraryStops = new Map<string, Dispose>()
     const publish = () =>
       this.store.setState(
-        buildTeam(members, session.presence.roster.get(), session.me.uid, libraries),
+        buildTeam(members, session.presence.roster.get(), session.me.uid, libraries.loaded),
         true,
       )
+    const libraries = new AvatarLibraries(session.data, publish)
     const stops = [
       session.data.watchQuery(
         { collection: 'members' },
         (docs) => {
           members = docs
-          const wanted = new Set(
-            members
-              .filter(
-                ({ data }) =>
-                  data.avatar.assetId || data.avatar.actionAssetId || data.avatar.mountAssetId,
-              )
-              .map(({ id }) => id),
-          )
-          for (const [id, stop] of libraryStops)
-            if (!wanted.has(id)) {
-              stop()
-              libraryStops.delete(id)
-              libraries.delete(id)
-            }
-          for (const id of wanted)
-            if (!libraryStops.has(id)) {
-              libraryStops.set(
-                id,
-                session.data.watchDoc(
-                  { collection: 'assetLibraries', id },
-                  (library) => {
-                    if (library) libraries.set(id, library)
-                    else libraries.delete(id)
-                    publish()
-                  },
-                  () => {
-                    libraries.delete(id)
-                    publish()
-                  },
-                ),
-              )
-            }
+          libraries.follow(members)
           publish()
         },
         (error) => console.warn('Team directory failed', error),
@@ -144,7 +190,7 @@ class TeamDirectory implements Readable<readonly Teammate[]> {
     ]
     this.stopFeeds = () => {
       stops.forEach((stop) => stop())
-      libraryStops.forEach((stop) => stop())
+      libraries.dispose()
     }
   }
 }

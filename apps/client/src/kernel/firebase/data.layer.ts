@@ -22,6 +22,7 @@ import { PersonalAppearanceAdapter } from '@/kernel/firebase/personal-appearance
 import { RelayAdapter } from '@/kernel/firebase/relay.adapter.ts'
 import type { ContentStore } from '@/kernel/ports/content.port.ts'
 import type { TabActivity, UsableFirebaseConfig } from '@/kernel/firebase/types.ts'
+import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
 import type { User } from '@/shared/types.ts'
 
 interface DataHandles {
@@ -41,6 +42,7 @@ interface DataServices {
   presence: PresenceAdapter
   personalAppearance: PersonalAppearanceAdapter
   relay: RelayAdapter
+  feeds: SharedFeedRegistry
 }
 
 let webSocketsForced = false
@@ -81,10 +83,16 @@ const purgeFirestore = async (firestore: Firestore): Promise<void> => {
 }
 
 const createDataServices = (handles: DataHandles, options: DataServicesOptions): DataServices => {
-  const presence = new PresenceAdapter(handles.database, { uid: options.uid, tab: options.tab })
+  const feeds = new SharedFeedRegistry({ visibility: options.tab })
+  const presence = new PresenceAdapter(handles.database, {
+    uid: options.uid,
+    tab: options.tab,
+    feeds,
+  })
   const data = new FirestoreAdapter(handles.firestore, {
     player: options.player,
     now: () => presence.now(),
+    feeds,
   })
   const personalAppearance = new PersonalAppearanceAdapter(
     handles.firestore,
@@ -92,7 +100,7 @@ const createDataServices = (handles: DataHandles, options: DataServicesOptions):
     options.content,
   )
   const relay = new RelayAdapter(handles.database, options.uid)
-  return { data, presence, personalAppearance, relay }
+  return { data, presence, personalAppearance, relay, feeds }
 }
 
 export { createDataServices, openDataHandles, purgeFirestore }

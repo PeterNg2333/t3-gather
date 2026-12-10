@@ -5,6 +5,7 @@ import type { SceneObjectDoc } from '@/shared/data/scene-object.dto.ts'
 import type { AssetLibraryDoc } from '@/shared/data/asset-library.dto.ts'
 import type { SkillDoc, StoredSkillDoc } from '@/shared/lobby/skill/skill.types.ts'
 import type { ObjectPresetBinding } from '@/shared/lobby/object-interaction.dto.ts'
+import type { Interest } from '@/kernel/ports/feed.port.ts'
 import type { Dispose, User } from '@/shared/types.ts'
 
 const SERVER_TIME: unique symbol = Symbol('server-time')
@@ -106,11 +107,13 @@ interface DataPort {
     ref: DocRef<TName>,
     receive: ReceiveDoc<TName>,
     fail: FailHandler,
+    interest?: Interest,
   ): Dispose
   watchQuery<TName extends CollectionName>(
     query: QuerySpec<TName>,
     receive: ReceiveDocs<TName>,
     fail: FailHandler,
+    interest?: Interest,
   ): Dispose
   set<TName extends CollectionName>(ref: DocRef<TName>, data: WriteDoc<TName>): Promise<void>
   merge<TName extends CollectionName>(

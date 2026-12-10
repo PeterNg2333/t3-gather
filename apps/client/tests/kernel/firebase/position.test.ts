@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { GatedFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
+import { LobbyFeed, PositionPublisher } from '@/kernel/firebase/position.service.ts'
+import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
 import { buildRoster } from '@/kernel/firebase/presence.helper.ts'
 import type { PositionSample } from '@/shared/types.ts'
 
@@ -94,31 +95,53 @@ describe('PositionPublisher', () => {
   })
 })
 
-describe('GatedFeed', () => {
-  test('attaches only while open and watched, and fans out samples', () => {
+describe('LobbyFeed', () => {
+  test('attaches only in the lobby while visible, closes at once when hidden, and fans out samples', () => {
+    let visible = true
+    const changes = new Set<(active: boolean) => void>()
+    const registry = new SharedFeedRegistry({
+      visibility: {
+        isActive: () => visible,
+        onChange: (listener) => {
+          changes.add(listener)
+          return () => changes.delete(listener)
+        },
+      },
+    })
+    const setVisible = (next: boolean) => {
+      visible = next
+      changes.forEach((listener) => listener(next))
+    }
     const detach = vi.fn()
     let forward: ((uid: string, sample: PositionSample | null) => void) | null = null
-    const feed = new GatedFeed<[string, PositionSample | null]>((receive) => {
+    const attach = vi.fn((receive: (uid: string, sample: PositionSample | null) => void) => {
       forward = receive
       return detach
     })
+    const feed = new LobbyFeed<[string, PositionSample | null]>(registry, 'detect', 'pos', attach)
     const first = vi.fn()
     const second = vi.fn()
     const stopFirst = feed.watch(first)
-    expect(feed.isAttached).toBe(false)
+    expect(attach).not.toHaveBeenCalled()
 
-    feed.setOpen(true)
+    registry.setArea('lobby')
     feed.watch(second)
-    expect(feed.isAttached).toBe(true)
+    expect(attach).toHaveBeenCalledTimes(1)
     forward!('bob', at(1))
     expect(first).toHaveBeenCalledWith('bob', at(1))
     expect(second).toHaveBeenCalledWith('bob', at(1))
 
-    feed.setOpen(false)
+    setVisible(false)
     expect(detach).toHaveBeenCalledTimes(1)
-    feed.setOpen(true)
+    setVisible(true)
+    expect(attach).toHaveBeenCalledTimes(2)
+    registry.setArea('game')
+    expect(detach).toHaveBeenCalledTimes(2)
+    registry.setArea('lobby')
     stopFirst()
-    expect(feed.isAttached).toBe(true)
+    expect(registry.stats()).toEqual({ feeds: 1, listeners: 1, watchers: 1 })
+    registry.dispose()
+    expect(detach).toHaveBeenCalledTimes(3)
   })
 })
 

@@ -1,8 +1,9 @@
 import { get, onDisconnect, ref, remove, update, type Database } from 'firebase/database'
 import * as z from 'zod/mini'
 import { PRESENCE_SYNC, RTDB_PATHS } from '@/kernel/firebase/constants.ts'
-import { GatedFeed } from '@/kernel/firebase/position.service.ts'
+import { LobbyFeed } from '@/kernel/firebase/position.service.ts'
 import { watchFreshChildren } from '@/kernel/firebase/presence.helper.ts'
+import type { FeedRegistry } from '@/kernel/ports/feed.port.ts'
 import type { ReceiveSkillCast, SkillCastInput } from '@/kernel/ports/presence.port.ts'
 import { SkillCastSchema } from '@/shared/data/presence.dto.ts'
 import { SKILL_TRANSFER } from '@/shared/lobby/skill/skill.constants.ts'
@@ -14,7 +15,7 @@ const SkillPartSchema = z.object({
 })
 
 class SkillChannel {
-  private readonly feed: GatedFeed<Parameters<ReceiveSkillCast>>
+  private readonly feed: LobbyFeed<Parameters<ReceiveSkillCast>>
   private sequence = 0
   private publishedRevision: number | null = null
   private connection = 0
@@ -24,8 +25,9 @@ class SkillChannel {
     private readonly database: Database,
     private readonly uid: Uid,
     private readonly now: () => number,
+    feeds: FeedRegistry,
   ) {
-    this.feed = new GatedFeed((receive) =>
+    this.feed = new LobbyFeed(feeds, 'detect', RTDB_PATHS.skillFx, (receive) =>
       watchFreshChildren(
         {
           database,
@@ -38,10 +40,6 @@ class SkillChannel {
         receive,
       ),
     )
-  }
-
-  setOpen(open: boolean): void {
-    this.feed.setOpen(open)
   }
 
   watch(receive: ReceiveSkillCast): Dispose {
