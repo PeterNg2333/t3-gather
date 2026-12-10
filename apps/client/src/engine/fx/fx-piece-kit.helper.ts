@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { alphaCap, blendOf, type PieceContext } from './fx-piece.types.ts'
 
-const KIT = { bodyLiftPx: 22, groundSquash: 0.5, fadeMinMs: 80, fadeMaxMs: 320 } as const
+const KIT = { bodyLiftPx: 22, fadeMinMs: 80, fadeMaxMs: 320 } as const
 
 type Image = Phaser.GameObjects.Image
 type Container = Phaser.GameObjects.Container
@@ -46,11 +46,7 @@ const groundImage = (
   at: Point = context.anchor,
 ): { holder: Container; image: Image } => {
   const holder = context.track(
-    context.scene.add
-      .container(at.x, at.y)
-      .setDepth(context.depth)
-      .setScale(1, KIT.groundSquash)
-      .setAlpha(0),
+    context.scene.add.container(at.x, at.y).setDepth(context.depth).setAlpha(0),
   )
   const image = context.scene.add
     .image(0, 0, texture)
