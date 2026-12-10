@@ -54,6 +54,7 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
     await signInAs(page, 'alice')
     await signInAs(teammate, 'bob')
     for (const player of [page, teammate]) {
+      await player.bringToFront()
       await openFarm(player)
       await player.getByRole('button', { name: 'Exit game', exact: true }).click()
     }
