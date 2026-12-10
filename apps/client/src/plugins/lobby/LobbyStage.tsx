@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
+import { mountBackgroundScene } from '@/engine/background-scene.helper.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { describeLobby } from './lobby.helper.ts'
 
@@ -18,7 +19,7 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
     if (!element) return
     void import('./lobby.mount.ts')
       .then(({ mountLobby }) => {
-        if (!disposed) unmount = mountLobby(element, ctx, lobby)
+        if (!disposed) unmount = mountBackgroundScene(() => mountLobby(element, ctx, lobby))
       })
       .catch((error: Error) => ctx.host.toast(`Office: ${error.message}`, { tone: 'error' }))
     const stopState = lobby.subscribe((state) => {
