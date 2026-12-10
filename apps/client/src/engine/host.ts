@@ -8,6 +8,7 @@ import type { Dispose } from '@/shared/types.ts'
 const HOST_CONFIG = {
   defaultBackground: '#101820',
   minCanvasSizePx: 1,
+  defaultFps: 60,
 } as const
 
 type PhaserNamespace = typeof Phaser
@@ -98,7 +99,7 @@ class PhaserHost implements PhaserHandle {
       const renderer = game.renderer
       const extension =
         renderer && 'gl' in renderer ? renderer.gl?.getExtension('WEBGL_lose_context') : null
-      game.loop.tick()
+      game.step(performance.now(), 0)
       extension?.loseContext()
     })
   }
@@ -153,6 +154,10 @@ class PhaserHost implements PhaserHandle {
       backgroundColor: this.options.background ?? HOST_CONFIG.defaultBackground,
       banner: false,
       audio: { noAudio: true },
+      fps: {
+        target: this.options.fps ?? HOST_CONFIG.defaultFps,
+        limit: this.options.fps ?? HOST_CONFIG.defaultFps,
+      },
       scale: { mode: this.options.fixedSize ? phaser.Scale.NONE : phaser.Scale.RESIZE },
       scene: this.options.scenes,
       callbacks: { postBoot: onPostBoot },
@@ -224,6 +229,7 @@ const mountPhaser =
         {
           scenes: options.scenes(runtime),
           label: options.label,
+          fps: options.fps,
           background: options.background,
           dom: options.dom,
           fixedSize: options.fixedSize,

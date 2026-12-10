@@ -321,6 +321,13 @@ interface PeerSession {
 
 ## 6. Firebase Budget Rules
 
+### Canvas Frame Rate
+
+`PhaserHost` and `mountPhaser()` accept `fps: 30 | 60`. The default target and hard limit are 60 frames per second.
+The Farm canvas selects 30. Use 60 for spatial movement or action games. Use 30 for mostly static scenes.
+React panels have no Phaser loop. Separate React animations keep their own timing. Hidden Phaser scenes stop their loops.
+Rendering limits do not change simulation ticks or network update rates. Archetypes do not select these limits automatically.
+
 1. Run `pnpm measure:budget` before and after a sync change. Compare the files in `.state/budget/`.
 2. If a listener follows data that you do not show or detect, remove it.
 3. If one write changes data that most players do not look at, move that data to a part.

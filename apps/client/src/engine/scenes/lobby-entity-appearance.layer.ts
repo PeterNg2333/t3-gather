@@ -1,5 +1,6 @@
 import { personalKey, personalAssetKey, appearanceKey } from './personal-appearance-key.helper.ts'
 import { normalizeAvatarSpec } from '@/engine/avatar.ts'
+import { InterestTracker, type Point } from '@/engine/interest.helper.ts'
 import type { LobbyEntity } from '@/engine/types.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
 import { hexToNumber } from './lobby-art.helper.ts'
@@ -17,6 +18,12 @@ import {
 } from './lobby-entity-base.layer.ts'
 
 export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
+  private readonly interest = new InterestTracker<string>({
+    enter: ENTITY_LAYER_CONFIG.interestTiles.enter * this.tileSize,
+    leave: ENTITY_LAYER_CONFIG.interestTiles.leave * this.tileSize,
+  })
+  private interestView: ReadonlySet<string> = new Set<string>()
+
   protected applyAppearance(node: EntityNode, activeNamespace: string): void {
     const ref = node.entity.appearanceRef
     const identity = appearanceKey(ref)
@@ -65,7 +72,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       ref.source === 'official'
         ? findOfficialAppearance(this.appearancePackages, ref)
         : this.personalManifests.get(personalKey(ref))
-    if (ref.source === 'personal' && !manifest && this.personalInView(node))
+    if (ref.source === 'personal' && !manifest && this.isInView(node))
       this.ensurePersonalManifest(ref, namespace)
     if (!manifest || manifest.versionId !== ref.versionId) return false
     if (!this.applyManifestAppearance(node, manifest, ref, namespace)) return false
@@ -154,7 +161,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
   ): boolean {
     node.appearanceReady = false
     node.sprite.setVisible(false)
-    if (ref.source === 'personal' && !this.personalInView(node)) return false
+    if (ref.source === 'personal' && !this.isInView(node)) return false
     const textures = manifest.payloads
       .filter((payload) => payload.layer !== 'thumbnail')
       .map((payload) => this.appearanceTexture(node, manifest, ref, payload.id, namespace))
@@ -247,20 +254,85 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     node.renderedActionSheet = true
   }
 
-  protected personalInView(node: EntityNode): boolean {
-    if (node.entity.isSelf) return true
-    const placement = entityPlacement(
-      { x: node.entity.motion.px, y: node.entity.motion.py },
-      this.tileSize,
+  protected isInView(node: EntityNode): boolean {
+    return node.entity.isSelf === true || this.interestView.has(node.entity.id)
+  }
+
+  protected refreshInterest(entities: Iterable<LobbyEntity>): readonly string[] {
+    const change = this.interest.update(
+      this.scene.cameras.main.worldView,
+      this.interestPoints(entities),
     )
-    const view = this.scene.cameras.main.worldView
-    const margin = this.tileSize * 2
-    return (
-      placement.x >= view.left - margin &&
-      placement.x <= view.right + margin &&
-      placement.y >= view.top - margin &&
-      placement.y <= view.bottom + margin
-    )
+    this.interestView = change.inView
+    for (const entityId of change.left) {
+      const node = this.nodes.get(entityId)
+      if (node) this.cull(node)
+    }
+    return change.entered
+  }
+
+  private *interestPoints(entities: Iterable<LobbyEntity>): Generator<readonly [string, Point]> {
+    for (const entity of entities) {
+      if (entity.isSelf) continue
+      yield [
+        entity.id,
+        entityPlacement({ x: entity.motion.px, y: entity.motion.py }, this.tileSize),
+      ]
+    }
+  }
+
+  protected cull(node: EntityNode): void {
+    const { motion } = node.entity
+    const placement = entityPlacement({ x: motion.px, y: motion.py }, this.tileSize)
+    node.sprite.setPosition(placement.x, placement.y)
+    node.effectAction = node.entity.action
+    if (node.culled) return
+    node.culled = true
+    node.sprite.setVisible(false).setActive(false)
+    node.overlay?.setVisible(false)
+    this.chrome.setVisible(node.entity.id, false)
+    this.mounts.remove(node.entity.id)
+    this.releaseCulledAppearance(node)
+  }
+
+  protected prunePersonalTextures(): void {
+    const now = Date.now()
+    this.lastPersonalPruneAt = now
+    for (const [key, record] of this.personalTextureBytes) {
+      if (now - record.usedAt < 5_000 || this.pendingAppearanceAssets.has(key)) continue
+      if (this.personalTextureInView(key)) continue
+      if ([...this.nodes.values()].some((node) => node.sprite.texture.key === key)) continue
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
+      this.personalTextureBytes.delete(key)
+      this.personalTextureKeys.delete(key)
+    }
+  }
+
+  protected personalTextureInView(textureKey: string): boolean {
+    return [...this.nodes.values()].some((node) => {
+      const ref = node.entity.appearanceRef
+      if (ref?.source !== 'personal' || !this.isInView(node)) return false
+      const manifest = this.personalManifests.get(personalKey(ref))
+      return (
+        manifest?.payloads.some(
+          (payload) =>
+            payload.layer !== 'thumbnail' &&
+            this.avatarService.textureForAsset(
+              personalAssetKey(ref, payload.id),
+              this.activeNamespace,
+            ) === textureKey,
+        ) ?? false
+      )
+    })
+  }
+
+  private releaseCulledAppearance(node: EntityNode): void {
+    if (!this.personalTextureKeys.has(node.sprite.texture.key)) return
+    if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
+    node.sprite.setTexture(this.ensurePlaceholder())
+    node.appearanceReady = false
+    node.appearanceFrameKey = null
+    node.animationAction = null
   }
 
   protected reservePersonalTexture(key: string, bytes: number): boolean {
