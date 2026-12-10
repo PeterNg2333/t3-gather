@@ -69,6 +69,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
   private readonly storage: PersonalAppearanceStorage
   private readonly importStorage: PersonalAppearanceImportStorage
   private readonly verifier = new PersonalPayloadVerifier()
+  private generation = 0
 
   constructor(
     private readonly firestore: Firestore,
@@ -80,6 +81,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
   }
 
   async clear(): Promise<void> {
+    this.generation += 1
     this.authorized.clear()
     this.known.clear()
     await this.content.clear()
@@ -338,6 +340,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     if (ref.source !== 'personal') return null
     const access = this.authorized.get(refKey(ref))
     if (!access || access.until <= Date.now()) return null
+    const generation = this.generation
     const declared = access.manifest.payloads.find((item) => item.id === payloadId)
     if (!declared) return null
     const key = contentKey({
@@ -354,9 +357,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
       () => this.download(ref, access, declared, key),
       priority,
     )
-    return blob && this.authorized.get(refKey(ref)) === access && access.until > Date.now()
-      ? blob
-      : null
+    return blob && this.generation === generation && access.until > Date.now() ? blob : null
   }
 
   private async download(
@@ -365,6 +366,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     declared: DeclaredPayload,
     key: string,
   ): Promise<Blob | null> {
+    const generation = this.generation
     const location = await access.locate()
     const payloadRef = location?.slot
       ? this.storage.payloadRef(ref.ownerUid, location.slot, declared.id)
@@ -384,7 +386,7 @@ class PersonalAppearanceAdapter implements PersonalAppearancePort {
     if (data?.mime !== declared.mime || data?.sha256 !== declared.sha256) return null
     const blob = blobFromBytes(value, declared.mime)
     if (!(await this.verifier.verify(blob, declared, key))) return null
-    return this.authorized.get(refKey(ref)) === access && access.until > Date.now() ? blob : null
+    return this.generation === generation && access.until > Date.now() ? blob : null
   }
 }
 

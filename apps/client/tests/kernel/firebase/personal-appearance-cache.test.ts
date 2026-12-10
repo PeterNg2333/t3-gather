@@ -11,6 +11,7 @@ const firestore = vi.hoisted(() => ({
   server: new Map<string, unknown>(),
   cache: new Map<string, unknown>(),
   serverReads: [] as string[],
+  payloadWait: Promise.resolve(),
 }))
 
 vi.mock('firebase/firestore', async (importOriginal) => {
@@ -27,6 +28,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     }),
     getDocFromServer: vi.fn(async ({ path }: { path: string }) => {
       firestore.serverReads.push(path)
+      if (path.includes('/payloads/')) await firestore.payloadWait
       const data = firestore.server.get(path)
       if (data !== undefined) firestore.cache.set(path, data)
       return snapshot(path, data)
@@ -142,6 +144,7 @@ beforeEach(async () => {
   firestore.server.clear()
   firestore.cache.clear()
   firestore.serverReads.length = 0
+  firestore.payloadWait = Promise.resolve()
   await seed()
 })
 
@@ -150,6 +153,53 @@ afterEach(() => {
 })
 
 describe('personal appearance content cache', () => {
+  test('manifest refreshes also preserve a payload still downloading from Firestore', async () => {
+    const adapter = adapterOn(new IDBFactory())
+    await adapter.manifest(ref)
+    let release: () => void = () => {}
+    firestore.payloadWait = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const downloading = adapter.payload(ref, 'base')
+    await vi.waitFor(() =>
+      expect(firestore.serverReads).toContain(`${root}/versions/s1/payloads/base`),
+    )
+    await adapter.manifest(ref)
+    release()
+    expect((await downloading)?.size).toBe(PNG.byteLength)
+  })
+
+  test('another view refreshing the manifest does not cancel an authorized payload', async () => {
+    const content = storeOn(new IDBFactory())
+    const adapter = new PersonalAppearanceAdapter({} as Firestore, 'viewer-uid', content)
+    await adapter.manifest(ref)
+    let complete: (blob: Blob) => void = () => {}
+    const pending = new Promise<Blob>((resolve) => {
+      complete = resolve
+    })
+    vi.spyOn(content, 'load').mockReturnValueOnce(pending)
+    const downloading = adapter.payload(ref, 'base')
+    await adapter.manifest(ref)
+    complete(new Blob([PNG], { type: 'image/png' }))
+    expect((await downloading)?.size).toBe(PNG.byteLength)
+  })
+
+  test('sign-out still rejects a payload that finishes after authorization is cleared', async () => {
+    const content = storeOn(new IDBFactory())
+    const adapter = new PersonalAppearanceAdapter({} as Firestore, 'viewer-uid', content)
+    await adapter.manifest(ref)
+    let complete: (blob: Blob) => void = () => {}
+    const pending = new Promise<Blob>((resolve) => {
+      complete = resolve
+    })
+    vi.spyOn(content, 'load').mockReturnValueOnce(pending)
+    const downloading = adapter.payload(ref, 'base')
+    await adapter.clear()
+    await adapter.manifest(ref)
+    complete(new Blob([PNG], { type: 'image/png' }))
+    expect(await downloading).toBeNull()
+  })
+
   test('a second view of the same appearance makes zero Firestore server reads', async () => {
     const factory = new IDBFactory()
     const first = adapterOn(factory)

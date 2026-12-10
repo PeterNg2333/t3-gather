@@ -25,6 +25,8 @@ Each piece of state belongs to exactly one tier. A game declares the tiers it us
 
 If a value can change, it is not `content`. If a value must survive a reload for other players, it is not `live` or `peer`.
 
+Firestore retains a persistent cache across reloads. `DataPort` subscriptions deliver only snapshots that the server confirms and that contain no pending writes. They wait for confirmation after a reload or connection loss. This prevents old cached data from changing account state or triggering game actions. Immutable content can load directly from the device cache.
+
 ## 3. Game Archetypes
 
 Select the archetype that matches your game. The archetype tells you which tiers to declare.
@@ -356,7 +358,7 @@ If a maintainer enables one, use a callable function with authentication and App
 | Partitioned room              | Planned | —                                                                                    |
 | Feed registry                 | Planned | —                                                                                    |
 | Interest tracker              | Planned | —                                                                                    |
-| Content store                 | Planned | —                                                                                    |
+| Content store                 | Done    | `apps/client/src/kernel/host/content-store.service.ts`                               |
 | Tokens                        | Planned | —                                                                                    |
 | Live channels                 | Planned | —                                                                                    |
 | Peer sessions in the kernel   | Planned | —                                                                                    |

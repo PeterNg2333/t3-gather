@@ -73,8 +73,11 @@ class FirestoreAdapter implements DataPort {
     const target = this.docRef(ref)
     return onSnapshot(
       target,
-      (snapshot) =>
-        receive(decodeDoc(schemaFor<TName>(ref), snapshot.data(SNAPSHOT_OPTIONS), target.path)),
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return
+        receive(decodeDoc(schemaFor<TName>(ref), snapshot.data(SNAPSHOT_OPTIONS), target.path))
+      },
       fail,
     )
   }
@@ -92,13 +95,16 @@ class FirestoreAdapter implements DataPort {
     ]
     return onSnapshot(
       query(this.collectionRef(spec), ...constraints),
-      (snapshot) =>
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return
         receive(
           snapshot.docs.flatMap((entry) => {
             const data = decodeDoc(schema, entry.data(SNAPSHOT_OPTIONS), entry.ref.path)
             return data ? [{ id: entry.id, data }] : []
           }),
-        ),
+        )
+      },
       fail,
     )
   }

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -7,9 +8,18 @@ const projectId = 'demo-t3-gather'
 const authPort = Number(process.env.VITE_FIREBASE_AUTH_EMULATOR_PORT ?? 9099)
 const firestorePort = Number(process.env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT ?? 8080)
 const adminHeaders = { Authorization: 'Bearer owner' }
-const imageUrl =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWL6n8bwHwAAAP//t07F4gAAAAZJREFUAwAGPAJnX5i+PwAAAABJRU5ErkJggg=='
 const actionUrl = `data:image/png;base64,${readFileSync(fileURLToPath(new URL('../fixtures/legacy-actions.png', import.meta.url))).toString('base64')}`
+
+const legacyImage = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 64
+    canvas.height = 64
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#2f85d5'
+    context.fillRect(0, 0, 64, 64)
+    return canvas.toDataURL('image/png')
+  })
 
 test('old Replace image becomes a personal package and remains selectable after reload', async ({
   page,
@@ -19,6 +29,7 @@ test('old Replace image becomes a personal package and remains selectable after 
   const account = `avatar-patch-${crypto.randomUUID().slice(0, 8)}`
   const email = `${account}@team.example.com`
   await signInAs(page, account, { email })
+  const imageUrl = await legacyImage(page)
   const accountsResponse = await request.get(
     `http://127.0.0.1:${authPort}/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,
     { headers: adminHeaders },
@@ -53,17 +64,18 @@ test('old Replace image becomes a personal package and remains selectable after 
   await page.getByRole('button', { name: 'Open appearance gallery' }).click()
   const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
   const card = gallery.getByRole('button', { name: 'Preview my appearance' })
-  await expect(card).toContainText('Original avatar')
+  await expect(card).toContainText('Original avatar', { timeout: 30_000 })
   await card.click()
   await expect(gallery.getByLabel('Appearance details')).toContainText('Original avatar')
   await expect
     .poll(() =>
       gallery.locator('canvas[aria-label="idle facing down preview"]').evaluate((canvas) => {
         const surface = canvas as HTMLCanvasElement
-        return surface.getContext('2d')?.getImageData(0, 0, 1, 1).data[3] ?? 0
+        const pixels = surface.getContext('2d')?.getImageData(0, 0, surface.width, surface.height)
+        return pixels?.data.some((alpha, index) => index % 4 === 3 && alpha > 0) ?? false
       }),
     )
-    .toBeGreaterThan(0)
+    .toBe(true)
   const memberResponse = await request.get(memberUrl, { headers: adminHeaders })
   expect(memberResponse.ok()).toBe(true)
   const member = (await memberResponse.json()) as {
@@ -94,6 +106,7 @@ test('old image and action sheet join Gallery without replacing Studio selection
   const account = `legacy-pair-${crypto.randomUUID().slice(0, 8)}`
   const email = `${account}@team.example.com`
   await signInAs(page, account, { email })
+  const imageUrl = await legacyImage(page)
   const accountsResponse = await request.get(
     `http://127.0.0.1:${authPort}/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,
     { headers: adminHeaders },
@@ -169,6 +182,7 @@ test('old image and action sheet join Gallery without replacing Studio selection
   const gallery = page.getByRole('dialog', { name: 'Appearance gallery' })
   await expect(gallery.getByRole('button', { name: 'Preview my appearance' })).toContainText(
     'Original avatar',
+    { timeout: 30_000 },
   )
   const actions = gallery.getByRole('button', { name: 'Preview Original actions' })
   await expect(actions).toBeVisible()
@@ -196,7 +210,7 @@ test('old image and action sheet join Gallery without replacing Studio selection
     'official',
   )
   await gallery.getByRole('button', { name: 'Apply my appearance' }).click()
-  await expect(gallery).not.toBeVisible()
+  await expect(gallery).not.toBeVisible({ timeout: 30_000 })
   const after = await request.get(memberUrl, { headers: adminHeaders })
   expect((await after.json()).fields.appearanceRef.mapValue.fields.packageId.stringValue).toBe(
     'original-actions',
@@ -208,7 +222,9 @@ test('old image and action sheet join Gallery without replacing Studio selection
   await expect(page.getByRole('button', { name: 'Preview my appearance' })).toContainText(
     'Original actions',
   )
-  await expect(page.getByRole('button', { name: 'Preview Original avatar' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Preview Original avatar' })).toBeVisible({
+    timeout: 30_000,
+  })
   const clearSelection = await request.patch(`${memberUrl}?updateMask.fieldPaths=appearanceRef`, {
     headers: adminHeaders,
     data: { fields: {} },
