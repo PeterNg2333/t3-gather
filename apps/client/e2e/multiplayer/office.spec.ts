@@ -180,9 +180,6 @@ test('eight Google players walk, throw, and exchange group and private messages'
     console.error(error)
     throw error
   } finally {
-    await Promise.race([
-      Promise.all(contexts.map((context) => context.close())),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ])
+    await Promise.all(contexts.map((context) => context.close()))
   }
 })
