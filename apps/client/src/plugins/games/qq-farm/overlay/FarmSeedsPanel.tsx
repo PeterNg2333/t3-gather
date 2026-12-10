@@ -7,7 +7,6 @@ import type { CropId, FarmAction, PlayerFarm, PlotState } from '../model/types.t
 import { FarmMarketItem } from './FarmMarketItem.tsx'
 import { FarmPurchaseConfirm } from './FarmPurchaseConfirm.tsx'
 import { seedOffer } from './seed-offer.helper.ts'
-import { marketText } from './market-text.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 interface FarmSeedsPanelProps {
@@ -32,7 +31,7 @@ const FarmSeedsPanel = ({ farm, busy, mode, plot, onPlant, onDispatch }: FarmSee
       return t('soilRequired', { soil: soilName(locale, crop.minSoil) })
     if (mode === 'plant' && owned > 0) return ''
     if (crop.source === 'workshop') return t('workshopOnly')
-    if (owned >= 999) return marketText(locale, 'stockFull')
+    if (owned >= 999) return t('marketStockFull')
     return (farm?.coins ?? 0) < crop.seedCost ? t('notEnoughCoins') : ''
   }
   if (pending) {
@@ -55,14 +54,14 @@ const FarmSeedsPanel = ({ farm, busy, mode, plot, onPlant, onDispatch }: FarmSee
           setPending(null)
         }}
       >
-        {mode === 'plant' && <p>{marketText(locale, 'buyAndPlant')}</p>}
+        {mode === 'plant' && <p>{t('marketBuyAndPlant')}</p>}
       </FarmPurchaseConfirm>
     )
   }
   return (
     <>
       <p className="farm-muted farm-market-hint">
-        {marketText(locale, mode === 'plant' ? 'chooseSeed' : 'catalogHint')}
+        {t(mode === 'plant' ? 'marketChooseSeed' : 'marketCatalogHint')}
       </p>
       <div className="farm-market-grid" data-market="seeds">
         {CROP_IDS.filter((id) => showLocked || CROP_CATALOG[id].unlockLevel <= level).map((id) => {

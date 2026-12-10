@@ -2,11 +2,38 @@ import { useState } from 'react'
 import { CROP_IDS } from '../model/crops.catalog.ts'
 import { cropName, farmCountdown } from '../model/locale.helper.ts'
 import { getProgress } from '../model/progression.helper.ts'
-import { trainingOffer, type TrainingDomain } from '../model/progression-training.helper.ts'
+import {
+  TRAINING_CONFIG,
+  trainingOffer,
+  type TrainingDomain,
+} from '../model/progression-training.helper.ts'
 import { xpForNextLevel } from '../model/growth.helper.ts'
 import type { CropId } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
+import { trainingBlock } from './training-block.helper.ts'
+
+interface TrainingReviewProps {
+  prompt: string
+  disabled: boolean
+  onConfirm(): void
+  onCancel(): void
+}
+
+const FarmTrainingReview = ({ prompt, disabled, onConfirm, onCancel }: TrainingReviewProps) => {
+  const { t } = useFarmLocale()
+  return (
+    <div className="farm-training-review" role="group" aria-label={t('trainingReview')}>
+      <p>{prompt}</p>
+      <button type="button" className="farm-button" disabled={disabled} onClick={onConfirm}>
+        {t('trainingConfirm')}
+      </button>
+      <button type="button" className="farm-button secondary" onClick={onCancel}>
+        {t('marketCancel')}
+      </button>
+    </div>
+  )
+}
 
 const FarmTrainingPanel = ({
   overlay,
@@ -24,33 +51,25 @@ const FarmTrainingPanel = ({
   const offer = trainingOffer(farm, domain, overlay.now)
   const progress = getProgress(farm, domain)
   const held = farm?.barn[cropId] ?? 0
-  const tc = locale === 'tc'
-  const reason = !overlay.own
-    ? t('ownFarmOnly')
-    : overlay.snapshot.busy || !farm
-      ? t('actionBusy')
-      : offer.capped
-        ? t('raiseFarmForDomain', { n: progress.level + 1, name: t(domain) })
-        : offer.remaining === 0
-          ? tc
-            ? '今天的訓練已完成。'
-            : 'All training sessions are used today.'
-          : overlay.now < offer.nextAt
-            ? `${tc ? '下次訓練：' : 'Next session: '}${farmCountdown(locale, offer.nextAt - overlay.now)}`
-            : farm.coins < offer.cost
-              ? t('notEnoughCoins')
-              : held < offer.cropQuantity
-                ? tc
-                  ? '所選作物數量不足。'
-                  : 'Not enough of the selected crop.'
-                : ''
+  const crop = cropName(locale, cropId)
+  const blocked = trainingBlock({
+    own: overlay.own,
+    busy: overlay.snapshot.busy,
+    farm,
+    offer,
+    held,
+    now: overlay.now,
+  })
+  const reason = blocked
+    ? t(blocked, {
+        n: progress.level + 1,
+        name: t(domain),
+        time: farmCountdown(locale, offer.nextAt - overlay.now),
+      })
+    : ''
   return (
     <section className="farm-training" aria-label={t('training')}>
-      <p>
-        {tc
-          ? '用金幣和任意已收成作物練習，逐步增加經驗。'
-          : 'Practice with coins and any harvested crop to gain experience gradually.'}
-      </p>
+      <p>{t('trainingIntro')}</p>
       <strong>{t('domainLevel', { name: t(domain), level: progress.level })}</strong>
       <progress
         value={progress.xp}
@@ -58,7 +77,7 @@ const FarmTrainingPanel = ({
         aria-label={t('domainProgress', { name: t(domain) })}
       />
       <label>
-        {tc ? '使用作物' : 'Use crop'}
+        {t('trainingCrop')}
         <select
           value={cropId}
           disabled={reviewing || !overlay.own || overlay.snapshot.busy || offer.capped}
@@ -76,53 +95,39 @@ const FarmTrainingPanel = ({
       </label>
       <dl>
         <div>
-          <dt>{tc ? '每次費用' : 'Session cost'}</dt>
+          <dt>{t('trainingCost')}</dt>
           <dd>
-            {offer.cost.toLocaleString()} 🪙 + {offer.cropQuantity} × {cropName(locale, cropId)}
+            {offer.cost.toLocaleString()} 🪙 + {offer.cropQuantity} × {crop}
           </dd>
         </div>
         <div>
-          <dt>{tc ? '獲得經驗' : 'Experience'}</dt>
+          <dt>{t('trainingXp')}</dt>
           <dd>+{offer.xp.toLocaleString()} XP</dd>
         </div>
         <div>
-          <dt>{tc ? '今日剩餘' : 'Sessions left today'}</dt>
-          <dd>{offer.remaining} / 3</dd>
+          <dt>{t('trainingLeft')}</dt>
+          <dd>
+            {offer.remaining} / {TRAINING_CONFIG.dailySessions}
+          </dd>
         </div>
       </dl>
-      <small>
-        {tc
-          ? '每次相隔 1 小時，每日最多 3 次。每日 00:00 JST 重設。'
-          : 'One hour between sessions. Up to three sessions per day. Resets at 00:00 JST.'}
-      </small>
+      <small>{t('trainingRules', { n: TRAINING_CONFIG.dailySessions })}</small>
       {reason && <p role="status">{reason}</p>}
       {reviewing ? (
-        <div
-          className="farm-training-review"
-          role="group"
-          aria-label={tc ? '確認訓練' : 'Review training'}
-        >
-          <p>
-            {tc
-              ? `消耗 ${offer.cost.toLocaleString()} 金幣及 ${offer.cropQuantity} 份${cropName(locale, cropId)}？`
-              : `Spend ${offer.cost.toLocaleString()} coins and ${offer.cropQuantity} ${cropName(locale, cropId)}?`}
-          </p>
-          <button
-            type="button"
-            className="farm-button"
-            disabled={Boolean(reason)}
-            onClick={() => {
-              if (reason) return
-              overlay.dispatch({ type: 'train-domain', domain, cropId })
-              review(false)
-            }}
-          >
-            {tc ? '確認訓練' : 'Confirm training'}
-          </button>
-          <button type="button" className="farm-button secondary" onClick={() => review(false)}>
-            {tc ? '取消' : 'Cancel'}
-          </button>
-        </div>
+        <FarmTrainingReview
+          prompt={t('trainingPrompt', {
+            coins: offer.cost.toLocaleString(),
+            n: offer.cropQuantity,
+            crop,
+          })}
+          disabled={Boolean(reason)}
+          onConfirm={() => {
+            if (reason) return
+            overlay.dispatch({ type: 'train-domain', domain, cropId })
+            review(false)
+          }}
+          onCancel={() => review(false)}
+        />
       ) : (
         <button
           className="farm-button"

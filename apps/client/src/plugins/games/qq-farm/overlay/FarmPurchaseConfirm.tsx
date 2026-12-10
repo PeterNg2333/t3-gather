@@ -1,11 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { CurrencyKind } from '../model/types.ts'
 import {
+  currencySymbol,
   marketPurchaseLimit,
+  tradeIssue,
   validTradeQuantity,
   type MarketCurrencyOffer,
 } from './market-offer.helper.ts'
-import { marketText } from './market-text.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 interface FarmPurchaseConfirmProps {
@@ -22,6 +23,112 @@ interface FarmPurchaseConfirmProps {
   onCancel(): void
 }
 
+const useConfirmFocus = (ref: RefObject<HTMLElement | null>) =>
+  useEffect(() => {
+    const opener = document.activeElement
+    const dialog = ref.current?.parentElement?.closest<HTMLElement>('[role="dialog"]')
+    ref.current?.querySelector<HTMLButtonElement>('[data-farm-confirm-cancel]')?.focus()
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+      else if (dialog?.isConnected)
+        dialog.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+    }
+  }, [ref])
+
+const FarmTradeQuantity = ({
+  editable,
+  quantity,
+  limit,
+  onChange,
+}: {
+  editable: boolean
+  quantity: number
+  limit: number
+  onChange(quantity: number): void
+}) => {
+  const { t } = useFarmLocale()
+  if (!editable)
+    return (
+      <p>
+        {t('marketQuantity')}: ×{quantity}
+      </p>
+    )
+  return (
+    <label className="farm-trade-quantity">
+      {t('marketQuantity')}
+      <input
+        type="number"
+        min={1}
+        max={Math.max(1, limit)}
+        step={1}
+        value={quantity}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
+  )
+}
+
+const FarmTradeCurrencies = ({
+  offers,
+  selected,
+  onSelect,
+}: {
+  offers: readonly MarketCurrencyOffer[]
+  selected: CurrencyKind | undefined
+  onSelect(currency: CurrencyKind): void
+}) => {
+  const { t } = useFarmLocale()
+  if (offers.length < 2) return null
+  return (
+    <div className="farm-tabs" role="group" aria-label={t('marketCurrency')}>
+      {offers.map((entry) => (
+        <button
+          key={entry.currency}
+          type="button"
+          aria-pressed={entry.currency === selected}
+          onClick={() => onSelect(entry.currency)}
+        >
+          {currencySymbol(entry.currency)} {entry.unitPrice}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const FarmTradeSummary = ({
+  offer,
+  total,
+  selling,
+  issue,
+}: {
+  offer: MarketCurrencyOffer | undefined
+  total: number
+  selling: boolean
+  issue: string
+}) => {
+  const { t } = useFarmLocale()
+  const symbol = currencySymbol(offer?.currency)
+  return (
+    <>
+      <p className="farm-trade-total" aria-live="polite">
+        {t('marketTotal')}: {selling ? '+' : ''}
+        {Number.isFinite(total) ? total.toLocaleString() : 0} {symbol}
+      </p>
+      {offer && (
+        <p className="farm-muted">
+          {t(selling ? 'marketBalance' : 'marketAfter')}:{' '}
+          {(offer.balance + (selling ? total : -total)).toLocaleString()} {symbol}
+        </p>
+      )}
+      {issue && (
+        <p className="farm-hint" role="status">
+          {issue}
+        </p>
+      )}
+    </>
+  )
+}
+
 const FarmPurchaseConfirm = ({
   name,
   imageUrl,
@@ -35,27 +142,20 @@ const FarmPurchaseConfirm = ({
   onConfirm,
   onCancel,
 }: FarmPurchaseConfirmProps) => {
-  const { locale, t } = useFarmLocale()
-  const [quantity, setQuantity] = useState(kind === 'sell' ? Math.max(1, quantityLimit) : 1)
+  const { t } = useFarmLocale()
+  const selling = kind === 'sell'
+  const [quantity, setQuantity] = useState(selling ? Math.max(1, quantityLimit) : 1)
   const [currency, setCurrency] = useState<CurrencyKind>(offers[0]?.currency ?? 'coins')
   const ref = useRef<HTMLElement>(null)
   const titleId = useId()
+  useConfirmFocus(ref)
   const offer = offers.find((entry) => entry.currency === currency) ?? offers[0]
   const amount = fixedQuantity ?? quantity
-  const limit = kind === 'sell' ? quantityLimit : marketPurchaseLimit(offer, quantityLimit)
+  const limit = selling ? quantityLimit : marketPurchaseLimit(offer, quantityLimit)
   const valid = validTradeQuantity(amount, limit)
   const total = amount * (offer?.unitPrice ?? 0)
-  const symbol = offer?.currency === 'vouchers' ? '🎟' : '🪙'
-  useEffect(() => {
-    const opener = document.activeElement
-    const dialog = ref.current?.parentElement?.closest<HTMLElement>('[role="dialog"]')
-    ref.current?.querySelector<HTMLButtonElement>('[data-farm-confirm-cancel]')?.focus()
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
-      else if (dialog?.isConnected)
-        dialog.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
-    }
-  }, [])
+  const issue = reason || (valid ? '' : t(tradeIssue(offer, limit)))
+  const blocked = disabled || Boolean(issue) || !offer
   return (
     <section
       ref={ref}
@@ -65,61 +165,20 @@ const FarmPurchaseConfirm = ({
       aria-labelledby={titleId}
       data-farm-confirm
     >
-      <h3 id={titleId}>{marketText(locale, kind === 'buy' ? 'confirmBuy' : 'confirmSell')}</h3>
+      <h3 id={titleId}>{t(selling ? 'marketConfirmSell' : 'marketConfirmBuy')}</h3>
       <div className="farm-trade-preview">
         {imageUrl && <img src={imageUrl} alt="" />}
         <strong>{name}</strong>
       </div>
       {children}
-      {fixedQuantity === undefined && quantityLimit > 1 ? (
-        <label className="farm-trade-quantity">
-          {marketText(locale, 'quantity')}
-          <input
-            type="number"
-            min={1}
-            max={Math.max(1, limit)}
-            step={1}
-            value={quantity}
-            onChange={(event) => setQuantity(Number(event.target.value))}
-          />
-        </label>
-      ) : (
-        <p>
-          {marketText(locale, 'quantity')}: ×{amount}
-        </p>
-      )}
-      {offers.length > 1 && (
-        <div className="farm-tabs" role="group" aria-label={marketText(locale, 'currency')}>
-          {offers.map((entry) => (
-            <button
-              key={entry.currency}
-              type="button"
-              aria-pressed={entry.currency === offer?.currency}
-              onClick={() => setCurrency(entry.currency)}
-            >
-              {entry.currency === 'coins' ? '🪙' : '🎟'} {entry.unitPrice}
-            </button>
-          ))}
-        </div>
-      )}
-      <p className="farm-trade-total" aria-live="polite">
-        {marketText(locale, 'total')}: {kind === 'sell' ? '+' : ''}
-        {Number.isFinite(total) ? total.toLocaleString() : 0} {symbol}
-      </p>
-      {offer && (
-        <p className="farm-muted">
-          {marketText(locale, kind === 'buy' ? 'after' : 'balance')}:{' '}
-          {(offer.balance + (kind === 'sell' ? total : -total)).toLocaleString()} {symbol}
-        </p>
-      )}
-      {(reason || !valid) && (
-        <p className="farm-hint" role="status">
-          {reason ||
-            (offer && offer.balance < offer.unitPrice
-              ? t('notEnoughCoins')
-              : marketText(locale, limit === 0 ? 'stockFull' : 'invalidQuantity'))}
-        </p>
-      )}
+      <FarmTradeQuantity
+        editable={fixedQuantity === undefined && quantityLimit > 1}
+        quantity={amount}
+        limit={limit}
+        onChange={setQuantity}
+      />
+      <FarmTradeCurrencies offers={offers} selected={offer?.currency} onSelect={setCurrency} />
+      <FarmTradeSummary offer={offer} total={total} selling={selling} issue={issue} />
       <div className="farm-actions">
         <button
           type="button"
@@ -127,17 +186,17 @@ const FarmPurchaseConfirm = ({
           data-farm-confirm-cancel
           onClick={onCancel}
         >
-          {marketText(locale, 'cancel')}
+          {t('marketCancel')}
         </button>
         <button
           type="button"
           className="farm-button"
-          disabled={disabled || !!reason || !valid || !offer}
+          disabled={blocked}
           onClick={() => {
-            if (valid && offer && !disabled && !reason) onConfirm(amount, offer.currency)
+            if (!blocked && offer) onConfirm(amount, offer.currency)
           }}
         >
-          {t(kind === 'buy' ? 'buy' : 'sell')}
+          {t(selling ? 'sell' : 'buy')}
         </button>
       </div>
     </section>

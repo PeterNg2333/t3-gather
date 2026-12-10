@@ -7,7 +7,6 @@ import type { FarmAction, PlayerFarm, ShopItemId } from '../model/types.ts'
 import { FarmMarketItem } from './FarmMarketItem.tsx'
 import { FarmPurchaseConfirm } from './FarmPurchaseConfirm.tsx'
 import type { MarketCurrencyOffer } from './market-offer.helper.ts'
-import { marketText } from './market-text.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 const ITEM_KEYS: Record<ShopItemId, FarmTextKey> = {
@@ -43,7 +42,7 @@ const FarmShopItems = ({
   }
   const reasonFor = (id: ShopItemId): string => {
     if (busy || !myFarm) return t('actionBusy')
-    if (myFarm.items[SHOP_ITEM_STOCK[id]] >= 999) return marketText(locale, 'stockFull')
+    if (myFarm.items[SHOP_ITEM_STOCK[id]] >= 999) return t('marketStockFull')
     return offersFor(id).some((offer) => offer.balance >= offer.unitPrice)
       ? ''
       : t('notEnoughCoins')

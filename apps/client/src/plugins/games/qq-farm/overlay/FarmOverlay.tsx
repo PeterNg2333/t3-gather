@@ -1,6 +1,6 @@
 import type { FarmRuntime } from '../farm.sync.ts'
 import type { CSSProperties } from 'react'
-import { FARM_CHROME } from '../scene/production-layout.helper.ts'
+import { FARM_CHROME } from '../scene/production-layout.catalog.ts'
 import { farmOwnerName } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import {

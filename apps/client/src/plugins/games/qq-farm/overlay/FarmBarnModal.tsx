@@ -6,7 +6,6 @@ import type { CropId, FarmAction, PlayerFarm } from '../model/types.ts'
 import { FarmModal } from './FarmModal.tsx'
 import { FarmMarketItem } from './FarmMarketItem.tsx'
 import { FarmPurchaseConfirm } from './FarmPurchaseConfirm.tsx'
-import { marketText } from './market-text.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 interface FarmBarnContentsProps {
@@ -62,7 +61,7 @@ const FarmBarnContents = ({ myFarm, busy, onDispatch }: FarmBarnContentsProps) =
     </div>
   ) : (
     <>
-      <p className="farm-muted">{marketText(locale, 'sellHint')}</p>
+      <p className="farm-muted">{t('marketSellHint')}</p>
       <div className="farm-market-grid" data-market="sell">
         {crops.map((id) => (
           <FarmMarketItem

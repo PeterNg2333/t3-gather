@@ -1,26 +1,7 @@
 import type { AnimalId, DecorationId } from '../model/types.ts'
-import { PASTURE_FLOOR, type WorldPoint } from './production-layout.helper.ts'
-
-const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
-  chicken: 58,
-  rabbit: 54,
-  duck: 62,
-  goose: 76,
-  peacock: 92,
-  swan: 82,
-  cow: 110,
-  sheep: 88,
-  pig: 84,
-  goat: 92,
-  alpaca: 104,
-  deer: 106,
-  penguin: 64,
-  turkey: 76,
-  squirrel: 54,
-  flamingo: 92,
-  horse: 116,
-  elephant: 128,
-}
+import { ANIMAL_VISUAL_SIZES } from './animal-sprites.catalog.ts'
+import { MOSQUITO_ANCHORS, POOP_ANCHORS } from './pasture-hazards.catalog.ts'
+import { PASTURE_FLOOR, type WorldPoint } from './production-layout.catalog.ts'
 
 const motionSeed = (id: string): number =>
   Array.from(id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7)
@@ -53,15 +34,10 @@ const animalPresentation = (species: AnimalId, id: string, point: WorldPoint) =>
 }
 
 const mosquitoPresentation = (index: number) => {
-  const anchors = [
-    { x: 400, y: 360 },
-    { x: 830, y: 400 },
-    { x: 610, y: 460 },
-  ]
-  const slot = Math.max(0, Math.min(anchors.length - 1, Math.floor(index)))
+  const slot = Math.max(0, Math.min(MOSQUITO_ANCHORS.length - 1, Math.floor(index)))
   const seed = motionSeed(`mosquito-${slot}`)
   return {
-    ...anchors[slot],
+    ...MOSQUITO_ANCHORS[slot],
     travelX: 36 + (seed % 9),
     travelY: 10 + (seed % 5),
     duration: 4 + (seed % 6) / 4,
@@ -69,11 +45,7 @@ const mosquitoPresentation = (index: number) => {
   }
 }
 const poopPresentation = (index: number): WorldPoint =>
-  [
-    { x: 330, y: 475 },
-    { x: 700, y: 435 },
-    { x: 1010, y: 490 },
-  ][Math.max(0, Math.min(2, Math.floor(index)))]
+  POOP_ANCHORS[Math.max(0, Math.min(POOP_ANCHORS.length - 1, Math.floor(index)))]
 
 interface DecorationPlacement extends WorldPoint {
   width: number
@@ -89,10 +61,4 @@ const DECORATION_WORLD_LAYOUT: Readonly<Record<DecorationId, DecorationPlacement
   'golden-fountain': { x: 1080, y: 465, width: 180, height: 160 },
 }
 
-export {
-  ANIMAL_VISUAL_SIZES,
-  animalPresentation,
-  mosquitoPresentation,
-  poopPresentation,
-  DECORATION_WORLD_LAYOUT,
-}
+export { animalPresentation, mosquitoPresentation, poopPresentation, DECORATION_WORLD_LAYOUT }

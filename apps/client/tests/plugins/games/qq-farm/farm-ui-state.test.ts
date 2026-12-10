@@ -21,13 +21,15 @@ import {
 import { seedOffer } from '@/plugins/games/qq-farm/overlay/seed-offer.helper.ts'
 import { FARM_CANVAS } from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
 import {
+  productionContextLayout,
+  friendRailLayout,
+} from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
+import {
   FARM_CHROME,
   MACHINE_ANCHORS,
   PASTURE_ANCHORS,
   PASTURE_FLOOR,
-  productionContextLayout,
-  friendRailLayout,
-} from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
+} from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
 import { act, stockOf } from './farm-overhaul.fixture.ts'
 import { BASE_TIME, alice, bob, carol } from './farm.fixture.ts'
 import { populatedRoom, stockedRoom } from './farm-ui.fixture.ts'

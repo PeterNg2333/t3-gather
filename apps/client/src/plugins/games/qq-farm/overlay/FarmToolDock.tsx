@@ -7,7 +7,6 @@ import { FarmClassicToolIcon, type ClassicFarmTool } from './FarmClassicToolIcon
 import { useFarmLocale } from './locale.context.ts'
 import { matureCropUrl } from '../assets.manifest.ts'
 import { cropName } from '../model/locale.helper.ts'
-import { marketText } from './market-text.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
 const CLASSIC_TOOLS: readonly {
@@ -53,16 +52,12 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
   return (
     <nav className="farm-bottom-tools" data-style="classic" aria-label={t('tools')}>
       {overlay.own && overlay.snapshot.selectedTool === 'plant' && (
-        <span
-          className="farm-seed-in-hand"
-          role="status"
-          aria-label={marketText(locale, 'seedHeld')}
-        >
+        <span className="farm-seed-in-hand" role="status" aria-label={t('marketSeedHeld')}>
           <span aria-hidden="true">✋</span>
           <img src={matureCropUrl(seed)} alt="" />
           <span>
             {cropName(locale, seed)} ×{seedCount}
-            {seedCount === 0 ? ` · ${marketText(locale, 'noStock')}` : ''}
+            {seedCount === 0 ? ` · ${t('marketNoStock')}` : ''}
           </span>
         </span>
       )}

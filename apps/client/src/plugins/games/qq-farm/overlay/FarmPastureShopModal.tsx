@@ -9,7 +9,6 @@ import type { AnimalId, Enclosure } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { FarmMarketItem } from './FarmMarketItem.tsx'
 import { FarmPurchaseConfirm } from './FarmPurchaseConfirm.tsx'
-import { marketText } from './market-text.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 const FarmPastureShopModal = ({
@@ -68,7 +67,7 @@ const FarmPastureShopModal = ({
         ))}
       </div>
       <p>{t('enclosureCapacity', { name: t(tab), used, capacity })}</p>
-      <p className="farm-muted">{marketText(locale, 'catalogHint')}</p>
+      <p className="farm-muted">{t('marketCatalogHint')}</p>
       <div className="farm-market-grid" data-market="animals">
         {ANIMAL_IDS.filter((id) => ANIMAL_CATALOG[id].enclosure === tab).map((id) => {
           const spec = ANIMAL_CATALOG[id]

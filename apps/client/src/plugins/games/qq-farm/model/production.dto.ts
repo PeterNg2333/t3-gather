@@ -54,6 +54,11 @@ const fishSlot = z.object({
   stolenCount: integer(2),
   stolenBySeats: seatMask,
 })
+const validFodderUse = (value: { fodder?: number; fodderUsed?: number; fodderScale?: number }) => {
+  const used = value.fodderUsed ?? 0
+  const unit = value.fodderScale === FODDER_SCALE ? FODDER_UNIT : FODDER_UNIT / FODDER_SCALE
+  return used < unit && (value.fodder !== 0 || used === 0)
+}
 const FarmProductionSchema = z
   .object({
     cow: z.boolean(),
@@ -134,9 +139,7 @@ const FarmProductionSchema = z
       const animals = value.animals ?? []
       const machines = value.machines ?? []
       const pond = value.pondSlots ?? []
-      const validFodder =
-        (value.fodderUsed ?? 0) < (value.fodderScale === FODDER_SCALE ? FODDER_UNIT : 18_000_000) &&
-        (value.fodder !== 0 || (value.fodderUsed ?? 0) === 0)
+      const validFodder = validFodderUse(value)
       const validAnimals =
         new Set(animals.map((entry) => entry.id)).size === animals.length &&
         animals.filter((entry) => entry.enclosure === 'nest').length <=

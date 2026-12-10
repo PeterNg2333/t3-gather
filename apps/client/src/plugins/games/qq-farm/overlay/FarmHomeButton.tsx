@@ -5,13 +5,13 @@ import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 const FarmHomeButton = ({ overlay, me }: { overlay: FarmOverlayModel; me: Uid }) => {
-  const { locale } = useFarmLocale()
+  const { t } = useFarmLocale()
   const canvas = farmCanvasLayout(overlay.size.width, overlay.size.height)
   const width = FARM_CANVAS.width * canvas.scale
   const height = FARM_CANVAS.height * canvas.scale
   const narrow = width < 640
   const production = overlay.panel.name === 'pasture' || overlay.panel.name === 'workshop'
-  const label = locale === 'tc' ? '回自己農場' : 'Back to my farm'
+  const label = t('homeLabel')
   return (
     <button
       type="button"
@@ -31,7 +31,7 @@ const FarmHomeButton = ({ overlay, me }: { overlay: FarmOverlayModel; me: Uid })
       }}
     >
       <img src={FARM_ASSET_URLS['tool-home']} alt="" />
-      <span>{narrow ? (locale === 'tc' ? '回家' : 'Home') : label}</span>
+      <span>{narrow ? t('homeShort') : label}</span>
     </button>
   )
 }

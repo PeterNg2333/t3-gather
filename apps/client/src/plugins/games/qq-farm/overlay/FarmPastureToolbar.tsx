@@ -1,8 +1,10 @@
 import type { pastureHazards } from '../model/pasture.helper.ts'
+import type { FarmAction } from '../model/types.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import { pastureCollectionFits } from '../model/production-view.helper.ts'
 import { FarmProductionToolbar, FarmSceneTool } from './FarmProductionToolbar.tsx'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
+import type { HazardAction } from './pasture-effect.hooks.ts'
 import type { PastureSelection } from './pasture-selection.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
@@ -11,15 +13,19 @@ interface FarmPastureToolbarProps {
   stock: ReadyProduction
   hazards: ReturnType<typeof pastureHazards>
   busy: boolean
+  pending: boolean
   onSelect: (selection: PastureSelection) => void
-  onClear: (type: 'swat-mosquito' | 'sweep-poop') => void
+  onDispatch: (action: FarmAction) => void
+  onClear: (type: HazardAction) => void
 }
 const FarmPastureToolbar = ({
   overlay,
   stock,
   hazards,
   busy,
+  pending,
   onSelect,
+  onDispatch,
   onClear,
 }: FarmPastureToolbarProps) => {
   const { t } = useFarmLocale()
@@ -34,7 +40,7 @@ const FarmPastureToolbar = ({
           hint={t('hintCollect')}
           disabled={busy || !ready || collectFull}
           disabledReason={t(busy ? 'actionBusy' : collectFull ? 'inventoryFull' : 'noPastureReady')}
-          onClick={() => overlay.dispatch({ type: 'collect-all-pasture' })}
+          onClick={() => onDispatch({ type: 'collect-all-pasture' })}
         />
       )}
       <FarmSceneTool
@@ -49,6 +55,13 @@ const FarmPastureToolbar = ({
           onClick={() => onSelect({ kind: 'shop' })}
         />
       )}
+      {overlay.own && (
+        <FarmSceneTool
+          asset="icon-upgrade"
+          label={t('training')}
+          onClick={() => onSelect({ kind: 'training' })}
+        />
+      )}
       <FarmSceneTool
         asset="basket"
         label={t('animalStock')}
@@ -57,14 +70,14 @@ const FarmPastureToolbar = ({
       <FarmSceneTool
         asset="tool-swatter"
         label={t('swatMosquito')}
-        disabled={busy || hazards.mosquitoes === 0}
+        disabled={busy || pending || hazards.mosquitoes === 0}
         disabledReason={t(busy ? 'actionBusy' : 'noMosquitoes')}
         onClick={() => onClear('swat-mosquito')}
       />
       <FarmSceneTool
         asset="tool-broom"
         label={t('sweepPoop')}
-        disabled={busy || hazards.poop === 0 || stock.poop >= 999}
+        disabled={busy || pending || hazards.poop === 0 || stock.poop >= 999}
         disabledReason={t(busy ? 'actionBusy' : stock.poop >= 999 ? 'inventoryFull' : 'noPoop')}
         onClick={() => onClear('sweep-poop')}
       />

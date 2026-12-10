@@ -4,8 +4,8 @@ import {
   PASTURE_ANCHORS,
   PASTURE_FLOOR,
   PASTURE_CAT,
-  pastureAnchor,
-} from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
+} from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
+import { pastureAnchor } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
 import { fieldLayout, plotPosition } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
 import { animalAnimation } from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
 import {

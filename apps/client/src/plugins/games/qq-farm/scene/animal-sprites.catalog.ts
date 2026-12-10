@@ -39,4 +39,25 @@ const ANIMAL_WALK_SHEETS: Readonly<Record<AnimalId, string>> = {
   elephant,
 }
 
-export { ANIMAL_WALK_SHEETS }
+const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
+  chicken: 58,
+  rabbit: 54,
+  duck: 62,
+  goose: 76,
+  peacock: 92,
+  swan: 82,
+  cow: 110,
+  sheep: 88,
+  pig: 84,
+  goat: 92,
+  alpaca: 104,
+  deer: 106,
+  penguin: 64,
+  turkey: 76,
+  squirrel: 54,
+  flamingo: 92,
+  horse: 116,
+  elephant: 128,
+}
+
+export { ANIMAL_WALK_SHEETS, ANIMAL_VISUAL_SIZES }

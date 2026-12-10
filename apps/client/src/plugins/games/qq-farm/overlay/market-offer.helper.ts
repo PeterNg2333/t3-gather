@@ -1,3 +1,4 @@
+import type { FarmTextKey } from '../model/locale.helper.ts'
 import type { CurrencyKind } from '../model/types.ts'
 
 interface MarketCurrencyOffer {
@@ -18,5 +19,13 @@ const marketPurchaseLimit = (offer: MarketCurrencyOffer | undefined, capacity: n
 const validTradeQuantity = (quantity: number, maximum: number): boolean =>
   Number.isSafeInteger(quantity) && quantity > 0 && quantity <= maximum
 
-export { marketPurchaseLimit, validTradeQuantity }
+const tradeIssue = (offer: MarketCurrencyOffer | undefined, limit: number): FarmTextKey => {
+  if (offer && offer.balance < offer.unitPrice) return 'notEnoughCoins'
+  return limit === 0 ? 'marketStockFull' : 'marketInvalidQuantity'
+}
+
+const currencySymbol = (currency: CurrencyKind | undefined): string =>
+  currency === 'vouchers' ? '🎟' : '🪙'
+
+export { marketPurchaseLimit, validTradeQuantity, tradeIssue, currencySymbol }
 export type { MarketCurrencyOffer }
