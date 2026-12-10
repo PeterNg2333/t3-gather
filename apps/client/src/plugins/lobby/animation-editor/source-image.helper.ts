@@ -119,6 +119,51 @@ const optimizedPngBlob = (imageData: ImageData, signal?: AbortSignal): Promise<B
     }
   })
 
+const losslessPngBlob = async (
+  canvas: HTMLCanvasElement,
+  imageData: ImageData,
+  cutout: boolean,
+  signal?: AbortSignal,
+): Promise<Blob> => {
+  if (signal?.aborted) throw new Error('Image processing was cancelled.')
+  const controller = new AbortController()
+  const accept = async (candidate: Promise<Blob>): Promise<Blob> => {
+    const blob = await candidate
+    if (cutout && blob.size > MAX_SOURCE_BYTES)
+      throw new Error('The lossless PNG exceeds 8 MiB. Choose a smaller source image.')
+    const signature = new Uint8Array(await blob.slice(0, 12).arrayBuffer())
+    if (blob.type !== 'image/png' || detectImageMime(signature) !== 'image/png')
+      throw new Error('Could not encode this image without quality loss.')
+    return blob
+  }
+  let cancel = () => {}
+  const cancelled = new Promise<never>((_resolve, reject) => {
+    cancel = () => {
+      controller.abort()
+      reject(new Error('Image processing was cancelled.'))
+    }
+    signal?.addEventListener('abort', cancel, { once: true })
+  })
+  try {
+    return await Promise.race([
+      Promise.any([
+        accept(pngBlob(canvas)),
+        accept(optimizedPngBlob(imageData, controller.signal)),
+      ]),
+      cancelled,
+    ])
+  } catch (cause) {
+    const failures: unknown[] = cause instanceof AggregateError ? cause.errors : [cause]
+    const error = failures.find((failure) => failure instanceof Error)
+    throw error instanceof Error
+      ? error
+      : new Error('Could not encode this image without quality loss.')
+  } finally {
+    signal?.removeEventListener('abort', cancel)
+    controller.abort()
+  }
+}
+
 const prepareSourceImage = async (
   file: File,
   signal?: AbortSignal,
@@ -140,10 +185,7 @@ const prepareSourceImage = async (
     const imageData = context.getImageData(0, 0, original.width, original.height)
     const cutout = await cutSolidBackground(imageData.data, original.width, original.height)
     if (cutout) context.putImageData(imageData, 0, 0)
-    const blob = await optimizedPngBlob(imageData, signal).catch((cause: unknown) => {
-      if (signal?.aborted) throw cause
-      return pngBlob(canvas)
-    })
+    const blob = await losslessPngBlob(canvas, imageData, Boolean(cutout), signal)
     if (signal?.aborted) throw new Error('Image processing was cancelled.')
     if (!cutout && blob.size >= file.size) {
       return { file, image: original, originalFile: null, backgroundRemoved: false }
@@ -153,6 +195,10 @@ const prepareSourceImage = async (
     const name = `${file.name.replace(/\.[^.]+$/, '').slice(0, 116)}.png`
     const optimized = new File([blob], name, { type: 'image/png' })
     const image = await readSourceImage(optimized)
+    if (signal?.aborted) {
+      URL.revokeObjectURL(image.url)
+      throw new Error('Image processing was cancelled.')
+    }
     if (image.width !== original.width || image.height !== original.height) {
       URL.revokeObjectURL(image.url)
       throw new Error('The optimized image dimensions changed unexpectedly.')

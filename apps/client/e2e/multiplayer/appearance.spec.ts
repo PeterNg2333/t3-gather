@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { officeFloor, lobbyPosition, walkLobbyTo } from '#e2e/support/lobby.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
@@ -13,6 +14,13 @@ const legacyUrl = 'https://legacy-avatar.example.test/bob.png?legacy-appearance-
 const legacyPath = fileURLToPath(
   new URL('../../src/plugins/skins/dev-night/assets/avatar-night.png', import.meta.url),
 )
+
+const expectActiveOffice = async (page: Page): Promise<void> => {
+  await page.bringToFront()
+  await officeFloor(page).locator('canvas').focus()
+  await expect(page.locator('html')).toHaveAttribute('data-view-activity', 'active')
+  await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
+}
 
 test('two players preload the complete official appearance and reuse it while walking', async ({
   page: alice,
@@ -48,9 +56,8 @@ test('two players preload the complete official appearance and reuse it while wa
   try {
     await signInAs(alice, 'alice')
     await signInAs(bob, 'bob')
-    await expect(officeFloor(alice)).toHaveAttribute('data-scene-ready', 'true')
-    await expect(officeFloor(bob)).toHaveAttribute('data-scene-ready', 'true')
     for (const page of [alice, bob]) {
+      await expectActiveOffice(page)
       await expect
         .poll(async () => (await officeFloor(page).getAttribute('data-players'))?.split(',').length)
         .toBe(2)
@@ -95,10 +102,7 @@ test('two players preload the complete official appearance and reuse it while wa
       ['alice', alice],
       ['bob', bob],
     ] as const) {
-      await viewer.bringToFront()
-      await officeFloor(viewer).locator('canvas').focus()
-      await expect(viewer.locator('html')).toHaveAttribute('data-view-activity', 'active')
-      await expect(officeFloor(viewer)).toHaveAttribute('data-scene-ready', 'true')
+      await expectActiveOffice(viewer)
       await expect
         .poll(async () =>
           (await officeFloor(viewer).getAttribute('data-players'))?.split(',').sort(),
