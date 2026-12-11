@@ -8,6 +8,7 @@ const LobbyStatueSchema = z.strictObject({
     z.refine((name) => name.trim().length > 0),
   ),
   role: z.enum(['Contributor', 'Builder']),
+  memberUid: z.optional(z.string().check(z.regex(/^[A-Za-z0-9]{20,128}$/))),
   avatar: z.strictObject({
     presetId: z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/)),
     imageUrl: z.optional(

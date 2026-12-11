@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { World } from '@/engine/world.ts'
+import type { Teammate } from '@/kernel/sdk.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
+import { statueLooks } from '@/plugins/lobby/statue-layout.helper.ts'
 import { LobbyLayoutSchema } from '@/shared/lobby/layout.dto.ts'
 import { LobbyStatueSchema, type LobbyStatue } from '@/shared/lobby/statue.dto.ts'
 
@@ -16,9 +18,14 @@ describe('public lobby statues', () => {
     expect(statues?.map((object) => object.statue?.displayName)).toEqual([
       'PeterNg2333',
       'mongzy0223',
+      'SChiu-project',
     ])
     for (const object of statues ?? []) {
-      expect(Object.keys(object.statue ?? {}).sort()).toEqual(['avatar', 'displayName', 'role'])
+      expect(
+        Object.keys(object.statue ?? {})
+          .filter((key) => key !== 'memberUid')
+          .sort(),
+      ).toEqual(['avatar', 'displayName', 'role'])
       expect(object.interaction).toBeUndefined()
     }
     expect(officeMap([]).objects?.some((object) => object.statue)).toBe(false)
@@ -62,6 +69,53 @@ describe('public lobby statues', () => {
       LobbyStatueSchema.safeParse({ ...statue, avatar: { ...statue.avatar, ownerUid: 'private' } })
         .success,
     ).toBe(false)
+  })
+
+  test('a statue may follow one member account by a well-formed uid only', () => {
+    const memberUid = 'Abcdefghij0123456789KLMNOPqr'
+    expect(LobbyStatueSchema.safeParse({ ...statue, memberUid }).success).toBe(true)
+    for (const invalid of [
+      '',
+      'short0123',
+      'has space 0123456789abcdef',
+      'a/b0123456789abcdefghij',
+    ])
+      expect(LobbyStatueSchema.safeParse({ ...statue, memberUid: invalid }).success).toBe(false)
+    expect(LobbyStatueSchema.safeParse({ ...statue, memberUid: 'a'.repeat(129) }).success).toBe(
+      false,
+    )
+    const [object] =
+      officeMap([{ ...statue, memberUid }]).objects?.filter((item) => item.statue) ?? []
+    expect(object.statue?.memberUid).toBe(memberUid)
+  })
+
+  test('statue looks include only bound members and keep their current appearance', () => {
+    const memberUid = 'Abcdefghij0123456789KLMNOPqr'
+    const objects = officeMap([statue, { ...statue, memberUid }]).objects ?? []
+    const member = (uid: string, presetId: string): Teammate => ({
+      uid,
+      displayName: uid,
+      statusText: '',
+      avatar: { presetId, customImageUrl: 'data:image/png;base64,AAAA' },
+      appearanceRef: { source: 'official', packageId: 'office', versionId: 'v2' },
+      online: false,
+      location: null,
+      t3Active: false,
+      isSelf: false,
+    })
+    const looks = statueLooks(objects, [
+      member(memberUid, 'avatar-4'),
+      member('Unbound0123456789abcdefgh', 'avatar-5'),
+    ])
+    expect([...looks.keys()]).toEqual([memberUid])
+    expect(looks.get(memberUid)).toEqual({
+      spec: { presetId: 'avatar-4', customImageUrl: 'data:image/png;base64,AAAA' },
+      appearanceRef: { source: 'official', packageId: 'office', versionId: 'v2' },
+    })
+    expect(statueLooks(objects, []).size).toBe(0)
+    expect(
+      statueLooks(officeMap([statue]).objects ?? [], [member(memberUid, 'avatar-4')]).size,
+    ).toBe(0)
   })
 
   test('names, roles and public image sources have bounded, safe values', () => {

@@ -24,6 +24,7 @@ import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
 import { LobbyCombatLayer } from './lobby-combat.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
+import type { StatueLook } from './statue-look.helper.ts'
 import { lobbyCameraZoom } from './lobby-camera.helper.ts'
 
 const LOBBY_SCENE_CONFIG = {
@@ -63,6 +64,7 @@ class LobbyScene extends Phaser.Scene {
 
   private layers: LobbyLayers | null = null
   private latestEntities: readonly LobbyEntity[] = []
+  private latestStatueLooks: ReadonlyMap<string, StatueLook> = new Map()
   private isShutdown = false
 
   constructor(
@@ -99,7 +101,13 @@ class LobbyScene extends Phaser.Scene {
     const reactions = new LobbyReactionLayer(this, this.tileSize)
     this.layers = {
       tiles: new LobbyTileLayer(this, world, this.tileSize, this.assetLoader),
-      decor: new LobbyDecorLayer(this, world, this.tileSize, this.assetLoader),
+      decor: new LobbyDecorLayer(
+        this,
+        world,
+        this.tileSize,
+        this.assetLoader,
+        this.config.getPersonalAppearance,
+      ),
       reactions,
       entities: new LobbyEntityLayer(
         this,
@@ -115,6 +123,7 @@ class LobbyScene extends Phaser.Scene {
       combat: new LobbyCombatLayer(this, this.tileSize),
     }
 
+    this.layers.decor.setStatueLooks(this.latestStatueLooks)
     this.applyThemeVisuals(this.layers)
     this.layers.entities.sync(this.latestEntities, this.activeNamespace)
 
@@ -149,6 +158,11 @@ class LobbyScene extends Phaser.Scene {
   setEntities(entities: readonly LobbyEntity[]): void {
     this.latestEntities = entities
     this.layers?.entities.sync(entities, this.activeNamespace)
+  }
+
+  setStatueLooks(looks: ReadonlyMap<string, StatueLook>): void {
+    this.latestStatueLooks = looks
+    this.layers?.decor.setStatueLooks(looks)
   }
 
   spawnProjectile(launch: ProjectileLaunch): void {
