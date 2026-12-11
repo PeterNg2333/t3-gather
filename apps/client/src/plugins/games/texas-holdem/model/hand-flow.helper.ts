@@ -8,6 +8,7 @@ import {
 } from './betting.helper.ts'
 import { TEXT_LIMITS, TIMING } from './constants.ts'
 import { decodeCard } from './deck-lock.helper.ts'
+import { archiveHand, handPot } from './hand-log.helper.ts'
 import { bestScore, describeScore } from './hand-rank.helper.ts'
 import { splitPots } from './pots.helper.ts'
 import type { Hand, HandResult, Street, TableState } from './table.dto.ts'
@@ -22,7 +23,7 @@ const withLog = (table: TableState, line: string): TableState => ({
 const nameOf = (table: TableState, uid: string) =>
   table.seats.find((seat) => seat?.uid === uid)?.name ?? 'A player'
 
-const potOf = (hand: Hand) => hand.players.reduce((total, player) => total + player.committed, 0)
+const potOf = handPot
 
 const holeReady = (hand: Hand) =>
   hand.deck.slice(0, hand.players.length * 2).every((card, position) => {
@@ -100,7 +101,8 @@ const settle = (table: TableState, hand: Hand, now: number): TableState => {
     .map((winner) => `${nameOf(table, winner.uid)} wins ${winner.won} (${winner.label})`)
     .join('; ')
   const done: Hand = { ...hand, phase: 'done', toAct: null, endedAt: now, results, summary }
-  return withLog({ ...table, seats, hand: done }, `Hand #${hand.no}: ${summary}`)
+  const archived = archiveHand({ ...table, seats, hand: done }, done, now)
+  return withLog(archived, `Hand #${hand.no}: ${summary}`)
 }
 
 const advance = (table: TableState, hand: Hand, now: number): TableState => {
@@ -153,7 +155,8 @@ const cancelHand = (table: TableState, hand: Hand, stalled: readonly string[], n
   const names = stalled.map((uid) => nameOf(table, uid)).join(', ') || 'A player'
   const summary = `Hand cancelled: ${names} did not respond. All bets were returned.`
   const done: Hand = { ...hand, phase: 'done', toAct: null, endedAt: now, results: [], summary }
-  return withLog({ ...table, seats, hand: done }, `Hand #${hand.no}: ${summary}`)
+  const archived = archiveHand({ ...table, seats, hand: done }, done, now)
+  return withLog(archived, `Hand #${hand.no}: ${summary}`)
 }
 
 export { StaleActionError, advance, blockers, cancelHand, nameOf, potOf, withLog }

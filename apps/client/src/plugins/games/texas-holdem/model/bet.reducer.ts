@@ -8,6 +8,7 @@ import {
 import { TIMING } from './constants.ts'
 import { applyKey } from './deck-lock.helper.ts'
 import { StaleActionError, advance } from './hand-flow.helper.ts'
+import { recordAction, wagerKind } from './hand-log.helper.ts'
 import type { Actor } from './table.reducer.ts'
 import type { Hand, HandPlayer, Seat, TableState } from './table.dto.ts'
 
@@ -100,10 +101,11 @@ const act = (
   let seats = table.seats
   let next: Hand
   if (action.kind === 'fold') {
-    next = applyFold(hand, index, actor.uid, unlock)
+    next = recordAction(applyFold(hand, index, actor.uid, unlock), actor.uid, 'fold', player.bet)
   } else {
     const wager = wagerFor(hand, player, seat.stack, action)
-    next = applyWager(hand, index, wager)
+    const kind = wagerKind(hand, action.kind, wager.player.allIn)
+    next = recordAction(applyWager(hand, index, wager), actor.uid, kind, wager.player.bet)
     seats = table.seats.map((current, at) =>
       at === player.seat ? { ...seat, stack: wager.stack } : current,
     )

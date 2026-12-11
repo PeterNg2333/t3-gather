@@ -6,6 +6,7 @@ import { browserRandom } from '@/plugins/games/texas-holdem/model/deck-lock.help
 import type { TableState } from '@/plugins/games/texas-holdem/model/table.dto.ts'
 import { Bankroll } from '@/plugins/games/texas-holdem/session/bankroll.service.ts'
 import { tableRoom } from '../session/table-room.service.ts'
+import { createCardMemo } from '@/plugins/games/texas-holdem/session/card-memo.helper.ts'
 import {
   browserStorage,
   createKeyStore,
@@ -56,17 +57,20 @@ const useBankroll = (runtime: Pick<HoldemRuntime, 'rooms' | 'me'>) => {
 
 const useKeyStore = () => useMemo(() => createKeyStore(browserRandom, browserStorage()), [])
 
+const useCardMemo = () => useMemo(() => createCardMemo(browserStorage()), [])
+
 const useTableSession = (runtime: Pick<HoldemRuntime, 'rooms' | 'me' | 'now'>, tableId: string) => {
   const [view, setView] = useState(initialTableView)
   const session = useRef<TableSession | null>(null)
   const keys = useKeyStore()
+  const memo = useCardMemo()
   const { rooms, now } = runtime
   const { uid } = runtime.me
   const name = playerName(runtime)
   useEffect(() => {
     const current = new TableSession(
       tableRoom(rooms.open(tableId)),
-      { tableId, uid, name, now, keys, random: browserRandom },
+      { tableId, uid, name, now, keys, memo, random: browserRandom },
       setView,
     )
     session.current = current
@@ -74,7 +78,7 @@ const useTableSession = (runtime: Pick<HoldemRuntime, 'rooms' | 'me' | 'now'>, t
       session.current = null
       current.dispose()
     }
-  }, [rooms, tableId, uid, name, now, keys])
+  }, [rooms, tableId, uid, name, now, keys, memo])
   return { view, session }
 }
 

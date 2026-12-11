@@ -92,15 +92,26 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
     await expect(seatOf(second, 'Alice').getByRole('img', { name: 'Hidden card' })).toHaveCount(2)
     await expect(seatOf(first, 'Bob').getByRole('img', { name: 'Hidden card' })).toHaveCount(2)
 
+    const lines = first.getByRole('region', { name: 'Hand 1 action lines' })
+    await expect(lines.getByRole('list', { name: 'Blinds actions' })).toContainText('SB 5')
+    await expect(lines.getByRole('list', { name: 'Blinds actions' })).toContainText('BB 10')
+
     const board = first.getByLabel('Board cards')
+    const history = first.getByRole('list', { name: 'Hand history' })
     for (let step = 0; step < 80; step += 1) {
-      if ((await first.getByRole('listitem').filter({ hasText: /wins/ }).count()) > 0) break
+      if ((await history.count()) > 0) break
       const acted = await playOneAction([first, second])
       if (!acted) await page.waitForTimeout(500)
     }
-    await expect(first.getByRole('list', { name: 'Recent hands' })).toContainText('wins', {
-      timeout: 30_000,
-    })
+    await expect(history.getByRole('listitem').first()).toContainText('#1', { timeout: 30_000 })
+    await expect(lines.getByRole('list', { name: 'Pre-flop actions' })).toContainText(/Call|Check/)
+    await expect(lines.getByRole('heading', { name: /^River/ })).toContainText(/Pot \d+/)
+    await history.getByText('#1').click()
+    await expect(history.getByText(/wins \d+/)).toBeVisible()
+    await expect(history.getByRole('img', { name: / of / }).first()).toBeVisible()
+    await expect(
+      second.getByRole('list', { name: 'Hand history' }).getByRole('listitem'),
+    ).toHaveCount(1)
     await expect(board.getByRole('img')).toHaveCount(5)
     await expect(second.getByLabel('Board cards').getByRole('img')).toHaveCount(5)
 

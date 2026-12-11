@@ -1,9 +1,11 @@
 import type { Hand, HandPlayer, Seat } from '@/plugins/games/texas-holdem/model/table.dto.ts'
+import { lastActionText } from './action-lines.helper.ts'
 import { PlayingCard } from './PlayingCard.tsx'
 import { seatRole } from './table-view.helper.ts'
 
 interface SeatCardProps {
   index: number
+  position: number
   seat: Seat | null
   hand: Hand | null
   isMe: boolean
@@ -15,8 +17,7 @@ interface SeatCardProps {
 const seatStatus = (seat: Seat, player: HandPlayer | undefined, hand: Hand | null) => {
   if (!player)
     return seat.sittingOut ? 'Sitting out' : hand && hand.phase !== 'done' ? 'Next hand' : ''
-  if (player.folded) return 'Folded'
-  if (player.allIn) return 'All in'
+  if (player.allIn && !player.folded) return 'All in'
   return ''
 }
 
@@ -41,42 +42,85 @@ const SeatCards = ({
   )
 }
 
-const SeatCard = ({ index, seat, hand, isMe, myCards, canSit, onSit }: SeatCardProps) => {
-  if (!seat) {
-    return (
-      <li className="holdem-seat holdem-seat-empty">
-        <span className="holdem-hint">Seat {index + 1}</span>
-        {canSit && (
-          <button type="button" onClick={onSit}>
-            Sit here
-          </button>
-        )}
-      </li>
-    )
+const EmptySeat = ({
+  place,
+  index,
+  canSit,
+  onSit,
+}: {
+  place: string
+  index: number
+  canSit: boolean
+  onSit(): void
+}) => (
+  <li className={`${place} holdem-seat-empty`}>
+    <span className="holdem-hint">Seat {index + 1}</span>
+    {canSit && (
+      <button type="button" onClick={onSit}>
+        Sit here
+      </button>
+    )}
+  </li>
+)
+
+const SeatOutcome = ({ hand, player }: { hand: Hand | null; player: HandPlayer | undefined }) => {
+  if (!hand || !player) return null
+  if (hand.phase !== 'done') {
+    const last = lastActionText(hand, player.uid)
+    return last ? (
+      <span className={`holdem-act-tag holdem-act-${last.kind}`}>{last.text}</span>
+    ) : null
   }
-  const player = hand?.players.find((current) => current.seat === index)
+  const result = hand.results.find((entry) => entry.uid === player.uid)
+  if (!result) return null
+  return (
+    <span className={result.won > 0 ? 'holdem-win' : 'holdem-hint'}>
+      {result.won > 0 ? `+${result.won} · ` : ''}
+      {result.label}
+    </span>
+  )
+}
+
+const seatClasses = (
+  place: string,
+  hand: Hand | null,
+  player: HandPlayer | undefined,
+  isMe: boolean,
+) => {
   const acting =
     hand?.phase === 'betting' && hand.toAct !== null && hand.players[hand.toAct] === player
-  const result =
-    hand?.phase === 'done' ? hand.results.find((entry) => entry.uid === seat.uid) : undefined
-  const classes = ['holdem-seat', acting ? 'holdem-seat-acting' : '', isMe ? 'holdem-seat-me' : '']
+  const won =
+    hand?.phase === 'done' &&
+    hand.results.some((entry) => entry.uid === player?.uid && entry.won > 0)
+  const classes = [
+    place,
+    acting ? 'holdem-seat-acting' : '',
+    isMe ? 'holdem-seat-me' : '',
+    player?.folded ? 'holdem-seat-folded' : '',
+    won ? 'holdem-seat-won' : '',
+  ]
+  return { acting, className: classes.filter(Boolean).join(' ') }
+}
+
+const SeatCard = ({ index, position, seat, hand, isMe, myCards, canSit, onSit }: SeatCardProps) => {
+  const place = `holdem-seat holdem-at-${position}`
+  if (!seat) return <EmptySeat place={place} index={index} canSit={canSit} onSit={onSit} />
+  const player = hand?.players.find((current) => current.seat === index)
+  const { acting, className } = seatClasses(place, hand, player, isMe)
+  const role = seatRole(hand, index)
   return (
-    <li className={classes.filter(Boolean).join(' ')} aria-current={acting ? 'true' : undefined}>
-      <span className="holdem-seat-name">
-        {seat.name}
-        {isMe ? ' (you)' : ''}
-      </span>
-      <span className="holdem-seat-role">{seatRole(hand, index)}</span>
-      <span>{seat.stack} chips</span>
-      {player && player.bet > 0 && hand?.phase !== 'done' && <span>Bet {player.bet}</span>}
-      <span className="holdem-seat-status">{seatStatus(seat, player, hand)}</span>
+    <li className={className} aria-current={acting ? 'true' : undefined}>
       <SeatCards player={player} hand={hand} isMe={isMe} myCards={myCards} />
-      {result && (
-        <span className={result.won > 0 ? 'holdem-win' : 'holdem-hint'}>
-          {result.won > 0 ? `+${result.won} · ` : ''}
-          {result.label}
+      <span className="holdem-pod">
+        <span className="holdem-seat-name">
+          {seat.name}
+          {isMe ? ' (you)' : ''}
         </span>
-      )}
+        <span className="holdem-seat-stack">{seat.stack} chips</span>
+        {role && <span className="holdem-seat-role">{role}</span>}
+        <span className="holdem-seat-status">{seatStatus(seat, player, hand)}</span>
+      </span>
+      <SeatOutcome hand={hand} player={player} />
     </li>
   )
 }
