@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "tool": "image_gen.imagegen (built-in)",
+  "prompt": "Use case: stylized-concept. Asset type: production 2D farming game animal ACTION POSE atlas, genuine transparent alpha. Create an EXACT regular grid of 4 columns by6 rows, equal square cells; portrait 1024x1536 canvas. Each row is one species from the specified order. Every animal faces RIGHT in side/three-quarter view. Preserve exact species identity, fur/feathers, warm painterly style and delicate contours of reference. Four genuinely different full-body action poses per row: COLUMN1 feeding with head lowered to peck/graze/sniff/nibble; COLUMN2 resting or lying/crouching asleep with visibly CLOSED EYES; COLUMN3 stretching, extending a leg or wing and neck visibly; COLUMN4 alert greeting/reaction, upright with head raised and eyes open, ears/perky feathers. Use real changed anatomy and posture, not duplicate static poses. Body size consistent within row, center horizontally, feet/ground line at85% cell height even when resting. Every entire animal including tails, wings, antlers, beaks, trunk and feet stays WITHIN its own cell with at least12% transparent padding left andright; never touch adjacent cells or canvas edges. No animal crosses a cell. No scenery, floor, food props, shadows, letters, labels, numbers, border, gridlines, watermark, hearts or floating symbols. Actual alpha, no checkerboard or solid background. Do not add extra animals. Reference image is existing8columns x6rows walk atlas used ONLY as animal identity/style reference. NEW fourcolumn action atlas roworder exactly: row1 blackwhite penguin orange feet, row2 brown turkey red wattle tailfan, row3 orange squirrel curled fluffy tail, row4 pink flamingo longlegs, row5 chestnut horse cream muzzle, row6 small grey elephant bigears trunk. Species-specific feeding: penguin looks/sniffs downward, turkey pecks, squirrel nibbles with forepaws, flamingo bends neck, horse grazes, elephant lowers trunk. Elephant sleep is lying peacefully, flamingo sleep standingoneleg with headtucked andclosedeyes. Elephantstretch curls trunkup; squirrelstretch extendspaws.",
+  "transparentBackground": true,
+  "poses": ["feed", "sleep", "stretch", "alert"],
+  "sourceImage": {
+    "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\actionsC.png",
+    "sha256": "8797d9c83a85e68e43378e8076c9d7ee97be038a4a9c3228ebf75deb99626188",
+    "dimensions": [1024, 1536],
+    "row": 2
+  },
+  "extraction": {
+    "ffmpegFilter": "split=4[s0][s1][s2][s3];[s0]crop=256:256:0:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c0];[s1]crop=256:256:256:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c1];[s2]crop=256:256:512:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c2];[s3]crop=256:256:768:512,scale=216:216:flags=lanczos,pad=256:256:20:20:color=0x00000000[c3];[c0][c1][c2][c3]hstack=inputs=4,format=rgba",
+    "encoding": "WebP quality92, original alpha preserved,20px transparent padding perframe"
+  },
+  "output": {
+    "file": "actor-squirrel-actions.webp",
+    "bytes": 57998,
+    "sha256": "c0e9f720c065162a07f30cb6348084e6fdf1baac3300ce5d9ebc2f33a132f733",
+    "dimensions": [1024, 256]
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\actionsC-review.png",
+      "sha256": "0711228f3e6f557db7191ccfe9a05e764aa62b674a21311e7f99b8debb5da980"
+    },
+    "notes": "Inspected all four genuinely different full-body poses per species. Sleep eyes closed; real head-down feeding, stretching anatomy, and alert posture. Transparent margins retained."
+  }
+}

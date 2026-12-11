@@ -1,12 +1,27 @@
 import { expect, test } from 'vitest'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
-import { PASTURE_ANCHORS } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
+import {
+  PASTURE_ANCHORS,
+  PASTURE_FLOOR,
+  PASTURE_CAT,
+} from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
+import { pastureAnchor } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
 import { fieldLayout, plotPosition } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
+import { animalAnimation } from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
 import {
   animalPresentation,
   mosquitoPresentation,
+  poopPresentation,
   DECORATION_WORLD_LAYOUT,
 } from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
+
+test('the farm cat stands fully inside the shared pasture at a small pet scale', () => {
+  expect(PASTURE_CAT.x - PASTURE_CAT.size / 2).toBeGreaterThanOrEqual(PASTURE_FLOOR.left)
+  expect(PASTURE_CAT.x + PASTURE_CAT.size / 2).toBeLessThanOrEqual(PASTURE_FLOOR.right)
+  expect(PASTURE_CAT.y - PASTURE_CAT.size).toBeGreaterThanOrEqual(PASTURE_FLOOR.top)
+  expect(PASTURE_CAT.y).toBeLessThanOrEqual(PASTURE_FLOOR.bottom)
+  expect(PASTURE_CAT.size).toBeLessThan(animalPresentation('cow', 'cow', PASTURE_CAT).size * 0.8)
+})
 
 test('small pasture species remain visibly smaller than livestock at the same depth', () => {
   const anchor = { x: 350, y: 480 }
@@ -20,29 +35,34 @@ test('pasture traversals remain clearly visible in a 390 pixel compact canvas', 
   for (const species of ANIMAL_IDS) {
     const motion = animalPresentation(species, species, { x: 350, y: 480 })
     expect((Math.abs(motion.travelX) * 2 * 390) / 1280).toBeGreaterThanOrEqual(24)
-    expect(motion.duration).toBeLessThanOrEqual(16)
+    expect(motion.duration).toBeLessThanOrEqual(26)
   }
 })
 
-test('animal routes stay bounded inside each enclosure with stable varied pacing', () => {
+test('both animal groups share one floor and routes keep complete bodies inside its fence', () => {
   const durations = new Set<number>()
   for (const [enclosure, anchors] of Object.entries(PASTURE_ANCHORS)) {
     const speciesInEnclosure = ANIMAL_IDS.filter((id) => ANIMAL_CATALOG[id].enclosure === enclosure)
     anchors.forEach((anchor, index) => {
-      const species = speciesInEnclosure[index]
+      const species = speciesInEnclosure[index % speciesInEnclosure.length]
       const motion = animalPresentation(species, `${enclosure}-${index}`, anchor)
       expect(motion).toEqual(animalPresentation(species, `${enclosure}-${index}`, anchor))
       durations.add(motion.duration)
       for (const direction of [-1, 1]) {
         const x = anchor.x + direction * motion.travelX
-        expect(x - motion.size / 2).toBeGreaterThan(enclosure === 'pen' ? 70 : 680)
-        expect(x + motion.size / 2).toBeLessThan(enclosure === 'pen' ? 625 : 1190)
+        expect(x - motion.size / 2).toBeGreaterThanOrEqual(PASTURE_FLOOR.left)
+        expect(x + motion.size / 2).toBeLessThanOrEqual(PASTURE_FLOOR.right)
       }
-      expect(anchor.y + motion.travelY - motion.size).toBeGreaterThanOrEqual(272)
-      expect(anchor.y).toBeLessThan(492)
+      expect(anchor.y + motion.travelY - motion.size).toBeGreaterThanOrEqual(PASTURE_FLOOR.top)
+      expect(anchor.y).toBeLessThanOrEqual(PASTURE_FLOOR.bottom)
     })
   }
   expect(durations.size).toBeGreaterThan(3)
+  for (const anchors of Object.values(PASTURE_ANCHORS)) {
+    expect(anchors.some((point) => point.x < 640)).toBe(true)
+    expect(anchors.some((point) => point.x > 640)).toBe(true)
+  }
+  expect(pastureAnchor('pen', 6)).toEqual(PASTURE_ANCHORS.pen[0])
 })
 
 test('flying insects have visible routes clear of enclosure headers and the trough', () => {
@@ -54,13 +74,54 @@ test('flying insects have visible routes clear of enclosure headers and the trou
     expect((flight.travelX * 2 * 390) / 1280).toBeGreaterThan(20)
     expect((flight.travelX * 2 * 390) / 1280).toBeLessThan(28)
     expect(flight.duration).toBeLessThanOrEqual(5.5)
-    expect(flight.x - flight.travelX - 43).toBeGreaterThan(0)
-    expect(flight.x + flight.travelX + 43).toBeLessThan(1280)
-    expect(flight.y - flight.travelY - 43).toBeGreaterThan(270)
-    expect(flight.y + flight.travelY + 43).toBeLessThan(492)
+    expect(flight.x - flight.travelX - 43).toBeGreaterThan(PASTURE_FLOOR.left)
+    expect(flight.x + flight.travelX + 43).toBeLessThan(PASTURE_FLOOR.right)
+    expect(flight.y - flight.travelY - 43).toBeGreaterThan(PASTURE_FLOOR.top)
+    expect(flight.y + flight.travelY + 43).toBeLessThan(PASTURE_FLOOR.bottom)
+    const poop = poopPresentation(index)
+    expect(poop.x - 43).toBeGreaterThan(PASTURE_FLOOR.left)
+    expect(poop.x + 43).toBeLessThan(PASTURE_FLOOR.right)
+    expect(poop.y - 43).toBeGreaterThan(PASTURE_FLOOR.top)
+    expect(poop.y + 43).toBeLessThan(PASTURE_FLOOR.bottom)
   }
   expect(timings.size).toBe(3)
 })
+
+test('every animal home and the cat keep their click points clear in a full shared pasture', () => {
+  const targets = [
+    ...Object.values(PASTURE_ANCHORS)
+      .flat()
+      .map((home) => ({ ...home, width: 130, height: 128 })),
+    { x: PASTURE_CAT.x, y: PASTURE_CAT.y, width: PASTURE_CAT.size, height: PASTURE_CAT.size },
+  ]
+  for (const target of targets) {
+    const click = { x: target.x, y: target.y - target.height / 2 }
+    const covering = targets.filter(
+      (other) =>
+        other !== target &&
+        other.y >= target.y &&
+        Math.abs(other.x - click.x) < other.width / 2 &&
+        click.y >= other.y - other.height,
+    )
+    expect(covering, `${target.x}:${target.y}`).toEqual([])
+  }
+})
+
+test.each(ANIMAL_IDS)(
+  '%s remains fully inside the shared fence at every available anchor',
+  (species) => {
+    for (const anchor of PASTURE_ANCHORS[ANIMAL_CATALOG[species].enclosure]) {
+      const motion = animalPresentation(species, species, anchor)
+      for (let step = 0; step <= 32; step++) {
+        const pose = animalAnimation(motion, (motion.duration * 1000 * step) / 32)
+        expect(anchor.x + pose.x - motion.size / 2).toBeGreaterThanOrEqual(PASTURE_FLOOR.left)
+        expect(anchor.x + pose.x + motion.size / 2).toBeLessThanOrEqual(PASTURE_FLOOR.right)
+        expect(anchor.y + pose.y - motion.size).toBeGreaterThanOrEqual(PASTURE_FLOOR.top)
+        expect(anchor.y + pose.y).toBeLessThanOrEqual(PASTURE_FLOOR.bottom)
+      }
+    }
+  },
+)
 
 test('functional decorations have individual world footprints outside the planting area', () => {
   expect(DECORATION_WORLD_LAYOUT.windmill.height).toBeGreaterThanOrEqual(220)

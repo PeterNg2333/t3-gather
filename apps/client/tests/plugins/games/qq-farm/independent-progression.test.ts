@@ -5,6 +5,7 @@ import { GUARD_DOG_CATALOG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { getProgress } from '@/plugins/games/qq-farm/model/progression.helper.ts'
+import { computeReadyAt, xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { FarmRoomStateSchema, normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { rollsDogCatch } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import { WORKSHOP_RECIPES } from '@/plugins/games/qq-farm/model/workshop.catalog.ts'
@@ -80,12 +81,13 @@ describe('independent Farm activities', () => {
 
   test('domain rewards level only the chosen activity, and zero rewards do not create progress', () => {
     const farm = seedRoomWithPlayers(alice).players.alice
+    farm.level = 2
     delete farm.pastureProgress
     const original = structuredClone(farm)
     expect(grantXp(farm, 0, BASE_TIME, alice, 'pasture')).toBe(0)
     expect(farm).toEqual(original)
     expect(grantXp(farm, -1, BASE_TIME, alice, 'pasture')).toBe(0)
-    expect(grantXp(farm, 80, BASE_TIME, alice, 'pasture')).toBe(1)
+    expect(grantXp(farm, xpForNextLevel(1), BASE_TIME, alice, 'pasture')).toBe(1)
     expect(getProgress(farm, 'pasture')).toEqual({ xp: 0, level: 2 })
     expect(getProgress(farm, 'farm')).toEqual({ xp: original.xp, level: original.level })
     expect(getProgress(farm, 'workshop')).toEqual({ xp: 0, level: 1 })
@@ -111,6 +113,7 @@ describe('independent Farm activities', () => {
 
   test('pasture-only experience does not unlock Farm fish, and new pasture rewards stay separate', () => {
     let room = seedRoomWithPlayers(alice)
+    room.players.alice.level = 31
     room.players.alice.pastureProgress = { xp: 0, level: 30 }
     room.players.alice.coins = 10_000
     expect(() => act(room, { type: 'plant-fry', fishId: 'arowana', slot: 0 })).toThrow(/unlocked/)
@@ -197,7 +200,7 @@ describe('independent Farm activities', () => {
     let room = establishedRoom()
     room = act(room, { type: 'plant', plotIndex: 0, cropId: 'radish' })
     const farm = room.players.alice
-    const now = BASE_TIME + 300_001
+    const now = computeReadyAt(farm.plots[0]) + 1
     farm.dog = { breed: 'husky', fedUntil: now + 1_000_000 }
     while (!rollsDogCatch(alice.uid, bob.uid, farm.plots[0], farm.dog, now))
       farm.plots[0].plantedAt--

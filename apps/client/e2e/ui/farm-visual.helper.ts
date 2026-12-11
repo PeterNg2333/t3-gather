@@ -116,7 +116,21 @@ const captureFarmScenes = async (
   await farm.getByRole('button', { name: name('Back to Farm', '返回農場'), exact: true }).click()
   await farm.getByRole('button', { name: name('Fishing pond', '釣魚池塘'), exact: true }).click()
   const pond = farm.getByRole('dialog', { name: name('Fishing pond', '釣魚池塘'), exact: true })
-  await expect(pond.locator('.farm-pond-slot[data-state="ready"]')).toHaveCount(6)
+  await expect(pond.locator('.farm-pond-swimmer[data-state="ready"]')).toHaveCount(6)
+  for (const label of await pond.locator('.farm-pond-fish-status').all()) {
+    await label.scrollIntoViewIfNeeded()
+    const corners = await label.evaluate((element) => {
+      const fish = element.closest('.farm-pond-fish')
+      const box = element.getBoundingClientRect()
+      return [
+        [box.left + 2, box.top + 2],
+        [box.right - 2, box.top + 2],
+        [box.left + 2, box.bottom - 2],
+        [box.right - 2, box.bottom - 2],
+      ].map(([x, y]) => fish?.contains(document.elementFromPoint(x, y)) === true)
+    })
+    expect(corners).toEqual([true, true, true, true])
+  }
   await contained(pond, farm)
   expect(await pond.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
   await screenshot('pond')

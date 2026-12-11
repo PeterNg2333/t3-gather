@@ -1,95 +1,94 @@
 import { useState } from 'react'
-import { POND_UPGRADES } from '../model/pond.catalog.ts'
+import type { FarmTextKey } from '../model/locale.helper.ts'
 import { projectProduction } from '../model/production-view.helper.ts'
-import type { ReadyProduction } from '../model/production.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 import { FarmModal } from './FarmModal.tsx'
-import { FarmPondSlot } from './FarmPondSlot.tsx'
-import { FarmFishNursery, FarmFishStorage } from './FarmPondCatalog.tsx'
+import { FarmPondWater } from './FarmPondWater.tsx'
+import {
+  FarmFishNursery,
+  FarmFishStorage,
+  FarmPondTrade,
+  FarmPondUpgrade,
+} from './FarmPondCatalog.tsx'
+import type { PondTrade } from './pond-trade.helper.ts'
 
-const FarmPondUpgrade = ({
+type PondTab = 'pond' | 'nursery' | 'storage' | 'upgrade'
+const POND_TABS: readonly { id: PondTab; label: FarmTextKey; ownerOnly: boolean }[] = [
+  { id: 'pond', label: 'pond', ownerOnly: false },
+  { id: 'nursery', label: 'fishNursery', ownerOnly: true },
+  { id: 'storage', label: 'fishStorage', ownerOnly: false },
+  { id: 'upgrade', label: 'upgradePond', ownerOnly: true },
+]
+
+const FarmPondContents = ({
   overlay,
-  stock,
-  busy,
+  initialTab = 'pond',
 }: {
   overlay: FarmOverlayModel
-  stock: ReadyProduction
-  busy: boolean
+  initialTab?: PondTab
 }) => {
   const { t } = useFarmLocale()
-  const farm = overlay.viewedFarm
-  const upgrade = POND_UPGRADES[stock.pondLevel]
-  if (!overlay.own || !upgrade) return null
-  const reason = busy
-    ? t('actionBusy')
-    : (farm?.level ?? 1) < upgrade.level
-      ? t('requiresFarmLevel', { n: upgrade.level })
-      : (farm?.coins ?? 0) < upgrade.cost
-        ? t('notEnoughCoins')
-        : ''
-  return (
-    <div className="farm-upgrade-offer">
-      <span>{t('farmLevelCost', { level: upgrade.level, n: upgrade.cost })}</span>
-      <button
-        className="farm-button secondary"
-        type="button"
-        disabled={Boolean(reason)}
-        title={reason || t('hintUpgrade')}
-        onClick={() => overlay.dispatch({ type: 'upgrade-pond' })}
-      >
-        {t('upgradePond')}
-      </button>
-    </div>
-  )
-}
-
-const FarmPondContents = ({ overlay }: { overlay: FarmOverlayModel }) => {
-  const { t } = useFarmLocale()
   const [selected, select] = useState<number | null>(null)
-  const [tab, setTab] = useState<'nursery' | 'storage'>('nursery')
+  const [tab, setTab] = useState<PondTab>(initialTab)
+  const [trade, setTrade] = useState<PondTrade | null>(null)
   const stock = projectProduction(overlay.viewedFarm, overlay.now)
   const busy = overlay.snapshot.busy || !overlay.viewedFarm || !overlay.myFarm
-  const selectSlot = (slot: number): void => {
-    select(slot)
-    setTab('nursery')
+  const changeTab = (next: PondTab) => {
+    setTrade(null)
+    setTab(next)
   }
+  if (trade)
+    return (
+      <FarmPondTrade
+        overlay={overlay}
+        stock={stock}
+        trade={trade}
+        onDone={(stocked) => {
+          setTrade(null)
+          if (stocked) setTab('pond')
+        }}
+      />
+    )
+  const ownerTab = overlay.own
   return (
     <div className="farm-pond-content">
+      <div className="farm-tabs" role="group" aria-label={t('pondActions')}>
+        {POND_TABS.filter((item) => ownerTab || !item.ownerOnly).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={tab === item.id}
+            onClick={() => changeTab(item.id)}
+          >
+            {t(item.label)}
+          </button>
+        ))}
+      </div>
       <p className="farm-pond-summary">
         {t('pondCapacity', { level: stock.pondLevel, slots: stock.pondLevel * 2 })} ·{' '}
         {t('domainLevel', { name: t('farm'), level: overlay.viewedFarm?.level ?? 1 })}
       </p>
-      <div className="farm-pond-slots">
-        {Array.from({ length: 6 }, (_, slot) => (
-          <FarmPondSlot
-            key={slot}
-            overlay={overlay}
-            stock={stock}
-            slot={slot}
-            selected={selected}
-            busy={busy}
-            onSelect={selectSlot}
-          />
-        ))}
-      </div>
-      <FarmPondUpgrade overlay={overlay} stock={stock} busy={busy} />
-      <p className="farm-muted">{t('pondFarmingHint')}</p>
-      <div className="farm-tabs" role="group" aria-label={t('pondActions')}>
-        {overlay.own && (
-          <button type="button" aria-pressed={tab === 'nursery'} onClick={() => setTab('nursery')}>
-            {t('fishNursery')}
-          </button>
-        )}
-        <button type="button" aria-pressed={tab === 'storage'} onClick={() => setTab('storage')}>
-          {t('fishStorage')}
-        </button>
-      </div>
-      {overlay.own && tab === 'nursery' && (
-        <FarmFishNursery overlay={overlay} stock={stock} selected={selected} />
+      {tab === 'pond' && (
+        <>
+          <FarmPondWater overlay={overlay} onStock={() => changeTab('nursery')} />
+          <p className="farm-muted">{t('pondFarmingHint')}</p>
+        </>
       )}
-      {(tab === 'storage' || !overlay.own) && (
-        <FarmFishStorage overlay={overlay} stock={stock} busy={busy} />
+      {tab === 'nursery' && ownerTab && (
+        <FarmFishNursery
+          overlay={overlay}
+          stock={stock}
+          selected={selected}
+          onSelect={select}
+          onTrade={setTrade}
+        />
+      )}
+      {tab === 'storage' && (
+        <FarmFishStorage overlay={overlay} stock={stock} busy={busy} onTrade={setTrade} />
+      )}
+      {tab === 'upgrade' && ownerTab && (
+        <FarmPondUpgrade overlay={overlay} stock={stock} busy={busy} />
       )}
     </div>
   )

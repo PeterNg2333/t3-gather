@@ -42,7 +42,7 @@ describe('qq-farm farm.service', () => {
 
   test('supports multi-season crops (Strawberry & Watermelon) regrowth and final withered stubble', () => {
     let state = seedRoomWithPlayers(alice)
-    state.players[alice.uid].level = 10
+    state.players[alice.uid].level = 24
     state.players[alice.uid].coins = 5000
 
     state = changeFarm(
@@ -97,9 +97,9 @@ describe('qq-farm farm.service', () => {
 
   test('supports land expansion and soil upgrades with coins or T3 Vouchers and Black Soil triple yield', () => {
     let state = seedRoomWithPlayers(alice)
-    state.players[alice.uid].vouchers = 1500
+    state.players[alice.uid].vouchers = 5000
     state.players[alice.uid].coins = 2000
-    state.players[alice.uid].level = 30
+    state.players[alice.uid].level = 55
 
     state = changeFarm(
       state,
@@ -123,7 +123,7 @@ describe('qq-farm farm.service', () => {
     )
     expect(state.players[alice.uid].plots[0].soil).toBe('black')
 
-    state.players[alice.uid].level = 10
+    state.players[alice.uid].level = 20
     state = changeFarm(
       state,
       { type: 'plant', plotIndex: 0, cropId: 'rose' },
@@ -143,7 +143,7 @@ describe('qq-farm farm.service', () => {
 
   test('enforces Normal (1/season), Fast (unlimited), and Instant fertilizers', () => {
     let state = seedRoomWithPlayers(alice)
-    state.players[alice.uid].level = 5
+    state.players[alice.uid].level = 10
     state.players[alice.uid].vouchers = 300
     state.players[alice.uid].coins = 1000
 
@@ -197,7 +197,10 @@ describe('qq-farm farm.service', () => {
       { type: 'fertilize', plotIndex: 0, kind: 'fast' },
       { player: alice, now: BASE_TIME + 4_000 },
     )
-    expect(evaluatePlot(state.players[alice.uid].plots[0], BASE_TIME + 5_000).stage).toBe('mature')
+    expect(computeReadyAt(state.players[alice.uid].plots[0])).toBe(
+      initialReady - FERTILIZER_CONFIG.normalReductionMs - 2 * FERTILIZER_CONFIG.fastReductionMs,
+    )
+    expect(evaluatePlot(state.players[alice.uid].plots[0], BASE_TIME + 5_000).stage).toBe('sprout')
 
     state = changeFarm(
       state,

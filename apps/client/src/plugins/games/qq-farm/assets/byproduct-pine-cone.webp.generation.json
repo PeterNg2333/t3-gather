@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "tool": "image_gen.imagegen (built-in)",
+  "prompt": "Use case: stylized-concept. Asset type: small 2D illustrated farming game commodity icons, transparent 2x2 atlas. EXACT equal 2 columns x2 rows grid with large clear transparent margins; 1024x1024 canvas and four 512x512 cells. Upper left ONE brown pine cone; upper right ONE elegant pink flamingo feather; lower left ONE tied bundle of dark chestnut horsehair strands; lower right ONE small woven basket filled with leafy forage greens. Cute hand painted cartoon game style, clean outline, soft warm shading, same visual language as cozy illustrated farming game. Each item isolated centered fully inside its own cell, moderate readable detail, no overlap, no extra objects outside cells. Actual transparent alpha background, no checkboard, no floor, no shadow, no labels, no lettering, no numbers, no watermark, no borders, no grid lines.",
+  "referenceImages": [],
+  "transparentBackground": true,
+  "sourceImage": {
+    "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\commodities.png",
+    "sha256": "8c2e6b683b2de426fc7d2de877b4121f5c0bba88fb5bd038c6c5230d10d2a0f7"
+  },
+  "extraction": {
+    "ffmpegFilter": "crop=627:627:0:0,scale=256:256:flags=lanczos,format=rgba",
+    "encoding": "WebP quality 92, alpha preserved"
+  },
+  "output": {
+    "file": "byproduct-pine-cone.webp",
+    "bytes": 19052,
+    "sha256": "3e05ce9f9b1e7adbcd9eef7e327c8fc37522c54f249e8a22de0c7ee923304c24",
+    "dimensions": [256, 256],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "transparentPixels": 39214,
+      "opaquePixels": 534
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\commodities-review.png",
+      "sha256": "a22f2b7703a28f36394e528d125f8d6895cdc29abfd66f67ef870b831c05d6b3"
+    },
+    "notes": "Inspected source atlas and final WebP cutouts on cream and charcoal. Distinct full species silhouettes and eight varied limb poses; transparent padding preserved."
+  }
+}

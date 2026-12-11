@@ -1,4 +1,5 @@
 import type { ReadyProduction } from '../model/production.helper.ts'
+import type { FarmAction } from '../model/types.ts'
 import {
   FarmAnimalCare,
   FarmCatCare,
@@ -8,6 +9,7 @@ import {
 } from './FarmPastureContext.tsx'
 import { FarmPastureShopModal } from './FarmPastureShopModal.tsx'
 import { FarmProductionContext } from './FarmProductionContext.tsx'
+import { FarmTrainingPanel } from './FarmTrainingPanel.tsx'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import {
   pastureSelectionKey,
@@ -22,8 +24,15 @@ interface FarmPastureSelectionProps {
   stock: ReadyProduction
   selected: PastureSelection | null
   onClose: () => void
+  onAction: (action: FarmAction) => void
 }
-const FarmPastureSelection = ({ overlay, stock, selected, onClose }: FarmPastureSelectionProps) => {
+const FarmPastureSelection = ({
+  overlay,
+  stock,
+  selected,
+  onClose,
+  onAction,
+}: FarmPastureSelectionProps) => {
   const { t } = useFarmLocale()
   if (!selected) return null
   const animal =
@@ -40,7 +49,7 @@ const FarmPastureSelection = ({ overlay, stock, selected, onClose }: FarmPasture
       onClose={onClose}
     >
       {selected.kind === 'animal' && animal && (
-        <FarmAnimalCare overlay={overlay} stock={stock} animal={animal} />
+        <FarmAnimalCare overlay={overlay} stock={stock} animal={animal} onAction={onAction} />
       )}
       {selected.kind === 'cat' && <FarmCatCare overlay={overlay} stock={stock} />}
       {selected.kind === 'enclosure' && (
@@ -49,6 +58,7 @@ const FarmPastureSelection = ({ overlay, stock, selected, onClose }: FarmPasture
       {selected.kind === 'fodder' && <FarmFodderControls overlay={overlay} stock={stock} />}
       {selected.kind === 'shop' && <FarmPastureShopModal overlay={overlay} stock={stock} />}
       {selected.kind === 'stock' && <FarmPastureStock overlay={overlay} stock={stock} />}
+      {selected.kind === 'training' && <FarmTrainingPanel overlay={overlay} domain="pasture" />}
     </FarmProductionContext>
   )
 }

@@ -24,7 +24,7 @@ import {
 describe('qq-farm farm-social', () => {
   test('handles teammate sabotage, classic help rewards (+2 XP / +1 coin, 150/day cap), and stealing reserve', () => {
     let state = seedRoomWithPlayers(alice, bob, carol)
-    state.players.alice.level = 2
+    state.players.alice.level = 3
     state = changeFarm(
       state,
       { type: 'plant', plotIndex: 0, cropId: 'carrot' },

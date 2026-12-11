@@ -15,7 +15,7 @@ import {
 } from '../model/production-view.helper.ts'
 import { farmCountdown, type FarmTextKey } from '../model/locale.helper.ts'
 import { getProgress } from '../model/progression.helper.ts'
-import type { Enclosure, PastureAnimalSlot } from '../model/types.ts'
+import type { Enclosure, FarmAction, PastureAnimalSlot } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { FarmPastureShopModal } from './FarmPastureShopModal.tsx'
 import { FarmFodderControls } from './FarmFodderControls.tsx'
@@ -25,8 +25,9 @@ interface AnimalCareProps {
   overlay: FarmOverlayModel
   stock: ReadyProduction
   animal: PastureAnimalSlot
+  onAction?(action: FarmAction): void
 }
-const FarmAnimalCare = ({ overlay, stock, animal }: AnimalCareProps) => {
+const FarmAnimalCare = ({ overlay, stock, animal, onAction }: AnimalCareProps) => {
   const { locale, t } = useFarmLocale()
   const spec = ANIMAL_CATALOG[animal.species]
   const status = animalStatus(animal, stock, overlay.now)
@@ -51,6 +52,7 @@ const FarmAnimalCare = ({ overlay, stock, animal }: AnimalCareProps) => {
         overlay={overlay}
         stock={stock}
         animal={animal}
+        onAction={onAction}
         harvestable={status.stage === 'harvestable'}
         quantity={quantity}
       />
@@ -61,11 +63,13 @@ const FarmAnimalActions = ({
   overlay,
   stock,
   animal,
+  onAction,
   harvestable,
   quantity,
 }: AnimalCareProps & { harvestable: boolean; quantity: number }) => {
   const { t } = useFarmLocale()
   const spec = ANIMAL_CATALOG[animal.species]
+  const dispatch = onAction ?? overlay.dispatch
   if (!overlay.own)
     return (
       <>
@@ -106,7 +110,7 @@ const FarmAnimalActions = ({
           className="farm-production-button"
           type="button"
           disabled={overlay.snapshot.busy}
-          onClick={() => overlay.dispatch({ type: 'harvest-animal', animalId: animal.id })}
+          onClick={() => dispatch({ type: 'harvest-animal', animalId: animal.id })}
         >
           {t('harvestAnimal')}
         </button>
@@ -119,7 +123,7 @@ const FarmAnimalActions = ({
         className="farm-production-button"
         type="button"
         disabled={overlay.snapshot.busy || animal.readyBatches === 0 || full}
-        onClick={() => overlay.dispatch({ type: 'collect-pasture', animalId: animal.id })}
+        onClick={() => dispatch({ type: 'collect-pasture', animalId: animal.id })}
       >
         {t('collectPasture')}
       </button>

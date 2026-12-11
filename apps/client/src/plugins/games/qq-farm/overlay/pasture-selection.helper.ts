@@ -1,11 +1,11 @@
 import type { FarmTextKey } from '../model/locale.helper.ts'
 import type { Enclosure, PastureAnimalSlot } from '../model/types.ts'
 import { FARM_CANVAS } from '../scene/canvas-layout.helper.ts'
-import type { WorldPoint } from '../scene/production-layout.helper.ts'
+import { PASTURE_CAT, type WorldPoint } from '../scene/production-layout.catalog.ts'
 
 type PastureSelection =
   | { kind: 'animal'; id: string; point: WorldPoint }
-  | { kind: 'cat' | 'fodder' | 'stock' | 'shop' }
+  | { kind: 'cat' | 'fodder' | 'stock' | 'shop' | 'training' }
   | { kind: 'enclosure'; enclosure: Enclosure }
 
 const pastureSelectionTitle = (
@@ -23,14 +23,16 @@ const pastureSelectionTitle = (
       return 'addFodder'
     case 'stock':
       return 'animalStock'
+    case 'training':
+      return 'training'
     default:
       return 'animalShop'
   }
 }
 const pastureSelectionPoint = (selected: PastureSelection): WorldPoint => {
   if (selected.kind === 'animal') return selected.point
-  if (selected.kind === 'cat') return { x: 1040, y: 520 }
-  if (selected.kind === 'fodder') return { x: 570, y: 490 }
+  if (selected.kind === 'cat') return PASTURE_CAT
+  if (selected.kind === 'fodder') return { x: 165, y: 520 }
   return { x: 640, y: 320 }
 }
 const pastureSelectionKey = (selected: PastureSelection): string => {

@@ -3,9 +3,10 @@ import { ANIMAL_CATALOG } from '../model/pasture.catalog.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import { animalStatus } from '../model/production-view.helper.ts'
 import { enclosureCapacity } from '../model/pasture.helper.ts'
-import type { PastureAnimalSlot, PlayerFarm } from '../model/types.ts'
+import type { Enclosure, PastureAnimalSlot, PlayerFarm } from '../model/types.ts'
 import { animalPresentation } from '../scene/farm-world.helper.ts'
-import { PASTURE_ANCHORS, type WorldPoint } from '../scene/production-layout.helper.ts'
+import type { WorldPoint } from '../scene/production-layout.catalog.ts'
+import { pastureAnchor } from '../scene/production-layout.helper.ts'
 import { FarmAnimalSprite } from './FarmAnimalSprite.tsx'
 import { animalSelectionPoint, type PastureSelection } from './pasture-selection.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
@@ -75,42 +76,59 @@ const FarmPastureAnimal = ({
               : t(status.stage)
         }
       >
-        {animal.readyBatches
-          ? '✓'
-          : status.paused
-            ? '!'
-            : status.stage === 'harvestable'
-              ? '★'
-              : t(status.stage)}
+        {animal.readyBatches ? (
+          <span className="farm-ready-star" aria-hidden="true">
+            ★
+          </span>
+        ) : status.paused ? (
+          '!'
+        ) : status.stage === 'harvestable' ? (
+          '★'
+        ) : (
+          t(status.stage)
+        )}
       </span>
     </button>
   )
 }
+const FarmPastureEnclosure = (props: PastureAnimalsProps & { enclosure: Enclosure }) => {
+  const { t } = useFarmLocale()
+  const { enclosure } = props
+  const animals = props.stock.animals.filter((animal) => animal.enclosure === enclosure)
+  const capacity = enclosureCapacity(props.farm, props.stock, enclosure)
+  return (
+    <section aria-label={t(enclosure)}>
+      <button
+        className={`farm-enclosure-badge farm-enclosure-${enclosure}`}
+        type="button"
+        onClick={() => props.onSelect({ kind: 'enclosure', enclosure })}
+      >
+        {t('enclosureCapacity', { name: t(enclosure), used: animals.length, capacity })}
+      </button>
+      {animals.map((animal, index) => (
+        <FarmPastureAnimal
+          key={animal.id}
+          {...props}
+          animal={animal}
+          anchor={pastureAnchor(enclosure, index)}
+        />
+      ))}
+    </section>
+  )
+}
 const FarmPastureAnimals = (props: PastureAnimalsProps) => {
   const { t } = useFarmLocale()
-  return (['pen', 'nest'] as const).map((enclosure) => {
-    const animals = props.stock.animals.filter((animal) => animal.enclosure === enclosure)
-    const capacity = enclosureCapacity(props.farm, props.stock, enclosure)
-    return (
-      <section key={enclosure} aria-label={t(enclosure)}>
-        <button
-          className={`farm-enclosure-badge farm-enclosure-${enclosure}`}
-          type="button"
-          onClick={() => props.onSelect({ kind: 'enclosure', enclosure })}
-        >
-          {t('enclosureCapacity', { name: t(enclosure), used: animals.length, capacity })}
-        </button>
-        {animals.map((animal, index) => (
-          <FarmPastureAnimal
-            key={animal.id}
-            {...props}
-            animal={animal}
-            anchor={PASTURE_ANCHORS[enclosure][index]}
-          />
-        ))}
-      </section>
-    )
-  })
+  return (
+    <div
+      className="farm-shared-pasture"
+      data-enclosure="shared"
+      aria-label={t('pastureAnimalArea')}
+    >
+      {(['pen', 'nest'] as const).map((enclosure) => (
+        <FarmPastureEnclosure key={enclosure} {...props} enclosure={enclosure} />
+      ))}
+    </div>
+  )
 }
 
 export { FarmPastureAnimals }

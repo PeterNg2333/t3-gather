@@ -9,6 +9,25 @@ import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 import { maxedPlayer, maxedRoom } from './farm-capacity.fixture.ts'
 
 const legacy = (): unknown => JSON.parse(legacyJson)
+const firestoreStringBytes = (value: string): number =>
+  new TextEncoder().encode(value).byteLength + 1
+const firestoreValueBytes = (value: unknown): number => {
+  if (value === null || typeof value === 'boolean') return 1
+  if (typeof value === 'number' || value instanceof Date) return 8
+  if (typeof value === 'string') return firestoreStringBytes(value)
+  if (Array.isArray(value))
+    return value.reduce((sum: number, entry: unknown) => sum + firestoreValueBytes(entry), 0)
+  if (typeof value === 'object')
+    return (
+      32 +
+      Object.entries(value).reduce(
+        (sum, [key, entry]: [string, unknown]) =>
+          sum + firestoreStringBytes(key) + firestoreValueBytes(entry),
+        0,
+      )
+    )
+  throw new Error('Unsupported Firestore fixture value.')
+}
 
 describe('v1 production save preservation', () => {
   test('parses the independent frozen pre-overhaul snapshot without rewriting reads', () => {
@@ -171,7 +190,7 @@ describe('v1 production save preservation', () => {
     expect(parsed.data).toEqual(room)
     expect(normalizeRoomState(room, farm.uid, BASE_TIME)).toEqual(room)
   })
-  test('keeps a 50-player maxed game room below the 850000-byte UTF-8 budget', () => {
+  test('keeps 50 maxed players below the Firestore limit with at least 32 KiB of headroom', () => {
     const state = maxedRoom()
     expect(FarmRoomStateSchema.safeParse(state).success).toBe(true)
     expect(Object.values(state.players)).toHaveLength(50)
@@ -193,9 +212,19 @@ describe('v1 production save preservation', () => {
       state,
     }
     const bytes = new TextEncoder().encode(JSON.stringify(document)).byteLength
+    const storedBytes =
+      firestoreValueBytes(document) +
+      firestoreStringBytes('gameRooms') +
+      firestoreStringBytes('qq-farm__team-farm') +
+      16
     console.info(
-      'Farm maxed 50-player Firestore document: ' + bytes + ' bytes; budget 850000 bytes',
+      'Farm maxed 50-player document: JSON ' +
+        bytes +
+        ' bytes; Firestore ' +
+        storedBytes +
+        ' bytes; source https://firebase.google.com/docs/firestore/storage-size',
     )
-    expect(bytes).toBeLessThan(850_000)
+    expect(bytes).toBeLessThan(900_000)
+    expect(storedBytes).toBeLessThan(1_048_576 - 32_768)
   })
 })

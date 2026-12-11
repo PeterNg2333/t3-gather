@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { openFarm } from '#e2e/support/farm.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
-import { farmFixture } from './farm-fixture.helper.ts'
+import { farmFixture } from '#e2e/support/farm-fixture.ts'
 
 const GAME = "Texas Hold'em"
 

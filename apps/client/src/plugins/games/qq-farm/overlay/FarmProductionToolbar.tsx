@@ -125,19 +125,24 @@ const FarmProductionToolbar = ({
     nav.current?.querySelector<HTMLButtonElement>('button')?.focus()
   }, [])
   const tools = Children.toArray(children)
+  const canvasWidth = FARM_CANVAS.width * frame.scale
+  const narrow = canvasWidth < 640
+  const primaryCount = narrow ? 2 : 4
   const name = overlay.panel.name === 'pasture' ? 'workshop' : 'pasture'
   const toolbar = (
     <nav
       ref={nav}
       className="farm-scene-rail"
+      data-narrow={narrow}
       aria-label={t('productionAreas')}
       style={
         {
-          width: Math.min(680, FARM_CANVAS.width * frame.scale - 16),
+          width: Math.min(680, canvasWidth - (narrow ? 68 : 16)),
+          left: narrow ? 8 / frame.scale : '50%',
           maxWidth: 'none',
           bottom: 8 / frame.scale,
-          transform: `translateX(-50%) scale(${1 / frame.scale})`,
-          transformOrigin: 'bottom center',
+          transform: `${narrow ? '' : 'translateX(-50%) '}scale(${1 / frame.scale})`,
+          transformOrigin: narrow ? 'bottom left' : 'bottom center',
           '--farm-popover-height': `${Math.max(80, size.height - 90)}px`,
         } as CSSProperties
       }
@@ -148,8 +153,8 @@ const FarmProductionToolbar = ({
         asset={name === 'pasture' ? 'actor-cow' : 'tool-workshop'}
         onClick={() => overlay.open(name)}
       />
-      {tools.slice(0, 4)}
-      {tools.length > 4 && <FarmMoreTools>{tools.slice(4)}</FarmMoreTools>}
+      {tools.slice(0, primaryCount)}
+      {tools.length > primaryCount && <FarmMoreTools>{tools.slice(primaryCount)}</FarmMoreTools>}
     </nav>
   )
   return toolbar

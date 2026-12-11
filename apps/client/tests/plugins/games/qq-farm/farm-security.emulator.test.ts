@@ -3,7 +3,9 @@ import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
 import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
 import type { DataPort, GameRoom, User } from '@/kernel/sdk.ts'
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
-import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { computeReadyAt, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { animalTimings } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
+import { fishGrowMs } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { rollsDogCatch } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import type { FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
@@ -227,6 +229,10 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     await room.turn('alice', { type: 'harvest', plotIndex: 0 })
     await room.turn('alice', { type: 'plant', plotIndex: 17, cropId: 'radish' })
     await room.turn('alice', { type: 'fertilize', plotIndex: 17, kind: 'normal' })
+    state = await room.read()
+    const fertilized = state.players[players.alice.user.uid].plots[17]
+    fertilized.plantedAt -= Math.max(0, computeReadyAt(fertilized) - Date.now() + 1000)
+    await seedRoom(room, state)
     await room.turn('alice', { type: 'harvest', plotIndex: 17 })
     expect(Object.keys((await room.read()).players)).toHaveLength(50)
   })
@@ -253,10 +259,11 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     await room.turn('alice', { type: 'feed-cow' })
     await room.turn('alice', { type: 'pet-cat' })
     state = await room.read()
-    state.players[players.alice.user.uid].production!.milkReadyAt = Date.now() - 1000
-    state.players[players.alice.user.uid].production!.animals![0].placedAt = Date.now() - 35 * 60000
-    state.players[players.alice.user.uid].production!.troughUpdatedAt =
-      Date.now() - 15 * 60000 - 1000
+    const pasture = state.players[players.alice.user.uid].production!
+    const cow = animalTimings(pasture.animals![0])
+    pasture.milkReadyAt = Date.now() - 1000
+    pasture.animals![0].placedAt = Date.now() - cow.growMs - cow.cycleMs
+    pasture.troughUpdatedAt = Date.now() - cow.cycleMs - 1000
     await seedRoom(room, state)
     await room.turn('alice', { type: 'collect-milk' })
     state = await room.read()
@@ -273,7 +280,8 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     await room.turn('alice', { type: 'sell-product', productId: 'cream' })
     await room.turn('alice', { type: 'fish' })
     state = await room.read()
-    state.players[players.alice.user.uid].production!.pondSlots![0].placedAt = Date.now() - 600001
+    const fry = state.players[players.alice.user.uid].production!.pondSlots![0]
+    fry.placedAt = Date.now() - fishGrowMs(fry) - 1
     await seedRoom(room, state)
     await room.turn('alice', { type: 'fish' })
     await room.turn('alice', { type: 'buy-decoration', decorationId: 'windmill' })

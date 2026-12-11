@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Uid } from '@/kernel/sdk.ts'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
-import { friendRailLayout } from '../scene/production-layout.helper.ts'
+import { friendRailLayout, homeButtonShown } from '../scene/production-layout.helper.ts'
 import { friendsFor } from './friend-rail.helper.ts'
 import { useFriendInterest } from './friend-interest.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
@@ -47,7 +47,11 @@ const FarmFriendRail = ({ overlay, me }: { overlay: FarmOverlayModel; me: Uid })
   const { t } = useFarmLocale()
   const [expanded, expand] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
-  const layout = friendRailLayout(overlay.size, expanded)
+  const layout = friendRailLayout(
+    overlay.size,
+    expanded,
+    homeButtonShown(overlay.own, overlay.panel.name),
+  )
   const friends = friendsFor(
     me,
     overlay.teammates,

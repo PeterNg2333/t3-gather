@@ -4,12 +4,12 @@
   "ownerPaths": ["apps/client/src/plugins/games/qq-farm/"],
   "userJourney": {
     "entryPoint": "Sign in as a teammate, open Settings -> Games -> Farm, and dismiss the summary dialog.",
-    "action": "Use the nine reference tools, inspect their wooden lower backing, switch scenes, and verify responsive scaling at desktop and compact 16:9 viewports.",
-    "expectedObservation": "Farm plots, tooltips, and Barn quantity controls remain usable inside the centered 16:9 frame. Pasture animals use eight distinct walking poses and pause their steps and travel together."
+    "action": "Use the nine reference tools, switch scenes, buy from the market list through the confirm dialog, train Pasture and Workshop, use the pond tabs and return home from a friend farm. Check desktop and compact 16:9 viewports.",
+    "expectedObservation": "Farm plots, tooltips, market hover details and the Barn and Pond sale dialogs remain usable inside the centered 16:9 frame. Pasture animals walk inside one shared fence. Fish swim in the pond view. Training stops at the Farm level."
   },
   "guardrails": {
-    "maxBounds": "Max 50 players per room, 999 stock per item, 20 activity logs, and 1,200 daily T3 vouchers. Pasture holds six animals per enclosure, six machines, six pond slots, and 1,000 fodder. Room JSON stays below 850,000 bytes.",
-    "legacySaveBehavior": "Legacy rooms retain their logical IDs and all seat assignments. Player parts and room-scoped token balances migrate once without new starter grants. Inventory, XP, jobs and other players remain intact.",
+    "maxBounds": "Max 50 players per room, 999 stock per item, 20 activity logs, and 1,200 daily T3 vouchers. Farm, Pasture and Workshop stop at level 55, and Pasture and Workshop never pass the Farm level. Training allows 3 sessions per JST day with a one-hour gap. Farm XP cannot be bought. Pasture holds six animals per enclosure, six machines, six pond slots, and 1,000 fodder.",
+    "legacySaveBehavior": "Legacy rooms retain their logical IDs and all seat assignments. Player parts and room-scoped token balances migrate once without new starter grants. Existing crops, animals and fish keep their old timers; only new ones use the Lv55 timing. Fodder converts once to the new scale. Lv55 saves use room schema 2, so an older Farm build stops with an error and does not write old-rule data. Inventory, XP, jobs and other players remain intact.",
     "otherPlayersView": "Visitors can view friend farms. Owner-only toolbar actions remain disabled, and private logs remain unavailable.",
     "viewportCheck": "Farm HUD and dialogs fit compact and desktop frames. Farm localization coverage also checks English and Traditional Chinese at 1280x720 and 900x500 Preview."
   },
@@ -18,7 +18,7 @@
     "controlledFailureCase": "Compact viewports and Preview mode reject overflow outside the 16:9 frame and fail if controls overlap the bottom bar.",
     "snapshotAccounts": ["grace@example.com"],
     "status": "updated",
-    "changeNote": "Use a compact seat board, player parts and separate token balances. Observe self, current farm and visible friend rows. Unloaded farms show unknown counts; next-friend scanning releases temporary listeners. T3 batching, entry summaries and 30 FPS rendering remain.",
-    "driftReason": "Partitioning removes full-room subscriptions and raw room access. Existing multiplayer, save, action, responsive and display assertions remain. Fixtures now read migrated parts and balances."
+    "changeNote": "Use a compact seat board, player parts and separate token balances. Observe self, current farm and visible friend rows. Lv55 adds slower crops, a 55-level curve, Pasture and Workshop training, six new animals, one shared pasture, pond tabs, market confirm dialogs and a home button. T3 batching, entry summaries and 30 FPS rendering remain.",
+    "driftReason": "Partitioning removes full-room subscriptions and raw room access. Fixtures now read migrated parts and balances. Barn and Pond sales now open a confirm dialog with a quantity field, so partial-sale checks use that dialog. The pond water view replaces the slot grid. Fixtures start at level 55 because pond and Workshop unlocks now need levels 20 and 40, and they stock the four new animal products for hot orders. Existing multiplayer, save, action, responsive and display assertions remain."
   }
 }

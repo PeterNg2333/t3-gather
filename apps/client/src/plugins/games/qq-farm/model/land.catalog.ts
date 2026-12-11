@@ -48,7 +48,7 @@ const BASE_SOIL_SPECS: Readonly<Record<SoilTier, SoilTierSpec>> = {
     requiredUnlockedPlots: 0,
     requiredBlackPlots: 12,
     name: 'Gold Soil',
-    unlockLevel: 52,
+    unlockLevel: 50,
     upgradeCost: 130000,
     voucherCost: 1920,
     yieldMultiplier: 4,

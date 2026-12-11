@@ -68,7 +68,7 @@ describe('pasture capacity follows its own level while preserving legacy animals
         )
         expect(shop.text).toContain(`${name} · ${used}/2`)
         const starter = shop.html.split(`data-species="${species}"`)[1].split('</article>')[0]
-        expect(starter.includes('disabled=""')).toBe(used >= 2)
+        expect(starter.includes('aria-disabled="true"')).toBe(used >= 2)
         for (const actorId of [alice.uid, bob.uid]) {
           const world = renderFarm(
             'en',

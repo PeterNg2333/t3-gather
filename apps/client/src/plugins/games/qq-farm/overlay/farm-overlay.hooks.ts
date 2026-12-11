@@ -24,9 +24,9 @@ const useFarmOverlay = (runtime: FarmRuntime) => {
   const selectTool = (tool: FarmTool): void => runtime.channel.emit('farm:set-tool', { tool })
   const plant = (cropId: CropId): void => {
     runtime.channel.emit('farm:set-seed', { cropId })
+    selectTool('plant')
     if (selectedPlot) {
       dispatch({ type: 'plant', plotIndex: selectedPlot.index, cropId, autoBuy: true })
-      selectTool('smart')
     }
     close()
   }

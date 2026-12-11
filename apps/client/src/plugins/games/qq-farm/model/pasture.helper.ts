@@ -1,9 +1,25 @@
-import { ANIMAL_CATALOG, ENCLOSURE_UPGRADES, PASTURE_LIMITS } from './pasture.catalog.ts'
+import {
+  ANIMAL_BALANCE_V2,
+  ANIMAL_CATALOG,
+  ENCLOSURE_UPGRADES,
+  FODDER_UNIT,
+  LEGACY_ANIMAL_TIMES,
+  PASTURE_LIMITS,
+} from './pasture.catalog.ts'
 import { getProgress } from './progression.helper.ts'
 import type { PastureAnimalSlot, FarmProduction, PlayerFarm, Enclosure } from './types.ts'
 import type { ReadyProduction } from './production.helper.ts'
 
-const FODDER_UNIT = 18_000_000
+const animalTimings = (animal: PastureAnimalSlot) => ({
+  growMs:
+    animal.timingVersion === 2
+      ? ANIMAL_BALANCE_V2[animal.species].growHours * 3_600_000
+      : LEGACY_ANIMAL_TIMES[animal.species].growMs,
+  cycleMs:
+    animal.timingVersion === 2
+      ? ANIMAL_BALANCE_V2[animal.species].cycleHours * 3_600_000
+      : LEGACY_ANIMAL_TIMES[animal.species].cycleMs,
+})
 const enclosureCapacity = (
   farm: PlayerFarm | null | undefined,
   stock: FarmProduction,
@@ -20,8 +36,9 @@ const pastureStage = (
   now: number,
 ): 'cub' | 'growing' | 'producing' | 'harvestable' => {
   const spec = ANIMAL_CATALOG[animal.species]
-  if (now < animal.placedAt + spec.growMs * 0.4) return 'cub'
-  if (now < animal.placedAt + spec.growMs) return 'growing'
+  const { growMs } = animalTimings(animal)
+  if (now < animal.placedAt + growMs * 0.4) return 'cub'
+  if (now < animal.placedAt + growMs) return 'growing'
   return animal.cyclesDone >= spec.maxCycles && animal.readyBatches === 0
     ? 'harvestable'
     : 'producing'
@@ -39,13 +56,13 @@ const settlePasture = (stock: ReadyProduction, now: number): void => {
       (animal) => animal.cyclesDone < ANIMAL_CATALOG[animal.species].maxCycles,
     )
     const active = unfinished.filter(
-      (animal) => animal.placedAt + ANIMAL_CATALOG[animal.species].growMs <= cursor,
+      (animal) => animal.placedAt + animalTimings(animal).growMs <= cursor,
     )
     const nextMaturity = Math.min(
       now,
       ...unfinished
         .filter((animal) => !active.includes(animal))
-        .map((animal) => animal.placedAt + ANIMAL_CATALOG[animal.species].growMs),
+        .map((animal) => animal.placedAt + animalTimings(animal).growMs),
     )
     if (!active.length || credit <= 0) {
       cursor = nextMaturity
@@ -53,7 +70,7 @@ const settlePasture = (stock: ReadyProduction, now: number): void => {
     }
     const rate = active.reduce((sum, animal) => {
       const spec = ANIMAL_CATALOG[animal.species]
-      return sum + (FODDER_UNIT * spec.fodderPerCycle) / spec.cycleMs
+      return sum + (FODDER_UNIT * spec.fodderPerCycle) / animalTimings(animal).cycleMs
     }, 0)
     const fedTime = Math.floor(credit / rate)
     if (fedTime === 0) {
@@ -62,17 +79,14 @@ const settlePasture = (stock: ReadyProduction, now: number): void => {
       continue
     }
     const nextCycle = Math.min(
-      ...active.map(
-        (animal) => cursor + ANIMAL_CATALOG[animal.species].cycleMs - (animal.fedMs ?? 0),
-      ),
+      ...active.map((animal) => cursor + animalTimings(animal).cycleMs - (animal.fedMs ?? 0)),
     )
     const end = Math.min(now, nextMaturity, nextCycle, cursor + fedTime)
     const elapsed = end - cursor
     credit -= elapsed * rate
     for (const animal of active) {
-      const spec = ANIMAL_CATALOG[animal.species]
       animal.fedMs = (animal.fedMs ?? 0) + elapsed
-      if (animal.fedMs === spec.cycleMs) {
+      if (animal.fedMs === animalTimings(animal).cycleMs) {
         animal.fedMs = 0
         animal.cyclesDone += 1
         animal.readyBatches += 1
@@ -116,6 +130,7 @@ const clearPastureHazard = (
 }
 export {
   FODDER_UNIT,
+  animalTimings,
   enclosureCapacity,
   pastureStage,
   settlePasture,

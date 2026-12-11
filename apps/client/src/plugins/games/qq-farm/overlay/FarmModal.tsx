@@ -23,13 +23,16 @@ const FarmModal = ({ title, onClose, children, footer, className }: FarmModalPro
     const panel = ref.current!
     panel.querySelector<HTMLButtonElement>('button')?.focus()
     const keydown = (event: KeyboardEvent): void => {
+      const confirmation = panel.querySelector<HTMLElement>('[data-farm-confirm]')
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        closeRef.current()
+        if (confirmation)
+          confirmation.querySelector<HTMLButtonElement>('[data-farm-confirm-cancel]')?.click()
+        else closeRef.current()
         return
       }
-      containFarmModalTab(panel, event)
+      containFarmModalTab(confirmation ?? panel, event)
     }
     document.addEventListener('keydown', keydown, true)
     return () => {

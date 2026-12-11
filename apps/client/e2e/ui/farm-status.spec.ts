@@ -1,6 +1,6 @@
 import { openFarm } from '#e2e/support/farm.ts'
 import { signInAs } from '#e2e/support/auth.ts'
-import { farmFixture, objects, record } from '#e2e/ui/farm-fixture.helper.ts'
+import { farmFixture, objects, record } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
 test('plot details appear on hover or keyboard focus without persistent cards', async ({
@@ -38,7 +38,6 @@ test('plot details appear on hover or keyboard focus without persistent cards', 
     await expect(locked).toContainText('Locked')
     await farm.getByRole('button', { name: 'Plot 1: Empty', exact: true }).click()
     await farm.getByRole('button', { name: 'White Radish', exact: true }).click()
-    await farm.getByRole('button', { name: 'Plant', exact: true }).click()
     await firstPlot.hover()
     await expect(first).toContainText('White Radish')
     await expect(first).toContainText('Planted')

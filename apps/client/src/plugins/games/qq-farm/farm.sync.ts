@@ -13,7 +13,7 @@ import { FARM_TOKEN_CAPS, FARM_TOKEN_IDS } from './model/tokens.catalog.ts'
 const farmSync = {
   archetype: 'persistent-social',
   room: {
-    schemaVersion: 1,
+    schemaVersion: 2,
     board: FarmBoardSchema,
     part: FarmPartSchema,
     emptyBoard: emptyFarmBoard,

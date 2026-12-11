@@ -1,4 +1,4 @@
-import type { FishId } from './types.ts'
+import type { FishId, PondFishSlot } from './types.ts'
 const FISH_IDS = [
   'carp',
   'trout',
@@ -18,7 +18,7 @@ interface FishSpec {
   harvestXp: number
   assetKey: string
 }
-const POND_CATALOG: Readonly<Record<FishId, FishSpec>> = {
+const BASE_POND_CATALOG: Readonly<Record<FishId, FishSpec>> = {
   carp: {
     id: 'carp',
     name: 'Pond Carp',
@@ -86,11 +86,42 @@ const POND_CATALOG: Readonly<Record<FishId, FishSpec>> = {
     assetKey: 'fish-arowana',
   },
 }
+const POND_BALANCE_V2 = {
+  carp: { level: 1, hours: 0.5 },
+  trout: { level: 8, hours: 2 },
+  koi: { level: 16, hours: 4 },
+  crab: { level: 25, hours: 8 },
+  salmon: { level: 40, hours: 24 },
+  arowana: { level: 55, hours: 48 },
+} as const satisfies Readonly<Record<FishId, { level: number; hours: number }>>
+const POND_CATALOG = Object.fromEntries(
+  FISH_IDS.map((id) => {
+    const base = BASE_POND_CATALOG[id]
+    const balance = POND_BALANCE_V2[id]
+    const gross = 65 * balance.hours ** 0.9 * (1 + balance.level * 0.06) * 2.5
+    const sellPrice = Math.ceil(gross / base.harvestQty)
+    return [
+      id,
+      {
+        ...base,
+        level: balance.level,
+        growMs: Math.round(balance.hours * 3_600_000),
+        fryCost: Math.floor(sellPrice * base.harvestQty * 0.45),
+        sellPrice,
+        harvestXp: Math.round((25 + balance.level * 1.8) * Math.sqrt(balance.hours) * 0.9),
+      },
+    ]
+  }),
+) as Readonly<Record<FishId, FishSpec>>
+const fishGrowMs = (fish: PondFishSlot): number =>
+  fish.timingVersion === 2
+    ? POND_BALANCE_V2[fish.fishId].hours * 3_600_000
+    : BASE_POND_CATALOG[fish.fishId].growMs
 const POND_UPGRADES = [
   { level: 1, cost: 0, slots: 2 },
-  { level: 10, cost: 4500, slots: 4 },
-  { level: 20, cost: 18000, slots: 6 },
+  { level: 20, cost: 4500, slots: 4 },
+  { level: 40, cost: 18000, slots: 6 },
 ] as const
 const POND_LIMITS = { slots: 6, stealQuantity: 1, reserveRatio: 0.5 } as const
-export { FISH_IDS, POND_CATALOG, POND_UPGRADES, POND_LIMITS }
+export { FISH_IDS, POND_CATALOG, POND_UPGRADES, POND_LIMITS, fishGrowMs }
 export type { FishSpec }

@@ -37,6 +37,8 @@ const restartPlot = (plot: PlotState, start: PlotSeasonStart): void => {
     stolenCount: 0,
     stolenBySeats: 0,
   })
+  if (start.cropId) plot.timingVersion = 2
+  else delete plot.timingVersion
 }
 
 export { CLEARED_PLOT, WITHERED_PLOT, requireFarm, requirePlot, restartPlot }

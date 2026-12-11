@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { signInAs } from '#e2e/support/auth.ts'
 import { openFarm } from '#e2e/support/farm.ts'
-import { farmFixture, populateFarm } from '#e2e/ui/farm-fixture.helper.ts'
+import { farmFixture, populateFarm } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
 test.use({ video: { mode: 'on', size: { width: 1280, height: 800 } } })
@@ -31,6 +31,10 @@ test('all twelve animals have eight distinct bitmap leg poses and play them whil
         legPoses: number
         minimumInk: number
         borderInk: number
+        actionFrames: number
+        actionPoses: number
+        actionBorderInk: number
+        actionMinimumClearRatio: number
       }[] = []
       for (const button of buttons) {
         const image = button.querySelector('.farm-animal-sprite > img')
@@ -67,12 +71,50 @@ test('all twelve animals have eight distinct bitmap leg poses and play them whil
           hashes.add(hash)
           minimumInk = Math.min(minimumInk, ink)
         }
+        const actions = button.querySelector('[data-animal-sheet="action"]')
+        if (!(actions instanceof HTMLImageElement)) throw new Error('Missing animal action poses')
+        await actions.decode()
+        const actionFrames = actions.naturalWidth / actions.naturalHeight
+        const actionHashes = new Set<number>()
+        let actionBorderInk = 0
+        let actionMinimumClearRatio = 1
+        for (let frame = 0; frame < actionFrames; frame++) {
+          context.clearRect(0, 0, 128, 128)
+          context.drawImage(
+            actions,
+            frame * actions.naturalHeight,
+            0,
+            actions.naturalHeight,
+            actions.naturalHeight,
+            0,
+            0,
+            128,
+            128,
+          )
+          const pixels = context.getImageData(0, 0, 128, 128).data
+          let hash = 2166136261
+          let clearPixels = 0
+          for (let index = 0; index < pixels.length; index++) {
+            hash = Math.imul(hash ^ pixels[index], 16777619) >>> 0
+            if (index % 4 === 3 && pixels[index] < 16) clearPixels++
+          }
+          actionMinimumClearRatio = Math.min(actionMinimumClearRatio, clearPixels / (128 * 128))
+          actionHashes.add(hash)
+          for (let y = 0; y < 128; y++)
+            for (let x = 0; x < 128; x++)
+              if ((x < 3 || x >= 125 || y < 3 || y >= 125) && pixels[(y * 128 + x) * 4 + 3] > 64)
+                actionBorderInk++
+        }
         result.push({
           species: button.getAttribute('data-species') ?? '',
           frames,
           legPoses: hashes.size,
           minimumInk,
           borderInk,
+          actionFrames,
+          actionPoses: actionHashes.size,
+          actionBorderInk,
+          actionMinimumClearRatio,
         })
       }
       return result
@@ -82,6 +124,12 @@ test('all twelve animals have eight distinct bitmap leg poses and play them whil
       expect(pose.legPoses, `${pose.species} lower-body poses`).toBe(8)
       expect(pose.minimumInk, `${pose.species} has no empty walk frames`).toBeGreaterThan(100)
       expect(pose.borderInk, `${pose.species} frames retain transparent outer margins`).toBe(0)
+      expect(pose.actionFrames, `${pose.species} action atlas`).toBe(4)
+      expect(pose.actionPoses, `${pose.species} genuinely different action poses`).toBe(4)
+      expect(pose.actionBorderInk, `${pose.species} action margins`).toBe(0)
+      expect(pose.actionMinimumClearRatio, `${pose.species} has no paper matte`).toBeGreaterThan(
+        0.45,
+      )
     }
     await page.mouse.move(1, 1)
     const cow = farm.locator('.farm-world-animal[data-species="cow"]')

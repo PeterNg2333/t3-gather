@@ -5,6 +5,7 @@ import { feedbackText } from '@/plugins/games/qq-farm/model/feedback.helper.ts'
 import type { FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { clampSellQuantity } from '@/plugins/games/qq-farm/model/format.helper.ts'
 import { FarmBarnModal } from '@/plugins/games/qq-farm/overlay/FarmBarnModal.tsx'
+import { FarmPurchaseConfirm } from '@/plugins/games/qq-farm/overlay/FarmPurchaseConfirm.tsx'
 import { alice, bob, seedRoomWithPlayers } from './farm.fixture.ts'
 import { act } from './farm-overhaul.fixture.ts'
 import { renderFarm } from './farm-ui.fixture.ts'
@@ -79,10 +80,10 @@ describe('Barn sell quantity', () => {
   ])('clamps typed value %s against stock %s to %s', (raw, held, expected) => {
     expect(clampSellQuantity(raw, held)).toBe(expected)
   })
-  test('each barn row starts at the full stack with a quantity picker', () => {
+  test('each barn row lists the full stack and its sale dialog starts at that stack', () => {
     const room = roomWithCorn(20)
     for (const locale of ['en', 'tc'] as const) {
-      const { html } = renderFarm(
+      const listing = renderFarm(
         locale,
         createElement(FarmBarnModal, {
           myFarm: room.players.alice,
@@ -91,11 +92,23 @@ describe('Barn sell quantity', () => {
           onClose: vi.fn(),
         }),
       )
-      expect(html.match(/type="number"/g)).toHaveLength(2)
-      expect(html).toContain('value="20"')
-      expect(html).toContain('max="20"')
-      expect(html).toContain(locale === 'en' ? 'Quantity to sell' : '出售數量')
-      expect(html).toContain(`+${20 * price} 🪙`)
+      expect(listing.html).toContain(`+${20 * price} 🪙`)
+      const dialog = renderFarm(
+        locale,
+        createElement(FarmPurchaseConfirm, {
+          kind: 'sell',
+          name: 'Corn',
+          offers: [{ currency: 'coins', unitPrice: price, balance: 0 }],
+          quantityLimit: 20,
+          onConfirm: vi.fn(),
+          onCancel: vi.fn(),
+        }),
+      )
+      expect(dialog.html.match(/type="number"/g)).toHaveLength(1)
+      expect(dialog.html).toContain('value="20"')
+      expect(dialog.html).toContain('max="20"')
+      expect(dialog.text).toContain(locale === 'en' ? 'Quantity' : '數量')
+      expect(dialog.text).toContain(`+${(20 * price).toLocaleString()}`)
     }
   })
   test('busy state disables every barn sell control', () => {
@@ -108,7 +121,6 @@ describe('Barn sell quantity', () => {
         onClose: vi.fn(),
       }),
     )
-    expect(html).not.toMatch(/<button(?![^>]*disabled)[^>]*farm-button/)
-    expect(html.match(/<input[^>]*disabled=""/g)).toHaveLength(2)
+    expect(html).not.toMatch(/<button(?![^>]*disabled)[^>]*farm-(button|market)/)
   })
 })

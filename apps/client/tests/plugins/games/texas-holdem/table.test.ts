@@ -14,6 +14,7 @@ import {
 } from '@/plugins/games/texas-holdem/model/table.reducer.ts'
 import {
   KeyRing,
+  REAL_CRYPTO_BUDGET,
   actor,
   dealHand,
   runCrypto,
@@ -88,7 +89,7 @@ describe('texas holdem table setup', () => {
   })
 })
 
-describe('texas holdem hands', () => {
+describe('texas holdem hands', REAL_CRYPTO_BUDGET, () => {
   it('posts heads-up blinds with the dealer on the small blind and acting first', () => {
     const table = startHand(seatedTable({ a: 500, b: 500 }), actor('a'), true)
     const hand = table.hand

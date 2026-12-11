@@ -330,15 +330,12 @@
   bottom: calc(var(--animal-size) - 2px);
   font-size: 15px;
   transform: translateX(-50%);
+  pointer-events: none;
 }
 .farm-canvas
   .farm-world-animal[data-ready='false'][data-paused='false']:not([data-stage='harvestable'])
   > .farm-small-bubble {
   visibility: hidden;
-}
-.farm-canvas .farm-pasture-cat {
-  width: 76px;
-  height: 76px;
 }
 .farm-canvas .farm-pasture-mosquito {
   animation: farm-mosquito-flight var(--fly-duration) ease-in-out var(--fly-delay) infinite;

@@ -181,13 +181,17 @@ describe('Farm production economy and persistence', () => {
       { type: 'sell-fish', fishId: 'carp' },
       BASE_TIME + POND_CATALOG.carp.growMs,
     )
-    expect(sold.players.alice.coins).toBe(initial + 35)
+    expect(sold.players.alice.coins).toBe(
+      initial +
+        POND_CATALOG.carp.harvestQty * POND_CATALOG.carp.sellPrice -
+        POND_CATALOG.carp.fryCost,
+    )
   })
-  test('starter crops harvest within 5–15 minutes with positive gross crop margins', () => {
+  test('starter crops support half-hour to two-hour visits with positive crop margins', () => {
     for (const id of ['radish', 'carrot', 'corn', 'daisy', 'tulip', 'cosmos'] as const) {
       const crop = CROP_CATALOG[id]
-      expect(crop.growthSeconds).toBeGreaterThanOrEqual(5 * 60)
-      expect(crop.growthSeconds).toBeLessThanOrEqual(15 * 60)
+      expect(crop.growthSeconds).toBeGreaterThanOrEqual(30 * 60)
+      expect(crop.growthSeconds).toBeLessThanOrEqual(120 * 60)
       expect(crop.baseYield * crop.sellPrice).toBeGreaterThan(crop.seedCost)
     }
   })

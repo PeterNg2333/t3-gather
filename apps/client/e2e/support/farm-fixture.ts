@@ -142,7 +142,12 @@ const farmStorage = (request: APIRequestContext, host: string, projectId: string
     board.updatedAt = Date.now()
     await writeDocument(boardUrl, board)
   }
-  return { players, write, remove }
+  const revisions = async (uid: string) => {
+    const board = await readDocument(boardUrl)
+    const part = await readDocument(`${boardUrl}/parts/${uid}`)
+    return { board: Number(board?.revision ?? 0), part: Number(part?.revision ?? 0) }
+  }
+  return { players, write, remove, revisions }
 }
 
 const farmFixture = async (request: APIRequestContext, name: string) => {
@@ -166,6 +171,7 @@ const farmFixture = async (request: APIRequestContext, name: string) => {
   return {
     uid,
     read,
+    revision: () => storage.revisions(uid),
     update: async (mutate: (farm: JsonObject) => void) => {
       const farm = await read()
       mutate(farm)
@@ -174,6 +180,7 @@ const farmFixture = async (request: APIRequestContext, name: string) => {
     restore: async () => write(original),
   }
 }
+const TOP_LEVEL = 55
 const animalIds = [
   'chicken',
   'rabbit',
@@ -188,6 +195,15 @@ const animalIds = [
   'alpaca',
   'deer',
 ] as const
+const animalBookIds = [
+  ...animalIds,
+  'penguin',
+  'turkey',
+  'squirrel',
+  'flamingo',
+  'horse',
+  'elephant',
+] as const
 const byproductIds = [
   'egg',
   'rabbit-fur',
@@ -201,6 +217,10 @@ const byproductIds = [
   'goat-milk',
   'alpaca-fleece',
   'antler-velvet',
+  'pine-cone',
+  'flamingo-feather',
+  'horsehair',
+  'forage-basket',
 ] as const
 const fishIds = ['carp', 'trout', 'koi', 'crab', 'salmon', 'arowana'] as const
 const productionFixture = (now: number): JsonObject => ({
@@ -249,8 +269,10 @@ const productionFixture = (now: number): JsonObject => ({
   recipeBook: 0,
 })
 const establishFarm = (farm: JsonObject, now = Date.now()): void => {
-  farm.level = 30
+  farm.level = TOP_LEVEL
   farm.xp = 0
+  farm.pastureProgress = { level: TOP_LEVEL, xp: 0 }
+  farm.workshopProgress = { level: TOP_LEVEL, xp: 0 }
   farm.coins = 1_000_000
   farm.vouchers = 10000
   farm.barn = Object.fromEntries(Object.keys(record(farm.barn)).map((id) => [id, 100]))
@@ -287,7 +309,7 @@ const populateFarm = (farm: JsonObject, now = Date.now()): void => {
     pondSlots: fishIds.map((fishId, slot) => ({
       slot,
       fishId,
-      placedAt: now - 86_400_000,
+      placedAt: now - 3 * 86_400_000,
       stolenCount: 0,
       stolenBySeats: 0,
     })),
@@ -312,6 +334,7 @@ export {
   establishFarm,
   populateFarm,
   animalIds,
+  animalBookIds,
   fishIds,
 }
 export type { JsonObject, JsonValue }

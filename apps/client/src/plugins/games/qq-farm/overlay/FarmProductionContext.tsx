@@ -32,11 +32,14 @@ const FarmProductionContext = ({
     close.current?.focus({ preventScroll: true })
     const keydown = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest('details[open]')) return
+      const confirmation = panel.current?.querySelector<HTMLElement>('[data-farm-confirm]')
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        closeAction.current()
-      } else if (panel.current) containFarmModalTab(panel.current, event)
+        if (confirmation)
+          confirmation.querySelector<HTMLButtonElement>('[data-farm-confirm-cancel]')?.click()
+        else closeAction.current()
+      } else if (panel.current) containFarmModalTab(confirmation ?? panel.current, event)
     }
     document.addEventListener('keydown', keydown, true)
     return () => {

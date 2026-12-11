@@ -22,8 +22,8 @@ const DOG_FOOD_COST: Readonly<Record<CurrencyKind, number>> = {
 }
 
 const wholeQuantity = (raw: number, noun: string): number => {
-  const quantity = Math.floor(raw)
-  if (!(quantity > 0 && quantity <= 99)) {
+  const quantity = raw
+  if (!(Number.isInteger(quantity) && quantity > 0 && quantity <= 99)) {
     throw new Error(`Choose a valid ${noun} quantity.`)
   }
   return quantity
@@ -35,11 +35,13 @@ const SHOP_HANDLERS: FarmActionHandlers<
   'buy-seed': ({ self }, action) => {
     const quantity = wholeQuantity(action.quantity, 'seed')
     const crop = CROP_CATALOG[action.cropId]
+    if (!crop) throw new Error('Choose a valid seed.')
     if (crop.source !== 'shop') throw new Error('Craft this seed in the workshop.')
     if (self.level < crop.unlockLevel) {
       throw new Error(`${crop.name} unlocks at Farm Lv.${crop.unlockLevel}.`)
     }
     const totalCost = crop.seedCost * quantity
+    if (self.seeds[action.cropId] + quantity > 999) throw new Error('Seed storage is full.')
     spend(
       self,
       'coins',
@@ -55,6 +57,9 @@ const SHOP_HANDLERS: FarmActionHandlers<
   'buy-item': ({ self }, action) => {
     const quantity = wholeQuantity(action.quantity, 'item')
     const item = SHOP_ITEM_CATALOG[action.itemId]
+    if (!item) throw new Error('Choose a valid shop item.')
+    if (self.items[SHOP_ITEM_STOCK[action.itemId]] + quantity > 999)
+      throw new Error('Item storage is full.')
     const currency = action.currency ?? (item.coinCost !== null ? 'coins' : 'vouchers')
     const unitCost = currency === 'coins' ? item.coinCost : item.voucherCost
     if (unitCost === null) {

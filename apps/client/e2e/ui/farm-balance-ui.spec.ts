@@ -1,0 +1,200 @@
+import { signInAs } from '#e2e/support/auth.ts'
+import { openFarm } from '#e2e/support/farm.ts'
+import {
+  farmFixture,
+  establishFarm,
+  populateFarm,
+  record,
+  objects,
+} from '#e2e/support/farm-fixture.ts'
+import { expect, test } from '#e2e/support/fixtures.ts'
+
+test('market confirms purchases, seeds plant repeatedly, and real pond fish swim and persist', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update((state) => {
+      establishFarm(state)
+      state.level = 55
+      for (const plot of objects(state.plots)) {
+        Object.assign(plot, {
+          cropId: null,
+          season: 0,
+          plantedAt: 0,
+          withered: false,
+          reducedMs: 0,
+        })
+        delete plot.timingVersion
+      }
+    })
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    const initial = await fixture.read()
+    const held = record(initial.seeds).radish as number
+    await farm.getByRole('button', { name: 'Market', exact: true }).first().click()
+    const market = farm.getByRole('dialog', { name: 'Market', exact: true })
+    await market.getByRole('button', { name: 'White Radish', exact: true }).click()
+    let confirm = market.getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+    await expect(confirm).toBeVisible()
+    expect(record((await fixture.read()).seeds).radish).toBe(held)
+    await page.keyboard.press('Escape')
+    await expect(market).toBeVisible()
+    await expect(confirm).toBeHidden()
+    await market.getByRole('button', { name: 'White Radish', exact: true }).click()
+    confirm = market.getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+    await confirm.getByRole('spinbutton', { name: 'Quantity', exact: true }).fill('2')
+    await confirm.getByRole('button', { name: 'Buy', exact: true }).click()
+    await expect.poll(async () => record((await fixture.read()).seeds).radish).toBe(held + 2)
+    await page.screenshot({ path: 'output/playwright/farm-balance-market.png' })
+    await market.getByRole('button', { name: 'Close', exact: true }).click()
+    await farm.getByRole('button', { name: 'Backpack', exact: true }).click()
+    await farm.getByRole('button', { name: 'White Radish', exact: true }).click()
+    await expect(farm.locator('.farm-seed-in-hand')).toBeVisible()
+    for (const index of [0, 1]) {
+      await farm.locator(`.farm-plot-hit[data-plot="${index}"]`).click()
+      await expect
+        .poll(async () => objects((await fixture.read()).plots)[index].cropId)
+        .toBe('radish')
+    }
+    const planted = objects((await fixture.read()).plots)[0]
+    expect(planted.timingVersion).toBe(2)
+    await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
+    const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
+    await pond.getByRole('button', { name: 'Fish nursery', exact: true }).first().click()
+    await pond.getByRole('button', { name: /^Pond slot 1 ·/ }).click()
+    await pond.locator('[data-fish="carp"] button').click()
+    confirm = pond.getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+    await expect(confirm).toBeVisible()
+    expect(objects(record((await fixture.read()).production).pondSlots)).toHaveLength(0)
+    await confirm.getByRole('button', { name: 'Buy', exact: true }).click()
+    await expect(pond.locator('.farm-pond-swimmer[data-fish="carp"]')).toBeVisible()
+    await page.mouse.move(0, 0)
+    const swimmer = pond.locator('.farm-pond-swimmer[data-fish="carp"]')
+    const start = await swimmer.boundingBox()
+    await expect
+      .poll(async () => Math.abs((await swimmer.boundingBox())!.x - start!.x))
+      .toBeGreaterThan(1)
+    await page.screenshot({ path: 'output/playwright/farm-balance-pond.png' })
+    await fixture.update((state) => {
+      const fish = objects(record(state.production).pondSlots)[0]
+      fish.placedAt = Date.now() - 1_800_000 - 1000
+    })
+    await expect(swimmer).toHaveAttribute('data-state', 'ready')
+    await swimmer.getByRole('button').focus()
+    await expect(swimmer).toHaveCSS('animation-play-state', 'paused')
+    await swimmer.getByRole('button').press('Enter')
+    await expect
+      .poll(async () => objects(record((await fixture.read()).production).pondSlots).length)
+      .toBe(0)
+    await page.reload()
+    await openFarm(page)
+    expect(objects((await fixture.read()).plots)[0].cropId).toBe('radish')
+    expect(objects(record((await fixture.read()).production).pondSlots)).toHaveLength(0)
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
+
+test('training consumes crops once, home returns to the field, and the shared pasture fits compact frames', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update((state) => {
+      establishFarm(state)
+      state.pastureProgress = { level: 1, xp: 0 }
+      state.workshopProgress = { level: 1, xp: 0 }
+    })
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    await farm.getByRole('button', { name: 'Training', exact: true }).click()
+    const training = farm.getByRole('dialog', { name: 'Training', exact: true })
+    await training.getByRole('combobox', { name: 'Use crop', exact: true }).selectOption('radish')
+    const before = await fixture.read()
+    await training.getByRole('button', { name: 'Training', exact: true }).click()
+    await training.getByRole('button', { name: 'Confirm training', exact: true }).click()
+    await expect.poll(async () => record((await fixture.read()).pastureProgress).xp).toBe(9)
+    const after = await fixture.read()
+    expect(after.coins).toBe((before.coins as number) - 124)
+    expect(record(after.barn).radish).toBe((record(before.barn).radish as number) - 4)
+    await expect(training).toContainText('Next session:')
+    await expect(training.getByRole('button', { name: 'Training', exact: true })).toBeDisabled()
+    await training.getByRole('button', { name: 'Close', exact: true }).click()
+    await farm.getByRole('button', { name: 'Back to my farm', exact: true }).click()
+    await expect(farm.locator('[data-scene="pasture"]')).toBeHidden()
+    await fixture.update((state) => {
+      populateFarm(state)
+      state.level = 55
+      state.pastureProgress = { level: 55, xp: 0 }
+      const animals = objects(record(state.production).animals)
+      for (const [index, species] of [
+        [0, 'penguin'],
+        [1, 'turkey'],
+        [2, 'squirrel'],
+        [6, 'flamingo'],
+        [7, 'horse'],
+        [8, 'elephant'],
+      ] as const) {
+        Object.assign(animals[index], {
+          species,
+          timingVersion: 2,
+          placedAt: Date.now() - 14 * 86_400_000,
+        })
+      }
+    })
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    await expect(farm.locator('[data-animal-id]')).toHaveCount(12)
+    for (const species of ['penguin', 'turkey', 'squirrel', 'flamingo', 'horse', 'elephant'])
+      await expect(farm.locator(`[data-species="${species}"]`)).toBeVisible()
+    const cat = farm.locator('.farm-pasture-cat')
+    await expect(cat.locator('.farm-small-bubble')).toHaveCount(0)
+    await expect(cat).toHaveCSS('width', '56px')
+    const catBox = (await cat.boundingBox())!
+    await page.screenshot({
+      path: 'output/playwright/farm-cat-fixed.png',
+      clip: {
+        x: Math.max(0, catBox.x - 70),
+        y: Math.max(0, catBox.y - 70),
+        width: 220,
+        height: 220,
+      },
+    })
+    await page.screenshot({ path: 'output/playwright/farm-balance-pasture.png' })
+    for (const size of [
+      { width: 900, height: 500 },
+      { width: 640, height: 480 },
+      { width: 390, height: 320 },
+    ]) {
+      await page.setViewportSize(size)
+      const home = farm.getByRole('button', { name: 'Back to my farm', exact: true })
+      await expect(home).toBeVisible()
+      const bounds = await home.boundingBox()
+      expect(bounds!.x).toBeGreaterThanOrEqual(0)
+      expect(bounds!.y).toBeGreaterThanOrEqual(0)
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(size.width)
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(size.height)
+      await expect
+        .poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        .toBe(true)
+    }
+    await page.screenshot({ path: 'output/playwright/farm-balance-compact.png' })
+    await farm.getByRole('button', { name: 'Back to my farm', exact: true }).click()
+    await expect(farm.locator('.farm-field-controls')).toBeVisible()
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})

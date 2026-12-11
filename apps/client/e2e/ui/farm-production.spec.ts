@@ -6,8 +6,9 @@ import {
   record,
   objects,
   animalIds,
+  animalBookIds,
   fishIds,
-} from '#e2e/ui/farm-fixture.helper.ts'
+} from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
 test('guard dog upgrades, all decorations and collection rewards survive reload', async ({
@@ -47,7 +48,7 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
     await fixture.update((state) =>
       Object.assign(record(state.production), {
         cropBook: 2 ** 24 - 1,
-        animalBook: 2 ** 12 - 1,
+        animalBook: 2 ** animalBookIds.length - 1,
         recipeBook: 2 ** 14 - 1,
         fishBook: 63,
       }),
@@ -104,9 +105,10 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
         enclosure === 'nest' ? 0 : 6,
         enclosure === 'nest' ? 6 : 12,
       )) {
+        await panel.locator(`[data-species="${id}"]`).locator('.farm-market-select').click()
         await panel
-          .locator(`[data-species="${id}"]`)
-          .getByRole('button', { name: /^Adopt / })
+          .getByRole('alertdialog')
+          .getByRole('button', { name: 'Buy', exact: true })
           .click()
         await expect(farm.locator(`.farm-world-animal[data-species="${id}"]`)).toHaveCount(1)
       }
@@ -285,31 +287,47 @@ test('pond upgrades, all six fish, batch farming and daily rewards persist', asy
     await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
     await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
     const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
+    const pondTab = (name: string) =>
+      pond
+        .getByRole('group', { name: 'Pond activities', exact: true })
+        .getByRole('button', { name, exact: true })
+    await pondTab('Upgrade pond').click()
     for (const count of [4, 6]) {
-      await pond.getByRole('button', { name: 'Upgrade pond', exact: true }).click()
-      await expect(pond).toContainText(`${count} slots`)
+      await pond
+        .locator('.farm-pond-upgrade')
+        .getByRole('button', { name: 'Upgrade pond', exact: true })
+        .click()
+      await expect(pond.locator('.farm-pond-summary')).toContainText(`${count} slots`)
     }
+    const swimmers = pond.locator('.farm-pond-swimmer')
     for (const [slot, id] of fishIds.entries()) {
-      await pond.getByRole('button', { name: `Pond slot ${slot + 1}`, exact: true }).click()
+      await pondTab('Fish nursery').click()
+      await pond.getByRole('button', { name: new RegExp(`^Pond slot ${slot + 1} ·`) }).click()
       await pond
         .locator(`[data-fish="${id}"]`)
         .getByRole('button', { name: /^Stock / })
         .click()
-      await expect(pond.locator('.farm-pond-slot[data-state="growing"]')).toHaveCount(slot + 1)
+      await pond
+        .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+        .getByRole('button', { name: 'Buy', exact: true })
+        .click()
+      await expect(pond.locator('.farm-pond-swimmer[data-state="growing"]')).toHaveCount(slot + 1)
     }
     await fixture.update((state) => {
       const stock = record(state.production)
       stock.pondSlots = objects(stock.pondSlots).map((fish) => ({
         ...fish,
-        placedAt: Date.now() - 86_400_000,
+        placedAt: Date.now() - 3 * 86_400_000,
       }))
     })
-    for (let i = 0; i < 6; i++) {
-      const slot = pond.locator('.farm-pond-slot').nth(i)
-      await slot.getByRole('button', { name: 'Harvest fish', exact: true }).click()
-      await expect(slot).toHaveAttribute('data-state', 'empty')
+    await expect(pond.locator('.farm-pond-swimmer[data-state="ready"]')).toHaveCount(6)
+    for (const slot of fishIds.keys()) {
+      const fish = pond.getByRole('button', { name: new RegExp(`^Pond slot ${slot + 1} ·`) })
+      await fish.focus()
+      await fish.press('Enter')
+      await expect(fish).toHaveCount(0)
     }
-    await expect(pond.locator('.farm-pond-slot[data-state="empty"]')).toHaveCount(6)
+    await expect(swimmers).toHaveCount(0)
     await expect.poll(async () => record((await fixture.read()).production).fishBook).toBe(63)
     await pond.getByRole('button', { name: 'Close', exact: true }).click()
     await fixture.update((state) => {

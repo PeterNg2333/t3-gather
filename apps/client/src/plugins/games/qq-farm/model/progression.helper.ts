@@ -9,4 +9,7 @@ const getProgress = (
   return farm[domain === 'pasture' ? 'pastureProgress' : 'workshopProgress'] ?? { xp: 0, level: 1 }
 }
 
-export { getProgress }
+const isDomainLevelCapped = (farm: PlayerFarm | null | undefined, domain: FarmDomain): boolean =>
+  domain !== 'farm' && getProgress(farm, domain).level >= (farm?.level ?? 1)
+
+export { getProgress, isDomainLevelCapped }

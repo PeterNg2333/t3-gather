@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
 import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import {
   advanceAnimalTime,
   animalAnimation,
@@ -60,12 +60,23 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
           actor.button.contains(document.activeElement)
         actor.elapsedMs = advanceAnimalTime(actor.elapsedMs, deltaMs, stopped)
         if (!stopped) actor.pose = animalAnimation(actor.motion, actor.elapsedMs)
-        const pose = actor.pose
+        const pose = reduced.matches ? animalAnimation(actor.motion, 0) : actor.pose
         const bitmapFrame = reduced.matches ? 0 : pose.frame
         actor.button.style.translate = `${pose.x.toFixed(3)}px ${pose.y.toFixed(3)}px`
+        actor.button.style.zIndex = String(Math.round(actor.motion.anchorY + pose.y))
         actor.button.style.setProperty('--animal-facing', String(pose.facing))
         actor.button.style.setProperty('--animal-frame', String(bitmapFrame))
+        actor.button.style.setProperty('--animal-action-pose', String(pose.actionPose))
+        actor.button.style.setProperty(
+          '--animal-tilt',
+          `${reduced.matches ? 0 : pose.tilt.toFixed(3)}deg`,
+        )
+        actor.button.style.setProperty(
+          '--animal-lift',
+          `${reduced.matches ? 0 : pose.lift.toFixed(3)}px`,
+        )
         actor.button.dataset.frame = String(bitmapFrame)
+        actor.button.dataset.animationSheet = reduced.matches ? 'walk' : pose.sheet
         actor.button.dataset.animationState = stopped ? 'paused' : pose.state
       }
     }

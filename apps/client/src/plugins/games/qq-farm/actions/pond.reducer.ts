@@ -1,4 +1,4 @@
-import { POND_CATALOG, POND_UPGRADES, FISH_IDS } from '../model/pond.catalog.ts'
+import { POND_CATALOG, POND_UPGRADES, FISH_IDS, fishGrowMs } from '../model/pond.catalog.ts'
 import { productionFor, addStock, wholeQuantity } from '../model/production.helper.ts'
 import { hasSeat, withSeat } from '../model/seat.helper.ts'
 import { requireFarm } from './plot.helper.ts'
@@ -25,14 +25,20 @@ const POND_HANDLERS: FarmActionHandlers<
     if (stock.pondSlots.some((fish) => fish.slot === slot))
       throw new Error('This pond slot is occupied.')
     spend(self, 'coins', spec.fryCost, 'Not enough coins for this fish.')
-    stock.pondSlots.push({ slot, fishId, placedAt: now, stolenCount: 0, stolenBySeats: 0 })
+    stock.pondSlots.push({
+      slot,
+      fishId,
+      placedAt: now,
+      timingVersion: 2,
+      stolenCount: 0,
+      stolenBySeats: 0,
+    })
     return { message: 'Fish fry planted.', tone: 'success' }
   },
   'harvest-fish': ({ self, now, player }, { slot }) => {
     const stock = productionFor(self, now)
     const fish = stock.pondSlots.find((entry) => entry.slot === slot)
-    if (!fish || now < fish.placedAt + POND_CATALOG[fish.fishId].growMs)
-      throw new Error('This fish is not ready.')
+    if (!fish || now < fish.placedAt + fishGrowMs(fish)) throw new Error('This fish is not ready.')
     const spec = POND_CATALOG[fish.fishId]
     stock.fish[fish.fishId] = addStock(
       stock.fish[fish.fishId] ?? 0,
@@ -50,7 +56,7 @@ const POND_HANDLERS: FarmActionHandlers<
     const fish = pond.pondSlots.find((entry) => entry.slot === slot)
     if (
       !fish ||
-      now < fish.placedAt + POND_CATALOG[fish.fishId].growMs ||
+      now < fish.placedAt + fishGrowMs(fish) ||
       fish.stolenCount >= 2 ||
       hasSeat(fish.stolenBySeats, self.seat)
     )

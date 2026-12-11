@@ -1,6 +1,6 @@
 import type { FarmRuntime } from '../farm.sync.ts'
 import type { CSSProperties } from 'react'
-import { FARM_CHROME } from '../scene/production-layout.helper.ts'
+import { FARM_CHROME } from '../scene/production-layout.catalog.ts'
 import { farmOwnerName } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import {
@@ -14,6 +14,7 @@ import { FarmFieldControls } from './FarmFieldControls.tsx'
 import { FarmHudBar } from './FarmHudBar.tsx'
 import { FarmToolDock } from './FarmToolDock.tsx'
 import { FarmFriendRail } from './FarmFriendRail.tsx'
+import { FarmHomeButton } from './FarmHomeButton.tsx'
 import { FarmBuildings } from './FarmBuildings.tsx'
 import { useFarmOverlay } from './farm-overlay.hooks.ts'
 import { FarmNotices } from './FarmNotices.tsx'
@@ -123,6 +124,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
           {!production && <FarmToolDock overlay={overlay} />}
         </div>
         <FarmFriendRail overlay={overlay} me={runtime.me.uid} />
+        <FarmHomeButton overlay={overlay} me={runtime.me.uid} />
         <FarmNotices snapshot={snapshot} notice={notice} viewedFarm={viewedFarm} />
         <FarmActivityPanels runtime={runtime} overlay={overlay} />
         <FarmSocialPanels runtime={runtime} overlay={overlay} />

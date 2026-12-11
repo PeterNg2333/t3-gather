@@ -3,6 +3,8 @@ import { POND_CATALOG, FISH_IDS } from '@/plugins/games/qq-farm/model/pond.catal
 import { CROP_CATALOG, CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { computeReadyAt, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { GUARD_DOG_CATALOG } from '@/plugins/games/qq-farm/model/constants.ts'
+import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
+import { WORKSHOP_RECIPES } from '@/plugins/games/qq-farm/model/workshop.catalog.ts'
 import {
   DECORATION_CATALOG,
   DECORATION_IDS,
@@ -74,7 +76,9 @@ describe('six species have real positive-return pond lifecycles', () => {
     room = act(room, { type: 'plant-fry', slot: 0, fishId: 'carp' })
     stockOf(room).fish.carp = 999
     const full = structuredClone(room)
-    expect(() => act(room, { type: 'harvest-fish', slot: 0 }, BASE_TIME + 600000)).toThrow(/full/)
+    expect(() =>
+      act(room, { type: 'harvest-fish', slot: 0 }, BASE_TIME + POND_CATALOG.carp.growMs),
+    ).toThrow(/full/)
     expect(room).toEqual(full)
   })
 })
@@ -132,7 +136,9 @@ describe('all crops and atomic batch farming', () => {
       room = act(room, { type: 'plant', cropId: 'radish', plotIndex })
     room.players.alice.barn.radish = Number.MAX_SAFE_INTEGER
     const before = structuredClone(room)
-    expect(() => act(room, { type: 'harvest-all' }, BASE_TIME + 300001)).toThrow(/corrupt/)
+    expect(() =>
+      act(room, { type: 'harvest-all' }, BASE_TIME + CROP_CATALOG.radish.growthSeconds * 1000 + 1),
+    ).toThrow(/corrupt/)
     expect(room).toEqual(before)
   })
   test('soil upgrades enforce their fixed land and black-soil prerequisites', () => {
@@ -159,6 +165,7 @@ describe('guard dog penalties and decorations', () => {
       room = act(room, { type: 'plant', cropId: 'ginseng', plotIndex: 0 })
       const plot = room.players.alice.plots[0]
       let now = computeReadyAt(plot) + 1
+      room.players.alice.dog.fedUntil = now + 3_600_000
       while (!rollsDogCatch(alice.uid, bob.uid, plot, room.players.alice.dog, now)) now++
       for (const balance of [0, 3, 1000]) {
         const original = structuredClone(room)
@@ -193,8 +200,12 @@ describe('guard dog penalties and decorations', () => {
     }
     room = act(room, { type: 'plant', cropId: 'radish', plotIndex: 0 })
     const before = room.players.alice.xp
-    room = act(room, { type: 'harvest-all' }, BASE_TIME + 300001)
-    expect(room.players.alice.xp - before).toBe(15)
+    room = act(
+      room,
+      { type: 'harvest-all' },
+      BASE_TIME + CROP_CATALOG.radish.growthSeconds * 1000 + 1,
+    )
+    expect(room.players.alice.xp - before).toBe(Math.round(CROP_CATALOG.radish.harvestXp * 1.25))
   })
 })
 describe('daily progression and rolling check-in', () => {
@@ -224,12 +235,24 @@ describe('daily progression and rolling check-in', () => {
     room.players.alice.seeds.radish = 6
     for (let plotIndex = 0; plotIndex < 6; plotIndex++)
       room = act(room, { type: 'plant', cropId: 'radish', plotIndex })
-    room = act(room, { type: 'harvest-all' }, BASE_TIME + 300001)
+    room = act(
+      room,
+      { type: 'harvest-all' },
+      BASE_TIME + CROP_CATALOG.radish.growthSeconds * 1000 + 1,
+    )
     const before = room.players.alice.coins
-    room = act(room, { type: 'claim-daily-quest', questId: 'harvest' }, BASE_TIME + 300001)
+    room = act(
+      room,
+      { type: 'claim-daily-quest', questId: 'harvest' },
+      BASE_TIME + CROP_CATALOG.radish.growthSeconds * 1000 + 1,
+    )
     expect(room.players.alice.coins - before).toBe(250)
     expect(() =>
-      act(room, { type: 'claim-daily-quest', questId: 'harvest' }, BASE_TIME + 300001),
+      act(
+        room,
+        { type: 'claim-daily-quest', questId: 'harvest' },
+        BASE_TIME + CROP_CATALOG.radish.growthSeconds * 1000 + 1,
+      ),
     ).toThrow(/already/)
     expect(() =>
       act(room, { type: 'claim-daily-quest', questId: 'harvest' }, BASE_TIME + 86400000),
@@ -237,15 +260,17 @@ describe('daily progression and rolling check-in', () => {
   })
   test.for(['produce', 'hazards'] as const)('pasture quest accepts its %s alternative', (mode) => {
     let room = act(establishedRoom(), { type: 'buy-animal', species: 'chicken' })
+    let now = BASE_TIME + 40 * 60000
     if (mode === 'produce') {
       room = act(room, { type: 'add-fodder', quantity: 4, source: 'barn' })
-      room = act(room, { type: 'collect-all-pasture' }, BASE_TIME + 45 * 60000)
+      now = BASE_TIME + ANIMAL_CATALOG.chicken.growMs + ANIMAL_CATALOG.chicken.cycleMs * 2
+      room = act(room, { type: 'collect-all-pasture' }, now)
     } else {
       for (let i = 0; i < 2; i++)
         room = act(room, { type: 'swat-mosquito', ownerId: alice.uid }, BASE_TIME + 40 * 60000)
     }
     const before = room.players.alice.coins
-    room = act(room, { type: 'claim-daily-quest', questId: 'pasture' }, BASE_TIME + 45 * 60000)
+    room = act(room, { type: 'claim-daily-quest', questId: 'pasture' }, now)
     expect(room.players.alice.coins - before).toBe(300)
   })
   test.for(['craft', 'order', 'friends'] as const)(
@@ -257,7 +282,7 @@ describe('daily progression and rolling check-in', () => {
         room = act(room, { type: 'upgrade-workshop' })
         setByproduct(stockOf(room), 'milk', 2)
         room = act(room, { type: 'start-machine', slot: 0, recipeId: 'cream' })
-        now += 600000
+        now += WORKSHOP_RECIPES.cream.durationMs
         room = act(room, { type: 'collect-machine', slot: 0 }, now)
       } else if (mode === 'order') {
         const order = orderFor(room.players.alice, now, 0)

@@ -130,6 +130,7 @@ interface PlotState {
   cropId: CropId | null
   season: number
   plantedAt: number
+  timingVersion?: 2
   withered: boolean
   reducedMs: number
   normalFertUsed: boolean
@@ -202,6 +203,7 @@ interface PlayerItems {
 interface FarmProgress {
   xp: number
   level: number
+  training?: { dayKey: number; count: number; lastAt: number; sessionXp: number }
 }
 
 type FarmDomain = 'farm' | 'pasture' | 'workshop'
@@ -248,6 +250,12 @@ type AnimalId =
   | 'goat'
   | 'alpaca'
   | 'deer'
+  | 'penguin'
+  | 'turkey'
+  | 'squirrel'
+  | 'flamingo'
+  | 'horse'
+  | 'elephant'
 type ByproductId =
   | 'egg'
   | 'rabbit-fur'
@@ -261,6 +269,10 @@ type ByproductId =
   | 'goat-milk'
   | 'alpaca-fleece'
   | 'antler-velvet'
+  | 'pine-cone'
+  | 'flamingo-feather'
+  | 'horsehair'
+  | 'forage-basket'
 type WorkshopRecipeId =
   | ProductId
   | 'craft-fert-normal'
@@ -277,6 +289,7 @@ interface PastureAnimalSlot {
   species: AnimalId
   enclosure: Enclosure
   placedAt: number
+  timingVersion?: 2
   lastProducedAt: number
   cyclesDone: number
   readyBatches: number
@@ -295,6 +308,7 @@ interface PondFishSlot {
   slot: number
   fishId: FishId
   placedAt: number
+  timingVersion?: 2
   stolenCount: number
   stolenBySeats: number
 }
@@ -329,6 +343,7 @@ interface FarmProduction {
   penLevel?: number
   fodder?: number
   fodderUsed?: number
+  fodderScale?: 144
   troughUpdatedAt?: number
   poop?: number
   poopClearedAt?: number
@@ -386,6 +401,7 @@ interface FarmRoomState {
 }
 
 type FarmAction =
+  | { type: 'train-domain'; domain: 'pasture' | 'workshop'; cropId: CropId }
   | { type: 'claim-book-milestone'; category: 'crops' | 'animals' | 'fish' | 'recipes' }
   | { type: 'harvest-all' }
   | { type: 'plow-all' }

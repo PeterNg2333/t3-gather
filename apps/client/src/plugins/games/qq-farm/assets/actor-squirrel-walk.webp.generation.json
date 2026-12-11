@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "tool": "image_gen.imagegen (built-in)",
+  "prompt": "Use case: precise-object-edit. Edit target: supplied exact 8-column by6-row walk spritesheet. Keep exact species order penguin,turkey,squirrel,flamingo,horse,elephant; all eight distinct right-facing limb poses in every row, same warm painterly animal identities. CHANGE ONLY FRAMING: uniformly redraw each entire animal at 75% of current size WITHIN ITS OWN equal grid cell so no animal touches any cell edge. Restore any clipped tail, beak, trunk or hoof. Every animal must use at most75% cell width and80% cell height, centered horizontal with feet at85% cell height. At least12% clear transparent padding left AND right in EVERY cell. Eight equal columns, six equal rows, regular square cells, 4:3 canvas. This is a production game sprite atlas, exact grid registration essential. NO background, floor, shadows, checkerboard, text, labels, gridlines, frames or watermarks. Genuine transparent alpha. Preserve six species and all48 walk frames, do not add animals or change order.",
+  "referenceImages": [
+    {
+      "role": "Exact six-species walk atlas framing correction",
+      "file": "exec-a8aff263-1be8-4099-a96f-1e00f5b27b1a.png"
+    }
+  ],
+  "transparentBackground": true,
+  "sourceImage": {
+    "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\animals-padded.png",
+    "sha256": "88f61702b4a32d84caa07bb38b9629271a561ef7454f1e7b086d1133cab78b09"
+  },
+  "extraction": {
+    "ffmpegFilter": "crop=1448:181:0:362,scale=2048:256:flags=lanczos,format=rgba",
+    "encoding": "WebP quality 92, alpha preserved"
+  },
+  "output": {
+    "file": "actor-squirrel-walk.webp",
+    "bytes": 198394,
+    "sha256": "f6f34484e15aaa7a83312dd68c92a4a4643a5c069fd863f00c20a831c2873ea7",
+    "dimensions": [2048, 256],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "transparentPixels": 327492,
+      "opaquePixels": 3175
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "file": "C:\\Users\\peter\\Documents\\Github\\t3-gather\\.docs\\farm-balance-lv55\\animals-review.png",
+      "sha256": "afb6fcf4cf5d766577e32591dabfd7b83d344c8a2746148a7878a14c8dbe2c02"
+    },
+    "notes": "Inspected source atlas and final WebP cutouts on cream and charcoal. Distinct full species silhouettes and eight varied limb poses; transparent padding preserved."
+  }
+}

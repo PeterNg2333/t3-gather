@@ -5,6 +5,8 @@ import type { FarmAssetKey } from '../assets.manifest.ts'
 import { FarmSceneTool } from './FarmProductionToolbar.tsx'
 import { FarmClassicToolIcon, type ClassicFarmTool } from './FarmClassicToolIcon.tsx'
 import { useFarmLocale } from './locale.context.ts'
+import { matureCropUrl } from '../assets.manifest.ts'
+import { cropName } from '../model/locale.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
 const CLASSIC_TOOLS: readonly {
@@ -30,12 +32,14 @@ const CLASSIC_TOOLS: readonly {
 ]
 
 const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
-  const { t } = useFarmLocale()
+  const { locale, t } = useFarmLocale()
   const [hint, setHint] = useState<string | null>(null)
   const hintId = useId()
   const counts = farmBatchCounts(overlay.viewedFarm, overlay.now)
   const busy = overlay.snapshot.busy || !overlay.myFarm || !overlay.viewedFarm
   const harvestTool = overlay.own ? 'harvest' : 'steal'
+  const seed = overlay.snapshot.selectedSeed
+  const seedCount = overlay.myFarm?.seeds[seed] ?? 0
   const activate = (id: ClassicFarmTool) => {
     if (id === 'backpack') {
       if (overlay.own) overlay.selectTool('plant')
@@ -47,6 +51,16 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
   }
   return (
     <nav className="farm-bottom-tools" data-style="classic" aria-label={t('tools')}>
+      {overlay.own && overlay.snapshot.selectedTool === 'plant' && (
+        <span className="farm-seed-in-hand" role="status" aria-label={t('marketSeedHeld')}>
+          <span aria-hidden="true">✋</span>
+          <img src={matureCropUrl(seed)} alt="" />
+          <span>
+            {cropName(locale, seed)} ×{seedCount}
+            {seedCount === 0 ? ` · ${t('marketNoStock')}` : ''}
+          </span>
+        </span>
+      )}
       <span className="farm-classic-hint" id={hintId} role="tooltip" hidden={!hint}>
         {hint}
       </span>

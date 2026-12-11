@@ -7,7 +7,7 @@ import {
   PROGRESSION_CONFIG,
   STEAL_CONFIG,
 } from './constants.ts'
-import { CROP_CATALOG } from './crops.catalog.ts'
+import { CROP_BALANCE_V2, CROP_CATALOG, LEGACY_CROP_TIMES } from './crops.catalog.ts'
 import { SOIL_CATALOG } from './land.catalog.ts'
 import { hasSeat } from './seat.helper.ts'
 import type { CropId, EffectivePlotConditions, GrowthStage, PlotState } from './types.ts'
@@ -89,7 +89,9 @@ const xpForNextLevel = (level: number, ratio: number = FARM_TUNING.difficultyRat
   Math.max(
     20,
     Math.round(
-      (BASE_XP_PER_LEVEL + (Math.max(1, level) - 1) * PROGRESSION_CONFIG.xpIncreasePerLevel) *
+      (BASE_XP_PER_LEVEL +
+        (Math.max(1, level) - 1) * PROGRESSION_CONFIG.xpIncreasePerLevel +
+        (Math.max(1, level) - 1) ** 2 * PROGRESSION_CONFIG.xpCurvePerLevel) *
         ratio,
     ),
   )
@@ -100,10 +102,14 @@ const computeGrowthDurationMs = (plot: PlotState): number => {
   if (!plot.cropId) {
     return 0
   }
-  const crop = CROP_CATALOG[plot.cropId]
   const soil = SOIL_CATALOG[plot.soil]
+  const legacy = LEGACY_CROP_TIMES[plot.cropId]
   const baseSeconds =
-    plot.season > 1 && crop.reMatureSeconds > 0 ? crop.reMatureSeconds : crop.growthSeconds
+    plot.timingVersion === 2
+      ? CROP_BALANCE_V2[plot.cropId].hours * 3600
+      : plot.season > 1
+        ? legacy.regrow || legacy.grow
+        : legacy.grow
   return Math.max(5_000, Math.round(baseSeconds * 1000 * soil.growthTimeMultiplier))
 }
 

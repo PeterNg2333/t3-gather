@@ -1,3 +1,4 @@
+import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/kit.ts'
 import type { FarmRuntime } from '../farm.sync.ts'
@@ -11,7 +12,6 @@ import type { FarmSession } from './farm-session.service.ts'
 import type { FarmAction, FarmActionFeedback } from '../model/types.ts'
 import { FarmFieldView } from './field-view.ts'
 import { resolvePlotAction } from './plot-action.resolver.ts'
-import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 
 class FarmScene extends Phaser.Scene {
   private readonly loader = new AssetLoader()
@@ -121,6 +121,11 @@ class FarmScene extends Phaser.Scene {
     if (!own) return null
     if (!plot.unlocked) return 'soil'
     if (stage === 'empty' && tool === 'smart') return 'seeds'
+    if (stage === 'empty' && tool === 'plant') {
+      const snapshot = this.session.snapshot
+      const farm = snapshot.roomState?.players[snapshot.ownerId]
+      if ((farm?.seeds[snapshot.selectedSeed] ?? 0) <= 0) return 'seeds'
+    }
     if (plot.cropId && !plot.withered && tool === 'shovel') return 'confirm-clear'
     return null
   }

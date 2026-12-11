@@ -1,27 +1,38 @@
 import type { CSSProperties } from 'react'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import type { pastureHazards } from '../model/pasture.helper.ts'
-import { mosquitoPresentation } from '../scene/farm-world.helper.ts'
-import { POOP_ANCHORS } from '../scene/pasture-hazards.catalog.ts'
+import { mosquitoPresentation, poopPresentation } from '../scene/farm-world.helper.ts'
+import type { PastureEffect, PastureEffects } from './pasture-effect.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 interface FarmPastureHazardsProps {
   hazards: ReturnType<typeof pastureHazards>
   busy: boolean
   poop: number
-  onClear: (type: 'swat-mosquito' | 'sweep-poop') => void
+  effects: PastureEffects
 }
-const FarmPastureHazards = ({ hazards, busy, poop, onClear }: FarmPastureHazardsProps) => {
+const EFFECT_TOOL = {
+  'sweep-poop': 'tool-broom',
+  'swat-mosquito': 'tool-swatter',
+  'collect-pasture': 'basket',
+  'collect-all-pasture': 'basket',
+  'harvest-animal': 'basket',
+} as const satisfies Record<PastureEffect['type'], keyof typeof FARM_ASSET_URLS>
+
+const FarmPastureHazards = ({ hazards, busy, poop, effects }: FarmPastureHazardsProps) => {
   const { t } = useFarmLocale()
+  const blocked = busy || effects.pending
   return (
     <>
-      {Array.from({ length: hazards.mosquitoes }, (_, index) => {
+      {effects.slots('swat-mosquito', hazards.mosquitoes).map((index) => {
         const flight = mosquitoPresentation(index)
         return (
           <button
             key={`m-${index}`}
             className="farm-pasture-hazard farm-pasture-mosquito"
             data-hazard="mosquito"
+            data-hazard-index={index}
+            data-clearing={effects.clearing('swat-mosquito', index)}
             data-fly={index}
             type="button"
             style={
@@ -36,30 +47,51 @@ const FarmPastureHazards = ({ hazards, busy, poop, onClear }: FarmPastureHazards
             }
             aria-label={t('swatMosquito')}
             title={t('swatMosquito')}
-            disabled={busy}
-            onClick={() => onClear('swat-mosquito')}
+            disabled={blocked}
+            onClick={(event) => effects.clearHazard('swat-mosquito', index, event.currentTarget)}
           >
             <img className="farm-mosquito-body" src={FARM_ASSET_URLS['icon-mosquito']} alt="" />
             <img className="farm-mosquito-wings" src={FARM_ASSET_URLS['icon-mosquito']} alt="" />
           </button>
         )
       })}
-      {Array.from({ length: hazards.poop }, (_, index) => (
-        <button
-          key={`p-${index}`}
-          className="farm-pasture-hazard farm-pasture-poop"
-          data-hazard="poop"
-          type="button"
-          style={{ left: POOP_ANCHORS[index].x, top: POOP_ANCHORS[index].y }}
-          aria-label={t('sweepPoop')}
-          disabled={busy || poop >= 999}
-          onClick={() => onClear('sweep-poop')}
-        >
-          <img src={FARM_ASSET_URLS['icon-poop']} alt="" />
-        </button>
-      ))}
+      {effects.slots('sweep-poop', hazards.poop).map((index) => {
+        const spot = poopPresentation(index)
+        return (
+          <button
+            key={`p-${index}`}
+            className="farm-pasture-hazard farm-pasture-poop"
+            data-hazard="poop"
+            data-hazard-index={index}
+            data-clearing={effects.clearing('sweep-poop', index)}
+            type="button"
+            style={{ left: spot.x, top: spot.y }}
+            aria-label={t('sweepPoop')}
+            disabled={blocked || poop >= 999}
+            onClick={(event) => effects.clearHazard('sweep-poop', index, event.currentTarget)}
+          >
+            <img src={FARM_ASSET_URLS['icon-poop']} alt="" />
+          </button>
+        )
+      })}
     </>
   )
 }
 
-export { FarmPastureHazards }
+const FarmPastureEffect = ({ effect }: { effect: PastureEffect | null }) =>
+  effect?.points.map((position, index) => (
+    <span
+      key={`${effect.key}-${index}`}
+      className="farm-pasture-action-effect"
+      data-effect={effect.type}
+      style={{ left: position.x, top: position.y }}
+      aria-hidden="true"
+    >
+      <img src={FARM_ASSET_URLS[EFFECT_TOOL[effect.type]]} alt="" />
+      <i>✦</i>
+      <i>✦</i>
+      <i>✦</i>
+    </span>
+  )) ?? null
+
+export { FarmPastureHazards, FarmPastureEffect }

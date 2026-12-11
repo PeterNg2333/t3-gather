@@ -93,16 +93,27 @@ describe('Farm controls stay understandable without opening the shop', () => {
     expect(html).toMatch(/data-batch="clear"[^>]*disabled=""/)
   })
 
-  test('separates pond purchases and storage with stable short action labels', () => {
+  test('separates the live pond, nursery, storage, and upgrades', () => {
     const { html, text } = renderFarm(
       'en',
       createElement(FarmPondContents, { overlay: overlayFor(stockedRoom()) }),
     )
     expect(text).toContain('Fish nursery')
     expect(text).toContain('Fish storage')
-    expect(text).toContain('Farm level')
-    expect(html.match(/>Stock fry<\/button>/g)).toHaveLength(6)
-    expect(html).not.toMatch(/>Stock [^<]+ fry<\/button>/)
+    expect(text).toContain('farm level')
+    expect(html).toContain('farm-pond-water')
+    expect(html).not.toContain('farm-fish-catalog')
+    expect(html).not.toContain('farm-fish-stock')
+    const nursery = renderFarm(
+      'en',
+      createElement(FarmPondContents, {
+        overlay: overlayFor(stockedRoom()),
+        initialTab: 'nursery',
+      }),
+    ).html
+    expect(nursery).toContain('farm-fish-catalog')
+    expect(nursery).not.toContain('farm-pond-water')
+    expect(nursery).not.toContain('farm-fish-stock')
   })
 
   test('a high farm level cannot bypass the displayed pasture or workshop gates', () => {
@@ -116,8 +127,8 @@ describe('Farm controls stay understandable without opening the shop', () => {
     const shop = renderFarm('en', createElement(FarmPastureShopModal, { overlay, stock })).html
     const hen = shop.match(/data-species="chicken"([\s\S]*?)<\/article>/)?.[1] ?? ''
     const swan = shop.match(/data-species="swan"([\s\S]*?)<\/article>/)?.[1] ?? ''
-    expect(hen).not.toContain('disabled=""')
-    expect(swan).toContain('disabled=""')
+    expect(hen).not.toContain('aria-disabled="true"')
+    expect(swan).toContain('aria-disabled="true"')
     expect(swan).toContain('Requires Pasture level')
     const recipe = renderFarm(
       'en',

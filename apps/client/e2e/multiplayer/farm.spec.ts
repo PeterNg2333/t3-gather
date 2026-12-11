@@ -30,7 +30,6 @@ test('two Google players visit, plant, and reload a shared farm', async ({ brows
     await expect(farmingPlayers).toContainText('Alice is farming in the garden')
     await aliceFarm.getByRole('button', { name: 'Plot 1: Empty' }).click()
     await aliceFarm.getByRole('button', { name: 'White Radish', exact: true }).click()
-    await aliceFarm.getByRole('button', { name: 'Plant', exact: true }).click()
     await expect(aliceFarm.getByRole('button', { name: /Plot 1:.*radish/i })).toBeVisible()
     await expect(farmingPlayers).toContainText('Alice is planting crops in the garden')
     await expect(farmingPlayers).toContainText('Alice is farming in the garden', {
@@ -164,9 +163,10 @@ test('friends quick bar supports pasture help, protected stealing and pond scoop
     await tools.getByRole('button', { name: 'Back to Farm', exact: true }).click()
     await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
     const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
-    const slot = pond.locator('.farm-pond-slot').first()
-    await slot.getByRole('button', { name: 'Scoop one fish', exact: true }).click()
-    await expect(slot.getByRole('button', { name: 'Scoop one fish', exact: true })).toBeDisabled()
+    const fish = pond.getByRole('button', { name: /^Pond slot 1 ·/ })
+    await fish.focus()
+    await fish.press('Enter')
+    await expect(fish).toHaveAttribute('aria-disabled', 'true')
     await expect
       .poll(async () => record(record((await visitorFixture!.read()).production).fish).carp)
       .toBe(101)

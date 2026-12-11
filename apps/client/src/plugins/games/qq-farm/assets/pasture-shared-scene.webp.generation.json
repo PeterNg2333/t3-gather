@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "tool": "image_gen.imagegen (built-in)",
+  "prompt": "Use case: precise-object-edit. Asset type: 1280x720 landscape cartoon farming game background. Edit the referenced pasture scene to merge BOTH animal yards into ONE continuous large fenced enclosure. Remove the center vertical dividing fences AND the center stone path from y230 to y610. Keep the barn at upper left, coop at upper right, trees, horizon, gentle warm palette, illustrated 3/4 overhead style and outer fence positions. The single enclosure should be a broad rounded yard with continuous lightly mottled green-gold grass across the center and a few subtle dirt patches, visually clear floor for moving animals. Keep all floor between x140 and1140,y300 and520 unobstructed. The FRONT outer fence must remain at y570 to630 with no foreground fence across the open floor. Place one small feeding trough near the far left front fence at x160,y520, not across the center. No animals, no insects, no poop, no UI, no labels, no letters, no watermark. Preserve 16:9 aspect.",
+  "referenceImages": [
+    {
+      "file": "pasture-scene.webp",
+      "role": "Edit target and style reference"
+    }
+  ],
+  "transparentBackground": false,
+  "sourceImage": {
+    "file": "C:/Users/peter/.codex/generated_images/01a25ff2-5730-7960-a826-07500d6a16f4/exec-6a334cdd-a279-4dc3-a9cc-c3d62682391d.png",
+    "sha256": "1169970b72a4a8b92b33f62f6d5e68222b16956733c2626df0a355394ee9ba62"
+  },
+  "extraction": {
+    "ffmpegFilter": "scale=1280:720",
+    "encoding": "WebP quality90"
+  },
+  "output": {
+    "file": "pasture-shared-scene.webp",
+    "bytes": 173266,
+    "sha256": "92ec8a161748c0cd8e9b3dfe7f071cf81bd04a933ffe582f7b844c7885c8c478",
+    "dimensions": [1280, 720]
+  },
+  "visualReview": {
+    "accepted": true,
+    "notes": "Inspected generated scene: center divider and path removed, outer fence and buildings retained, one clear shared grassy floor."
+  }
+}

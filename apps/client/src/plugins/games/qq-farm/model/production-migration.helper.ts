@@ -1,4 +1,4 @@
-import { ANIMAL_CATALOG, BYPRODUCT_IDS, PASTURE_LIMITS } from './pasture.catalog.ts'
+import { ANIMAL_CATALOG, BYPRODUCT_IDS, FODDER_SCALE, PASTURE_LIMITS } from './pasture.catalog.ts'
 import { FISH_IDS } from './pond.catalog.ts'
 import { PRODUCT_IDS } from './workshop.catalog.ts'
 import type { FarmProduction } from './types.ts'
@@ -25,6 +25,10 @@ const migrateProduction = (input: FarmProduction, now: number): FarmProduction =
   stock.penLevel ??= 1
   stock.fodder ??= PASTURE_LIMITS.migrationFodder
   stock.fodderUsed ??= 0
+  if (stock.fodderScale === undefined) {
+    stock.fodderUsed = (stock.fodderUsed ?? 0) * FODDER_SCALE
+    stock.fodderScale = FODDER_SCALE
+  }
   stock.troughUpdatedAt ??= now
   stock.poop ??= 0
   stock.poopClearedAt ??= now
