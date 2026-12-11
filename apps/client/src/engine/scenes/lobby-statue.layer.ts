@@ -1,20 +1,42 @@
 import type Phaser from 'phaser'
+import { AssetLoader } from '@/engine/asset-loader.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import type { MapObject } from '@/engine/types.ts'
+import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { ensureDrawnTexture } from './lobby-art.helper.ts'
 import { artScale, objectPlacement } from './lobby-layout.helper.ts'
 import { createStoneTexture } from './stone-texture.helper.ts'
+import {
+  loadStatueFrame,
+  presetFrame,
+  statueLookKey,
+  type StatueLook,
+} from './statue-look.helper.ts'
+
+interface StatueNode {
+  memberUid?: string
+  key: string
+  theme: LobbyTheme
+  namespace: string
+  lookKey: string | null
+  request: number
+  apply(frame: Phaser.Textures.Frame, key: string): void
+}
 
 class LobbyStatueLayer {
   private readonly items: Phaser.GameObjects.GameObject[] = []
   private readonly textureKeys = new Set<string>()
+  private readonly nodes: StatueNode[] = []
+  private looks: ReadonlyMap<string, StatueLook> = new Map()
   private generation = 0
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly tileSize: number,
     private readonly avatars = new AvatarService(),
+    private readonly assetLoader = new AssetLoader(),
+    private readonly getPersonalAppearance?: () => PersonalAppearanceReader | undefined,
   ) {}
 
   add(object: MapObject, theme: LobbyTheme, namespace: string): void {
@@ -70,18 +92,8 @@ class LobbyStatueLayer {
         activeKey = nextKey
       }
     }
-    const preset = theme.avatars?.[statue.avatar.presetId] ?? theme.avatars?.default
-    const reference = preset && ('down' in preset ? preset.down : preset)
-    if (reference) {
-      if ('asset' in reference) {
-        const texture = this.scene.textures.get(`${namespace}:${reference.asset}`)
-        if (this.scene.textures.exists(`${namespace}:${reference.asset}`))
-          apply(texture.get(reference.frame ?? (texture.has('1') ? 1 : undefined)))
-      } else {
-        const frame = this.scene.anims.get(`${namespace}:${reference.animation}`)?.frames[0]?.frame
-        if (frame) apply(frame)
-      }
-    }
+    const fallback = presetFrame(this.scene, theme, namespace, statue.avatar.presetId)
+    if (fallback) apply(fallback)
     if (statue.avatar.imageUrl) {
       const generation = this.generation
       void this.avatars
@@ -96,14 +108,63 @@ class LobbyStatueLayer {
         })
         .catch(() => {})
     }
+    const node: StatueNode = {
+      memberUid: statue.memberUid,
+      key,
+      theme,
+      namespace,
+      lookKey: null,
+      request: 0,
+      apply,
+    }
+    this.nodes.push(node)
+    this.refreshLook(node)
+  }
+
+  setLooks(looks: ReadonlyMap<string, StatueLook>): void {
+    this.looks = looks
+    for (const node of this.nodes) this.refreshLook(node)
   }
 
   destroy(): void {
     this.generation += 1
+    this.nodes.length = 0
     for (const item of this.items) item.destroy()
     this.items.length = 0
     for (const key of this.textureKeys) this.scene.textures.remove(key)
     this.textureKeys.clear()
+  }
+
+  private refreshLook(node: StatueNode): void {
+    const look = node.memberUid ? this.looks.get(node.memberUid) : undefined
+    if (!look) return
+    const lookKey = statueLookKey(look)
+    if (lookKey === node.lookKey) return
+    node.lookKey = lookKey
+    node.request += 1
+    const { request } = node
+    const generation = this.generation
+    void loadStatueFrame(look, {
+      scene: this.scene,
+      theme: node.theme,
+      namespace: node.namespace,
+      loadNamespace: `${node.key}:source:${request}`,
+      assetLoader: this.assetLoader,
+      avatars: this.avatars,
+      personal: this.getPersonalAppearance?.(),
+    })
+      .then((loaded) => {
+        if (!loaded) return
+        try {
+          if (generation === this.generation && request === node.request)
+            node.apply(loaded.frame, `${node.key}:member:${request}`)
+        } finally {
+          loaded.release()
+        }
+      })
+      .catch(() => {
+        if (generation === this.generation && request === node.request) node.lookKey = null
+      })
   }
 
   private placeholder(): string {

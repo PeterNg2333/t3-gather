@@ -6,7 +6,9 @@ import { addArtSprite, DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.he
 import { artScale, boundingRect, LOBBY_LAYOUT, objectPlacement } from './lobby-layout.helper.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import { isUploadedImage } from '@/shared/assets/upload.helper.ts'
+import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import { LobbyStatueLayer } from './lobby-statue.layer.ts'
+import type { StatueLook } from './statue-look.helper.ts'
 
 const DECOR_CONFIG = {
   placeholder: {
@@ -48,12 +50,28 @@ class LobbyDecorLayer {
   private readonly images = new AvatarService()
   private readonly statues: LobbyStatueLayer
 
-  constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
+  constructor(
+    scene: Phaser.Scene,
+    world: WorldMap,
+    tileSize: number,
+    assetLoader: AssetLoader,
+    getPersonalAppearance?: () => PersonalAppearanceReader | undefined,
+  ) {
     this.scene = scene
     this.world = world
     this.tileSize = tileSize
     this.assetLoader = assetLoader
-    this.statues = new LobbyStatueLayer(scene, tileSize)
+    this.statues = new LobbyStatueLayer(
+      scene,
+      tileSize,
+      new AvatarService(assetLoader),
+      assetLoader,
+      getPersonalAppearance,
+    )
+  }
+
+  setStatueLooks(looks: ReadonlyMap<string, StatueLook>): void {
+    this.statues.setLooks(looks)
   }
 
   render(theme: LobbyTheme, namespace: string, zoom: number): void {

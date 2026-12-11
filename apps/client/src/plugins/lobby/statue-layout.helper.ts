@@ -1,3 +1,4 @@
+import type { Teammate } from '@/kernel/sdk.ts'
 import type { LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LobbyStatueSchema, type LobbyStatue } from '@/shared/lobby/statue.dto.ts'
 
@@ -9,7 +10,7 @@ const statueObjects = (statues: readonly LobbyStatue[]): LobbyObject[] => {
   return statues.map((entry, index) => {
     const parsed = LobbyStatueSchema.safeParse(entry)
     if (!parsed.success) throw new Error(`Invalid public statue at position ${index + 1}.`)
-    const { displayName, role, avatar } = parsed.data
+    const { displayName, ...statue } = parsed.data
     return {
       id: `honor-statue-${index}`,
       asset: 'honor-statue',
@@ -18,9 +19,21 @@ const statueObjects = (statues: readonly LobbyStatue[]): LobbyObject[] => {
       w: 2,
       h: 1,
       solid: true,
-      statue: { displayName: displayName.trim(), role, avatar },
+      statue: { ...statue, displayName: displayName.trim() },
     }
   })
 }
 
-export { statueObjects }
+const statueLooks = (objects: readonly LobbyObject[], team: readonly Teammate[]) => {
+  const uids = new Set(objects.flatMap((object) => object.statue?.memberUid ?? []))
+  return new Map(
+    team
+      .filter((member) => uids.has(member.uid))
+      .map(
+        (member) =>
+          [member.uid, { spec: member.avatar, appearanceRef: member.appearanceRef }] as const,
+      ),
+  )
+}
+
+export { statueLooks, statueObjects }
