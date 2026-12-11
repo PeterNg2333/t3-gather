@@ -11,12 +11,12 @@ import { useFarmLocale } from './locale.context.ts'
 import { fishHarvestBlock } from './pond-trade.helper.ts'
 
 const POND_POSITIONS = [
-  { x: 25, y: 33 },
-  { x: 58, y: 27 },
-  { x: 39, y: 55 },
-  { x: 73, y: 48 },
-  { x: 21, y: 71 },
-  { x: 62, y: 73 },
+  { x: 20, y: 30 },
+  { x: 57, y: 70 },
+  { x: 70, y: 30 },
+  { x: 32, y: 70 },
+  { x: 45, y: 30 },
+  { x: 82, y: 70 },
 ] as const
 
 const FarmPondSwimmer = ({

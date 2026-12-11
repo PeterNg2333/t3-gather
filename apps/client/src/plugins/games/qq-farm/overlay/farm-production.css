@@ -1695,8 +1695,11 @@
 }
 .farm-pond-swimmer {
   position: absolute;
-  width: clamp(58px, 11cqw, 92px);
+  z-index: 3;
+  width: max-content;
+  min-width: 58px;
   height: 64px;
+  transform: translate(-50%, -50%);
   animation: farm-fish-swim var(--fish-duration) ease-in-out var(--fish-delay) infinite;
 }
 .farm-pond-fish {
@@ -1743,7 +1746,7 @@
 .farm-pond-swimmer:focus-within,
 .farm-pond-swimmer:hover {
   animation-play-state: paused;
-  z-index: 3;
+  z-index: 4;
 }
 .farm-pond-swimmer[data-state='ready'] .farm-pond-fish-status {
   background: #fff0a0;

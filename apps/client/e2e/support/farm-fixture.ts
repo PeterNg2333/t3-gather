@@ -309,7 +309,7 @@ const populateFarm = (farm: JsonObject, now = Date.now()): void => {
     pondSlots: fishIds.map((fishId, slot) => ({
       slot,
       fishId,
-      placedAt: now - 86_400_000,
+      placedAt: now - 3 * 86_400_000,
       stolenCount: 0,
       stolenBySeats: 0,
     })),
