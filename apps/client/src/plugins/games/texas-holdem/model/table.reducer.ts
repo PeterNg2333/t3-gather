@@ -9,7 +9,7 @@ import {
 } from './constants.ts'
 import { PLAIN_DECK } from './deck-lock.helper.ts'
 import { StaleActionError, advance, blockers, cancelHand, withLog } from './hand-flow.helper.ts'
-import type { Blinds, Hand, HandPlayer, Seat, TableState } from './table.dto.ts'
+import type { Blinds, Hand, HandAction, HandPlayer, Seat, TableState } from './table.dto.ts'
 
 interface Actor {
   uid: string
@@ -62,6 +62,8 @@ const openTable = (
     hand: null,
     updatedAt: actor.now,
     log: [],
+    openedAt: actor.now,
+    history: [],
   }
 }
 
@@ -107,9 +109,10 @@ const leaveTable = (table: TableState | null, actor: Actor) => {
     running: empty ? false : table.running,
     hand: empty ? null : table.hand,
     updatedAt: actor.now,
+    ...(empty ? { log: [], history: [] } : {}),
   }
   return {
-    table: withLog(next, `${seat.name} left with ${seat.stack} coins.`),
+    table: empty ? next : withLog(next, `${seat.name} left with ${seat.stack} coins.`),
     cashOut: seat.stack,
   }
 }
@@ -139,6 +142,11 @@ const postBlind = (player: HandPlayer, seat: Seat, amount: number) => {
     stack: seat.stack - paid,
   }
 }
+
+const blindActions = (small: HandPlayer, big: HandPlayer): HandAction[] => [
+  { street: 'preflop', uid: small.uid, kind: 'sb', to: small.bet, pot: small.bet },
+  { street: 'preflop', uid: big.uid, kind: 'bb', to: big.bet, pot: small.bet + big.bet },
+]
 
 const dealPlayers = (table: TableState) => {
   const eligible = eligibleSeats(table)
@@ -188,6 +196,7 @@ const startHand = (table: TableState, actor: Actor, manual: boolean): TableState
     endedAt: null,
     results: [],
     summary: '',
+    actions: blindActions(players[blinds.small], players[blinds.big]),
   }
   return {
     ...table,

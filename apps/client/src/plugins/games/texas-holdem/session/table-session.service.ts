@@ -24,6 +24,7 @@ import {
   timeoutHand,
   type Actor,
 } from '@/plugins/games/texas-holdem/model/table.reducer.ts'
+import type { CardMemo, MyCards } from './card-memo.helper.ts'
 import type { KeyStore } from './key-store.helper.ts'
 
 interface TableView {
@@ -32,6 +33,7 @@ interface TableView {
   busy: boolean
   error: string
   myCards: number[] | null
+  myHistory: MyCards
 }
 
 interface SessionOptions {
@@ -40,6 +42,7 @@ interface SessionOptions {
   name: string
   now(): number
   keys: KeyStore
+  memo: CardMemo
   random: RandomBytes
 }
 
@@ -51,6 +54,7 @@ const initialTableView: TableView = {
   busy: false,
   error: '',
   myCards: null,
+  myHistory: {},
 }
 
 const STAGGER_MS = 1_500
@@ -103,7 +107,8 @@ class TableSession {
   private receive(value: unknown) {
     try {
       const table = readTable(value)
-      this.update({ table, loading: false, myCards: this.privateCards(table) })
+      const myCards = this.privateCards(table)
+      this.update({ table, loading: false, myCards, myHistory: this.myHistory(table, myCards) })
       this.automate()
     } catch (error) {
       this.update({ loading: false, error: (error as Error).message })
@@ -115,6 +120,15 @@ class TableSession {
     if (!hand) return null
     const key = this.options.keys.get(this.options.tableId, hand.no)
     return key ? readHole(hand, this.options.uid, key) : null
+  }
+
+  private myHistory(table: TableState | null, cards: number[] | null): MyCards {
+    if (!table) return {}
+    const { memo, tableId } = this.options
+    const openedAt = table.openedAt ?? 0
+    return table.hand && cards
+      ? memo.remember(tableId, openedAt, table.hand.no, cards)
+      : memo.read(tableId, openedAt)
   }
 
   private update(patch: Partial<TableView>) {

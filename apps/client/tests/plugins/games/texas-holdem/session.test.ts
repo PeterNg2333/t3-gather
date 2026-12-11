@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GameRoom, User } from '@/kernel/sdk.ts'
 import type { TableState } from '@/plugins/games/texas-holdem/model/table.dto.ts'
+import { createCardMemo } from '@/plugins/games/texas-holdem/session/card-memo.helper.ts'
 import { createKeyStore } from '@/plugins/games/texas-holdem/session/key-store.helper.ts'
 import {
   TableSession,
@@ -43,6 +44,7 @@ const join = (room: SharedRoom, uid: string, seed: number) => {
       name: uid,
       now: () => room.clock,
       keys: createKeyStore(seededRandom(seed), null),
+      memo: createCardMemo(null),
       random: seededRandom(seed + 100),
     },
     (view) => views.push(view),

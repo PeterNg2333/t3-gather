@@ -21,9 +21,11 @@ const TIMING = {
   nextHandMs: 6_000,
 }
 const TEXT_LIMITS = { tableName: 40, playerName: 40, log: 8 }
+const HISTORY_LIMITS = { hands: 20, actions: 120 }
 const FARM_ROOM = { gameId: 'qq-farm', roomId: 'team-farm' }
 const ROOM_DOC = { separator: '__', schemaVersion: 1 }
 const KEY_STORAGE_PREFIX = 'texas-holdem:key:'
+const CARD_MEMO_PREFIX = 'texas-holdem:cards:'
 
 const SAFE_PRIME_HEX = [
   'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD1',
@@ -39,8 +41,10 @@ export {
   BLIND_PRESETS,
   BOARD_SIZE,
   BUY_IN_BIG_BLINDS,
+  CARD_MEMO_PREFIX,
   DECK_SIZE,
   FARM_ROOM,
+  HISTORY_LIMITS,
   HOLDEM_PLUGIN_ID,
   HOLE_SIZE,
   KEY_STORAGE_PREFIX,
