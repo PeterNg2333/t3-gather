@@ -10,8 +10,6 @@ import {
   connectFirestoreEmulator,
   initializeFirestore,
   memoryLocalCache,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   terminate,
   type Firestore,
 } from 'firebase/firestore'
@@ -53,18 +51,10 @@ const openDataHandles = (app: FirebaseApp, config: UsableFirebaseConfig): DataHa
     webSocketsForced = true
     forceWebSockets()
   }
-  let firestore: Firestore
-  try {
-    firestore = initializeFirestore(app, {
-      ignoreUndefinedProperties: true,
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    })
-  } catch {
-    firestore = initializeFirestore(app, {
-      ignoreUndefinedProperties: true,
-      localCache: memoryLocalCache(),
-    })
-  }
+  const firestore = initializeFirestore(app, {
+    ignoreUndefinedProperties: true,
+    localCache: memoryLocalCache(),
+  })
   const database = getDatabase(app, config.options.databaseURL)
   if (config.kind === 'emulator') {
     const { host, ports } = FIREBASE_EMULATOR
