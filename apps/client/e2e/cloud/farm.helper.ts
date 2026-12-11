@@ -27,10 +27,9 @@ const clearCloudTestCrop = async (
   const game = page.getByRole('region', { name: 'Farm', exact: true })
   const crop = game.getByRole('button', { name: new RegExp(`^Plot ${plot}: White Radish`) })
   if ((await crop.count()) > 0) {
-    await game.getByRole('button', { name: 'Tools', exact: true }).click()
     await game
-      .getByRole('dialog', { name: 'Tools', exact: true })
-      .getByRole('button', { name: 'Clear', exact: true })
+      .getByRole('navigation', { name: 'Tools', exact: true })
+      .getByRole('button', { name: 'Shovel', exact: true })
       .click()
     await crop.click()
     await game
