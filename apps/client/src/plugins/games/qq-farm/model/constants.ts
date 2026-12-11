@@ -137,8 +137,10 @@ const CARE_REWARDS = {
 
 const PROGRESSION_CONFIG = {
   baseXpPerLevel: BASE_XP_PER_LEVEL,
-  xpIncreasePerLevel: 100,
-  xpCurvePerLevel: 14,
+  xpTierStep: 10,
+  xpTierSlopes: [110, 240, 460, 820, 1350, 2100] as const,
+  xpOverflowTierMultiplier: 1.35,
+  minXpPerLevel: 20,
   levelUpCoinPerLevel: 150,
   maxActivityLogEntries: 20,
   activityLogMaxAgeMs: 7 * 86_400_000,

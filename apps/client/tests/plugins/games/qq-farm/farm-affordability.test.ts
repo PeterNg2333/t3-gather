@@ -11,13 +11,13 @@ describe('farm purchase affordability', () => {
   test('a 500-coin wallet funds a strawberry and recovers its cost at the first harvest', () => {
     let room = seedRoomWithPlayers(alice)
     room.players.alice.level = 24
-    expect(CROP_CATALOG.strawberry.seedCost).toBe(446)
+    expect(CROP_CATALOG.strawberry.seedCost).toBe(480)
     const before = structuredClone(room)
     const action = { type: 'plant', plotIndex: 0, cropId: 'strawberry' } as const
     const planted = changeFarm(room, action, turn)
     expect(changeFarm(room, action, turn)).toEqual(planted)
     expect(room).toEqual(before)
-    expect(planted.players.alice.coins).toBe(54)
+    expect(planted.players.alice.coins).toBe(20)
 
     const harvestTurn = {
       player: alice,
@@ -29,7 +29,7 @@ describe('farm purchase affordability', () => {
     expect(room.players.alice.plots[0].season).toBe(2)
     const coins = room.players.alice.coins
     room = changeFarm(room, { type: 'buy-seed', cropId: 'strawberry', quantity: 1 }, harvestTurn)
-    expect(room.players.alice.coins).toBe(coins - 446)
+    expect(room.players.alice.coins).toBe(coins - 480)
     expect(room.players.alice.seeds.strawberry).toBe(1)
     expect(room.players.alice.plots[0].season).toBe(2)
   })
