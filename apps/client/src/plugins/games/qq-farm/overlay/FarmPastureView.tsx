@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { FARM_ASSET_URLS } from '../assets.manifest.ts'
-import pastureUrl from '../assets/pasture-shared-scene.webp?url'
-import { pastureHazards } from '../model/pasture.helper.ts'
-import { animalStatus, projectProduction } from '../model/production-view.helper.ts'
-import type { FarmAction } from '../model/types.ts'
-import { animalPresentation } from '../scene/farm-world.helper.ts'
-import { PASTURE_CAT } from '../scene/production-layout.catalog.ts'
-import { pastureAnchor } from '../scene/production-layout.helper.ts'
+import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import pastureUrl from '@/plugins/games/qq-farm/assets/pasture-shared-scene.webp?url'
+import { pastureHazards } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
+import {
+  animalStatus,
+  projectProduction,
+} from '@/plugins/games/qq-farm/model/production-view.helper.ts'
+import type { FarmAction } from '@/plugins/games/qq-farm/model/types.ts'
+import { animalPresentation } from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
+import { PASTURE_CAT } from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
+import { pastureAnchor } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
 import { FarmPastureAnimals } from './FarmPastureAnimals.tsx'
 import { FarmPastureEffect, FarmPastureHazards } from './FarmPastureHazards.tsx'
 import { FarmPastureSelection } from './FarmPastureSelection.tsx'
@@ -30,7 +33,8 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
       .map((animal, index) => ({
         id: animal.id,
         motion: animalPresentation(animal.species, animal.id, pastureAnchor(enclosure, index)),
-        paused: busy || animalStatus(animal, stock, overlay.now).paused || selectedId === animal.id,
+        paused: busy || selectedId === animal.id,
+        resting: animalStatus(animal, stock, overlay.now).paused,
       })),
   )
   const animationRoot = useAnimalAnimation(animatedAnimals)

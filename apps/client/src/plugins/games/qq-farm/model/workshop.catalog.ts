@@ -333,11 +333,11 @@ const WORKSHOP_RECIPES = Object.fromEntries(
 ) as Readonly<Record<WorkshopRecipeId, WorkshopRecipe>>
 const WORKSHOP_UPGRADES = [
   { level: 1, cost: 500, slots: 1 },
-  { level: 8, cost: 2000, slots: 2 },
-  { level: 18, cost: 5500, slots: 3 },
-  { level: 28, cost: 14000, slots: 4 },
-  { level: 40, cost: 32000, slots: 5 },
-  { level: 50, cost: 70000, slots: 6 },
+  { level: 8, cost: 1500, slots: 2 },
+  { level: 18, cost: 4000, slots: 3 },
+  { level: 28, cost: 10000, slots: 4 },
+  { level: 40, cost: 20000, slots: 5 },
+  { level: 50, cost: 40000, slots: 6 },
 ] as const
 const ORDER_CONFIG = {
   active: 3,

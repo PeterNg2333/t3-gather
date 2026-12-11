@@ -1,11 +1,13 @@
 import { useFarmLocale } from './locale.context.ts'
-import { BookOpen, House, LandPlot, LogOut, Users } from 'lucide-react'
+import { BookOpen, GraduationCap, House, LandPlot, LogOut, Users } from 'lucide-react'
 import { projectT3VoucherProgress } from '@/plugins/games/qq-farm/model/t3-time.helper.ts'
 import { T3_TIME_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
+import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import { FarmModal } from './FarmModal.tsx'
 import { FarmDailyModal } from './FarmDailyModal.tsx'
 import { FarmBookModal } from './FarmBookModal.tsx'
-import type { FarmRuntime } from '../farm.sync.ts'
+import type { FarmRuntime } from '@/plugins/games/qq-farm/farm.sync.ts'
+import { FarmTrainingPanel } from './FarmTrainingPanel.tsx'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
 interface FarmPanelProps {
@@ -77,6 +79,12 @@ const FarmSettings = ({ runtime, overlay }: FarmPanelProps) => {
                 {t('land')}
               </button>
             )}
+            {own && (
+              <button type="button" onClick={() => open('training')}>
+                <GraduationCap size={22} />
+                {t('training')}
+              </button>
+            )}
           </div>
           <p className="farm-section-title">{t('language')}</p>
           <div className="farm-tabs">
@@ -143,6 +151,14 @@ const FarmUtilityPanels = (props: FarmPanelProps) => (
   <>
     {props.overlay.panel.name === 'daily' && <FarmDailyModal overlay={props.overlay} />}
     {props.overlay.panel.name === 'book' && <FarmBookModal overlay={props.overlay} />}
+    {props.overlay.panel.name === 'training' && (
+      <FarmModal
+        title={farmText(props.overlay.snapshot.locale, 'training')}
+        onClose={props.overlay.close}
+      >
+        <FarmTrainingPanel overlay={props.overlay} domain="farm" />
+      </FarmModal>
+    )}
     <FarmClearConfirmation {...props} />
     <FarmSettings {...props} />
     <FarmRewards {...props} />

@@ -1,13 +1,18 @@
 import type { CSSProperties } from 'react'
-import { ANIMAL_CATALOG } from '../model/pasture.catalog.ts'
-import type { ReadyProduction } from '../model/production.helper.ts'
-import { animalStatus } from '../model/production-view.helper.ts'
-import { enclosureCapacity } from '../model/pasture.helper.ts'
-import type { Enclosure, PastureAnimalSlot, PlayerFarm } from '../model/types.ts'
-import { animalPresentation } from '../scene/farm-world.helper.ts'
-import type { WorldPoint } from '../scene/production-layout.catalog.ts'
-import { pastureAnchor } from '../scene/production-layout.helper.ts'
+import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
+import type { ReadyProduction } from '@/plugins/games/qq-farm/model/production.helper.ts'
+import { animalStatus } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
+import { enclosureCapacity } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
+import type {
+  Enclosure,
+  PastureAnimalSlot,
+  PlayerFarm,
+} from '@/plugins/games/qq-farm/model/types.ts'
+import { animalPresentation } from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
+import type { WorldPoint } from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
+import { pastureAnchor } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
 import { FarmAnimalSprite } from './FarmAnimalSprite.tsx'
+import { FarmHungryIcon } from './FarmHungryIcon.tsx'
 import { animalSelectionPoint, type PastureSelection } from './pasture-selection.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
@@ -81,7 +86,7 @@ const FarmPastureAnimal = ({
             ★
           </span>
         ) : status.paused ? (
-          '!'
+          <FarmHungryIcon />
         ) : status.stage === 'harvestable' ? (
           '★'
         ) : (

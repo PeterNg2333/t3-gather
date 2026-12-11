@@ -63,6 +63,7 @@ type FarmPanel =
   | 'decorations'
   | 'daily'
   | 'book'
+  | 'training'
   | 'entry-summary'
   | null
 

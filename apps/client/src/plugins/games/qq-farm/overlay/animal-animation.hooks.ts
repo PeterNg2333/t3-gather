@@ -3,18 +3,22 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import {
   advanceAnimalTime,
   animalAnimation,
+  reducedMotionPose,
+  restingAnimalPose,
   type AnimalAnimation,
   type AnimalMotion,
-} from '../scene/animal-animation.helper.ts'
+} from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
 
 interface AnimatedAnimal {
   id: string
   motion: AnimalMotion
   paused: boolean
+  resting?: boolean
 }
 interface AnimationActor extends AnimatedAnimal {
   button: HTMLButtonElement
   elapsedMs: number
+  restMs: number
   pose: AnimalAnimation
 }
 
@@ -39,6 +43,7 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
         ...animal,
         button,
         elapsedMs,
+        restMs: previous?.restMs ?? 0,
         pose: previous?.pose ?? animalAnimation(animal.motion, elapsedMs),
       })
     }
@@ -58,26 +63,26 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
           actor.paused ||
           actor.button.matches(':hover') ||
           actor.button.contains(document.activeElement)
-        actor.elapsedMs = advanceAnimalTime(actor.elapsedMs, deltaMs, stopped)
-        if (!stopped) actor.pose = animalAnimation(actor.motion, actor.elapsedMs)
-        const pose = reduced.matches ? animalAnimation(actor.motion, 0) : actor.pose
-        const bitmapFrame = reduced.matches ? 0 : pose.frame
+        const resting = actor.resting === true
+        actor.elapsedMs = advanceAnimalTime(actor.elapsedMs, deltaMs, stopped || resting)
+        actor.restMs = advanceAnimalTime(actor.restMs, deltaMs, stopped || !resting)
+        if (resting)
+          actor.pose = restingAnimalPose(
+            animalAnimation(actor.motion, actor.elapsedMs),
+            actor.restMs,
+          )
+        else if (!stopped) actor.pose = animalAnimation(actor.motion, actor.elapsedMs)
+        const pose = reduced.matches ? reducedMotionPose(actor.motion, resting) : actor.pose
         actor.button.style.translate = `${pose.x.toFixed(3)}px ${pose.y.toFixed(3)}px`
         actor.button.style.zIndex = String(Math.round(actor.motion.anchorY + pose.y))
         actor.button.style.setProperty('--animal-facing', String(pose.facing))
-        actor.button.style.setProperty('--animal-frame', String(bitmapFrame))
+        actor.button.style.setProperty('--animal-frame', String(pose.frame))
         actor.button.style.setProperty('--animal-action-pose', String(pose.actionPose))
-        actor.button.style.setProperty(
-          '--animal-tilt',
-          `${reduced.matches ? 0 : pose.tilt.toFixed(3)}deg`,
-        )
-        actor.button.style.setProperty(
-          '--animal-lift',
-          `${reduced.matches ? 0 : pose.lift.toFixed(3)}px`,
-        )
-        actor.button.dataset.frame = String(bitmapFrame)
-        actor.button.dataset.animationSheet = reduced.matches ? 'walk' : pose.sheet
-        actor.button.dataset.animationState = stopped ? 'paused' : pose.state
+        actor.button.style.setProperty('--animal-tilt', `${pose.tilt.toFixed(3)}deg`)
+        actor.button.style.setProperty('--animal-lift', `${pose.lift.toFixed(3)}px`)
+        actor.button.dataset.frame = String(pose.frame)
+        actor.button.dataset.animationSheet = pose.sheet
+        actor.button.dataset.animationState = stopped ? 'paused' : resting ? 'resting' : pose.state
       }
     }
     const tick = (timestamp: number) => {

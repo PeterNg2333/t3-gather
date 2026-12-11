@@ -7,6 +7,7 @@ import {
   PLOT_GRID,
   ROOM_ID_PATTERN,
   ROOM_LIMITS,
+  TRAINING_CONFIG,
 } from './constants.ts'
 import { CROP_IDS } from './crops.catalog.ts'
 import { SOIL_TIER_ORDER } from './land.catalog.ts'
@@ -19,17 +20,16 @@ const CropIdSchema = z.enum(CROP_IDS)
 const SoilTierSchema = z.enum(SOIL_TIER_ORDER as [SoilTier, ...SoilTier[]])
 const DogBreedSchema = z.enum(['none', 'shiba', 'spotted', 'husky'] as [DogBreed, ...DogBreed[]])
 const NonNegIntSchema = z.int().check(z.gte(0))
+const TrainingStateSchema = z.object({
+  dayKey: NonNegIntSchema,
+  count: z.int().check(z.gte(0), z.lte(TRAINING_CONFIG.dailySessions)),
+  lastAt: NonNegIntSchema,
+  sessionXp: NonNegIntSchema,
+})
 const FarmProgressSchema = z.object({
   xp: NonNegIntSchema,
   level: z.int().check(z.gte(1)),
-  training: z.optional(
-    z.object({
-      dayKey: NonNegIntSchema,
-      count: z.int().check(z.gte(0), z.lte(3)),
-      lastAt: NonNegIntSchema,
-      sessionXp: NonNegIntSchema,
-    }),
-  ),
+  training: z.optional(TrainingStateSchema),
 })
 const FarmSocialSchema = z.object({
   visits: NonNegIntSchema,
@@ -76,6 +76,7 @@ const PlayerFarmSchema = z.object({
   vouchers: NonNegIntSchema,
   xp: NonNegIntSchema,
   level: z.int().check(z.gte(1)),
+  farmTraining: z.optional(TrainingStateSchema),
   pastureProgress: z.optional(FarmProgressSchema),
   workshopProgress: z.optional(FarmProgressSchema),
   seeds: z.record(z.string(), NonNegIntSchema),

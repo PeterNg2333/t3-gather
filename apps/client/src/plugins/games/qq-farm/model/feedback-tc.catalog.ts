@@ -145,6 +145,11 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
       `${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}升至等級 ${match[2]}！獲得 ${match[3]} 金幣獎勵。`,
   },
   {
+    pattern: /^Training complete: \+(\d+) (Farm|Pasture|Workshop) XP\.$/,
+    format: (match) =>
+      `訓練完成！${match[2] === 'Farm' ? '農場' : match[2] === 'Pasture' ? '牧場' : '加工坊'}經驗 +${match[1]}。`,
+  },
+  {
     pattern: /^Sold (produce|fish) for (\d+) coins\.$/,
     format: (match) => `${match[1] === 'fish' ? '魚獲' : '產品'}已出售，獲得 ${match[2]} 金幣。`,
   },
