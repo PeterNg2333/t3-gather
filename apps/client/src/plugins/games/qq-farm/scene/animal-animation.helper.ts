@@ -79,5 +79,35 @@ const animalAnimation = (motion: AnimalMotion, elapsedMs: number): AnimalAnimati
   }
 }
 
-export { ANIMAL_WALK_FRAMES, ANIMAL_ACTION_POSES, advanceAnimalTime, animalAnimation }
+const ANIMAL_REST_BREATH_MS = 2400
+
+const restingAnimalPose = (pose: AnimalAnimation, restMs: number): AnimalAnimation => {
+  const time = Number.isFinite(restMs) ? Math.max(0, restMs) : 0
+  return {
+    ...pose,
+    frame: 0,
+    state: 'sleep',
+    sheet: 'action',
+    actionPose: animalActionPose('sleep'),
+    tilt: 0,
+    lift: -Math.abs(Math.sin((time / ANIMAL_REST_BREATH_MS) * Math.PI)) * 1.5,
+  }
+}
+
+const reducedMotionPose = (motion: AnimalMotion, resting: boolean): AnimalAnimation => {
+  const still = animalAnimation(motion, 0)
+  const pose = resting
+    ? restingAnimalPose(still, 0)
+    : { ...still, frame: 0, sheet: 'walk' as const }
+  return { ...pose, tilt: 0, lift: 0 }
+}
+
+export {
+  ANIMAL_WALK_FRAMES,
+  ANIMAL_ACTION_POSES,
+  advanceAnimalTime,
+  animalAnimation,
+  reducedMotionPose,
+  restingAnimalPose,
+}
 export type { AnimalMotion, AnimalAnimation }

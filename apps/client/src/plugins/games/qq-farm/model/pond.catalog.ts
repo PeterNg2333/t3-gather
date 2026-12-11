@@ -106,7 +106,7 @@ const POND_CATALOG = Object.fromEntries(
         ...base,
         level: balance.level,
         growMs: Math.round(balance.hours * 3_600_000),
-        fryCost: Math.floor(sellPrice * base.harvestQty * 0.45),
+        fryCost: Math.floor(sellPrice * base.harvestQty * 0.3),
         sellPrice,
         harvestXp: Math.round((25 + balance.level * 1.8) * Math.sqrt(balance.hours) * 0.9),
       },

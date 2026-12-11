@@ -101,7 +101,7 @@ const GUARD_DOG_IDS = ['shiba', 'spotted', 'husky'] as const
 const GUARD_DOG_CATALOG = {
   shiba: {
     level: 2,
-    cost: 1200,
+    cost: 1000,
     voucherCost: 80,
     catchChancePercent: 10,
     minimumBite: 1,
@@ -109,16 +109,16 @@ const GUARD_DOG_CATALOG = {
   },
   spotted: {
     level: 6,
-    cost: 4000,
-    voucherCost: 220,
+    cost: 3000,
+    voucherCost: 180,
     catchChancePercent: 15,
     minimumBite: 1,
     biteMultiplier: 1,
   },
   husky: {
     level: 14,
-    cost: 15000,
-    voucherCost: 450,
+    cost: 10000,
+    voucherCost: 320,
     catchChancePercent: 20,
     minimumBite: 1,
     biteMultiplier: 1,
@@ -149,6 +149,10 @@ const ROOM_LIMITS = {
   maxNameLength: DATA_VALUES.displayNameMaxLength,
   maxLogMessageLength: 200,
 } as const
+
+const XP_EXCHANGE = { coinsPerXp: 2.5 } as const
+
+const TRAINING_CONFIG = { dailySessions: 6, cooldownMs: 30 * 60_000, xpRatio: 0.05 } as const
 
 const T3_TIME_CONFIG = {
   vouchersPerHour: FARM_TUNING.vouchersPerT3Hour,
@@ -182,6 +186,8 @@ export {
   ROOM_LIMITS,
   STEAL_CONFIG,
   T3_TIME_CONFIG,
+  TRAINING_CONFIG,
+  XP_EXCHANGE,
   buildFertilizerDurationsMs,
   scaleCost,
   scaleLevel,

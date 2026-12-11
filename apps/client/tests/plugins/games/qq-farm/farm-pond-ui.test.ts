@@ -94,6 +94,15 @@ describe('Farm pond, home, and training controls', () => {
     )
     expect(first.text).toContain(`${offer.cost} 🪙`)
     expect(first.text).toContain('00:00 JST')
+    expect(first.text).toContain('1 XP = 2.5 🪙')
+    expect(first.text).toContain('Up to 6 sessions per day')
+    const farmPanel = renderFarm(
+      'tc',
+      createElement(FarmTrainingPanel, { overlay: overlayFor(room), domain: 'farm' }),
+    )
+    expect(farmPanel.text).toContain('農場等級')
+    expect(farmPanel.text).toContain('金幣（持有')
+    expect(farmPanel.html).not.toContain('disabled=""')
     room = act(room, { type: 'train-domain', domain: 'pasture', cropId: 'radish' })
     const cooling = renderFarm(
       'en',

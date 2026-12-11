@@ -200,10 +200,17 @@ interface PlayerItems {
   dogFood: number
 }
 
+interface TrainingState {
+  dayKey: number
+  count: number
+  lastAt: number
+  sessionXp: number
+}
+
 interface FarmProgress {
   xp: number
   level: number
-  training?: { dayKey: number; count: number; lastAt: number; sessionXp: number }
+  training?: TrainingState
 }
 
 type FarmDomain = 'farm' | 'pasture' | 'workshop'
@@ -216,6 +223,7 @@ interface PlayerFarm {
   vouchers: number
   xp: number
   level: number
+  farmTraining?: TrainingState
   pastureProgress?: FarmProgress
   workshopProgress?: FarmProgress
   seeds: Record<CropId, number>
@@ -401,7 +409,7 @@ interface FarmRoomState {
 }
 
 type FarmAction =
-  | { type: 'train-domain'; domain: 'pasture' | 'workshop'; cropId: CropId }
+  | { type: 'train-domain'; domain: FarmDomain; cropId?: CropId }
   | { type: 'claim-book-milestone'; category: 'crops' | 'animals' | 'fish' | 'recipes' }
   | { type: 'harvest-all' }
   | { type: 'plow-all' }
@@ -476,6 +484,7 @@ interface FarmActionFeedback {
 export type {
   FarmProgress,
   FarmDomain,
+  TrainingState,
   AnimalId,
   ByproductId,
   Enclosure,

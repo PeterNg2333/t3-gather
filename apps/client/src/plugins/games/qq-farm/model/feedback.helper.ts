@@ -5,7 +5,13 @@ import {
   FARM_MESSAGE_RULES,
   SUCCESS_KEYS,
 } from './feedback-tc.catalog.ts'
-import { cropName, farmItemName, farmText, type FarmLocale } from './locale.helper.ts'
+import {
+  cropName,
+  farmItemName,
+  farmText,
+  type FarmLocale,
+  type FarmTextKey,
+} from './locale.helper.ts'
 import { DECORATIONS, FISH, RECIPES } from './production.catalog.ts'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from './pasture.catalog.ts'
 import { RECIPE_IDS, WORKSHOP_RECIPES } from './workshop.catalog.ts'
@@ -32,7 +38,7 @@ const feedbackText = (
       (result.floatingText?.replace('Bitten!', '').replace('c', coinSuffix(locale)) ?? '')
     )
   const key = SUCCESS_KEYS[action.type]
-  if (!key) return localizeFarmMessage(locale, result.message)
+  if (!key) return localizeFarmMessage(locale, result.message, 'actionDone')
   const detail = CROP_IDS.reduce(
     (text, id) => text.replace(CROP_CATALOG[id].name, cropName(locale, id)),
     result.floatingText ?? '',
@@ -97,7 +103,11 @@ const localizeLegacyProductionMessage = (
       return farmText(locale, 'decorationAdded', { name: farmItemName(locale, id) })
   return undefined
 }
-const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
+const localizeFarmMessage = (
+  locale: FarmLocale,
+  message: string,
+  fallback: FarmTextKey = 'actionFailed',
+): string => {
   if (locale === 'en') return message
   if (ERROR_TC[message]) return ERROR_TC[message]
   const production = localizeProductionMessage(locale, message)
@@ -115,7 +125,7 @@ const localizeFarmMessage = (locale: FarmLocale, message: string): string => {
     const match = message.match(rule.pattern)
     if (match) return rule.format(match)
   }
-  return /[\u3400-\u9fff]/.test(message) ? message : farmText(locale, 'actionFailed')
+  return /[\u3400-\u9fff]/.test(message) ? message : farmText(locale, fallback)
 }
 
 export { feedbackText, localizeFarmMessage }

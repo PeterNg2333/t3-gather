@@ -1,4 +1,4 @@
-import { FARM_TUNING, scaleCost, scaleLevel } from './constants.ts'
+import { FARM_TUNING, XP_EXCHANGE, scaleCost, scaleLevel } from './constants.ts'
 import type { CropId, CropSpec } from './types.ts'
 
 const LEGACY_CROP_IDS = [
@@ -444,10 +444,7 @@ const buildCropCatalog = (
       const balance = CROP_BALANCE_V2[id]
       const revenue = 65 * balance.hours ** 0.9 * (1 + balance.level * 0.06)
       const sellPrice = id === 'fodder' ? 4 : Math.ceil(revenue / base.baseYield)
-      const seedCost =
-        base.source === 'workshop'
-          ? 0
-          : Math.floor(sellPrice * base.baseYield * base.seasons * 0.45)
+      const seedCost = base.source === 'workshop' ? 0 : Math.floor(sellPrice * base.baseYield * 0.3)
       return [
         id,
         {
@@ -458,7 +455,9 @@ const buildCropCatalog = (
           seedCost: scaleCost(seedCost, FARM_TUNING.seedCostRatio),
           sellPrice,
           harvestXp:
-            id === 'fodder' ? 10 : Math.round((25 + balance.level * 1.8) * balance.hours ** 0.7),
+            id === 'fodder'
+              ? 10
+              : Math.round((sellPrice * base.baseYield) / XP_EXCHANGE.coinsPerXp),
         },
       ]
     }),

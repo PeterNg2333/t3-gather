@@ -43,15 +43,15 @@ describe('qq-farm farm-catalog', () => {
     const fastSoils = buildSoilCatalog(0.1)
     expect(classicSoils.red.unlockLevel).toBe(BASE_SOIL_SPECS.red.unlockLevel)
     expect(halvedSoils.red.unlockLevel).toBe(10)
-    expect(halvedSoils.red.upgradeCost).toBe(6000)
+    expect(halvedSoils.red.upgradeCost).toBe(2000)
     expect(halvedSoils.black.yieldMultiplier).toBe(3)
     expect(fastSoils.gold.unlockLevel).toBe(5)
 
     const halvedExpansions = buildLandExpansionTable(0.5)
     const fastExpansions = buildLandExpansionTable(0.1)
-    expect(halvedExpansions[0].cost).toBe(1000)
+    expect(halvedExpansions[0].cost).toBe(500)
     expect(halvedExpansions[0].unlockLevel).toBe(2)
-    expect(fastExpansions[0].cost).toBe(200)
+    expect(fastExpansions[0].cost).toBe(100)
 
     expect(xpForNextLevel(1, 1)).toBe(180)
     expect(xpForNextLevel(1, 0.5)).toBe(90)

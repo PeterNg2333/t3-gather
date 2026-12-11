@@ -68,6 +68,9 @@ test('market confirms purchases, seeds plant repeatedly, and real pond fish swim
     const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
     await pond.getByRole('button', { name: 'Fish nursery', exact: true }).first().click()
     await pond.getByRole('button', { name: /^Pond slot 1 ·/ }).click()
+    for (const offer of await pond.locator('.farm-fish-offer').all())
+      expect((await offer.boundingBox())!.width).toBeGreaterThan(100)
+    await page.screenshot({ path: '../../output/playwright/farm-pond-nursery.png' })
     await pond.locator('[data-fish="carp"] button').click()
     confirm = pond.getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
     await expect(confirm).toBeVisible()
@@ -122,14 +125,14 @@ test('training consumes crops once, home returns to the field, and the shared pa
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
     await farm.getByRole('button', { name: 'Training', exact: true }).click()
     const training = farm.getByRole('dialog', { name: 'Training', exact: true })
-    await training.getByRole('combobox', { name: 'Use crop', exact: true }).selectOption('radish')
+    await training.getByRole('combobox', { name: 'Pay with', exact: true }).selectOption('radish')
     const before = await fixture.read()
     await training.getByRole('button', { name: 'Training', exact: true }).click()
     await training.getByRole('button', { name: 'Confirm training', exact: true }).click()
     await expect.poll(async () => record((await fixture.read()).pastureProgress).xp).toBe(9)
     const after = await fixture.read()
-    expect(after.coins).toBe((before.coins as number) - 124)
-    expect(record(after.barn).radish).toBe((record(before.barn).radish as number) - 4)
+    expect(after.coins).toBe(before.coins)
+    expect(record(after.barn).radish).toBe((record(before.barn).radish as number) - 6)
     await expect(training).toContainText('Next session:')
     await expect(training.getByRole('button', { name: 'Training', exact: true })).toBeDisabled()
     await training.getByRole('button', { name: 'Close', exact: true }).click()
@@ -193,6 +196,50 @@ test('training consumes crops once, home returns to the field, and the shared pa
     await page.screenshot({ path: 'output/playwright/farm-balance-compact.png' })
     await farm.getByRole('button', { name: 'Back to my farm', exact: true }).click()
     await expect(farm.locator('.farm-field-controls')).toBeVisible()
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
+
+test('hungry animals lie down with a sad-face badge and get up after fodder', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update((state) => {
+      populateFarm(state)
+      const stock = record(state.production)
+      stock.fodder = 0
+      for (const animal of objects(stock.animals)) animal.readyBatches = 0
+    })
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    await page.mouse.move(0, 0)
+    const cow = farm.locator('[data-species="cow"]')
+    await expect(cow).toHaveAttribute('data-paused', 'true')
+    await expect(cow).toHaveAttribute('data-animation-state', 'resting')
+    await expect(cow).toHaveAttribute('data-animation-sheet', 'action')
+    await expect(cow.locator('.farm-hungry-icon')).toBeVisible()
+    await expect(cow.locator('.farm-small-bubble')).toHaveAttribute(
+      'aria-label',
+      'Hungry · resting until you add fodder',
+    )
+    const rested = await cow.boundingBox()
+    await page.waitForTimeout(500)
+    expect(await cow.boundingBox()).toEqual(rested)
+    await page.screenshot({ path: '../../output/playwright/farm-hungry-resting.png' })
+    await fixture.update((state) => {
+      record(state.production).fodder = 100
+    })
+    await expect(cow).toHaveAttribute('data-paused', 'false')
+    await expect(cow.locator('.farm-hungry-icon')).toHaveCount(0)
+    await expect(cow).not.toHaveAttribute('data-animation-state', 'resting')
   } finally {
     await page.close()
     await fixture.restore()
