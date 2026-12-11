@@ -31,6 +31,8 @@ const seededRandom = (seed: number): RandomBytes => {
   }
 }
 
+const REAL_CRYPTO_BUDGET = { timeout: 30_000 }
+
 const actor = (uid: string, now = 1_000): Actor => ({ uid, name: uid.toUpperCase(), now })
 
 const seatedTable = (stacks: Record<string, number>, now = 1_000): TableState => {
@@ -84,4 +86,13 @@ const totalChips = (table: TableState) =>
     ? table.hand.players.reduce((total, player) => total + player.committed, 0)
     : 0)
 
-export { KeyRing, actor, dealHand, runCrypto, seatedTable, seededRandom, totalChips }
+export {
+  KeyRing,
+  REAL_CRYPTO_BUDGET,
+  actor,
+  dealHand,
+  runCrypto,
+  seatedTable,
+  seededRandom,
+  totalChips,
+}

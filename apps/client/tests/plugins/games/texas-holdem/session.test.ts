@@ -6,7 +6,7 @@ import {
   TableSession,
   type TableView,
 } from '@/plugins/games/texas-holdem/session/table-session.service.ts'
-import { seatedTable, seededRandom } from './holdem.fixture.ts'
+import { REAL_CRYPTO_BUDGET, seatedTable, seededRandom } from './holdem.fixture.ts'
 
 class SharedRoom {
   state: unknown = null
@@ -56,7 +56,7 @@ const settle = async () => {
   for (let round = 0; round < 400; round += 1) await Promise.resolve()
 }
 
-describe('texas holdem table session', () => {
+describe('texas holdem table session', REAL_CRYPTO_BUDGET, () => {
   afterEach(() => vi.useRealTimers())
 
   it('locks, shuffles, and deals automatically so each player sees only their own cards', async () => {
