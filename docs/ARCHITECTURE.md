@@ -148,11 +148,11 @@ Boundaries are enforced statically by `apps/client/.dependency-cruiser.cjs` (`pn
    - `/relay/{gameId}~{roomId}~{round}/{to}/{from}` carries game packets when a direct WebRTC connection is not open. Each sender overwrites one string node (at most 16,000 characters) for each recipient. Only the sender can write the node and only the recipient can read its inbox. `onDisconnect` removes the node. Water Balloon Arena sends inputs with a window of the last 8 packets and frames as the latest packet only, and stops using the relay for a player when WebRTC opens.
 
 4. **Device Caches**:
-   - Firestore keeps a persistent multi-tab cache in IndexedDB. If the browser blocks IndexedDB, Firestore uses a memory cache.
+   - Firestore keeps its cache in memory only. A device copy of Firestore data made every write and acknowledgement wait for IndexedDB, and it did not reduce reads on reload.
    - The content store (`kernel/host/content-store.service.ts`) keeps immutable personal appearance images in IndexedDB with a 64 MiB LRU limit.
    - Each content key contains the package version and the SHA-256 hash. The client checks the hash on every device read.
    - The content store is on by default. If a teammate turns it off in the Gallery, it stays off on that device.
-   - Sign-out deletes the Firestore cache and the content store.
+   - Sign-out ends the Firestore session and deletes the content store. It also deletes a Firestore IndexedDB cache that an earlier build left on the device.
 
 ### Sync Tiers and Game Archetypes
 

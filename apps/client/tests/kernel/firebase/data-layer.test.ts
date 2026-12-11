@@ -18,19 +18,14 @@ vi.mock('firebase/database', () => ({
 
 const firestore = vi.hoisted(() => ({
   settings: [] as unknown[],
-  failPersistent: false,
 }))
 
 vi.mock('firebase/firestore', () => ({
   connectFirestoreEmulator: vi.fn(),
-  initializeFirestore: vi.fn((_app: unknown, settings: { localCache: { kind: string } }) => {
-    if (firestore.failPersistent && settings.localCache.kind === 'persistent')
-      throw new Error('IndexedDB is not available')
+  initializeFirestore: vi.fn((_app: unknown, settings: unknown) => {
     firestore.settings.push(settings)
     return {}
   }),
-  persistentLocalCache: vi.fn((settings: unknown) => ({ kind: 'persistent', settings })),
-  persistentMultipleTabManager: vi.fn(() => ({ kind: 'multi-tab' })),
   memoryLocalCache: vi.fn(() => ({ kind: 'memory' })),
   terminate: vi.fn(async () => calls.push('terminate')),
   clearIndexedDbPersistence: vi.fn(async () => calls.push('clearIndexedDbPersistence')),
@@ -47,25 +42,12 @@ describe('openDataHandles', () => {
   beforeEach(() => {
     calls.length = 0
     firestore.settings.length = 0
-    firestore.failPersistent = false
     vi.resetModules()
   })
 
-  test('Firestore keeps a persistent multi-tab cache and still ignores undefined fields', async () => {
+  test('Firestore keeps its cache in memory and still ignores undefined fields', async () => {
     const { openDataHandles } = await import('@/kernel/firebase/data.layer.ts')
     openDataHandles(app, config)
-    expect(firestore.settings).toEqual([
-      {
-        ignoreUndefinedProperties: true,
-        localCache: { kind: 'persistent', settings: { tabManager: { kind: 'multi-tab' } } },
-      },
-    ])
-  })
-
-  test('Firestore falls back to a memory cache when device storage is unavailable', async () => {
-    firestore.failPersistent = true
-    const { openDataHandles } = await import('@/kernel/firebase/data.layer.ts')
-    expect(() => openDataHandles(app, config)).not.toThrow()
     expect(firestore.settings).toEqual([
       { ignoreUndefinedProperties: true, localCache: { kind: 'memory' } },
     ])

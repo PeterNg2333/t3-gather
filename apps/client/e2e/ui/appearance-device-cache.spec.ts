@@ -103,7 +103,7 @@ test('personal appearance images stay on the device across reloads and leave on 
     .poll(async () => (await deviceState(page)).keys.length, { timeout: 30_000 })
     .toBeGreaterThan(0)
   const before = await deviceState(page)
-  expect(before.firestore).toBe(true)
+  expect(before.firestore).toBe(false)
   expect(before.keys.every((key) => key.startsWith(`appearance/${uid}/original-avatar/`))).toBe(
     true,
   )
