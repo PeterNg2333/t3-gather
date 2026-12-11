@@ -117,8 +117,9 @@ const relayedSequence = async (request: APIRequestContext) => {
     string,
     Record<string, Record<string, string>>
   > | null
-  const packets = Object.values(channels ?? {})
-    .flatMap((inboxes) => Object.values(inboxes))
+  const packets = Object.entries(channels ?? {})
+    .filter(([channel]) => channel.endsWith('~net'))
+    .flatMap(([, inboxes]) => Object.values(inboxes))
     .flatMap((senders) => Object.values(senders))
   return Math.max(0, ...packets.map((packet) => (JSON.parse(packet) as { s: number }).s))
 }

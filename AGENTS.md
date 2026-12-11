@@ -10,6 +10,7 @@ Read only what your task needs:
    - Contributor tiers, protected paths, and PR process: `CONTRIBUTING.md`
    - Non-technical guide and Prompt Helpers: `docs/non-tech-guide.md`
    - Staging branch preview and private snapshots: `docs/staging-and-snapshots.md`
+   - Sync tiers, game archetypes, and detection versus viewer rules: `docs/sync-architecture.md`
 
 # Always-On Core Rules
 

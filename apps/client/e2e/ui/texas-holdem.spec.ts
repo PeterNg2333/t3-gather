@@ -23,7 +23,10 @@ const playOneAction = async (games: Locator[]) => {
     const check = turn.getByRole('button', { name: 'Check', exact: true })
     const button = (await check.isVisible()) ? check : turn.getByRole('button', { name: /^Call / })
     if (!(await button.isEnabled())) return false
+    const status = game.locator('.holdem-status')
+    const previous = await status.innerText()
     await button.click()
+    await expect(status).not.toHaveText(previous)
     return true
   }
   return false
@@ -54,6 +57,7 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
     await signInAs(page, 'alice')
     await signInAs(teammate, 'bob')
     for (const player of [page, teammate]) {
+      await player.bringToFront()
       await openFarm(player)
       await player.getByRole('button', { name: 'Exit game', exact: true }).click()
     }

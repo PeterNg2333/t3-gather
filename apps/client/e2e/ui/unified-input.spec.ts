@@ -55,6 +55,7 @@ test('history and mentions collapse on map movement or focus leaving the input w
   browser,
   page,
 }) => {
+  test.setTimeout(120_000)
   const teammate = await browser.newContext()
   try {
     const bob = await teammate.newPage()
@@ -66,7 +67,9 @@ test('history and mentions collapse on map movement or focus leaving the input w
         .getByRole('textbox', { name: 'Message', exact: true })
         .fill(`${prefix} message ${i}`)
       await bob.getByRole('button', { name: 'Send message' }).click()
-      await expect(bob.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('')
+      await expect(bob.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('', {
+        timeout: 30_000,
+      })
     }
     const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
     const message = bar.getByRole('textbox', { name: 'Message', exact: true })

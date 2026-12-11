@@ -1,5 +1,6 @@
 import * as z from 'zod/mini'
-import type { Dispose, RelayChannel } from '@/kernel/sdk.ts'
+import type { RelayChannel } from '@/kernel/ports/relay.port.ts'
+import type { Dispose } from '@/shared/types.ts'
 
 const MAX_WINDOW = 8
 

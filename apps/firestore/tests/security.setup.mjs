@@ -63,6 +63,18 @@ const room = (client, roomId, changes = {}) => ({
   ...changes,
 })
 
+const part = (client, roomId, partKey, changes = {}) => ({
+  gameId: 'gomoku',
+  roomId,
+  partKey,
+  schemaVersion: 1,
+  revision: 1,
+  updatedAt: serverTimestamp(),
+  updatedBy: client.uid,
+  state: { coins: 1 },
+  ...changes,
+})
+
 const position = (changes = {}) => ({
   x: 10,
   y: 12,
@@ -242,6 +254,7 @@ export {
   conversation,
   send,
   room,
+  part,
   position,
   projectile,
   layer,

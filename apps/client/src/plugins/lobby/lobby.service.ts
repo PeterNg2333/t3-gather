@@ -1,4 +1,5 @@
 import type { ProjectileLaunch } from '@/engine/types.ts'
+import type { InterestChange } from '@/engine/interest.helper.ts'
 import { World } from '@/engine/world.ts'
 import type { GridPosition, ProjectileKind, SessionPort } from '@/kernel/sdk.ts'
 import type { LobbyLayout } from '@/shared/lobby/layout.dto.ts'
@@ -16,6 +17,10 @@ class LobbyService
   extends LobbyRegisteredInteractionService
   implements LobbyState, ArenaControls, SkillViewer, SkillArena
 {
+  entityInterest(change: InterestChange<string>): void {
+    this.entities.interest(change)
+  }
+
   hit(
     uid: string,
     kind: ProjectileKind,

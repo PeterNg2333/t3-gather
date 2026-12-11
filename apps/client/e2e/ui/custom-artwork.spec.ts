@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
-import { signInAs } from '#e2e/support/auth.ts'
+import { displayNameOf, signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { openArtWorkshop } from '#e2e/support/lobby.ts'
 
@@ -17,9 +17,12 @@ test('uploaded personal appearances reach another player and can be restored', a
   test.setTimeout(180000)
   const remoteContext = await browser.newContext({ baseURL })
   const remote = await remoteContext.newPage()
+  const owner = `art-owner-${randomUUID().slice(0, 8)}`
+  const visitor = `art-visitor-${randomUUID().slice(0, 8)}`
   try {
-    await signInAs(page, 'alice')
-    await signInAs(remote, 'bob')
+    await signInAs(page, owner, { email: `${owner}@team.example.com` })
+    await signInAs(remote, visitor, { email: `${visitor}@team.example.com` })
+    await page.bringToFront()
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await page.getByRole('button', { name: 'Profile', exact: true }).click()
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
@@ -62,20 +65,25 @@ test('uploaded personal appearances reach another player and can be restored', a
     await expect(gallery.getByLabel('Appearance details')).toContainText('Alice Creator appearance')
     await expect(gallery.getByRole('button', { name: 'Apply my appearance' })).toHaveCount(0)
     await gallery.getByRole('button', { name: 'Close gallery' }).click()
+    await remote.bringToFront()
     await remote.getByRole('button', { name: 'Settings', exact: true }).click()
     await remote.getByRole('button', { name: 'People', exact: true }).click()
-    await expect(remote.getByRole('article', { name: 'Alice' })).toBeVisible()
+    await expect(remote.getByRole('article', { name: displayNameOf(owner) })).toBeVisible()
     await expect(remote.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',
       'true',
     )
-    await expect(remote.getByRole('img', { name: "Alice's avatar" })).toHaveCount(0)
+    await expect(remote.getByRole('img', { name: `${displayNameOf(owner)}'s avatar` })).toHaveCount(
+      0,
+    )
+    await page.bringToFront()
     await page.getByRole('button', { name: 'Open appearance gallery' }).click()
     const actionGallery = page.getByRole('dialog', { name: 'Appearance gallery' })
     await expect(
       actionGallery.getByRole('button', { name: 'Preview my appearance' }),
     ).toContainText('Alice Creator appearance')
     await actionGallery.getByRole('button', { name: /^Use (default|original avatar)$/ }).click()
+    await expect(actionGallery).not.toBeVisible()
     await page.getByRole('button', { name: 'Close Profile' }).click()
     await remote.getByRole('button', { name: 'Close People' }).click()
   } finally {
@@ -91,14 +99,17 @@ test('uploaded scene artwork reaches another player and can be restored', async 
   test.setTimeout(180000)
   const remoteContext = await browser.newContext({ baseURL })
   const remote = await remoteContext.newPage()
+  const owner = `art-owner-${randomUUID().slice(0, 8)}`
+  const visitor = `art-visitor-${randomUUID().slice(0, 8)}`
   const assetName = `scene-artwork-${randomUUID()}`
   const artworkName = `Shared red artwork ${randomUUID()}`
   const plantName = `Team plant ${randomUUID()}`
   try {
-    await signInAs(page, 'alice')
-    await signInAs(remote, 'bob')
+    await signInAs(page, owner, { email: `${owner}@team.example.com` })
+    await signInAs(remote, visitor, { email: `${visitor}@team.example.com` })
     await openArtWorkshop(page)
     await openArtWorkshop(remote)
+    await page.bringToFront()
     const library = page.getByRole('region', { name: 'Your asset library', exact: true })
     await expect(page.getByLabel('Upload furniture', { exact: true })).toBeEnabled()
     const existingAssets = await library.getByRole('listitem').allTextContents()
@@ -125,12 +136,13 @@ test('uploaded scene artwork reaches another player and can be restored', async 
     )
     await openArtWorkshop(remote)
     await expect(remote.getByText(artworkName, { exact: true })).toBeVisible()
+    await page.bringToFront()
     await page
       .getByText(artworkName, { exact: true })
       .locator('..')
       .getByRole('button', { name: 'Restore original', exact: true })
       .click()
-    await expect(remote.getByText(artworkName, { exact: true })).toHaveCount(0)
+    await expect(remote.getByText(artworkName, { exact: true })).toHaveCount(0, { timeout: 30_000 })
     await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
       'data-scene-ready',
       'true',

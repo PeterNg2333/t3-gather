@@ -7,6 +7,8 @@ const createFarmSnapshot = (runtime: GameRuntimeContext<FarmChannel>): FarmUiSna
   return {
     locale: readFarmLocale(),
     roomState: null,
+    farmSeats: null,
+    findingFriend: false,
     ownerId,
     selectedTool: ownerId === runtime.me.uid ? 'smart' : 'steal',
     selectedSeed: 'radish',

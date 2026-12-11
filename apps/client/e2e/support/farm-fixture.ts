@@ -9,7 +9,8 @@ interface FireValue {
   doubleValue?: number
   stringValue?: string
   booleanValue?: boolean
-  nullValue?: null
+  nullValue?: null | 'NULL_VALUE'
+  timestampValue?: string
   mapValue?: { fields?: Record<string, FireValue> }
   arrayValue?: { values?: FireValue[] }
 }
@@ -40,7 +41,12 @@ const decode = (value: FireValue): JsonValue => {
   if (value.doubleValue !== undefined) return value.doubleValue
   if (value.stringValue !== undefined) return value.stringValue
   if (value.booleanValue !== undefined) return value.booleanValue
-  if (value.nullValue === null) return null
+  if (value.nullValue === null || value.nullValue === 'NULL_VALUE') return null
+  if (value.timestampValue !== undefined) {
+    const time = Date.parse(value.timestampValue)
+    if (!Number.isFinite(time)) throw new Error('Invalid emulator timestamp')
+    return time
+  }
   if (value.arrayValue) return (value.arrayValue.values ?? []).map(decode)
   if (value.mapValue)
     return Object.fromEntries(
@@ -48,34 +54,114 @@ const decode = (value: FireValue): JsonValue => {
     )
   throw new Error('Unsupported emulator value')
 }
+
+const farmStorage = (request: APIRequestContext, host: string, projectId: string) => {
+  const base = `http://${host}/v1/projects/${projectId}/databases/(default)/documents/gameRooms/qq-farm__team-farm`
+  const boardUrl = `${base}__parts`
+  const headers = { Authorization: 'Bearer owner' }
+  const readDocument = async (url: string): Promise<JsonObject | null> => {
+    const response = await request.get(url, { headers })
+    if (response.status() === 404) return null
+    expect(response.ok(), await response.text()).toBe(true)
+    const document = (await response.json()) as { fields: Record<string, FireValue> }
+    return Object.fromEntries(
+      Object.entries(document.fields).map(([key, value]) => [key, decode(value)]),
+    )
+  }
+  const writeDocument = async (url: string, value: JsonObject) => {
+    const response = await request.patch(url, {
+      headers,
+      data: {
+        fields: Object.fromEntries(
+          Object.entries(value).map(([key, field]) => [key, encode(field)]),
+        ),
+      },
+    })
+    expect(response.ok(), await response.text()).toBe(true)
+  }
+  const players = async (): Promise<JsonObject> => {
+    const legacy = await readDocument(base)
+    const all = legacy ? structuredClone(record(record(legacy.state).players)) : {}
+    const response = await request.get(`${boardUrl}/parts?pageSize=100`, { headers })
+    expect(response.ok(), await response.text()).toBe(true)
+    const result = (await response.json()) as {
+      documents?: { fields: Record<string, FireValue> }[]
+    }
+    for (const document of result.documents ?? []) {
+      const part = record(decode(document.fields.state))
+      const balances = record(decode(document.fields.balances))
+      all[String(part.uid)] = {
+        ...part,
+        coins: balances['qq-farm.coins'],
+        vouchers: balances['qq-farm.t3-vouchers'],
+      }
+    }
+    return all
+  }
+  const write = async (uid: string, farm: JsonObject): Promise<void> => {
+    const board = await readDocument(boardUrl)
+    if (!board) throw new Error('Open the Farm before editing its fixture.')
+    const existing = await readDocument(`${boardUrl}/parts/${uid}`)
+    const { coins, vouchers, ...part } = farm
+    await writeDocument(`${boardUrl}/parts/${uid}`, {
+      gameId: 'qq-farm',
+      roomId: 'team-farm',
+      schemaVersion: 1,
+      revision: Number(existing?.revision ?? 0) + 1,
+      updatedAt: Date.now(),
+      updatedBy: uid,
+      partKey: uid,
+      state: part,
+      balances: { 'qq-farm.coins': coins, 'qq-farm.t3-vouchers': vouchers },
+    })
+    const state = record(board.state)
+    const seats = record(state.seats)
+    const partKeys = Array.isArray(board.partKeys) ? board.partKeys : []
+    if (seats[uid] !== farm.seat || !partKeys.includes(uid)) {
+      seats[uid] = farm.seat
+      state.nextSeat = Math.max(-1, ...Object.values(seats).map(Number)) + 1
+      board.partKeys = [...new Set([...partKeys, uid])]
+      board.revision = Number(board.revision) + 1
+      board.updatedAt = Date.now()
+      await writeDocument(boardUrl, board)
+    }
+  }
+  const remove = async (uid: string): Promise<void> => {
+    const response = await request.delete(`${boardUrl}/parts/${uid}`, { headers })
+    expect(response.ok(), await response.text()).toBe(true)
+    const board = await readDocument(boardUrl)
+    if (!board) return
+    const state = record(board.state)
+    const seats = record(state.seats)
+    delete seats[uid]
+    state.nextSeat = Math.max(-1, ...Object.values(seats).map(Number)) + 1
+    board.partKeys = Array.isArray(board.partKeys)
+      ? board.partKeys.filter((key) => key !== uid)
+      : []
+    board.revision = Number(board.revision) + 1
+    board.updatedAt = Date.now()
+    await writeDocument(boardUrl, board)
+  }
+  return { players, write, remove }
+}
+
 const farmFixture = async (request: APIRequestContext, name: string) => {
   expect(process.env.GCLOUD_PROJECT ?? 'demo-t3-gather').toBe('demo-t3-gather')
   const host = process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'
-  expect(host).toMatch(/^(127\.0\.0\.1|localhost):8080$/)
-  const url = `http://${host}/v1/projects/demo-t3-gather/databases/(default)/documents/gameRooms/qq-farm__team-farm`
-  const headers = { Authorization: 'Bearer owner' }
-  const players = async () => {
-    const response = await request.get(url, { headers })
-    expect(response.ok(), await response.text()).toBe(true)
-    const document = (await response.json()) as { fields: Record<string, FireValue> }
-    return record(record(decode(document.fields.state)).players)
-  }
+  const address = new URL(`http://${host}`)
+  expect(['127.0.0.1', 'localhost']).toContain(address.hostname)
+  expect(Number(address.port)).toBeGreaterThan(0)
+  expect(Number(address.port)).toBeLessThanOrEqual(65535)
+  expect(address.host).toBe(host)
+  const storage = farmStorage(request, host, 'demo-t3-gather')
+  const players = storage.players
   const initialPlayers = await players()
   const uid = Object.keys(initialPlayers).find(
     (key) => record(initialPlayers[key]).displayName === name,
   )
   if (!uid) throw new Error(`Farm fixture player missing: ${name}`)
   const original = structuredClone(record(initialPlayers[uid]))
-  const write = async (farm: JsonObject) => {
-    const response = await request.patch(
-      `${url}?updateMask.fieldPaths=${encodeURIComponent(`state.players.\`${uid}\``)}`,
-      {
-        headers,
-        data: { fields: { state: encode({ players: { [uid]: farm } }) } },
-      },
-    )
-    expect(response.ok(), await response.text()).toBe(true)
-  }
+  const write = (farm: JsonObject) => storage.write(uid, farm)
   const read = async () => record((await players())[uid])
   return {
     uid,
@@ -216,5 +302,16 @@ const populateFarm = (farm: JsonObject, now = Date.now()): void => {
     })
   }
 }
-export { farmFixture, record, objects, establishFarm, populateFarm, animalIds, fishIds }
+export {
+  farmStorage,
+  farmFixture,
+  record,
+  objects,
+  encode,
+  decode,
+  establishFarm,
+  populateFarm,
+  animalIds,
+  fishIds,
+}
 export type { JsonObject, JsonValue }

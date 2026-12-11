@@ -1,115 +1,125 @@
-import { describe, expect, it } from 'vitest'
-import { SERVER_TIME, type DataPort, type DataTransaction, type GameRoomDoc } from '@/kernel/sdk.ts'
-import { Bankroll, readFarmCoins } from '@/plugins/games/texas-holdem/session/bankroll.service.ts'
-import { readTable } from '@/plugins/games/texas-holdem/model/table.dto.ts'
+import { describe, expect, it, vi } from 'vitest'
+import type { PartitionedRoom, RoomPatch, RoomTurnOptions } from '@/kernel/sdk.ts'
+import { Bankroll } from '@/plugins/games/texas-holdem/session/bankroll.service.ts'
+import {
+  FARM_COINS,
+  type HoldemBoard,
+  type HoldemPart,
+} from '@/plugins/games/texas-holdem/model/sync.dto.ts'
 import {
   createKeyStore,
   type StorageLike,
 } from '@/plugins/games/texas-holdem/session/key-store.helper.ts'
-import { seededRandom } from './holdem.fixture.ts'
+import { seatedTable, seededRandom } from './holdem.fixture.ts'
 
-type Docs = Map<string, Record<string, unknown>>
-
-const deepMerge = (target: Record<string, unknown>, patch: Record<string, unknown>) => {
-  const next: Record<string, unknown> = { ...target }
-  for (const [key, value] of Object.entries(patch)) {
-    const current = next[key]
-    next[key] =
-      value && typeof value === 'object' && current && typeof current === 'object'
-        ? deepMerge(current as Record<string, unknown>, value as Record<string, unknown>)
-        : value
-  }
-  return next
-}
-
-const resolveTime = (value: unknown): unknown => {
-  if (value === SERVER_TIME) return 1
-  if (Array.isArray(value)) return value.map(resolveTime)
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveTime(item)]))
-  }
-  return value
-}
-
-const fakeData = (docs: Docs): DataPort => {
-  const transaction = (staged: Docs): DataTransaction => ({
-    get: async (ref) => (staged.get(ref.id) as never) ?? null,
-    set: (ref, data) => void staged.set(ref.id, resolveTime(data) as Record<string, unknown>),
-    merge: (ref, data) =>
-      void staged.set(
-        ref.id,
-        deepMerge(staged.get(ref.id) ?? {}, resolveTime(data) as Record<string, unknown>),
-      ),
-  })
-  return {
-    transact: async (run) => {
-      const staged: Docs = new Map(docs)
-      const result = await run(transaction(staged))
-      staged.forEach((value, key) => docs.set(key, value))
-      return result
+const setup = (coins: number | null) => {
+  const balances = new Map<string, number | null>([
+    ['alice', coins],
+    ['bob', 300],
+  ])
+  const boards = new Map<string, HoldemBoard>()
+  const commits: { roomId: string; patch: RoomPatch<HoldemBoard, HoldemPart> }[] = []
+  const requests: { roomId: string; options: RoomTurnOptions | undefined }[] = []
+  const open = vi.fn((roomId: string): PartitionedRoom<HoldemBoard, HoldemPart> => ({
+    watchBoard: () => () => {},
+    watchPart: () => () => {},
+    watchBalance: () => () => {},
+    transact: async (keys, change, options) => {
+      expect(keys).toEqual([])
+      requests.push({ roomId, options })
+      const patch = change(
+        {
+          board: boards.get(roomId) ?? { table: null },
+          part: () => null,
+          balance: (ownerUid, tokenId) =>
+            tokenId === FARM_COINS ? (balances.get(ownerUid) ?? null) : null,
+        },
+        {
+          player: { uid: 'alice', displayName: 'Alice', avatar: { presetId: 'default' } },
+          now: 5_000,
+        },
+      )
+      const staged = new Map(balances)
+      for (const token of patch.tokens ?? []) {
+        const current = staged.get(token.ownerUid)
+        if (current === null || current === undefined) throw new Error('missing balance')
+        staged.set(token.ownerUid, current + token.delta)
+      }
+      if (patch.board) boards.set(roomId, patch.board)
+      for (const [uid, balance] of staged) balances.set(uid, balance)
+      commits.push({ roomId, patch })
     },
-  } as DataPort
-}
-
-const farmDoc = (players: Record<string, Record<string, unknown>>): GameRoomDoc => ({
-  gameId: 'qq-farm',
-  roomId: 'team-farm',
-  schemaVersion: 1,
-  revision: 7,
-  updatedAt: 1,
-  updatedBy: 'someone',
-  state: { schemaVersion: 1, players },
-})
-
-const setup = (coins: number) => {
-  const docs: Docs = new Map()
-  docs.set(
-    'qq-farm__team-farm',
-    farmDoc({ alice: { uid: 'alice', coins, xp: 9 }, bob: { uid: 'bob', coins: 300 } }),
-  )
-  const bankroll = new Bankroll(fakeData(docs), { uid: 'alice', name: 'Alice' }, () => 5_000)
-  const farm = () => docs.get('qq-farm__team-farm') as GameRoomDoc
-  const table = () => docs.get('texas-holdem__table-1') as GameRoomDoc | undefined
-  return { docs, bankroll, farm, table }
+  }))
+  const rooms: ConstructorParameters<typeof Bankroll>[0] = { open, watch: () => () => {} }
+  const bankroll = new Bankroll(rooms, { uid: 'alice', name: 'Alice' })
+  return { balances, boards, bankroll, open, commits, requests }
 }
 
 const options = { name: 'Fun', blinds: { small: 5, big: 10 }, seat: 0, buyIn: 400 }
 
 describe('texas holdem bankroll', () => {
-  it('moves coins from the farm into the table and back, touching only my balance', async () => {
-    const { bankroll, farm, table } = setup(1_000)
+  it('moves the declared token into the selected table and back without changing another player', async () => {
+    const { bankroll, balances, boards, commits, requests, open } = setup(1_000)
     await bankroll.open('table-1', options)
-    expect(readFarmCoins(farm().state, 'alice')).toBe(600)
-    expect(readFarmCoins(farm().state, 'bob')).toBe(300)
-    expect((farm().state.players as Record<string, { xp?: number }>).alice.xp).toBe(9)
-    expect(farm().revision).toBe(8)
-    expect(table()?.revision).toBe(1)
-    expect(readTable(table()?.state)?.seats[0]?.stack).toBe(400)
+    expect(open).toHaveBeenLastCalledWith('table-1')
+    expect(balances.get('alice')).toBe(600)
+    expect(balances.get('bob')).toBe(300)
+    expect(boards.get('table-1')?.table?.seats[0]?.stack).toBe(400)
+    expect(boards.get('table-1')?.table?.updatedAt).toBe(5_000)
+    expect(requests[0]).toEqual({
+      roomId: 'table-1',
+      options: { tokens: [{ ownerUid: 'alice', tokenId: FARM_COINS }] },
+    })
+    expect(commits[0].patch.tokens).toEqual([
+      { ownerUid: 'alice', tokenId: FARM_COINS, delta: -400, reason: 'table transfer' },
+    ])
     await bankroll.leave('table-1')
-    expect(readFarmCoins(farm().state, 'alice')).toBe(1_000)
-    expect(readTable(table()?.state)?.hostUid).toBeNull()
-    expect(table()?.revision).toBe(2)
+    expect(balances.get('alice')).toBe(1_000)
+    expect(balances.get('bob')).toBe(300)
+    expect(boards.get('table-1')?.table?.hostUid).toBeNull()
+    expect(commits[1].patch.tokens?.[0].delta).toBe(400)
+    expect(commits).toHaveLength(2)
   })
 
   it('rejects buy-ins above my farm coins and writes nothing', async () => {
-    const { bankroll, farm, table } = setup(399)
+    const { bankroll, balances, boards, commits } = setup(399)
     await expect(bankroll.open('table-1', options)).rejects.toThrow(/only have 399/)
-    expect(readFarmCoins(farm().state, 'alice')).toBe(399)
-    expect(table()).toBeUndefined()
+    expect(balances.get('alice')).toBe(399)
+    expect(balances.get('bob')).toBe(300)
+    expect(boards.size).toBe(0)
+    expect(commits).toEqual([])
   })
 
-  it('asks players without a farm to open the farm first', async () => {
-    const docs: Docs = new Map()
-    const bankroll = new Bankroll(fakeData(docs), { uid: 'zed', name: 'Zed' }, () => 1)
+  it('asks players without an initialized balance to open the farm first and writes nothing', async () => {
+    const { bankroll, balances, boards, commits } = setup(null)
     await expect(bankroll.open('table-1', options)).rejects.toThrow(/Open the Farm/)
-    docs.set('qq-farm__team-farm', farmDoc({ alice: { coins: 5 } }))
-    await expect(bankroll.open('table-1', options)).rejects.toThrow(/Open the Farm/)
+    expect(balances.get('alice')).toBeNull()
+    expect(balances.get('bob')).toBe(300)
+    expect(boards.size).toBe(0)
+    expect(commits).toEqual([])
   })
 
-  it('reads farm coins defensively from older or damaged saves', () => {
-    expect(readFarmCoins(null, 'alice')).toBeNull()
-    expect(readFarmCoins({ players: { alice: { coins: -1 } } }, 'alice')).toBeNull()
-    expect(readFarmCoins({ players: { alice: { coins: 0 } } }, 'alice')).toBe(0)
+  it('distinguishes an initialized zero balance from a missing farm', async () => {
+    const { bankroll, balances, boards, commits } = setup(0)
+    await expect(bankroll.open('table-1', options)).rejects.toThrow('You only have 0 farm coins.')
+    expect(balances.get('alice')).toBe(0)
+    expect(boards.size).toBe(0)
+    expect(commits).toEqual([])
+  })
+
+  it('can sit at an existing table and leaves the table unchanged after a rejected second seat', async () => {
+    const { bankroll, balances, boards, commits } = setup(1_000)
+    boards.set('table-1', { table: seatedTable({ bob: 300 }) })
+    await bankroll.sit('table-1', { seat: 1, buyIn: 400 })
+    expect(boards.get('table-1')?.table?.seats[1]?.uid).toBe('alice')
+    const before = structuredClone(boards.get('table-1'))
+    await expect(bankroll.sit('table-1', { seat: 2, buyIn: 200 })).rejects.toThrow(
+      'already have a seat',
+    )
+    expect(boards.get('table-1')).toEqual(before)
+    expect(balances.get('alice')).toBe(600)
+    expect(balances.get('bob')).toBe(300)
+    expect(commits).toHaveLength(1)
   })
 })
 

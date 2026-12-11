@@ -8,8 +8,8 @@
     "expectedObservation": "Farm coins drop by the buy-in and come back on leave. Each player sees only their own two cards until showdown, both browsers see the same five board cards, the winner is shown in the hand log, and the total chips at the table do not change."
   },
   "guardrails": {
-    "maxBounds": "6 table slots, 8 seats per table, blinds from 1/2 up to a 10,000 big blind, buy-in from 20 to 100 big blinds and never above the farm balance. One Firestore write per player action or card-lock step.",
-    "legacySaveBehavior": "Players without a farm entry see 'No farm yet' and cannot buy in. The poker write changes only the coins of the acting player in the shared farm save and keeps every other farm field.",
+    "maxBounds": "6 table slots, 8 seats per table, blinds from 1/2 up to a 10,000 big blind. Buy-in is 20 to 100 big blinds and never exceeds the Farm balance. Card-lock steps write only the table; transfers update wallet and reserve atomically.",
+    "legacySaveBehavior": "Players without a Farm balance see 'No farm yet' and cannot buy in. Legacy tables and room-scoped Farm balances migrate once. Transfers preserve other players, inventory, and unfinished hand contributions.",
     "otherPlayersView": "Watchers and other players see hidden card backs for every hand except their own until showdown. A player who does not respond before the deadline makes the hand cancel with all bets refunded.",
     "viewportCheck": "The table has no horizontal scroll at 1440x900, 900x500, 640x480, and 390x320."
   },
@@ -17,7 +17,8 @@
     "e2eSpec": "apps/client/e2e/ui/texas-holdem.spec.ts",
     "controlledFailureCase": "A signed-in player with no farm entry cannot open a table: the buy-in button stays disabled.",
     "snapshotAccounts": ["alice@example.com", "bob@example.com"],
-    "status": "in-sync",
-    "changeNote": "Baseline verification contract for Texas Hold'em tables funded by farm coins with player-locked (mental poker) cards."
+    "status": "updated",
+    "changeNote": "Use declared Farm tokens, managed table rooms, and the game-scoped directory. Buy-in and cash-out update the issuer wallet and table reserve atomically. Spectators bootstrap legacy tables before listening.",
+    "driftReason": "The game no longer receives raw DataPort access. The existing two-player journey still proves private cards, chip conservation, reload and cash-out."
   }
 }

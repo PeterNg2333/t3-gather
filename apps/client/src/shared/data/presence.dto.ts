@@ -26,6 +26,22 @@ const PresenceLocationSchema = z.discriminatedUnion('area', [
   }),
 ])
 
+const RosterLocationSchema = z.discriminatedUnion('area', [
+  z.strictObject({ area: z.literal('lobby') }),
+  z.strictObject({ area: z.literal('game'), gameId: GameIdSchema, roomId: RoomIdSchema }),
+])
+
+const RosterSessionSchema = z.strictObject({
+  location: RosterLocationSchema,
+  lastSeen: EpochMsSchema,
+  t3Active: z.optional(z.boolean()),
+})
+
+const UserRosterSchema = z.strictObject({
+  sessions: z.optional(z.record(z.string(), RosterSessionSchema)),
+  lastSeen: z.optional(EpochMsSchema),
+})
+
 const StatusSessionSchema = z.object({
   location: PresenceLocationSchema,
   lastSeen: EpochMsSchema,
@@ -90,6 +106,7 @@ const EffectQuotaSchema = z.object({
 })
 
 type PresenceLocation = z.infer<typeof PresenceLocationSchema>
+type RosterLocation = z.infer<typeof RosterLocationSchema>
 type GameActivityAction = z.infer<typeof GameActivityActionSchema>
 type StatusSession = z.infer<typeof StatusSessionSchema>
 type UserStatus = z.infer<typeof UserStatusSchema>
@@ -104,6 +121,8 @@ export {
   PositionSampleSchema,
   GameActivityActionSchema,
   PresenceLocationSchema,
+  RosterLocationSchema,
+  UserRosterSchema,
   ProjectileShotSchema,
   SkillCastSchema,
   StatusSessionSchema,
@@ -113,6 +132,7 @@ export type {
   EffectPointer,
   GameActivityAction,
   PresenceLocation,
+  RosterLocation,
   ProjectileShot,
   SkillCast,
   StatusSession,

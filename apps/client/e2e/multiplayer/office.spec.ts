@@ -150,6 +150,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
     expect(await position(alice, 'x')).toBe(stoppedX)
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(generalMessage)
     await alice.getByRole('button', { name: 'Send message' }).click()
+    await expect(alice.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('')
     await bob.getByRole('textbox', { name: 'Message', exact: true }).click()
     await expect(bob.getByLabel('Recent messages')).toContainText(generalMessage)
 
@@ -163,6 +164,7 @@ test('eight Google players walk, throw, and exchange group and private messages'
     const directMessage = `Private E2E ${Date.now()}`
     await alice.getByRole('textbox', { name: 'Message', exact: true }).fill(directMessage)
     await alice.getByRole('button', { name: 'Send message' }).click()
+    await expect(alice.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('')
     await bob.getByRole('textbox', { name: 'Message', exact: true }).fill('@')
     await bob.getByRole('option', { name: /@Alice/ }).click()
     await expect(bob.getByLabel('Recent messages')).toContainText(directMessage)
@@ -178,9 +180,6 @@ test('eight Google players walk, throw, and exchange group and private messages'
     console.error(error)
     throw error
   } finally {
-    await Promise.race([
-      Promise.all(contexts.map((context) => context.close())),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ])
+    await Promise.all(contexts.map((context) => context.close()))
   }
 })

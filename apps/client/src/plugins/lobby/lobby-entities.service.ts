@@ -1,11 +1,13 @@
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import { RemoteMotion } from '@/engine/interpolation.ts'
+import type { InterestChange } from '@/engine/interest.helper.ts'
 import type { LobbyEntity, MotionState, ProjectileLaunch } from '@/engine/types.ts'
 import type {
   Dispose,
   GameActivityAction,
   KernelContext,
   PositionSample,
+  RosterEntry,
   SessionPort,
 } from '@/kernel/sdk.ts'
 
@@ -28,10 +30,16 @@ class LobbyEntities {
   private readonly remote = new Map<string, RemoteMotion>()
   private readonly remoteActions = new Map<string, string>()
   private readonly remoteArena = new Map<string, NonNullable<PositionSample['arena']>>()
+  private readonly details = new Map<string, RosterEntry | null>()
+  private readonly detailStops = new Map<string, Dispose>()
+  private visible: ReadonlySet<string> = new Set()
+  private session: SessionPort | null = null
 
   constructor(private readonly ctx: Pick<KernelContext, 'team'>) {}
 
   follow(session: SessionPort, onProjectile: (shot: ProjectileLaunch) => void): Dispose {
+    this.session = session
+    this.syncDetails()
     const stops = [
       session.presence.watchPositions((uid, sample) => {
         if (uid !== session.me.uid) this.receive(uid, sample)
@@ -42,7 +50,39 @@ class LobbyEntities {
         onProjectile({ ownerId: uid, kind: shot.k, x: shot.x, y: shot.y, angleDeg: shot.a })
       }),
     ]
-    return () => stops.forEach((stop) => stop())
+    return () => {
+      stops.forEach((stop) => stop())
+      this.session = null
+      this.clearDetails()
+    }
+  }
+
+  interest(change: InterestChange<string>): void {
+    this.visible = change.inView
+    this.syncDetails()
+  }
+
+  private syncDetails(): void {
+    for (const [uid, stop] of this.detailStops) {
+      if (this.visible.has(uid) && this.session) continue
+      stop()
+      this.detailStops.delete(uid)
+      this.details.delete(uid)
+    }
+    if (!this.session) return
+    for (const uid of this.visible) {
+      if (uid === this.session.me.uid || this.detailStops.has(uid)) continue
+      this.detailStops.set(
+        uid,
+        this.session.presence.watchStatus(uid, (entry) => this.details.set(uid, entry)),
+      )
+    }
+  }
+
+  private clearDetails(): void {
+    for (const stop of this.detailStops.values()) stop()
+    this.detailStops.clear()
+    this.details.clear()
   }
 
   receive(uid: string, sample: PositionSample | null): void {
@@ -56,6 +96,7 @@ class LobbyEntities {
   }
 
   clear(): void {
+    this.clearDetails()
     this.remote.clear()
     this.remoteActions.clear()
     this.remoteArena.clear()
@@ -94,7 +135,13 @@ class LobbyEntities {
       if (member.location?.area === 'game') {
         if (member.location.gameId === 'qq-farm') {
           const slot = Array.from(member.uid).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6
-          const activity = member.location.activity
+          const detail = this.details.get(member.uid)?.location
+          const activity =
+            detail?.area === 'game' &&
+            detail.gameId === member.location.gameId &&
+            detail.roomId === member.location.roomId
+              ? detail.activity
+              : undefined
           const visual = activity && activity.until > now ? FARM_ACTIVITIES[activity.action] : null
           entities.push({
             id: member.uid,

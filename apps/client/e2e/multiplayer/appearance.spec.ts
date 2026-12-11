@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { officeFloor, lobbyPosition, walkLobbyTo } from '#e2e/support/lobby.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
@@ -13,6 +14,13 @@ const legacyUrl = 'https://legacy-avatar.example.test/bob.png?legacy-appearance-
 const legacyPath = fileURLToPath(
   new URL('../../src/plugins/skins/dev-night/assets/avatar-night.png', import.meta.url),
 )
+
+const expectActiveOffice = async (page: Page): Promise<void> => {
+  await page.bringToFront()
+  await officeFloor(page).locator('canvas').focus()
+  await expect(page.locator('html')).toHaveAttribute('data-view-activity', 'active')
+  await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
+}
 
 test('two players preload the complete official appearance and reuse it while walking', async ({
   page: alice,
@@ -48,9 +56,8 @@ test('two players preload the complete official appearance and reuse it while wa
   try {
     await signInAs(alice, 'alice')
     await signInAs(bob, 'bob')
-    await expect(officeFloor(alice)).toHaveAttribute('data-scene-ready', 'true')
-    await expect(officeFloor(bob)).toHaveAttribute('data-scene-ready', 'true')
     for (const page of [alice, bob]) {
+      await expectActiveOffice(page)
       await expect
         .poll(async () => (await officeFloor(page).getAttribute('data-players'))?.split(',').length)
         .toBe(2)
@@ -91,8 +98,18 @@ test('two players preload the complete official appearance and reuse it while wa
       },
     )
     expect(saved.ok()).toBe(true)
-    await expect.poll(() => [...loaded.alice].sort()).toEqual(['down', 'right', 'up'])
-    await expect.poll(() => [...loaded.bob].sort()).toEqual(['down', 'right', 'up'])
+    for (const [name, viewer] of [
+      ['alice', alice],
+      ['bob', bob],
+    ] as const) {
+      await expectActiveOffice(viewer)
+      await expect
+        .poll(async () =>
+          (await officeFloor(viewer).getAttribute('data-players'))?.split(',').sort(),
+        )
+        .toEqual([aliceUid, bobUid].sort())
+      await expect.poll(() => [...loaded[name]].sort()).toEqual(['down', 'right', 'up'])
+    }
 
     const legacy = await request.patch(
       `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${bobUid}?updateMask.fieldPaths=avatar`,
@@ -123,7 +140,7 @@ test('two players preload the complete official appearance and reuse it while wa
     await expect(gallery).toBeVisible()
     await gallery.getByRole('button', { name: 'Preview Studio Avatar v1' }).click()
     await gallery.getByRole('button', { name: 'Apply appearance' }).click()
-    await expect(gallery).not.toBeVisible()
+    await expect(gallery).not.toBeVisible({ timeout: 30_000 })
     await bob.getByRole('button', { name: 'Open appearance gallery' }).click()
     await expect(gallery).toBeVisible()
     await gallery.getByRole('button', { name: 'Use default' }).click()

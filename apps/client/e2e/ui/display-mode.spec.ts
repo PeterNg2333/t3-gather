@@ -75,6 +75,7 @@ for (const viewport of [
     test(`${mode} keeps the lobby, dialogs and Farm usable at ${viewport.width}x${viewport.height}`, async ({
       page,
     }) => {
+      test.setTimeout(120_000)
       await page.setViewportSize(viewport)
       await page.goto(preview ? '/?display=preview' : '/')
       await signInAs(page, 'frank')

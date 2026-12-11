@@ -18,6 +18,6 @@
     "controlledFailureCase": "Claiming daily decorating coins a second time within 24 hours is disabled and rejected.",
     "snapshotAccounts": ["heidi@example.com"],
     "status": "in-sync",
-    "changeNote": "Baseline verification contract for Personal Base persistence, allowance cooldown, and asset slots."
+    "changeNote": "Personal Base uses a scoped asset port. Owner uploads, deletion, visitor access, saved rooms, and allowance behavior remain unchanged."
   }
 }

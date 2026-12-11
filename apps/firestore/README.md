@@ -20,7 +20,7 @@ pnpm test:emulator
 
 The emulator build always uses tracked `allowlist.example.json`, independently of local files and environment policy. This keeps the test identities reproducible. Compiled rules under `.generated/` are gitignored. Firestore compiles exact emails into SHA-256 hashes; its explicit domain list is readable. RTDB requires plaintext email comparisons, so never commit generated rules.
 
-The negative rules suite runs before client integration tests in `test:emulator`. It verifies account admission, private profiles and cursors, DM membership and atomic writes, room envelope revisions, and presence/projectile payload validation. Farm uses lightweight structural rules (allowlist, `revision + 1`, `schemaVersion == 1`, 50-player cap, no deleting other players, and actor UID match) among trusted teammates; client reducers and Zod schemas own gameplay logic.
+The negative rules suite runs before client integration tests in `test:emulator`. It verifies account admission, private profiles and cursors, DM membership and atomic writes, room envelope revisions, and presence/projectile payload validation. Partitioned room parts (`gameRooms/{roomDocId}/parts/{partKey}`) require an existing board, a valid key, `revision + 1`, and at most 64 state fields. If the board sets `partWriters` to `owner-only`, only the owner can write a part, and the board cannot change that value. Farm uses lightweight structural rules (allowlist, `revision + 1`, `schemaVersion == 1`, 50-player cap, no deleting other players, and actor UID match) among trusted teammates; client reducers and Zod schemas own gameplay logic.
 
 # GitHub Actions
 

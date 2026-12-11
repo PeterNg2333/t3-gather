@@ -5,12 +5,11 @@ import { T3_TIME_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { FarmModal } from './FarmModal.tsx'
 import { FarmDailyModal } from './FarmDailyModal.tsx'
 import { FarmBookModal } from './FarmBookModal.tsx'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
-import type { FarmChannel } from '@/plugins/games/qq-farm/channel.types.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
 interface FarmPanelProps {
-  runtime: GameRuntimeContext<FarmChannel>
+  runtime: FarmRuntime
   overlay: FarmOverlayModel
 }
 

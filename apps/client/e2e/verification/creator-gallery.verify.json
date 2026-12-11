@@ -23,7 +23,7 @@
     "controlledFailureCase": "Use appearance and package checking stay disabled when the name or Stand frame is missing. Editing after checking invalidates the prepared package.",
     "snapshotAccounts": ["dave@example.com"],
     "status": "updated",
-    "changeNote": "Verify three-stage Creator, review rename and saved draft, optional directions, direct publication, and Gallery reload.",
-    "driftReason": "The user requested fewer steps, editable names, optional action views, one Creator upload entry, and no old or default character while the complete appearance loads. Walk can reuse Stand, and Sit needs only one view."
+    "changeNote": "Show Gallery cards before thumbnails finish. Preserve concurrent Gallery and map downloads, reload, and sign-out cancellation.",
+    "driftReason": "Device caching adds concurrent appearance loads. Card metadata must remain available while thumbnails load. Existing Creator validation and publication checks remain required."
   }
 }

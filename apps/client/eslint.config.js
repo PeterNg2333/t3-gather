@@ -23,6 +23,20 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/plugins/games/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'warn',
+        {
+          object: 'runtime',
+          property: 'data',
+          message:
+            'runtime.data is deprecated. Declare sync.room in defineGame() and use runtime.room (docs/sync-architecture.md).',
+        },
+      ],
+    },
+  },
+  {
     files: ['*.config.{js,ts}', 'e2e/**/*.ts', 'scripts/**/*.mjs', 'tests/**/*.mjs'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: { globals: globals.node },

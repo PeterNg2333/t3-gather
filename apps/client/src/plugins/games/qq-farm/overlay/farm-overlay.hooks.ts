@@ -1,12 +1,13 @@
 import type { Uid } from '@/kernel/sdk.ts'
-import type { FarmChannel, FarmPanel } from '@/plugins/games/qq-farm/channel.types.ts'
+import type { FarmPanel } from '@/plugins/games/qq-farm/channel.types.ts'
 import type { CropId, FarmAction, FarmTool } from '@/plugins/games/qq-farm/model/types.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { FarmRuntime } from '../farm.sync.ts'
+import { useEffect } from 'react'
 import { useFarmOverlayState } from './farm-overlay-state.hooks.ts'
 import { rememberVisitScene } from './visit-scene.helper.ts'
 
-const useFarmOverlay = (runtime: GameRuntimeContext<FarmChannel>) => {
+const useFarmOverlay = (runtime: FarmRuntime) => {
   const state = useFarmOverlayState(runtime)
   const { snapshot, teammates, panel, setPanel, setNotice } = state
   const t = (key: Parameters<typeof farmText>[1], values?: Record<string, string | number>) =>
@@ -42,7 +43,22 @@ const useFarmOverlay = (runtime: GameRuntimeContext<FarmChannel>) => {
       .then(() => setNotice({ message: t('invited', { name }), tone: 'success' }))
       .catch(() => setNotice({ message: t('inviteFailed'), tone: 'error' }))
   }
+  useEffect(
+    () =>
+      runtime.channel.on('farm:next-found', ({ ownerId }) => {
+        if (!ownerId) {
+          setNotice({ message: farmText(snapshot.locale, 'noActionableFriends'), tone: 'info' })
+          return
+        }
+        if (ownerId === snapshot.ownerId) return
+        rememberVisitScene(runtime.me.uid, runtime.location.roomId, ownerId, panel.name)
+        if (panel.name !== 'pasture' && panel.name !== 'workshop') setPanel({ name: null })
+        runtime.actions.visit(ownerId)
+      }),
+    [runtime, panel.name, snapshot.ownerId, snapshot.locale, setNotice, setPanel],
+  )
   return {
+    channel: runtime.channel,
     snapshot,
     teammates,
     panel,

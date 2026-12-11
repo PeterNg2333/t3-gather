@@ -132,6 +132,16 @@ describe('CP-4 state projection is deterministic and read-only', () => {
     expect(nextActionableFriend(friends, alice.uid)).toBe(bob.uid)
     expect(nextActionableFriend([], alice.uid)).toBeUndefined()
     expect(nextActionableFriend(friendsFor(alice.uid, [], null, now), alice.uid)).toBeUndefined()
+    const partial = { ...room, players: { alice: room.players.alice } }
+    const unloaded = friendsFor(alice.uid, [bob, carol], partial, now, { alice: 0, bob: 1 })
+    expect(unloaded.find((friend) => friend.uid === bob.uid)).toMatchObject({
+      hasFarm: true,
+      counts: null,
+    })
+    expect(unloaded.find((friend) => friend.uid === carol.uid)).toMatchObject({
+      hasFarm: false,
+      counts: null,
+    })
   })
 
   test('empty farms and zero resources never advertise work', () => {

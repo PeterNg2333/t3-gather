@@ -1,6 +1,11 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
-import type { DataPort, GameRoom } from '@/kernel/ports/data.port.ts'
-import type { RelayChannel } from '@/kernel/ports/relay.port.ts'
+import type { GameAssetsPort } from '@/kernel/ports/assets.port.ts'
+import type { GameRoom } from '@/kernel/ports/data.port.ts'
+import type { LiveChannel, LiveChannelSpec } from '@/kernel/ports/live.port.ts'
+import type { PeerOptions, PeerRequirement, PeerSession } from '@/kernel/ports/peer.port.ts'
+import type { PartitionedRoom, RoomSpec } from '@/kernel/ports/room.port.ts'
+import type { GameTokensPort, TokenManifest } from '@/kernel/ports/tokens.port.ts'
+import type { Interest } from '@/kernel/ports/feed.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { GameActivityAction, PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
@@ -82,25 +87,93 @@ interface GameLocation {
 
 interface GameRuntimeContext<TChannel = NoChannel> {
   me: User
-  data: DataPort
+  assets: GameAssetsPort
   teammates: Readable<readonly Teammate[]>
   readonly entryCount: Readable<number>
   location: GameLocation
   now(): number
+  beforeDispose(callback: () => void | Promise<void>): Dispose
   openRoom<TState>(roomId: string): GameRoom<TState>
-  openRelay(channelId: string): RelayChannel | null
   avatarArt(spec: AvatarSpec, facing?: Facing): AvatarArt | null
   events: KernelEventsApi
   actions: GameActions
   channel: GameChannel<TChannel>
 }
 
-interface GameModule<TChannel = NoChannel> {
-  mount: MountFn<GameRuntimeContext<TChannel>>
+type GameArchetype =
+  'turn-based' | 'persistent-social' | 'personal-space' | 'realtime-action' | 'spatial-world'
+
+interface SyncManifest<TBoard = unknown, TPart = unknown> {
+  archetype: GameArchetype
+  room?: RoomSpec<TBoard, TPart>
+  peer?: PeerRequirement
+  live?: readonly LiveChannelSpec<unknown>[]
+  tokens?: TokenManifest
 }
 
-interface GameOverlayProps<TChannel = NoChannel> {
-  runtime: GameRuntimeContext<TChannel>
+type GameSync = SyncManifest | undefined
+
+interface RoomHandle<TBoard, TPart> {
+  readonly room: PartitionedRoom<TBoard, TPart>
+  readonly rooms: GameRoomsPort<TBoard, TPart>
+}
+
+interface GameRoomsPort<TBoard, TPart> {
+  open(roomId: string): PartitionedRoom<TBoard, TPart>
+  watch(
+    receive: (rooms: readonly { roomId: string; board: TBoard }[]) => void,
+    fail: (error: Error) => void,
+    interest?: Interest,
+  ): Dispose
+}
+
+interface TokensHandle {
+  readonly tokens: GameTokensPort
+}
+
+interface PeerHandle {
+  openPeer(sessionId: string, options: PeerOptions): PeerSession | null
+}
+
+type LiveValueForId<TSpec, TId extends string> =
+  TSpec extends LiveChannelSpec<infer TValue> ? (TId extends TSpec['id'] ? TValue : never) : never
+
+interface LiveHandle<TSpecs extends readonly LiveChannelSpec<unknown>[]> {
+  openLive<TId extends TSpecs[number]['id']>(
+    channelId: TId,
+  ): LiveChannel<LiveValueForId<TSpecs[number], TId>> | null
+}
+
+type NoSyncHandles = Record<never, never>
+
+type SyncHandles<TSync> = (TSync extends { room: RoomSpec<infer TBoard, infer TPart> }
+  ? RoomHandle<TBoard, TPart>
+  : NoSyncHandles) &
+  (TSync extends { peer: PeerRequirement } ? PeerHandle : NoSyncHandles) &
+  (TSync extends { live: infer TSpecs extends readonly LiveChannelSpec<unknown>[] }
+    ? LiveHandle<TSpecs>
+    : NoSyncHandles) &
+  (TSync extends { tokens: TokenManifest } ? TokensHandle : NoSyncHandles)
+
+type SyncedGameRuntime<
+  TChannel = NoChannel,
+  TSync extends GameSync = undefined,
+> = TSync extends undefined
+  ? GameRuntimeContext<TChannel>
+  : GameRuntimeContext<TChannel> & SyncHandles<TSync>
+
+type CreatedGameRuntime<TChannel = NoChannel> = GameRuntimeContext<TChannel> &
+  PeerHandle &
+  TokensHandle & { openLive(channelId: string): LiveChannel<unknown> | null } & Partial<
+    RoomHandle<unknown, unknown>
+  >
+
+interface GameModule<TChannel = NoChannel, TSync extends GameSync = undefined> {
+  mount: MountFn<SyncedGameRuntime<TChannel, TSync>>
+}
+
+interface GameOverlayProps<TChannel = NoChannel, TSync extends GameSync = undefined> {
+  runtime: SyncedGameRuntime<TChannel, TSync>
 }
 
 interface GameBase {
@@ -114,21 +187,26 @@ interface GameBase {
   lobbyPortal?: { label: string }
 }
 
-type SceneGamePlugin<TChannel = NoChannel> = GameBase & {
+type SceneGamePlugin<TChannel = NoChannel, TSync extends GameSync = undefined> = GameBase & {
   layout: 'scene'
-  load(): Promise<GameModule<TChannel>>
-  overlay?: LazyExoticComponent<ComponentType<GameOverlayProps<TChannel>>>
+  sync?: TSync
+  load(): Promise<GameModule<TChannel, TSync>>
+  overlay?: LazyExoticComponent<ComponentType<GameOverlayProps<TChannel, TSync>>>
 }
 
-type PanelGamePlugin = GameBase & {
+type PanelGamePlugin<TSync extends GameSync = undefined> = GameBase & {
   layout: 'panel'
-  View: LazyExoticComponent<ComponentType<GameRuntimeContext>>
+  sync?: TSync
+  View: LazyExoticComponent<ComponentType<SyncedGameRuntime<NoChannel, TSync>>>
 }
 
-type GamePlugin<TChannel = NoChannel> = SceneGamePlugin<TChannel> | PanelGamePlugin
+type GamePlugin<TChannel = NoChannel, TSync extends GameSync = undefined> =
+  SceneGamePlugin<TChannel, TSync> | PanelGamePlugin<TSync>
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyGamePlugin = GamePlugin<any>
+type AnyGamePlugin = GameBase & { sync?: SyncManifest } & (
+    | { layout: 'scene'; load(): Promise<unknown>; overlay?: unknown }
+    | { layout: 'panel'; View: unknown }
+  )
 
 interface FailedPluginRecord {
   id: string
@@ -217,12 +295,14 @@ interface PluginHostContract extends FeatureHostTarget {
 export type {
   ActiveGameSession,
   AnyGamePlugin,
+  CreatedGameRuntime,
   EventBusContract,
   EventHandler,
   FailedPluginRecord,
   FeatureHostTarget,
   FeaturePlugin,
   GameActions,
+  GameArchetype,
   GameBase,
   GameChannel,
   GameLocation,
@@ -230,24 +310,35 @@ export type {
   GameOverlayProps,
   GamePlugin,
   GameRuntimeContext,
+  GameRoomsPort,
+  GameSync,
   HostApi,
   KernelContext,
   KernelEventsApi,
   KernelServices,
+  LiveHandle,
+  LiveValueForId,
   ModalEntry,
   NoChannel,
+  NoSyncHandles,
   PanelGamePlugin,
+  PeerHandle,
   Plugin,
   PluginHostContract,
   PluginHostOptions,
   PluginHostState,
   RegisteredSlot,
+  RoomHandle,
   SceneGamePlugin,
   ScopedSlotsApi,
   SkinPlugin,
   SlotEntry,
   SlotIcon,
   SlotMeta,
+  SyncHandles,
+  SyncManifest,
+  SyncedGameRuntime,
   Teammate,
   ToastOptions,
+  TokensHandle,
 }

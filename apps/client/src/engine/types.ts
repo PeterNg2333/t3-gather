@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { MoveDirection } from './movement.helper.ts'
+import type { InterestChange } from './interest.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { SkillShape } from '@/shared/lobby/skill/skill.types.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
@@ -94,6 +95,7 @@ type ResolvedAssetRef = { texture: string; frame?: string | number } | { animati
 interface PhaserHostOptions {
   scenes: Phaser.Types.Scenes.SceneType[]
   label: string
+  fps?: 30 | 60
   background?: HexColor
   dom?: boolean
   fixedSize?: { width: number; height: number }
@@ -111,6 +113,7 @@ interface PhaserHandle {
 interface MountPhaserOptions<TRuntime> {
   scenes(runtime: TRuntime): Phaser.Types.Scenes.SceneType[]
   label: string
+  fps?: 30 | 60
   background?: HexColor
   dom?: boolean
   fixedSize?: { width: number; height: number }
@@ -197,6 +200,7 @@ interface LobbySceneConfig {
   avatarPresets?: Readonly<Record<string, AvatarVisual>>
   tileSize?: number
   getPersonalAppearance?: () => PersonalAppearanceReader | undefined
+  onEntityInterest?(change: InterestChange<string>): void
   onFrame?(deltaMs: number): void
   onThemeFallback?(missingItems: string[]): void
   onProjectileHit?(

@@ -3,6 +3,7 @@ import { get, goOffline, goOnline, ref, set, type Database } from 'firebase/data
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { SkillChannel } from '@/kernel/firebase/skill-channel.service.ts'
+import { SharedFeedRegistry } from '@/kernel/host/feed.registry.ts'
 import { SKILL_TRANSFER } from '@/shared/lobby/skill/skill.constants.ts'
 import { skillParts } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import { skillOf } from '@tests/shared/lobby/skill/skill.fixture.ts'
@@ -48,8 +49,7 @@ const cast = (revision = 1) => ({
 beforeEach(async () => {
   ;[alice, bob] = await Promise.all([openPeer(), openPeer()])
   now = Date.now()
-  channel = new SkillChannel(alice.database, alice.uid, () => now)
-  channel.setOpen(true)
+  channel = new SkillChannel(alice.database, alice.uid, () => now, new SharedFeedRegistry())
   await channel.registerDisconnect()
 })
 
@@ -62,8 +62,8 @@ afterEach(async () => {
 describe('bounded skill bodies without Firestore', () => {
   test('closing another tab cannot invalidate a cached publication for the same account', async () => {
     const other = await openPeer(alice.credential)
-    const tab = new SkillChannel(other.database, other.uid, () => now)
-    const reader = new SkillChannel(bob.database, bob.uid, () => now)
+    const tab = new SkillChannel(other.database, other.uid, () => now, new SharedFeedRegistry())
+    const reader = new SkillChannel(bob.database, bob.uid, () => now, new SharedFeedRegistry())
     try {
       expect(other.uid).toBe(alice.uid)
       await tab.registerDisconnect()
