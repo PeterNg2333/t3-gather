@@ -1,0 +1,32 @@
+import { X } from 'lucide-react'
+import { STRIPE_EASTER_EGG } from './easter-egg.catalog.ts'
+
+const BADGE_CLASS =
+  'pointer-events-auto absolute top-[calc(clamp(39px,7.2cqw,52px)+8px)] right-2 flex max-w-[calc(100%-1rem)] items-center overflow-hidden rounded-xl border border-[#a99aff] bg-[#635bff] text-sm text-white shadow-lg'
+
+const StripeEasterEgg = ({ disable }: { disable: () => void }) => (
+  <aside aria-label="Stripe integration easter egg" className={BADGE_CLASS}>
+    <a
+      href={STRIPE_EASTER_EGG.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex min-h-10 min-w-0 items-center gap-2 px-3 hover:bg-white/15 focus-visible:-outline-offset-2"
+    >
+      <span aria-hidden className="text-lg font-black italic tracking-tight">
+        stripe
+      </span>
+      <span className="truncate">Upgrade</span>
+    </a>
+    <button
+      type="button"
+      aria-label="Turn off Stripe easter egg"
+      title="Turn off Stripe easter egg"
+      onClick={disable}
+      className="grid min-h-10 min-w-10 place-items-center border-l border-white/20 hover:bg-white/15 focus-visible:-outline-offset-2"
+    >
+      <X size={16} aria-hidden />
+    </button>
+  </aside>
+)
+
+export { StripeEasterEgg }

@@ -1,8 +1,8 @@
 import { useRef, useSyncExternalStore } from 'react'
 import { ChevronDown, ChessKnight, Footprints, SlidersHorizontal, Sparkles } from 'lucide-react'
 import type { KernelContext, ProjectileKind } from '@/kernel/sdk.ts'
-import type { SkillService } from './skill/skill.service.ts'
-import type { SavedEffects } from './fx/saved-effects.service.ts'
+import type { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
+import type { SavedEffects } from '@/plugins/lobby/fx/saved-effects.service.ts'
 import { SavedEffectsBar } from './SavedEffectsBar.tsx'
 import type { LobbyService } from './lobby.service.ts'
 import { SkillButton } from './SkillButton.tsx'
@@ -11,6 +11,9 @@ import { LobbyPortrait } from './LobbyPortrait.tsx'
 import { ProjectileIcon, ProjectilePicker } from './ProjectilePicker.tsx'
 import { TAB_CLASS } from './shortcut.constants.ts'
 import { useShortcuts } from './shortcut.hook.ts'
+import { useEasterEgg } from './easter-egg.hook.ts'
+import { StripeEasterEgg } from './StripeEasterEgg.tsx'
+import { ShortcutSettings } from './ShortcutSettings.tsx'
 
 const BAR_CLASS =
   'pointer-events-auto relative z-10 grid h-[clamp(39px,7.2cqw,52px)] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch border-b border-[#8eabaa75] bg-linear-to-b from-[#0e1b23fa] to-[#0d1c24dc] px-[1.8%] text-sm font-semibold shadow-[0_4px_15px_#06101c47]'
@@ -136,6 +139,7 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
   const skins = ctx.host.getState().skins
   const controls = useRef<HTMLDivElement>(null)
   const menu = useShortcuts(lobby, stage, controls, selected, blocked)
+  const easterEgg = useEasterEgg()
   const { panel, close } = menu
   const picking = panel === 'shortcuts' || panel === 'preview'
   const art = { kind: menu.chosen, theme: skins[skinId]?.lobby, fallback: skins.default?.lobby }
@@ -162,6 +166,14 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
           canCast={canCast}
           art={art}
         />
+        {easterEgg.enabled && (
+          <StripeEasterEgg
+            disable={() => {
+              easterEgg.changeEnabled(false)
+              stage.current?.focus({ preventScroll: true })
+            }}
+          />
+        )}
         {panel && (
           <div className="absolute inset-0 grid place-items-center pt-[clamp(39px,7.2cqw,52px)] pb-[max(70px,calc(62px+env(safe-area-inset-bottom)))]">
             {panel !== 'preview' && (
@@ -195,16 +207,7 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
               )}
               {panel === 'settings' && (
                 <div className={PANEL_CLASS + ' flex-col'}>
-                  <label className="flex cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={menu.wheel}
-                      className="size-5 accent-teal-300"
-                      onChange={(event) => menu.changeWheel(event.currentTarget.checked)}
-                    />
-                    Wheel selection
-                  </label>
-                  {menu.temporary && <span role="status">Could not save. This session only.</span>}
+                  <ShortcutSettings menu={menu} easterEgg={easterEgg} />
                 </div>
               )}
             </div>

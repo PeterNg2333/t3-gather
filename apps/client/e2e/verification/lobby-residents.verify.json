@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "featureId": "lobby-residents",
+  "ownerPaths": [
+    "apps/client/src/plugins/lobby/resident-",
+    "apps/client/src/plugins/lobby/ResidentNpcDialog.tsx",
+    "apps/client/src/plugins/lobby/StripeEasterEgg.tsx",
+    "apps/client/src/plugins/lobby/ShortcutSettings.tsx",
+    "apps/client/src/plugins/lobby/easter-egg."
+  ],
+  "userJourney": {
+    "entryPoint": "Sign in and explore the Grand plaza.",
+    "action": "Talk to a colorful contributor NPC with E, share a coffee, and use the Stripe prank and its settings switch.",
+    "expectedObservation": "NPCs stroll with colored frames and NPC labels. Conversations pause the resident. The prank opens a YouTube music link."
+  },
+  "guardrails": {
+    "maxBounds": "Two public contributor residents use client-only closed patrols. They create no database listeners or writes.",
+    "legacySaveBehavior": "No player save changes. Missing prank preferences default to on. The off switch survives reload.",
+    "otherPlayersView": "NPCs remain distinct from real players. Dialogues and jokes are local and do not change balances or rewards.",
+    "viewportCheck": "Keep the badge and conversation actions usable at desktop and compact sizes, including Preview mode."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/lobby-residents.spec.ts",
+    "controlledFailureCase": "Reject preference storage and verify the prank still switches off for the session. Disabled pranks remain absent after reload when storage works.",
+    "snapshotAccounts": ["alice@example.com", "bob@example.com", "carol@example.com"],
+    "status": "updated",
+    "changeNote": "Add independent prank controls and interactive resident patrols without payment or database state."
+  }
+}

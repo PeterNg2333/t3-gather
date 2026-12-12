@@ -1,0 +1,91 @@
+import { describe, expect, test } from 'vitest'
+import { World } from '@/engine/world.ts'
+import { officeMap } from '@/plugins/lobby/office.map.ts'
+import { RESIDENT_NPCS, RESIDENT_RULES } from '@/plugins/lobby/resident-npcs.catalog.ts'
+import { residentMotion, residentPatrol } from '@/plugins/lobby/resident-patrol.helper.ts'
+import { ResidentNpcs } from '@/plugins/lobby/resident-npcs.layer.ts'
+
+describe('resident contributor patrols', () => {
+  const world = new World(officeMap())
+
+  test('every patrol is closed, moves, and stays on walkable tiles without crossing objects', () => {
+    for (const resident of RESIDENT_NPCS) {
+      const path = residentPatrol(world, resident.route)
+      expect(path.length).toBeGreaterThan(3)
+      expect(path[0]).toEqual(path[path.length - 1])
+      for (let index = 1; index < path.length; index += 1) {
+        const previous = path[index - 1]
+        const point = path[index]
+        expect(Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y)).toBe(1)
+        expect(world.isWalkable(point.x, point.y)).toBe(true)
+      }
+      const positions = new Set<string>()
+      for (let now = 0; now < 30_000; now += 125) {
+        const motion = residentMotion(path, now)!
+        expect(world.isWalkable(Math.round(motion.px), Math.round(motion.py))).toBe(true)
+        expect(motion.frame).toBeGreaterThanOrEqual(0)
+        expect(motion.frame).toBeLessThanOrEqual(2)
+        positions.add(`${motion.px},${motion.py}`)
+      }
+      expect(positions.size).toBeGreaterThan(20)
+    }
+  })
+
+  test('time is deterministic across clients, including negative and large timestamps', () => {
+    const path = residentPatrol(world, RESIDENT_NPCS[0].route)
+    for (const now of [-1000, 0, 1000, 1_797_163_200_000, Number.MAX_SAFE_INTEGER]) {
+      const a = residentMotion(path, now)!
+      expect(a).toEqual(residentMotion(path, now))
+      expect(Number.isFinite(a.px) && Number.isFinite(a.py)).toBe(true)
+    }
+    expect(residentMotion(path, 0)).not.toEqual(residentMotion(path, 500))
+  })
+
+  test('missing, blocked, single-point, and non-finite patrols fail safely', () => {
+    expect(residentMotion([], 100)).toBeNull()
+    expect(residentPatrol(world, [{ x: -1, y: -1 }])).toEqual([])
+    const start = world.spawn
+    for (const now of [0, -1, Infinity, NaN]) {
+      expect(residentMotion([start], now)).toEqual({
+        px: start.x,
+        py: start.y,
+        facing: 'down',
+        moving: false,
+        frame: 0,
+      })
+    }
+    const path = residentPatrol(world, RESIDENT_NPCS[0].route)
+    expect(residentMotion(path, Infinity)?.moving).toBe(false)
+    expect(residentMotion(path, NaN)?.moving).toBe(false)
+  })
+
+  test('NPCs have a distinct namespace and only approved public display information', () => {
+    expect(new Set(RESIDENT_NPCS.map(({ id }) => id)).size).toBe(RESIDENT_NPCS.length)
+    for (const resident of RESIDENT_NPCS) {
+      expect(resident.id.startsWith(RESIDENT_RULES.prefix)).toBe(true)
+      expect(Object.keys(resident).sort()).toEqual([
+        'avatar',
+        'color',
+        'id',
+        'lines',
+        'name',
+        'role',
+        'route',
+      ])
+      expect(resident.lines.length).toBeGreaterThan(1)
+      expect(resident.color).toBeGreaterThan(0)
+    }
+  })
+
+  test('NPCs cannot enter player presence subscriptions during viewport entry or cleanup', () => {
+    const npc = RESIDENT_NPCS[0].id
+    const filtered = ResidentNpcs.playerInterest({
+      inView: new Set(['alice', npc]),
+      entered: [npc, 'alice'],
+      left: [RESIDENT_NPCS[1].id, 'bob'],
+    })
+    expect([...filtered.inView]).toEqual(['alice'])
+    expect(filtered.entered).toEqual(['alice'])
+    expect(filtered.left).toEqual(['bob'])
+  })
+})
