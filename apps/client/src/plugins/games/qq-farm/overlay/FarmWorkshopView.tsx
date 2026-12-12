@@ -113,6 +113,7 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         {overlay.own && (
           <FarmSceneTool
             label={t('training')}
+            hint={t('trainingIntro')}
             asset="icon-upgrade"
             onClick={() => select('training')}
           />
@@ -120,6 +121,7 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
       </FarmProductionToolbar>
       {selected !== null && (
         <FarmProductionContext
+          expanded={selected === 'training'}
           key={selected}
           overlay={overlay}
           point={point}

@@ -49,8 +49,8 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
       Object.assign(record(state.production), {
         cropBook: 2 ** 24 - 1,
         animalBook: 2 ** animalBookIds.length - 1,
-        recipeBook: 2 ** 14 - 1,
-        fishBook: 63,
+        recipeBook: 2 ** 21 - 1,
+        fishBook: 2 ** 10 - 1,
       }),
     )
     const before = (await fixture.read()).coins as number
@@ -173,7 +173,7 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
   }
 })
 
-test('six machines craft all fourteen recipes, persist countdowns and fulfil a hot order', async ({
+test('six machines craft all 21 recipes, persist countdowns and fulfil a hot order', async ({
   page,
   request,
 }) => {
@@ -182,7 +182,21 @@ test('six machines craft all fourteen recipes, persist countdowns and fulfil a h
   await openFarm(page)
   const fixture = await farmFixture(request, 'Heidi')
   try {
-    await fixture.update(establishFarm)
+    const aquatics = [
+      'carp-soup',
+      'koi-bowl',
+      'grilled-trout',
+      'smoked-catfish',
+      'reef-tank',
+      'seafood-rice',
+      'dragon-tank',
+    ]
+    await fixture.update((state) => {
+      establishFarm(state)
+      const stock = record(state.production)
+      for (const id of ['goldfish', 'discus', 'catfish', 'clownfish']) record(stock.fish)[id] = 100
+      for (const id of aquatics) record(stock.products)[id] = 100
+    })
     const farm = page.getByRole('region', { name: 'Farm', exact: true })
     await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
     await farm.getByRole('button', { name: 'Workshop', exact: true }).click()
@@ -211,6 +225,7 @@ test('six machines craft all fourteen recipes, persist countdowns and fulfil a h
       ['knit-scarf', 'Goods'],
       ['truffle-pasta', 'Goods'],
       ['royal-feast', 'Goods'],
+      ...aquatics.map((id) => [id, 'Aquatics'] as const),
     ] as const
     for (let offset = 0; offset < recipes.length; offset += 6) {
       const batch = recipes.slice(offset, offset + 6)
@@ -256,7 +271,8 @@ test('six machines craft all fourteen recipes, persist countdowns and fulfil a h
       }
     }
     const state = await fixture.read()
-    expect(record(state.production).recipeBook).toBe(2 ** 14 - 1)
+    expect(record(state.production).recipeBook).toBe(2 ** 21 - 1)
+    for (const id of aquatics) expect(record(record(state.production).products)[id]).toBe(101)
     expect(record(state.items).fertilizerNormal).toBe(1)
     expect(record(state.seeds)['crystal-berry']).toBe(11)
     expect(record(state.production).poop).toBe(91)
@@ -273,7 +289,7 @@ test('six machines craft all fourteen recipes, persist countdowns and fulfil a h
   }
 })
 
-test('pond upgrades, all six fish, batch farming and daily rewards persist', async ({
+test('pond upgrades, six simultaneous fish, batch farming and daily rewards persist', async ({
   page,
   request,
 }) => {
@@ -293,16 +309,12 @@ test('pond upgrades, all six fish, batch farming and daily rewards persist', asy
         .getByRole('button', { name, exact: true })
     await pondTab('Upgrade pond').click()
     for (const count of [4, 6]) {
-      await pond
-        .locator('.farm-pond-upgrade')
-        .getByRole('button', { name: 'Upgrade pond', exact: true })
-        .click()
-      await expect(pond.locator('.farm-pond-summary')).toContainText(`${count} slots`)
+      await pond.locator('.farm-pond-upgrade button').click()
+      await expect(pond).toContainText(`0 / ${count} stocked`)
     }
     const swimmers = pond.locator('.farm-pond-swimmer')
     for (const [slot, id] of fishIds.entries()) {
       await pondTab('Fish nursery').click()
-      await pond.getByRole('button', { name: new RegExp(`^Pond slot ${slot + 1} ·`) }).click()
       await pond
         .locator(`[data-fish="${id}"]`)
         .getByRole('button', { name: /^Stock / })
@@ -321,8 +333,8 @@ test('pond upgrades, all six fish, batch farming and daily rewards persist', asy
       }))
     })
     await expect(pond.locator('.farm-pond-swimmer[data-state="ready"]')).toHaveCount(6)
-    for (const slot of fishIds.keys()) {
-      const fish = pond.getByRole('button', { name: new RegExp(`^Pond slot ${slot + 1} ·`) })
+    for (const id of fishIds) {
+      const fish = pond.locator(`.farm-pond-fish[data-fish="${id}"]`)
       await fish.focus()
       await fish.press('Enter')
       await expect(fish).toHaveCount(0)

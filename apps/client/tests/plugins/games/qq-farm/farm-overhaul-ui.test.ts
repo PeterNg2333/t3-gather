@@ -198,7 +198,9 @@ describe('CP-4 production scenes use the real catalogs and game actions', () => 
     '%s appears in the pond and a reserved scoop is disabled after a visitor takes it',
     (fishId) => {
       let room = populatedRoom()
-      const slot = FISH_IDS.indexOf(fishId)
+      const slot = 0
+      stockOf(room).pondSlots[slot].fishId = fishId
+      stockOf(room).pondSlots = stockOf(room).pondSlots.slice(0, 1)
       const now = BASE_TIME + POND_CATALOG[fishId].growMs
       const owner = overlayFor(room, { now })
       const pond = renderFarm('tc', createElement(FarmPondContents, { overlay: owner }))
@@ -212,9 +214,7 @@ describe('CP-4 production scenes use the real catalogs and game actions', () => 
           overlay: overlayFor(room, { actorId: bob.uid, ownerId: alice.uid, now }),
         }),
       )
-      expect(visitor.html).toMatch(
-        new RegExp(`<button[^>]*aria-label="養殖位 ${slot + 1} ·[^"]*"[^>]*aria-disabled="true"`),
-      )
+      expect(visitor.html).toMatch(/<button[^>]*class="farm-pond-fish"[^>]*aria-disabled="true"/)
       expect(() => act(room, { type: 'steal-fish', ownerId: alice.uid, slot }, now, bob)).toThrow()
     },
   )

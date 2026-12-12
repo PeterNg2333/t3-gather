@@ -1,12 +1,13 @@
+import { WORKSHOP_RECIPES, RECIPE_IDS } from '../model/workshop.catalog.ts'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
-import { FISH_IDS, POND_CATALOG, POND_UPGRADES } from '../model/pond.catalog.ts'
+import { POND_CATALOG, POND_UPGRADES } from '../model/pond.catalog.ts'
 import { farmCountdown } from '../model/locale.helper.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import type { FishId } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { FarmPurchaseConfirm } from './FarmPurchaseConfirm.tsx'
 import { useFarmLocale } from './locale.context.ts'
-import { fryStockBlock, pondSlotOpen, pondTradeBlock, type PondTrade } from './pond-trade.helper.ts'
+import { fryStockBlock, pondTradeBlock, type PondTrade } from './pond-trade.helper.ts'
 
 interface PondPanelProps {
   overlay: FarmOverlayModel
@@ -17,12 +18,11 @@ const FarmFryOffer = ({
   overlay,
   stock,
   id,
-  selected,
   onTrade,
-}: PondPanelProps & { id: FishId; selected: number | null; onTrade(trade: PondTrade): void }) => {
+}: PondPanelProps & { id: FishId; onTrade(trade: PondTrade): void }) => {
   const { locale, t } = useFarmLocale()
   const spec = POND_CATALOG[id]
-  const blocked = fryStockBlock(overlay, stock, id, selected)
+  const blocked = fryStockBlock(overlay, stock, id)
   const reason = blocked ? t(blocked, { n: spec.level }) : ''
   return (
     <article className="farm-fry-offer" data-fish={id}>
@@ -33,7 +33,7 @@ const FarmFryOffer = ({
         aria-disabled={Boolean(reason)}
         title={reason || t('stockFryFor', { name: t(id) })}
         onClick={() => {
-          if (!blocked && selected !== null) onTrade({ kind: 'buy', id, slot: selected })
+          if (!blocked) onTrade({ kind: 'buy', id })
         }}
       >
         <img src={FARM_ASSET_URLS[`fish-${id}`]} alt="" />
@@ -55,53 +55,17 @@ const FarmFryOffer = ({
 const FarmFishNursery = ({
   overlay,
   stock,
-  selected,
-  onSelect,
+  fishList,
   onTrade,
-}: PondPanelProps & {
-  selected: number | null
-  onSelect(slot: number): void
-  onTrade(trade: PondTrade): void
-}) => {
+}: PondPanelProps & { fishList: FishId[]; onTrade(trade: PondTrade): void }) => {
   const { t } = useFarmLocale()
-  const capacity = stock.pondLevel * 2
-  const full = stock.pondSlots.length >= capacity
+  const free = stock.pondLevel * 2 - stock.pondSlots.length
   return (
     <section className="farm-fish-nursery" aria-label={t('fishNursery')}>
-      <p className="farm-pond-selection" role="status">
-        {full
-          ? t('pondFull')
-          : pondSlotOpen(stock, selected)
-            ? t('selectedPondSlot', { n: selected + 1 })
-            : t('choosePondSlot')}
-      </p>
-      <div className="farm-pond-slot-picker">
-        {Array.from({ length: 6 }, (_, slot) => {
-          const open = pondSlotOpen(stock, slot)
-          return (
-            <button
-              key={slot}
-              type="button"
-              aria-pressed={selected === slot}
-              disabled={!open}
-              onClick={() => onSelect(slot)}
-            >
-              {t('pondSlot', { n: slot + 1 })} ·{' '}
-              {t(slot >= capacity ? 'locked' : open ? 'empty' : 'pondSlotOccupied')}
-            </button>
-          )
-        })}
-      </div>
+      <p role="status">{free ? t('pondFree', { n: free }) : t('pondFull')}</p>
       <div className="farm-fish-catalog">
-        {FISH_IDS.map((id) => (
-          <FarmFryOffer
-            key={id}
-            overlay={overlay}
-            stock={stock}
-            id={id}
-            selected={selected}
-            onTrade={onTrade}
-          />
+        {fishList.map((id) => (
+          <FarmFryOffer key={id} overlay={overlay} stock={stock} id={id} onTrade={onTrade} />
         ))}
       </div>
     </section>
@@ -112,13 +76,18 @@ const FarmFishStorage = ({
   overlay,
   stock,
   busy,
+  fishList,
   onTrade,
-}: PondPanelProps & { busy: boolean; onTrade(trade: PondTrade): void }) => {
+}: PondPanelProps & { busy: boolean; fishList: FishId[]; onTrade(trade: PondTrade): void }) => {
   const { t } = useFarmLocale()
   return (
     <section aria-label={t('fishStorage')}>
-      {FISH_IDS.map((id) => {
+      {fishList.map((id) => {
         const held = stock.fish[id] ?? 0
+        const recipes = RECIPE_IDS.filter((k) =>
+          WORKSHOP_RECIPES[k].ingredients.some((item) => item.kind === 'fish' && item.id === id),
+        )
+
         return (
           <article className="farm-catalog-row farm-fish-stock" key={id} data-fish={id}>
             <img src={FARM_ASSET_URLS[`fish-${id}`]} alt="" />
@@ -126,6 +95,9 @@ const FarmFishStorage = ({
               <strong>{t(id)}</strong>
               <small>{t('stockHeld', { n: held })}</small>
               <small>{t('fishSellValue', { n: POND_CATALOG[id].sellPrice })}</small>
+              {recipes.length > 0 && (
+                <small>{t('fishProcess', { name: recipes.map((k) => t(k)).join(' · ') })}</small>
+              )}
             </div>
             {overlay.own && (
               <button
@@ -160,7 +132,11 @@ const FarmPondUpgrade = ({ overlay, stock, busy }: PondPanelProps & { busy: bool
           : ''
   return (
     <section className="farm-pond-upgrade">
-      <h3>{t('upgradePond')}</h3>
+      <h3>
+        {upgrade
+          ? t('pondUpgradeCount', { from: stock.pondLevel * 2, to: upgrade.slots })
+          : t('maximumTier')}
+      </h3>
       <p>{t('pondUpgradeHint')}</p>
       {upgrade ? (
         <>
@@ -176,7 +152,13 @@ const FarmPondUpgrade = ({ overlay, stock, busy }: PondPanelProps & { busy: bool
           </button>
         </>
       ) : (
-        <p>{t('pondCapacity', { level: stock.pondLevel, slots: stock.pondLevel * 2 })}</p>
+        <p>
+          {t('pondCapacity', {
+            level: stock.pondLevel,
+            slots: stock.pondLevel * 2,
+            count: stock.pondSlots.length,
+          })}
+        </p>
       )}
     </section>
   )
@@ -190,6 +172,7 @@ const FarmPondTrade = ({
 }: PondPanelProps & { trade: PondTrade; onDone(stocked: boolean): void }) => {
   const { locale, t } = useFarmLocale()
   const spec = POND_CATALOG[trade.id]
+  const free = stock.pondLevel * 2 - stock.pondSlots.length
   const blocked = pondTradeBlock(overlay, stock, trade)
   const reason = blocked ? t(blocked, { n: spec.level }) : ''
   return (
@@ -204,7 +187,7 @@ const FarmPondTrade = ({
           balance: overlay.viewedFarm?.coins ?? 0,
         },
       ]}
-      quantityLimit={trade.kind === 'sell' ? (stock.fish[trade.id] ?? 0) : 1}
+      quantityLimit={trade.kind === 'sell' ? (stock.fish[trade.id] ?? 0) : free}
       disabled={Boolean(reason) || !overlay.own}
       reason={reason}
       onCancel={() => onDone(false)}
@@ -212,7 +195,7 @@ const FarmPondTrade = ({
         if (reason || !overlay.own) return
         overlay.dispatch(
           trade.kind === 'buy'
-            ? { type: 'plant-fry', slot: trade.slot, fishId: trade.id }
+            ? { type: 'plant-fry', quantity, fishId: trade.id }
             : { type: 'sell-fish', fishId: trade.id, quantity },
         )
         onDone(trade.kind === 'buy')
@@ -220,7 +203,7 @@ const FarmPondTrade = ({
     >
       {trade.kind === 'buy' && (
         <p>
-          {t('selectedPondSlot', { n: trade.slot + 1 })} · {farmCountdown(locale, spec.growMs)}
+          {t('pondFree', { n: free })} · {farmCountdown(locale, spec.growMs)}
         </p>
       )}
     </FarmPurchaseConfirm>

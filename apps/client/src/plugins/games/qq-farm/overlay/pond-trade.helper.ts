@@ -4,23 +4,18 @@ import type { ReadyProduction } from '../model/production.helper.ts'
 import type { FishId } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 
-type PondTrade = { kind: 'buy'; id: FishId; slot: number } | { kind: 'sell'; id: FishId }
-
-const pondSlotOpen = (stock: ReadyProduction, slot: number | null): slot is number =>
-  slot !== null && slot < stock.pondLevel * 2 && !stock.pondSlots.some((fish) => fish.slot === slot)
+type PondTrade = { kind: 'buy' | 'sell'; id: FishId }
 
 const fryStockBlock = (
   overlay: FarmOverlayModel,
   stock: ReadyProduction,
   id: FishId,
-  selected: number | null,
 ): FarmTextKey | null => {
   const farm = overlay.viewedFarm
   const spec = POND_CATALOG[id]
   if (overlay.snapshot.busy || !farm || !overlay.myFarm) return 'actionBusy'
   if (farm.level < spec.level) return 'requiresFarmLevel'
   if (stock.pondSlots.length >= stock.pondLevel * 2) return 'pondFull'
-  if (!pondSlotOpen(stock, selected)) return 'choosePondSlot'
   if (farm.coins < spec.fryCost) return 'notEnoughCoins'
   return null
 }
@@ -30,7 +25,7 @@ const pondTradeBlock = (
   stock: ReadyProduction,
   trade: PondTrade,
 ): FarmTextKey | null => {
-  if (trade.kind === 'buy') return fryStockBlock(overlay, stock, trade.id, trade.slot)
+  if (trade.kind === 'buy') return fryStockBlock(overlay, stock, trade.id)
   if (overlay.snapshot.busy || !overlay.viewedFarm || !overlay.myFarm) return 'actionBusy'
   return (stock.fish[trade.id] ?? 0) === 0 ? 'noFishStock' : null
 }
@@ -48,5 +43,5 @@ const fishHarvestBlock = (
   return null
 }
 
-export { pondSlotOpen, fryStockBlock, pondTradeBlock, fishHarvestBlock }
+export { fryStockBlock, pondTradeBlock, fishHarvestBlock }
 export type { PondTrade }

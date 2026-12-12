@@ -138,16 +138,16 @@ describe('QQ Farm CP-3 asset completeness', () => {
     expect(ANIMAL_IDS).toHaveLength(18)
     expect(CROP_IDS).toHaveLength(24)
     expect(newCropIds).toHaveLength(9)
-    expect(FISH_IDS).toHaveLength(6)
+    expect(FISH_IDS).toHaveLength(10)
     expect(BYPRODUCT_IDS).toHaveLength(16)
-    expect(RECIPE_IDS).toHaveLength(14)
+    expect(RECIPE_IDS).toHaveLength(21)
     expect(DECORATION_IDS).toHaveLength(6)
-    expect(expectedNewKeys).toHaveLength(97)
+    expect(expectedNewKeys).toHaveLength(108)
     expect(Object.keys(OVERHAUL_ASSET_URLS).sort()).toEqual([...expectedNewKeys].sort())
     expect(Object.keys(vectorFiles)).toEqual([])
     const hashes = await Promise.all(expectedNewKeys.map((key) => sha256(bytesFor(key))))
-    expect(new Set(hashes).size).toBe(97)
-    expect(new Set(Object.values(OVERHAUL_ASSET_URLS)).size).toBe(97)
+    expect(new Set(hashes).size).toBe(108)
+    expect(new Set(Object.values(OVERHAUL_ASSET_URLS)).size).toBe(108)
   })
 
   test.each(animalKeys)(
@@ -220,7 +220,10 @@ describe('QQ Farm CP-3 asset completeness', () => {
       const review = object(manifest.visualReview)
       const source = object(manifest.sourceImage)
       const alpha = object(output.alpha)
-      if (manifest.tool === 'image_gen.imagegen (built-in)') {
+      if (manifest.tool === 'agy generate_image') {
+        expect(manifest.model).toBeUndefined()
+        expect(key).toMatch(/^(fish|product)-/)
+      } else if (manifest.tool === 'image_gen.imagegen (built-in)') {
         expect(manifest.transparentBackground).toBe(true)
         expect(manifest.model).toBeUndefined()
       } else {

@@ -3,22 +3,7 @@ import { cropName, farmText, type FarmLocale } from '../model/locale.helper.ts'
 import { WORKSHOP_RECIPES, type WorkshopIngredient } from '../model/workshop.catalog.ts'
 import type { WorkshopRecipeId } from '../model/types.ts'
 
-const RECIPE_ASSETS: Record<WorkshopRecipeId, FarmAssetKey> = {
-  'craft-fert-normal': 'icon-fertilizer',
-  'craft-fert-fast': 'icon-fertilizer-fast',
-  'craft-fert-instant': 'icon-fertilizer-instant',
-  'craft-dog-food': 'icon-dog-food',
-  'seed-crystal-berry': 'seed-crystal-berry',
-  'seed-starfruit': 'seed-starfruit',
-  'seed-golden-lotus': 'seed-golden-lotus',
-  cream: 'product-cream',
-  jam: 'product-jam',
-  bouquet: 'product-bouquet',
-  'cheese-cake': 'product-cheese-cake',
-  'knit-scarf': 'product-knit-scarf',
-  'truffle-pasta': 'product-truffle-pasta',
-  'royal-feast': 'product-royal-feast',
-}
+import { RECIPE_ASSETS } from './recipe-assets.catalog.ts'
 const ingredientName = (locale: FarmLocale, item: WorkshopIngredient): string =>
   item.kind === 'crop'
     ? cropName(locale, item.id)

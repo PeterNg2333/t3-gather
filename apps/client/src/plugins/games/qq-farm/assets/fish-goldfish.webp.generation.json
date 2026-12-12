@@ -1,0 +1,28 @@
+{
+  "tool": "agy generate_image",
+  "prompt": "Paint three swimming poses each for goldfish, blue discus, catfish and clownfish on solid magenta.",
+  "referenceImages": [],
+  "sourceImage": {
+    "sha256": "721d35c95f16ba59c5f58c50cfe3a769b0eb0fec92bbb3cd7d41bf91a895db2d"
+  },
+  "output": {
+    "file": "fish-goldfish.webp",
+    "sha256": "f159369a4091e748d5ba1ec42a38cc5fa34594f55bfcd63215ea56fa47b8b6e3",
+    "bytes": 15084,
+    "dimensions": [256, 256],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "opaquePixels": 17990,
+      "transparentPixels": 44936
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "sha256": "de1450024ea3ae4da4cea3f5cafba6df4f8add0aee63ccb9a4c6d670c803b85d"
+    },
+    "notes": "Reviewed extracted WebP icons on light and dark backgrounds."
+  }
+}

@@ -42,6 +42,7 @@ const FarmPastureSelection = ({
   if (selected.kind === 'animal' && !animal) return null
   return (
     <FarmProductionContext
+      expanded={selected.kind === 'training'}
       key={pastureSelectionKey(selected)}
       overlay={overlay}
       title={t(pastureSelectionTitle(selected, animal))}

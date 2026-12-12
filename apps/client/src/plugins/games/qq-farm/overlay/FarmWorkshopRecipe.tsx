@@ -171,7 +171,13 @@ const FarmRecipePicker = ({
   slot: number
 }) => {
   const { locale, t } = useFarmLocale()
-  const [tab, setTab] = useState<'seeds' | 'items' | 'goods'>('items')
+  const labels = {
+    seeds: 'recipeSeeds',
+    items: 'recipeItems',
+    goods: 'recipeGoods',
+    aquatics: 'aquatics',
+  } as const
+  const [tab, setTab] = useState<keyof typeof labels>('items')
   const [selected, select] = useState<WorkshopRecipeId | null>(null)
   if (selected)
     return (
@@ -189,9 +195,9 @@ const FarmRecipePicker = ({
   return (
     <>
       <div className="farm-tabs" role="group" aria-label={t('chooseRecipe')}>
-        {(['seeds', 'items', 'goods'] as const).map((name) => (
+        {(['seeds', 'items', 'goods', 'aquatics'] as const).map((name) => (
           <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>
-            {t(name === 'seeds' ? 'recipeSeeds' : name === 'items' ? 'recipeItems' : 'recipeGoods')}
+            {t(labels[name])}
           </button>
         ))}
       </div>

@@ -391,7 +391,6 @@ test('pond fry actions stay the same size and purchases are separate from fish s
     await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
     const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
     await pond.getByRole('button', { name: 'Fish nursery', exact: true }).first().click()
-    await pond.getByRole('button', { name: /^Pond slot 1 ·/ }).click()
     const shortName = pond.getByRole('button', { name: 'Stock Pond carp fry', exact: true })
     const longName = pond.getByRole('button', { name: 'Stock Golden Arowana fry', exact: true })
     for (const viewport of [

@@ -59,6 +59,7 @@ const FarmPastureToolbar = ({
         <FarmSceneTool
           asset="icon-upgrade"
           label={t('training')}
+          hint={t('trainingIntro')}
           onClick={() => onSelect({ kind: 'training' })}
         />
       )}

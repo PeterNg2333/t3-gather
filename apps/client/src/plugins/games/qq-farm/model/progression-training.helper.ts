@@ -1,39 +1,43 @@
-import { CROP_CATALOG } from './crops.catalog.ts'
-import { TRAINING_CONFIG, XP_EXCHANGE } from './constants.ts'
+import { CROP_CATALOG, CROP_IDS } from './crops.catalog.ts'
 import { xpForNextLevel } from './growth.helper.ts'
 import { getProgress, isDomainLevelCapped } from './progression.helper.ts'
 import type { CropId, FarmDomain, PlayerFarm } from './types.ts'
 
-type TrainingDomain = FarmDomain
 const TRAINING_DOMAINS = ['farm', 'pasture', 'workshop'] as const satisfies readonly FarmDomain[]
-const JST_OFFSET_MS = 9 * 3_600_000
-const DAY_MS = 86_400_000
+type TrainingCrops = Partial<Record<CropId, number>>
 
-const trainingCropQuantity = (coinValue: number, cropId: CropId): number =>
-  Math.max(1, Math.ceil(coinValue / CROP_CATALOG[cropId].sellPrice))
-
-const trainingOffer = (
-  farm: PlayerFarm | null | undefined,
-  domain: TrainingDomain,
-  now: number,
-) => {
+const trainingOffer = (farm: PlayerFarm | undefined, domain: FarmDomain, crops: TrainingCrops) => {
   const progress = getProgress(farm, domain)
-  const level = progress.level
-  const dayKey = Math.floor((Math.max(0, now) + JST_OFFSET_MS) / DAY_MS)
-  const today = progress.training?.dayKey === dayKey ? progress.training : undefined
-  const sessionXp = Math.max(1, Math.floor(xpForNextLevel(level) * TRAINING_CONFIG.xpRatio))
-  const xp = Math.min(today?.sessionXp ?? sessionXp, sessionXp)
-  return {
-    level,
-    capped: isDomainLevelCapped(farm, domain),
-    dayKey,
-    xp,
-    cost: Math.ceil(xp * XP_EXCHANGE.coinsPerXp),
-    remaining: Math.max(0, TRAINING_CONFIG.dailySessions - (today?.count ?? 0)),
-    nextAt: progress.training ? progress.training.lastAt + TRAINING_CONFIG.cooldownMs : 0,
-    resetAt: (dayKey + 1) * DAY_MS - JST_OFFSET_MS,
+  const capped = isDomainLevelCapped(farm, domain)
+  const credit = farm?.trainingCredit ?? 0
+  const coins = farm?.coins ?? 0
+  const cap = domain === 'farm' ? Infinity : (farm?.level ?? 1)
+  let limit = domain === 'farm' ? coins : -progress.xp
+  for (let level = progress.level; level < cap && limit < coins; level++) {
+    limit += xpForNextLevel(level)
   }
+  const budget = Math.max(0, Math.min(coins, limit))
+  const used: TrainingCrops = {}
+  let value = credit
+  for (const id of CROP_IDS) {
+    const count = crops[id] ?? 0
+    const price = CROP_CATALOG[id].sellPrice
+    const quantity = Math.min(count, Math.ceil((budget - value) / price))
+    if (quantity > 0) {
+      used[id] = quantity
+      value += quantity * price
+    }
+  }
+  const xp = Math.min(budget, value)
+  let level = progress.level
+  let remaining = progress.xp + xp
+  while (level < cap && remaining >= xpForNextLevel(level)) {
+    remaining -= xpForNextLevel(level)
+    level++
+  }
+  const earnedLevel = domain !== 'farm' && xp === 0 && level > progress.level
+  return { capped, xp, used, level, remaining, credit: value - xp, budget, earnedLevel }
 }
 
-export { TRAINING_CONFIG, TRAINING_DOMAINS, trainingCropQuantity, trainingOffer }
-export type { TrainingDomain }
+export { TRAINING_DOMAINS, trainingOffer }
+export type { TrainingCrops }

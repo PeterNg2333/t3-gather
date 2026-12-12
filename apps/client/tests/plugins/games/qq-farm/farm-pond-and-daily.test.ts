@@ -17,7 +17,42 @@ import { applyFarmTransition } from '@/plugins/games/qq-farm/actions/farm.servic
 import { establishedRoom, act, stockOf, dave } from './farm-overhaul.fixture.ts'
 import { alice, bob, carol, BASE_TIME } from './farm.fixture.ts'
 
-describe('six species have real positive-return pond lifecycles', () => {
+describe('pond lifecycles and stocking by total capacity', () => {
+  test.each([0, -1, 1.5, 3, NaN, Infinity])(
+    'refuses an invalid batch of %s without spending coins',
+    (quantity) => {
+      const room = establishedRoom()
+      const before = structuredClone(room)
+      expect(() => act(room, { type: 'plant-fry', fishId: 'carp', quantity })).toThrow()
+      expect(room).toEqual(before)
+    },
+  )
+  test('fills gaps, charges once, rejects a stale purchase and harvests only mature fish of the chosen species', () => {
+    const room = establishedRoom()
+    room.players.alice.level = 5
+    let next = act(room, { type: 'upgrade-pond' })
+    next = act(next, { type: 'plant-fry', fishId: 'goldfish', slot: 1 })
+    const before = next.players.alice.coins
+    const action = { type: 'plant-fry', fishId: 'carp', quantity: 2 } as const
+    const stocked = act(next, action)
+    expect(act(next, action)).toEqual(stocked)
+    expect(stocked.players.alice.coins).toBe(before - 2 * POND_CATALOG.carp.fryCost)
+    expect(() => act(stocked, action)).toThrow()
+    next = act(stocked, { ...action, quantity: 1 }, BASE_TIME + 10)
+    expect(stockOf(next).pondSlots.map((item) => item.slot)).toEqual([1, 0, 2, 3])
+    const ready = BASE_TIME + POND_CATALOG.carp.growMs
+    next = act(next, { type: 'steal-fish', ownerId: alice.uid, slot: 0 }, ready, bob)
+    next = act(next, { type: 'harvest-fish', fishId: 'carp' }, ready)
+    expect(stockOf(next).fish.carp).toBe(7)
+    expect(stockOf(next).pondSlots.map((item) => item.slot)).toEqual([1, 3])
+    expect(() => act(next, { type: 'harvest-fish', fishId: 'carp' }, ready)).toThrow()
+  })
+  test('requires the full batch price upfront', () => {
+    const room = establishedRoom()
+    room.players.alice.coins = POND_CATALOG.carp.fryCost * 2 - 1
+    expect(() => act(room, { type: 'plant-fry', quantity: 2, fishId: 'carp' })).toThrow(/coins/)
+    expect(stockOf(room).pondSlots).toEqual([])
+  })
   test.for(FISH_IDS)('%s can be raised, harvested and sold at positive profit', (fishId) => {
     let room = establishedRoom()
     room = act(room, { type: 'upgrade-pond' })

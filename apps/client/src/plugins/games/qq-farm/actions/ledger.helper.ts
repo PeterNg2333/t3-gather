@@ -51,8 +51,9 @@ const grantXp = (
   now: number,
   actor: User,
   domain: FarmDomain = 'farm',
+  source: 'activity' | 'training' = 'activity',
 ): number => {
-  if (xpGain <= 0) {
+  if (xpGain < 0 || (xpGain === 0 && source !== 'training')) {
     return 0
   }
   const progress =
@@ -71,14 +72,15 @@ const grantXp = (
     progress.xp -= xpForNextLevel(progress.level)
     progress.level += 1
     levelsGained += 1
-    const coinBonus = progress.level * PROGRESSION_CONFIG.levelUpCoinPerLevel
+    const coinBonus =
+      source === 'training' ? 0 : progress.level * PROGRESSION_CONFIG.levelUpCoinPerLevel
     farm.coins += coinBonus
     appendLog(
       farm,
       now,
       'level-up',
       actor,
-      `Reached ${domain === 'farm' ? 'Farm' : domain === 'pasture' ? 'Pasture' : 'Workshop'} Lv.${progress.level}! Earned +${coinBonus} bonus coins.`,
+      `Reached ${domain === 'farm' ? 'Farm' : domain === 'pasture' ? 'Pasture' : 'Workshop'} Lv.${progress.level}!${coinBonus ? ` Earned +${coinBonus} bonus coins.` : ''}`,
     )
   }
   if (progress.level === levelCap)

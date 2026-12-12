@@ -4,12 +4,19 @@ import { FARM_CHROME, PASTURE_ANCHORS, type WorldPoint } from './production-layo
 
 const pastureAnchor = (enclosure: Enclosure, index: number): WorldPoint =>
   PASTURE_ANCHORS[enclosure][Math.max(0, Math.floor(index)) % PASTURE_ANCHORS[enclosure].length]
-const productionContextLayout = (size: { width: number; height: number }, point: WorldPoint) => {
+const productionContextLayout = (
+  size: { width: number; height: number },
+  point: WorldPoint,
+  expanded = false,
+) => {
   const frame = farmCanvasLayout(size.width, size.height)
   const canvasWidth = FARM_CANVAS.width * frame.scale
   const canvasHeight = FARM_CANVAS.height * frame.scale
-  const width = Math.min(frame.compact ? 260 : 320, Math.max(1, canvasWidth - 16))
-  const height = Math.min(frame.compact ? 208 : 260, Math.max(1, canvasHeight - 16))
+  const width = Math.min(expanded ? 480 : frame.compact ? 260 : 320, Math.max(1, canvasWidth - 16))
+  const height = Math.min(
+    expanded ? 470 : frame.compact ? 208 : 260,
+    Math.max(1, canvasHeight - 16),
+  )
   const left = Math.max(
     frame.left + 8,
     Math.min(frame.left + canvasWidth - width - 8, frame.left + point.x * frame.scale + 16),
@@ -18,7 +25,13 @@ const productionContextLayout = (size: { width: number; height: number }, point:
     frame.top + 8,
     Math.min(frame.top + canvasHeight - height - 8, frame.top + point.y * frame.scale - height / 2),
   )
-  return { frame, width, height, left, top }
+  return {
+    frame,
+    width,
+    height,
+    left: expanded ? frame.left + (canvasWidth - width) / 2 : left,
+    top: expanded ? frame.top + (canvasHeight - height) / 2 : top,
+  }
 }
 const homeButtonShown = (own: boolean, panel: string | null): boolean =>
   !own || panel === 'pasture' || panel === 'workshop'

@@ -1,0 +1,28 @@
+{
+  "tool": "agy generate_image",
+  "prompt": "Paint a glass freshwater aquarium with a long golden arowana, plants and an ornamental wooden frame on a magenta matte.",
+  "referenceImages": [],
+  "sourceImage": {
+    "sha256": "461609938551697f204313ceb4556a79431bc8b5f78c2bfa8a7ae79359eeef59"
+  },
+  "output": {
+    "file": "product-dragon-tank.webp",
+    "sha256": "0b9639ffeb24db9e1b250fc078756f1f0d79767e3fb80922dc1612b5ae196b6f",
+    "bytes": 27156,
+    "dimensions": [256, 256],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "opaquePixels": 42827,
+      "transparentPixels": 20569
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "sha256": "24900e8e5c55718844d3e3ed0f716464cbd14fde597ae93f2e51571c132176f7"
+    },
+    "notes": "Reviewed extracted WebP icons on light and dark backgrounds."
+  }
+}

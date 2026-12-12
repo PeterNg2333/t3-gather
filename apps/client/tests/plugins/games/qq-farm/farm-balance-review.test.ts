@@ -162,7 +162,7 @@ describe('Farm XP training entry point', () => {
       }),
     )
     expect(text).toContain('訓練')
-    expect(text).toContain('1 經驗 = 2.5 🪙')
-    expect(text).toContain('每 30 分鐘可訓練一次，每日最多 6 次')
+    expect(text).toContain('1 經驗 = 1 金幣 + 售價 1 金幣的作物')
+    expect(text).not.toContain('每日最多')
   })
 })
