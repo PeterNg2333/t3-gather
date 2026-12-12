@@ -114,7 +114,9 @@ describe('skin plugins', () => {
       'chunk-plaza',
       'chunk-road-h',
       'chunk-road-v',
+      'floor-hall-hd',
     ])
+    expect(defaultResolved.theme.floors?.['floor-deck']).toEqual({ asset: 'floor-hall-hd' })
 
     const customResolved = resolver.resolve(alternateSkin.lobby, defaultSkin.lobby)
     expect(customResolved.fallbacks).toContain('objects.desk-pc')

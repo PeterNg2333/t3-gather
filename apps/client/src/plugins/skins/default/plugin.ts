@@ -8,6 +8,7 @@ import {
   officeObjects,
 } from './art.manifest.ts'
 import { officeAppearance } from './appearance.catalog.ts'
+import { terraces } from './terraces.catalog.ts'
 
 const defaultSkin = defineSkin({
   kind: 'skin',
@@ -23,8 +24,8 @@ const defaultSkin = defineSkin({
     tileSize: 32,
     manifest: officeManifest,
     floor: { asset: 'tile-meadow' },
-    floors: officeFloors,
-    chunks: officeChunks,
+    floors: { ...officeFloors, 'floor-deck': { asset: 'floor-hall-hd' } },
+    chunks: [...terraces, ...officeChunks],
     wall: { asset: 'tile-meadow' },
     wallFace: { asset: 'tile-meadow' },
     wallHeight: 0,

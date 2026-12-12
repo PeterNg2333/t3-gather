@@ -4,6 +4,7 @@ import { DirectionInput } from '@/engine/input.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
+import { drawCampusPaths } from './campus.helper.ts'
 import { SAVED_EFFECTS, hotkeyOf } from '@/plugins/lobby/fx/saved-effects.service.ts'
 
 const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {
@@ -22,6 +23,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
   class OfficeScene extends LobbyScene {
     override create(): void {
       super.create()
+      drawCampusPaths(this, fallback.tileSize)
       input = new DirectionInput(this)
       for (const [index, kind] of PROJECTILE_KINDS.entries()) {
         input.onPress(String(index + 1), () => lobby.selectProjectile(kind))

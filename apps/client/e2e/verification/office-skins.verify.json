@@ -18,6 +18,7 @@
     "controlledFailureCase": "Layout assertions fail if lobby controls overflow or clip outside the 16:9 frame on compact viewports.",
     "snapshotAccounts": ["carol@example.com"],
     "status": "updated",
-    "changeNote": "Upgraded default skin to Sunlit 777 Campus with empty modular Office 777 & Grand Plaza architectural shells, 30 workstations across 6 desk variants, independent movable Nano Banana 3 plants/rugs/plaza objects/treehouse/picnic blanket, frontend meadow grass rustle & breeze animations, seamless road and creek chunks, walkable river wet effect, removed grey stone statues and legacy dev-night/pokemon skins."
+    "driftReason": "The deck adds the existing floor-hall-hd artwork to the exact list of expected map chunks. The responsive browser tests stay unchanged.",
+    "changeNote": "Connect the tavern, workshop and cottages to the street. Animate layered grass, footprints, the fountain and chimneys. Keep existing portals, avatar controls, bridges and the river usable."
   }
 }
