@@ -101,6 +101,7 @@ describe('skin plugins', () => {
       ),
     )
     expect([...chunkAssets].sort()).toEqual([
+      'alpine-ridge',
       'bridge-stones',
       'bridge-wood',
       'chunk-arena',

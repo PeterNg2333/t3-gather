@@ -112,7 +112,10 @@ for (const viewport of [
         .toBeLessThan(2)
       const mapBounds = (await map.boundingBox())!
       const barBounds = (await bar.boundingBox())!
-      expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(barBounds.y + 1)
+      expect(Math.abs(mapBounds.y + mapBounds.height - frame.y - frame.height)).toBeLessThan(1.5)
+      expect(barBounds.y + barBounds.height).toBeLessThan(mapBounds.y + mapBounds.height)
+      expect(barBounds.x).toBeGreaterThan(mapBounds.x)
+      expect(barBounds.x + barBounds.width).toBeLessThan(mapBounds.x + mapBounds.width)
       const message = page.getByRole('textbox', { name: 'Message', exact: true })
       const send = page.getByRole('button', { name: 'Send message', exact: true })
       const settings = page.getByRole('button', { name: 'Settings', exact: true })

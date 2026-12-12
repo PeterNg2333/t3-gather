@@ -64,12 +64,19 @@ for (const viewport of [
         async () => {
           const mapBox = (await canvas.boundingBox())!
           const barBox = (await bar.boundingBox())!
-          return mapBox.y + mapBox.height <= barBox.y + 1
+          const bottom = mapBox.y + mapBox.height
+          return (
+            Math.abs(bottom - (frame.y + frame.height)) <= 1 &&
+            barBox.y > mapBox.y &&
+            barBox.y + barBox.height < bottom &&
+            barBox.x > mapBox.x &&
+            barBox.x + barBox.width < mapBox.x + mapBox.width
+          )
         },
-        { message: 'The chat row must have its own space below the playable map' },
+        { message: 'Chat must float inside the full map with visible map on both sides' },
       )
       .toBe(true)
-    const mapHeight = (await bar.boundingBox())!.y - frame.y
+    const mapHeight = frame.height
     await expect
       .poll(() =>
         canvas.evaluate((element) => {

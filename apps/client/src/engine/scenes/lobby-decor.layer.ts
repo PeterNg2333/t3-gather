@@ -1,3 +1,4 @@
+import { seasonAt } from '@/shared/lobby/seasons.catalog.ts'
 import type Phaser from 'phaser'
 import type { AssetLoader } from '@/engine/asset-loader.ts'
 import type { MapObject, MapZoneSpec, Portal, WorldMap } from '@/engine/types.ts'
@@ -35,6 +36,15 @@ const DECOR_CONFIG = {
     marginTop: 6,
   },
 } as const
+
+const canopyAsset = (object: MapObject) => {
+  if (object.imageUrl || (object.asset !== 'tree' && object.asset !== 'cherry-tree'))
+    return object.asset
+  const season = seasonAt(object.x + object.w / 2, object.y + object.h - 0.5)
+  if (season === 'winter') return 'tree-winter'
+  if (season === 'autumn' && (object.x + object.y) % 4 !== 0) return 'tree-autumn'
+  return season === 'spring' ? object.asset : 'tree'
+}
 
 class LobbyDecorLayer {
   private readonly scene: Phaser.Scene
@@ -78,9 +88,8 @@ class LobbyDecorLayer {
 
   private addObject(theme: LobbyTheme, namespace: string, object: MapObject): void {
     const placement = objectPlacement(object, this.tileSize)
-    if (placement.depth >= LOBBY_LAYOUT.depth.sortBase)
-      this.addShadow(object, placement.x, placement.y)
-    const reference = theme.objects?.[object.asset]
+    const canopy = canopyAsset(object)
+    const reference = theme.objects?.[canopy] ?? theme.objects?.[object.asset]
     const sprite = reference
       ? addArtSprite(
           this.scene,
@@ -94,12 +103,23 @@ class LobbyDecorLayer {
           object.asset === 'lobby-cat' ? this.ensureCat() : this.ensurePlaceholder(object),
         )
 
-    const targetWidth = object.w * this.tileSize
+    const targetWidth =
+      object.w * this.tileSize * (object.asset === 'bamboo' ? 1.2 + (object.x % 3) * 0.18 : 1)
     const scale =
       sprite.width > targetWidth * 1.4 ? targetWidth / sprite.width : artScale(this.tileSize)
-    sprite.setOrigin(0.5, 1).setScale(scale).setDepth(placement.depth)
+    const raised = placement.depth >= LOBBY_LAYOUT.depth.sortBase
+    const base =
+      raised && reference && !object.imageUrl
+        ? this.groundObject(object, placement.x, placement.y)
+        : 1
+    sprite.setOrigin(0.5, base).setScale(scale).setDepth(placement.depth)
+    if (canopy === 'tree-autumn') {
+      const tone = [0xffeeb7, 0xe8bf8a, 0xecfad1, 0xf2c0a0, 0xffdd9e][(object.x + object.y * 3) % 5]
+      sprite.setTint(tone)
+      sprite.setFlipX(object.x % 2 === 1)
+    }
     this.items.push(sprite)
-    if (object.asset === 'treehouse' || object.asset === 'cherry-tree') {
+    if (!object.imageUrl && ['tree', 'treehouse', 'cherry-tree', 'bamboo'].includes(object.asset)) {
       this.swaying.push(sprite)
     }
     if (object.imageUrl && isUploadedImage(object.imageUrl)) {
@@ -137,17 +157,43 @@ class LobbyDecorLayer {
     })
   }
 
-  private addShadow(object: MapObject, x: number, y: number): void {
+  private groundObject(object: MapObject, x: number, y: number): number {
+    const { asset } = object
+    const building =
+      asset === 'cottage-wood' ||
+      asset === 'cottage-mushroom' ||
+      asset === 'slot-farm-barn' ||
+      asset === 'slot-holdem-tavern'
+    const tree = ['tree', 'cherry-tree', 'treehouse', 'bamboo'].includes(asset)
+    if (!building && !tree) return 1
     const shadow = this.scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.decorBase)
-    shadow
-      .fillStyle(0x000000, 0.16)
-      .fillEllipse(
-        x,
-        y - this.tileSize * 0.12,
-        object.w * this.tileSize * 0.9,
-        this.tileSize * 0.34,
-      )
     this.items.push(shadow)
+    const width = object.w * this.tileSize
+    if (tree) {
+      shadow
+        .fillStyle(0x4c5226, 0.18)
+        .fillEllipse(x + width * 0.05, y - 2, width * 0.66, width * 0.12)
+      return 1
+    }
+    const wood = asset === 'cottage-wood'
+    const corner = wood ? 0.34 : 0.39
+    const front = wood ? 0 : -0.04
+    const rise = wood ? 0.2 : 0.13
+    shadow.setPosition(x, y).setScale(width)
+    for (const offset of [0.035, 0.01]) {
+      shadow
+        .fillStyle(0x492e19, offset === 0.01 ? 0.26 : 0.12)
+        .beginPath()
+        .moveTo(-corner - offset, -rise)
+        .lineTo(front, -0.46)
+        .lineTo(corner + offset * 2, -rise)
+        .lineTo(corner + offset * 2, -rise + offset)
+        .lineTo(front, offset)
+        .lineTo(-corner - offset, -rise + offset)
+        .closePath()
+        .fillPath()
+    }
+    return wood ? 0.92 : 0.99
   }
 
   private ensurePlaceholder(object: MapObject): string {
@@ -177,6 +223,8 @@ class LobbyDecorLayer {
 
   private addPortal(theme: LobbyTheme, namespace: string, portal: Portal): void {
     const rect = boundingRect(portal.tiles)
+    const entrance = this.world.objectAt(rect.x, rect.y - 1)
+    if (entrance?.interaction?.kind === 'game' && entrance.interaction.gameId === portal.id) return
     const reference = theme.portals?.[portal.id] ?? theme.portal
     const sprite = addArtSprite(
       this.scene,

@@ -2,9 +2,10 @@ import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
 
-test('Office 777, dry wooden bridge, and walkable river wet effect work in the 48x36 lobby', async ({
+test('Office 777, dry wooden bridge, and walkable river wet effect work in the 64x48 lobby', async ({
   page,
 }, testInfo) => {
+  test.setTimeout(90_000)
   await page.setViewportSize({ width: 1280, height: 720 })
   await signInAs(page, 'carol')
   const floor = officeFloor(page)
@@ -33,4 +34,12 @@ test('Office 777, dry wooden bridge, and walkable river wet effect work in the 4
   await walkLobbyTo(page, 'y', 26)
   await walkLobbyTo(page, 'x', 38)
   await page.screenshot({ path: testInfo.outputPath('meadow-picnic-ambient.png') })
+
+  await walkLobbyTo(page, 'x', 36)
+  await walkLobbyTo(page, 'y', 19)
+  await walkLobbyTo(page, 'x', 48)
+  await walkLobbyTo(page, 'x', 61)
+  await page.keyboard.press('ArrowRight', { delay: 400 })
+  await expect(floor).toHaveAttribute('data-player-x', '61.00')
+  await page.screenshot({ path: testInfo.outputPath('east-pier.png') })
 })

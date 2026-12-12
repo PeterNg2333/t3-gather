@@ -1,3 +1,5 @@
+import { paintLandscape } from './landscape.catalog.ts'
+import { ARENA, ARENA_ROWS } from '@/shared/lobby/arena/arena.helper.ts'
 import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import {
@@ -31,6 +33,7 @@ const withDefaultInteraction = (object: LobbyObject): LobbyObject => {
 const officeMap = (): LobbyLayout => {
   const { width, height } = LOBBY_CONFIG
   const cells = Array.from({ length: height }, () => Array<string>(width).fill('.'))
+  const plants = paintLandscape(cells)
   const fills = [
     { x: 0, y: 0, w: width, h: 1, symbol: '#' },
     { x: 0, y: height - 1, w: width, h: 1, symbol: '#' },
@@ -44,6 +47,9 @@ const officeMap = (): LobbyLayout => {
       cells[row].fill(symbol, x, x + w)
     }
   }
+  ARENA_ROWS.forEach((row, index) => {
+    cells[ARENA.y + index].splice(ARENA.x, row.length, ...row)
+  })
   const desks: LobbyObject[] = OFFICE_DESK_SPECS.flatMap((desk) => [
     {
       id: desk.id,
@@ -61,7 +67,7 @@ const officeMap = (): LobbyLayout => {
       layer: 'world',
       x: desk.x,
       y: desk.y + 1,
-      w: 2,
+      w: 1,
       h: 1,
       interaction: { kind: 'seat', label: 'Desk chair', facing: 'up', action: 'working' },
     },
@@ -76,6 +82,7 @@ const officeMap = (): LobbyLayout => {
       ...desks,
       ...PLAZA_AND_WING_OBJECTS,
       ...PERIMETER_NATURE_OBJECTS,
+      ...plants,
     ].map(withDefaultInteraction),
     zones: CAMPUS_ZONES,
   }

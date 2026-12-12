@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
-import { officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
+import { enterArena, officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
 
 const openArenaSettings = async (page: Page) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
@@ -28,12 +28,12 @@ test('two players choose HP, duel, respawn and stay protected across arena bound
       await player.getByRole('spinbutton', { name: 'Maximum HP', exact: true }).press('Tab')
       await expect(officeFloor(player)).toHaveAttribute('data-max-hp', String(hp))
       await player.getByRole('button', { name: 'Close Arena', exact: true }).click()
-      await walkLobbyTo(player, 'x', 22)
-      await walkLobbyTo(player, 'y', 28)
+      await enterArena(player)
     }
-    await walkLobbyTo(page, 'x', 26)
-    await walkLobbyTo(page, 'x', 27)
-    await walkLobbyTo(bob, 'x', 30)
+    await walkLobbyTo(page, 'y', 31)
+    await walkLobbyTo(page, 'y', 30)
+    await expect(officeFloor(page)).toHaveAttribute('data-player-x', '23.00')
+    await expect(officeFloor(bob)).toHaveAttribute('data-player-y', '27.00')
     await expect(officeFloor(page)).toHaveAttribute('data-arena', 'true')
     await expect(officeFloor(bob)).toHaveAttribute('data-arena', 'true')
     await expect(page.getByLabel('Arena players')).toContainText('Bob: 20/20 HP')
@@ -59,7 +59,7 @@ test('two players choose HP, duel, respawn and stay protected across arena bound
     await expect(officeFloor(bob)).toHaveAttribute('data-hp', '20', { timeout: 6000 })
     expect(Date.now() - knockedOutAt).toBeGreaterThanOrEqual(2000)
     await expect(page.getByLabel('Arena players')).toContainText('Bob: 20/20 HP')
-    await walkLobbyTo(bob, 'x', 32)
+    await walkLobbyTo(bob, 'y', 26)
     await expect(officeFloor(bob)).toHaveAttribute('data-arena', 'false')
     await expect(page.getByLabel('Arena players')).not.toContainText('Bob:')
     const before = await officeFloor(bob).getAttribute('data-hit-count')
@@ -68,8 +68,8 @@ test('two players choose HP, duel, respawn and stay protected across arena bound
     await page.waitForTimeout(1200)
     await expect(officeFloor(bob)).toHaveAttribute('data-hp', '20')
     await expect(officeFloor(bob)).toHaveAttribute('data-hit-count', before!)
-    await walkLobbyTo(bob, 'x', 33)
-    await walkLobbyTo(bob, 'x', 32)
+    await walkLobbyTo(bob, 'y', 25)
+    await walkLobbyTo(bob, 'y', 26)
     await bob.keyboard.press('1')
     await bob.keyboard.press('Space')
     await page.waitForTimeout(1200)

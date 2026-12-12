@@ -9,7 +9,7 @@ describe('office map', () => {
   test('every walkable big-world tile is reachable from spawn, including Office 777, creek, bridges, and portals', () => {
     const layout = officeMap()
     const world = new World(layout)
-    expect([world.width, world.height]).toEqual([48, 36])
+    expect([world.width, world.height]).toEqual([64, 48])
     expect(world.spawnPoints).toHaveLength(15)
     expect(new Set(world.spawnPoints.map((point) => `${point.x},${point.y}`)).size).toBe(15)
     const visited = new Set<string>()
@@ -28,12 +28,9 @@ describe('office map', () => {
       world.isWalkable(index % world.width, Math.floor(index / world.width)),
     ).filter(Boolean).length
     expect(visited.size).toBe(walkable)
-    expect(world.portals).toHaveLength(3)
-    expect(world.portals.map((portal) => portal.id).sort()).toEqual([
-      'personal-base',
-      'qq-farm',
-      'scene-artwork',
-    ])
+    expect(world.portals).toHaveLength(2)
+    expect(world.portalAt(4, 22)).toBeNull()
+    expect(world.portals.map((portal) => portal.id).sort()).toEqual(['personal-base', 'qq-farm'])
     expect(world.zones.map((zone) => zone.label)).toEqual([
       'Office · 777',
       'Product team',
@@ -42,9 +39,12 @@ describe('office map', () => {
       'CX team',
       'Grand plaza',
       'Game boulevard',
-      'Art workshop',
       'Cottage lane',
       'Shallow creek',
+      'Spring orchard',
+      'Summer cove',
+      'Autumn grove',
+      'Winter ridge',
       'PvP arena',
     ])
     const deskObjects = world.objects.filter(
@@ -137,7 +137,7 @@ describe('office map', () => {
       const frameW = Math.min(width, (height * 16) / 9)
       const frameH = (frameW * 9) / 16
       const canvasW = Math.floor(frameW)
-      const canvasH = Math.floor(frameH - 56)
+      const canvasH = Math.floor(frameH)
       const zoom = lobbyCameraZoom(canvasW, canvasH, preferredZoom)
       for (const spawn of world.spawnPoints) {
         const halfW = canvasW / (2 * zoom)

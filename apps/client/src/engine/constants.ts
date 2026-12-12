@@ -17,11 +17,10 @@ const LOBBY_AMBIENT_CONFIG = {
   canopyAngle: 0.02,
   rustlePoolSize: 16,
   rustleLifeMs: 520,
-  breezeCount: 10,
+  breezeCount: 32,
   breezeVx: 0.011,
   breezeVy: 0.005,
   glowSpeed: 0.0026,
-  petalTints: [0xffd7e2, 0xfff3b0, 0xd9f99d],
 } as const
 
 export { LOBBY_AMBIENT_CONFIG, PHASER_CONSTANTS, WALK_CYCLE_FRAMES }

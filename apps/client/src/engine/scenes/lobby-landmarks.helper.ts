@@ -53,7 +53,7 @@ const createLandmarks = (scene: Phaser.Scene, objects: readonly MapObject[], til
     const { x, y, depth } = objectPlacement(object, tileSize)
     const width = object.w * tileSize
     const left = fountain ? 0 : tavern ? 0.17 : 0.21
-    const height = fountain ? 0 : tavern ? 1.07 : 0.98
+    const height = fountain ? 0 : tavern ? 1.06 : 0.97
     const art = scene.add
       .graphics()
       .setPosition(x + left * width, y - height * width)

@@ -3,7 +3,7 @@ import type { AssetLoader } from '@/engine/asset-loader.ts'
 import { PHASER_CONSTANTS } from '@/engine/constants.ts'
 import type { WorldMap } from '@/engine/types.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
-import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
+import type { LobbyTheme, LobbyFloorChunk } from '@/shared/lobby/theme.dto.ts'
 import { DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
 import { LOBBY_LAYOUT, wallPlacement } from './lobby-layout.helper.ts'
 
@@ -26,6 +26,7 @@ class LobbyTileLayer {
   private readonly assetLoader: AssetLoader
   private readonly renderTexture: Phaser.GameObjects.RenderTexture
   private readonly animatedSprites: Phaser.GameObjects.Sprite[] = []
+  private readonly clipped = new Set<string>()
   private readonly chunkImages: Phaser.GameObjects.GameObject[] = []
   private readonly raisedWalls: Phaser.GameObjects.GameObject[] = []
 
@@ -145,12 +146,51 @@ class LobbyTileLayer {
     this.raisedWalls.push(image)
   }
 
+  private clipChunk(chunk: LobbyFloorChunk, texture: string, frameKey?: string | number): string {
+    if (!chunk.clip) return texture
+    const key = `${texture}:clip:${frameKey ?? ''}:${chunk.w}x${chunk.h}:${JSON.stringify(chunk.clip)}`
+    if (this.clipped.has(key)) return key
+    const frame = this.scene.textures.get(texture).get(frameKey)
+    const surface = this.scene.textures.createCanvas(key, frame.cutWidth, frame.cutHeight)
+    if (!surface) return texture
+    const ctx = surface.getContext()
+    ctx.save()
+    ctx.scale(frame.cutWidth / chunk.w, frame.cutHeight / chunk.h)
+    ctx.beginPath()
+    for (const { x, y, w, h, radius } of chunk.clip) {
+      if (radius) ctx.roundRect(x, y, w, h, radius)
+      else ctx.rect(x, y, w, h)
+    }
+    ctx.clip()
+    ctx.drawImage(
+      frame.source.image as CanvasImageSource,
+      frame.cutX,
+      frame.cutY,
+      frame.cutWidth,
+      frame.cutHeight,
+      0,
+      0,
+      chunk.w,
+      chunk.h,
+    )
+    ctx.restore()
+    surface.refresh()
+    this.clipped.add(key)
+    return key
+  }
+
   private renderChunks(theme: LobbyTheme, namespace: string): void {
     for (const chunk of theme.chunks ?? []) {
       const resolved = this.assetLoader.resolveRef(chunk.asset, namespace)
       if (!('texture' in resolved)) continue
+      const key = this.clipChunk(chunk, resolved.texture, resolved.frame)
       const image = this.scene.add
-        .image(chunk.x * this.tileSize, chunk.y * this.tileSize, resolved.texture, resolved.frame)
+        .image(
+          chunk.x * this.tileSize,
+          chunk.y * this.tileSize,
+          key,
+          key === resolved.texture ? resolved.frame : undefined,
+        )
         .setOrigin(0, 0)
         .setDisplaySize(chunk.w * this.tileSize, chunk.h * this.tileSize)
         .setDepth(LOBBY_LAYOUT.depth.floor + 0.5)
@@ -163,6 +203,8 @@ class LobbyTileLayer {
       image.destroy()
     }
     this.chunkImages.length = 0
+    for (const key of this.clipped) this.scene.textures.remove(key)
+    this.clipped.clear()
   }
 
   private destroyRaisedWalls(): void {

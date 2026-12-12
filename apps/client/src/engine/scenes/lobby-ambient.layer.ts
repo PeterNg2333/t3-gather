@@ -1,3 +1,4 @@
+import { SEASON_ART, seasonAt } from '@/shared/lobby/seasons.catalog.ts'
 import type Phaser from 'phaser'
 import { LOBBY_AMBIENT_CONFIG as AMBIENT_CONFIG } from '@/engine/constants.ts'
 import type { LobbyEntity, WorldMap } from '@/engine/types.ts'
@@ -49,6 +50,8 @@ class LobbyAmbientLayer {
   render(swayingSprites: readonly Phaser.GameObjects.Sprite[] = []): void {
     this.destroy()
     this.swaying = swayingSprites
+    for (const sprite of swayingSprites)
+      sprite.setRenderNodeRole('BatchHandler', 'BatchHandlerQuadSingle')
     this.ensureTextures()
     this.meadow = new LobbyMeadowLayer(this.scene, this.world, this.tileSize)
     this.landmarks = createLandmarks(this.scene, this.world.objects, this.tileSize)
@@ -117,11 +120,10 @@ class LobbyAmbientLayer {
   private populateBreeze(): void {
     const widthPx = Math.max(1, this.world.width * this.tileSize)
     const heightPx = Math.max(1, this.world.height * this.tileSize)
-    const { breezeCount, petalTints, textures } = AMBIENT_CONFIG
+    const { breezeCount, textures } = AMBIENT_CONFIG
     for (let index = 0; index < breezeCount; index += 1) {
       const sprite = this.scene.add
         .image((index * 173 + 64) % widthPx, (index * 131 + 160) % heightPx, textures.mote)
-        .setTint(petalTints[index % petalTints.length])
         .setAlpha(0.55)
         .setScale(0.75 + (index % 3) * 0.18)
         .setDepth(LOBBY_LAYOUT.depth.sortBase + this.world.height + 1)
@@ -169,7 +171,12 @@ class LobbyAmbientLayer {
       if (this.world.floorAt(tileX, tileY) !== AMBIENT_CONFIG.meadowFloor) continue
       const worldX = (entity.motion.px + 0.5) * this.tileSize
       const worldY = (entity.motion.py + 0.92) * this.tileSize
-      this.emitRustle(worldX, worldY, entity.motion.facing === 'left' ? 1 : -1, 0xd9f99d)
+      this.emitRustle(
+        worldX,
+        worldY,
+        entity.motion.facing === 'left' ? 1 : -1,
+        SEASON_ART[seasonAt(tileX + 0.5, tileY + 0.5)].shine,
+      )
     }
     for (const id of this.lastTiles.keys()) {
       if (!seen.has(id)) this.lastTiles.delete(id)
@@ -196,13 +203,22 @@ class LobbyAmbientLayer {
     const widthPx = this.world.width * this.tileSize
     const heightPx = this.world.height * this.tileSize
     if (widthPx <= 0 || heightPx <= 0) return
-    for (const petal of this.breeze) {
+    for (const [index, petal] of this.breeze.entries()) {
       const wave = Math.sin(this.elapsed * 0.0018 + petal.phase) * 0.006
       let nextX = petal.sprite.x + AMBIENT_CONFIG.breezeVx * petal.speed * deltaMs
       let nextY = petal.sprite.y + (AMBIENT_CONFIG.breezeVy * petal.speed + wave) * deltaMs
       if (nextX > widthPx) nextX -= widthPx
       if (nextY > heightPx) nextY -= heightPx
+      const season = seasonAt(nextX / this.tileSize, nextY / this.tileSize)
+      const tints = SEASON_ART[season].flecks
+      const tile = this.world.floorAt(
+        Math.floor(nextX / this.tileSize),
+        Math.floor(nextY / this.tileSize),
+      )
+      const indoors = tile === 'floor-carpet' || tile === 'floor-meeting' || tile === 'floor-lounge'
       petal.sprite
+        .setTint(tints[index % tints.length])
+        .setAlpha(!indoors && tile !== null ? 0.55 : 0)
         .setPosition(nextX, nextY)
         .setRotation(Math.sin(this.elapsed * 0.002 + petal.phase) * 0.6)
     }

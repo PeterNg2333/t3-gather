@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { emulatorUid } from '#e2e/support/fx.ts'
-import { officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
+import { enterArena, officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
 import {
   castSkill,
   muteSkills,
@@ -87,12 +87,11 @@ test('skill effects and visuals use local revision caches without teammate Fires
     await waitForSavedSkill(page, skill.name)
     for (const player of [page, remote]) {
       await expect(officeFloor(player)).toHaveAttribute('data-scene-ready', 'true')
-      await walkLobbyTo(player, 'x', 22)
-      await walkLobbyTo(player, 'y', 27)
+      await enterArena(player)
     }
-    await walkLobbyTo(page, 'x', 20)
-    await walkLobbyTo(page, 'x', 21)
-    await walkLobbyTo(remote, 'x', 24)
+    await walkLobbyTo(remote, 'y', 30)
+    await expect(officeFloor(page)).toHaveAttribute('data-player-y', '27.00')
+    await expect(officeFloor(remote)).toHaveAttribute('data-player-y', '30.00')
     await expect(officeFloor(remote)).toHaveAttribute('data-arena', 'true')
     await muteSkills(remote, true)
     const effectPath = `/skillEffects/${casterUid}`
@@ -111,9 +110,8 @@ test('skill effects and visuals use local revision caches without teammate Fires
     await remote.screenshot({ path: testInfo.outputPath('picture-skill-cache.png') })
     await remote.reload()
     await expect(officeFloor(remote)).toHaveAttribute('data-scene-ready', 'true')
-    await walkLobbyTo(remote, 'x', 22)
-    await walkLobbyTo(remote, 'y', 27)
-    await walkLobbyTo(remote, 'x', 24)
+    await enterArena(remote)
+    await walkLobbyTo(remote, 'y', 30)
     await waitForSkillReady(page)
     await castSkill(page)
     await expect(officeFloor(remote)).toHaveAttribute('data-hp', '85')

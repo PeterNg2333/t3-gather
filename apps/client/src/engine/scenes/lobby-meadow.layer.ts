@@ -1,3 +1,4 @@
+import { seasonAt, type Season } from '@/shared/lobby/seasons.catalog.ts'
 import type Phaser from 'phaser'
 import { LOBBY_AMBIENT_CONFIG } from '@/engine/constants.ts'
 import type { LobbyEntity, WorldMap } from '@/engine/types.ts'
@@ -16,12 +17,18 @@ interface GrassStrip {
 }
 
 const grassAt = (world: WorldMap, x: number, y: number) =>
-  world.floorAt(x, y) === LOBBY_AMBIENT_CONFIG.meadowFloor
+  world.floorAt(x, y) === LOBBY_AMBIENT_CONFIG.meadowFloor && world.isWalkable(x, y)
 
 const meadowHeight = (world: WorldMap, x: number, y: number) => {
   const roll = Math.sin(x * 0.59 + y * 0.48) * 0.16 + Math.cos(y * 0.93 - x * 0.48) * 0.13
-  const verge = !grassAt(world, x, y - 1) || !grassAt(world, x - 1, y) || !grassAt(world, x + 1, y)
-  return (verge ? 0.51 : 1.08) + roll
+  const col = Math.floor(x)
+  const row = Math.floor(y)
+  const north = grassAt(world, col, row - 1) ? 1 : y - row
+  const west = grassAt(world, col - 1, row) ? 1 : x - col
+  const south = grassAt(world, col, row + 1) ? 1 : 1 - y + row
+  const east = grassAt(world, col + 1, row) ? 1 : 1 - x + col
+  const edge = Math.min(north, west, east, south + 0.2)
+  return Math.max(0.18, 0.18 + edge * (0.92 + roll) + 0.1 * Math.sin(2.8 * x - 3.6 * y))
 }
 
 class LobbyMeadowLayer {
@@ -34,19 +41,22 @@ class LobbyMeadowLayer {
     private readonly size: number,
   ) {
     const { width, height } = world
-    let textures: string[] | undefined
+    const palettes: Partial<Record<Season, string[]>> = {}
     for (let tile = 0; tile < width * height; tile++) {
       const x = tile % width
       const y = Math.floor(tile / width)
-      if (!grassAt(world, x, y) || !world.isWalkable(x, y) || world.objectAt(x, y)) continue
-      textures ??= meadowTextures(scene)
+      if (!grassAt(world, x, y) || world.objectAt(x, y)) continue
+      const season = seasonAt(x + 0.5, y + 0.5)
+      const textures = (palettes[season] ??= meadowTextures(scene, season))
       const strips: GrassStrip[] = []
-      const heightScale = meadowHeight(world, x, y)
       for (let row = 0; row < MEADOW.rows; row++) {
-        const seed = (Math.imul(tile + 1, 0x9e3779b1) ^ Math.imul(y + row * 41, 0x45d9f3b)) >>> 0
-        const px = x + 0.42 + ((seed >>> 14) % 17) / 100
+        const seed = (Math.imul(x + 1, 0x9e3779b1) ^ Math.imul(y + row * 41, 0x45d9f3b)) >>> 0
+        const px = x + 0.32 + ((seed >>> 14) % 37) / 100
         const py = y + (row + 0.12 + ((seed >>> 19) % 88) / 100) / MEADOW.rows
-        const height = heightScale * (0.88 + ((seed >>> 6) % 24) / 100)
+        const height =
+          meadowHeight(world, px, py) *
+          (0.84 + ((seed >>> 6) % 32) / 100) *
+          (season === 'winter' ? 0.74 : 1)
         const sprite = scene.add
           .image(px * size, py * size, textures[(seed >>> 9) % textures.length], 7)
           .setOrigin(0.5, 0.94)
@@ -79,11 +89,11 @@ class LobbyMeadowLayer {
         if (!strips) continue
         for (const strip of strips) {
           const dx = strip.x - px - 0.5
-          const dy = strip.y - py - 0.94
+          const dy = strip.y - py - 1
           const weight = Math.max(0, 1 - dx * dx * 1.32 - dy * dy * 2.85)
           if (!weight) continue
           const side = Math.abs(dx) > 0.12 ? Math.sign(dx) : facing === 'left' ? -1 : 1
-          const contact = weight * (moving ? 1 : 0.72) * Math.max(0.08, 1 - Math.max(0, dy) * 3.4)
+          const contact = weight * (moving ? 1 : 0.72) * Math.max(0.08, 1 - Math.max(0, dy) * 2.6)
           strip.pressure += Math.max(0, contact - strip.pressure) * response
           strip.lean += (side * weight - strip.lean) * response
         }

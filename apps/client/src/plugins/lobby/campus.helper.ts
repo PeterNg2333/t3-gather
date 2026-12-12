@@ -1,3 +1,4 @@
+import { drawLandscape } from './landscape.helper.ts'
 import type Phaser from 'phaser'
 import { LOBBY_LAYOUT } from '@/engine/scenes/lobby-layout.helper.ts'
 import { CAMPUS_SURFACES } from '@/shared/lobby/campus.catalog.ts'
@@ -22,56 +23,111 @@ const deckTrim = (scene: Phaser.Scene, tileSize: number) => {
   }
 }
 
-const steppingStones = (scene: Phaser.Scene, tileSize: number) => {
-  const art = scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.decorBase + 0.5)
-  const stones = [
-    [40.6, 25.18, 0.76],
-    [40.18, 25.53, 0.65],
-    [40.4, 25.95, 0.54],
-    [40.05, 26.41, 0.4],
-    [8.2, 26.4, 0.77],
-    [8.68, 26.86, 0.6],
-    [9.14, 27.26, 0.72],
-    [9.36, 27.9, 0.48],
-    [9.55, 28.4, 0.61],
-    [9.29, 29, 0.53],
-    [8.91, 29.54, 0.38],
-  ] as const
-  for (const [col, row, size] of stones) {
-    const x = col * tileSize
-    const y = row * tileSize
-    const w = size * tileSize
-    const slope = Math.sin(x) * 0.22
-    const edge = [
-      [-0.45, -0.15],
-      [-0.15, -0.33],
-      [0.31, -0.26],
-      [0.51, 0],
-      [0.24, 0.28],
-      [-0.27, 0.3],
-      [-0.52, 0.1],
-    ] as const
-    art.fillStyle(0x6c5938, 0.2).fillEllipse(x, y + 2, w + 4, w * 0.72)
-    for (const offset of [0, -1.5]) {
-      art.beginPath()
-      for (const [i, [u, v]] of edge.entries()) {
-        const left = x + u * w
-        const top = y + (v + slope * u) * w + offset
-        if (i === 0) art.moveTo(left, top)
-        else art.lineTo(left, top)
-      }
-      art
-        .closePath()
-        .fillStyle(offset ? 0xe5d6b6 : 0xb49a79)
-        .fillPath()
-    }
-    art.lineStyle(1, 0xa28e6b, 0.84).strokePath()
+const creekMouth = (scene: Phaser.Scene, size: number) => {
+  const art = scene.add
+    .graphics()
+    .setDepth(LOBBY_LAYOUT.depth.decorBase - 0.1)
+    .setPosition(34 * size, 13.43 * size)
+    .setScale(size / 32)
+  art.fillStyle(0x4b3a2f, 0.21).fillEllipse(1, 2, 80, 17)
+  art.fillStyle(0x44382b).fillEllipse(0, 0, 62, 28)
+  art.fillStyle(0x31564f).fillEllipse(0, 3, 49, 18)
+  art.fillStyle(0x44847b).fillEllipse(0, 6, 43, 14)
+  art.fillStyle(0x83bdb4, 0.9).fillEllipse(1, 10, 38, 12)
+  for (let i = 0; i < 11; i++) {
+    const start = Math.PI * (1 + i / 11)
+    const end = start + Math.PI / 11
+    const points = [
+      [25, 12, start],
+      [37, 22, start],
+      [37, 22, end],
+      [25, 12, end],
+    ].map(([rx, ry, a]) => ({ x: rx * Math.cos(a), y: ry * Math.sin(a) + 2 }))
+    art.fillStyle([0xbba383, 0xd1b898, 0xc8b092][i % 3]).lineStyle(1.2, 0x735a44)
+    art.beginPath().moveTo(points[0].x, points[0].y)
+    for (const point of points.slice(1)) art.lineTo(point.x, point.y)
+    art.closePath().fillPath().strokePath()
+    art
+      .lineStyle(1, 0xffe3b8)
+      .lineBetween(points[1].x, points[1].y + 1.5, points[2].x, points[2].y + 1.5)
   }
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const sx = sign * (30 + i * 2)
+      const sy = i * 5
+      art.fillStyle(0xbca182).fillRoundedRect(sx - 6, sy, 12, 6, 2)
+      art.lineStyle(1, 0x735a44).strokeRoundedRect(sx - 6, sy, 12, 6, 2)
+      art.lineStyle(1, 0xecd8b5).lineBetween(sx - 4, sy + 1.5, sx + 4, sy + 1.5)
+    }
+    for (let i = 0; i < 5; i++) {
+      const sx = sign * (25 + 3 * i)
+      const sy = 16 + (i % 3) * 3
+      art.fillStyle(0x675a37, 0.35).fillEllipse(sx, sy + 2, 10, 6)
+      art.fillStyle(i % 2 ? 0xb0a493 : 0xafa282).fillEllipse(sx, sy, 9, 6)
+      art.fillStyle(0xe5daba).fillEllipse(sx - 1, sy - 1, 6, 3)
+    }
+  }
+  for (const [x, y, w] of [
+    [-12, 9, 6],
+    [2, 8, 9],
+    [-5, 13, 8],
+    [11, 14, 4],
+    [-10, 17, 4],
+  ])
+    art.lineStyle(1, 0xeefff2, 0.74).lineBetween(x, y, x + w, y)
+}
+
+const riverDelta = (scene: Phaser.Scene, size: number) => {
+  const bank = scene.add
+    .graphics()
+    .setScale(size / 32)
+    .setPosition(34 * size, 36 * size)
+    .setDepth(LOBBY_LAYOUT.depth.floor + 0.6)
+  const foam = scene.add
+    .graphics()
+    .setScale(size / 32)
+    .setPosition(34 * size, 36 * size)
+    .setDepth(LOBBY_LAYOUT.depth.floor + 0.7)
+  for (let i = 0; i < 24; i++) {
+    const x = (i - 12) * 2
+    const wave = Math.sin(i * 0.58) * 2 + Math.sin(i * 1.29)
+    const depth = 15 - Math.abs(x) * 0.28 + wave
+    bank.fillStyle(0x6cc1b8, 0.83).fillRect(x, -3 + wave, 2, depth + 3)
+    bank.fillStyle(0x8bd3c8, 0.54).fillRect(x, -6 + wave, 2, 6 + wave)
+    bank.fillStyle(0x4cabb0, 0.41).fillRect(x, depth + wave - 3, 2, 4 + wave)
+    if (i % 3 === 0) foam.fillStyle(0xe0fff5, 0.84).fillEllipse(x, 4 + wave, 4 + (i % 5), 2)
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const x = side * (22 + i * 3)
+      const y = 1 + i * 1.5 - Math.sin(i * 2.6) * 3
+      const w = 10 + Math.cos(i * 2.7) * 4
+      bank.fillStyle(0x446866, 0.45).fillEllipse(x, y + 2, w + 3, 6)
+      bank.fillStyle(0x887d69).fillEllipse(x, y, w, 8)
+      bank.fillStyle(0xcbbca1).fillEllipse(x - 0.6, y - 1.9, w - 1, 6)
+      bank.fillStyle(0xede1c4).fillEllipse(x - 1.3, y - 3, w * 0.55, 2.7)
+    }
+    foam
+      .fillStyle(0xe7fff7, 0.76)
+      .fillEllipse(side * 13, 12, 8, 1.7)
+      .fillEllipse(side * 7, 17, 6, 1.4)
+  }
+  scene.tweens.add({
+    targets: foam,
+    y: 36 * size + 4,
+    alpha: 0.24,
+    duration: 825,
+    ease: 'Sine.InOut',
+    yoyo: true,
+    repeat: -1,
+  })
 }
 
 const drawCampusPaths = (scene: Phaser.Scene, tileSize: number) => {
+  drawLandscape(scene, tileSize)
+  riverDelta(scene, tileSize)
   deckTrim(scene, tileSize)
-  steppingStones(scene, tileSize)
+  creekMouth(scene, tileSize)
 }
 
 export { drawCampusPaths }

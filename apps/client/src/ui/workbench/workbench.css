@@ -18,3 +18,8 @@
   min-height: 0;
   background: var(--surface);
 }
+
+.gather-workbench[data-office='true'] > .gather-bar {
+  position: absolute;
+  inset: auto 0 0;
+}

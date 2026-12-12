@@ -132,6 +132,13 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
     time: { now: 0, delayedCall: vi.fn() },
     tweens: { add: vi.fn(), killTweensOf: vi.fn() },
     textures: {
+      createCanvas: vi.fn((key: string, width: number, height: number) => {
+        frameTotals.set(key, 1)
+        const context = createFake('canvasContext', {
+          createImageData: () => ({ data: new Uint8ClampedArray(width * height * 4) }),
+        })
+        return createFake('canvasTexture', { getContext: () => context })
+      }),
       exists: vi.fn((key: string) => frameTotals.has(key)),
       remove: vi.fn((key: string) => frameTotals.delete(key)),
       get: vi.fn((key: string) => {

@@ -4,6 +4,9 @@ import { mountBackgroundScene } from '@/engine/background-scene.helper.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { describeLobby } from './lobby.helper.ts'
 
+const ABOVE_CHAT = 'bottom-[max(78px,calc(70px+env(safe-area-inset-bottom)))]'
+const COMPUTER_PANEL =
+  'absolute right-3 flex max-w-[min(18rem,calc(100%-1.5rem))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl'
 const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
   const container = useRef<HTMLDivElement>(null)
   const status = useRef<HTMLOutputElement>(null)
@@ -73,17 +76,19 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
       <div ref={container} aria-label="Office floor" className="absolute inset-0" />
       <output ref={arenaPlayers} aria-label="Arena players" className="sr-only" />
       <output ref={farmingPlayers} aria-label="Farming players" className="sr-only" />
-      <div className="pointer-events-none absolute bottom-3 left-3 rounded-xl bg-black/65 px-3 py-2 text-xs text-white">
+      <div
+        className={
+          'pointer-events-none absolute left-3 max-w-[calc(100%-1.5rem)] rounded-xl bg-black/65 px-3 py-2 text-xs text-white ' +
+          ABOVE_CHAT
+        }
+      >
         <output ref={status} aria-label="Office status">
           Loading office…
         </output>
         <p ref={waypoint} aria-label="Located teammate" />
       </div>
       {interfaceId === 'computer' && (
-        <section
-          aria-label="Computer interaction"
-          className="absolute right-3 bottom-3 flex max-w-[min(18rem,calc(100%-1.5rem))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl"
-        >
+        <section aria-label="Computer interaction" className={COMPUTER_PANEL + ' ' + ABOVE_CHAT}>
           <span>Computer</span>
           <button
             type="button"

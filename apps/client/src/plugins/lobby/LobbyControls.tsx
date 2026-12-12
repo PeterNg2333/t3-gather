@@ -163,7 +163,7 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
           art={art}
         />
         {panel && (
-          <div className="absolute inset-0 grid place-items-center pt-[clamp(22px,3cqw,36px)]">
+          <div className="absolute inset-0 grid place-items-center pt-[clamp(39px,7.2cqw,52px)] pb-[max(70px,calc(62px+env(safe-area-inset-bottom)))]">
             {panel !== 'preview' && (
               <div
                 aria-hidden

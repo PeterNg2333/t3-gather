@@ -18,7 +18,7 @@
     "controlledFailureCase": "Layout assertions fail if lobby controls overflow or clip outside the 16:9 frame on compact viewports.",
     "snapshotAccounts": ["carol@example.com"],
     "status": "updated",
-    "driftReason": "The deck adds the existing floor-hall-hd artwork to the exact list of expected map chunks. The responsive browser tests stay unchanged.",
-    "changeNote": "Connect the tavern, workshop and cottages to the street. Animate layered grass, footprints, the fountain and chimneys. Keep existing portals, avatar controls, bridges and the river usable."
+    "driftReason": "Office chat now floats inside the complete canvas. Check the bottom edge and both exposed sides instead of requiring an empty row. Enter the arena through its gate and open Scene artwork from Settings.",
+    "changeNote": "The continuous 64 by 48 Office has four seasonal regions, connected trails, a mountain ridge, a pier, a creek outlet and a transparent arena with blocked stands. Check floating chat, walking, grass, water and game entrances."
   }
 }

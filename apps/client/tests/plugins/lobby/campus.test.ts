@@ -3,6 +3,9 @@ import { LOBBY_AMBIENT_CONFIG } from '@/engine/constants.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import { LobbyAmbientLayer } from '@/engine/scenes/lobby-ambient.layer.ts'
 import { World } from '@/engine/world.ts'
+import { LobbyNavigation } from '@/plugins/lobby/navigation.service.ts'
+import { findPath } from '@/engine/pathfinding.helper.ts'
+import { ARENA, ARENA_ROWS, inArena } from '@/shared/lobby/arena/arena.helper.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
 import { LobbyMeadowLayer } from '@/engine/scenes/lobby-meadow.layer.ts'
 import { sortDepth } from '@/engine/scenes/lobby-layout.helper.ts'
@@ -28,28 +31,36 @@ const fixture = () => {
 }
 
 describe('Campus scenery', () => {
-  test('the café, lounge, booth and cottage connect to the street without grass through their floors', () => {
+  test('the café, booth and cottage connect to the street without grass through their floors', () => {
     const { world } = fixture()
     for (const [x, y] of [
       [7, 16],
-      [10, 22],
-      [11, 24],
-      [6, 22],
+      [8, 16],
     ] as const)
       expect(world.floorAt(x, y)).toBe('floor-deck')
     for (const [x, y] of [
       [18, 21],
-      [11, 20],
+
       [40, 21],
       [41, 24],
       [23, 22],
     ] as const)
       expect(world.floorAt(x, y)).toBe('floor-road-v')
+    expect(world.floorAt(9, 22)).toBe('floor-trail')
     expect(world.floorAt(12, 30)).toBe(LOBBY_AMBIENT_CONFIG.meadowFloor)
     expect(world.floorAt(12, 18)).toBe('floor-road-h')
     for (let x = 4; x <= 35; x++) expect(world.isWalkable(x, 17)).toBe(true)
     for (let y = 22; y <= 26; y++) expect(world.isWalkable(36, y)).toBe(true)
-    expect(world.objects.find((o) => o.id === 'workshop-desk')?.interaction?.kind).toBe('seat')
+    expect(
+      world.objects.some(
+        (o) => ['sofa', 'armchair'].includes(o.asset) || o.id?.startsWith('workshop-'),
+      ),
+    ).toBe(false)
+    expect(world.objectAt(1, 2)?.id).toBe('tree-104')
+    expect(world.objectAt(1, 24)?.id).toBe('cherry-tree-106')
+    const ids = world.objects.flatMap((object) => (object.id ? [object.id] : []))
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(world.floorAt(10, 22)).toBe('floor-grass')
     for (const object of world.objects.filter((o) => o.solid)) {
       for (let i = 0; i < object.w * object.h; i++) {
         const x = object.x + (i % object.w)
@@ -57,6 +68,52 @@ describe('Campus scenery', () => {
         expect(world.tileAt(x, y)).not.toBe('wall')
         expect(world.objectAt(x, y)?.id).toBe(object.id)
       }
+    }
+  })
+
+  test('arena seats, fences and barrels block movement from both sides while the gate stays open', () => {
+    const { world } = fixture()
+    for (const row of ARENA_ROWS) expect(row).toHaveLength(ARENA.w)
+    for (const x of [16, 17, 18, 29, 30, 31]) {
+      for (let y = 27; y <= 32; y++) {
+        expect(world.isWalkable(x, y)).toBe(false)
+        expect(inArena({ x, y })).toBe(false)
+      }
+    }
+    for (const [x, y] of [
+      [21, 29],
+      [26, 29],
+      [27, 29],
+      [26, 31],
+      [23, 32],
+      [22, 27],
+      [25, 27],
+    ] as const)
+      expect(findPath(world, world.spawn, { x, y })).toBeNull()
+    const west = { x: 15, y: 30 }
+    expect(world.step(west, 'right')).toEqual(west)
+    expect(world.step({ x: 32, y: 30 }, 'left')).toEqual({ x: 32, y: 30 })
+    const route = findPath(world, west, { x: 24, y: 30 })!
+    expect(route.some(({ x, y }) => (x === 23 || x === 24) && y === 27)).toBe(true)
+    expect(route.every(({ x, y }) => world.isWalkable(x, y))).toBe(true)
+    expect(inArena(west)).toBe(false)
+    const nav = new LobbyNavigation(world, west, vi.fn())
+    expect(nav.teleport({ x: 16, y: 30 })).toBe(false)
+    nav.knockback({ x: 1, y: 0 }, 3)
+    nav.update(400, null)
+    expect(nav.tile).toEqual(west)
+  })
+
+  test('a desk and its chair lead to the same seated tile instead of the aisle in front of the wall', () => {
+    const { world } = fixture()
+    for (const y of [8, 9]) {
+      const arrived = vi.fn()
+      const nav = new LobbyNavigation(world, { x: 17, y: 10 }, arrived)
+      const target = world.objectAt(17, y)!
+      nav.walkTo({ x: 17, y }, target)
+      for (let i = 0; i < 10; i++) nav.update(80, null)
+      expect(nav.tile).toEqual({ x: 17, y: 9 })
+      expect(arrived).toHaveBeenCalledWith(target)
     }
   })
 
@@ -77,7 +134,7 @@ describe('Campus scenery', () => {
     expect(flattened()).toHaveLength(0)
     for (let i = 0; i < 6; i++) {
       a.motion.px = 12 + i * 0.16
-      b.motion.px = 15 - i * 0.16
+      b.motion.px = 14 - i * 0.16
       a.motion.py = b.motion.py = 30.1
       layer.update(40, [a, b])
     }
@@ -86,8 +143,9 @@ describe('Campus scenery', () => {
     expect(touched.some((image) => image.depth < sortDepth(31.1))).toBe(true)
     expect(touched.some((image) => image.depth > sortDepth(31.1))).toBe(true)
     a.motion.py = 18
-    b.motion.px = 13
-    b.motion.py = 23
+    b.motion.px = 7
+    b.motion.py = 17
+    expect(world.floorAt(b.motion.px, b.motion.py)).toBe('floor-deck')
     layer.update(100, [a, b])
     expect(flattened().length).toBeGreaterThan(0)
     for (let i = 0; i < 10; i++) layer.update(100, [a, b])
