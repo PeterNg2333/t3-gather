@@ -1,10 +1,13 @@
 const LOBBY_CONFIG = {
   pluginId: 'lobby',
   peopleId: 'people',
-  width: 32,
-  height: 24,
+  width: 48,
+  height: 36,
   bubbleMs: 5000,
   locateMs: 8000,
+  riverFloorKey: 'floor-river',
+  riverWetDurationMs: 3000,
+  farmPresenceOrigin: { x: 4, y: 17 },
   avatarIds: Array.from({ length: 8 }, (_, index) => `avatar-${index + 1}`),
 } as const
 

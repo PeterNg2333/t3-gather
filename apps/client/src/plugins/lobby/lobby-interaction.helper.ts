@@ -29,6 +29,17 @@ const runObjectInteraction = (object: MapObject, state: InteractionContext): voi
     if (game) state.ctx.host.launchGame(game.id, game.defaultRoomId)
     return
   }
+  if (action.kind === 'warp') {
+    state.setPose(undefined, 0)
+    if (state.navigation?.teleport(action.to, action.facing ?? 'down')) {
+      const now = state.session.presence.now()
+      state.entities.bubbles.set(state.session.me.uid, {
+        text: `✨ ${action.label}`,
+        until: now + LOBBY_CONFIG.bubbleMs,
+      })
+    }
+    return
+  }
   const now = state.session.presence.now()
   state.setPose(
     action.action ?? (action.kind === 'seat' ? 'seated' : undefined),

@@ -28,6 +28,7 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
       element.dataset.playerX = motion.px.toFixed(2)
       element.dataset.playerY = motion.py.toFixed(2)
       element.dataset.frozen = String(state.frozen)
+      element.dataset.wet = String(state.wet)
       element.dataset.lastHit = state.lastHit ?? ''
       element.dataset.hitCount = String(state.hitCount)
       element.dataset.arena = String(state.arena.active)

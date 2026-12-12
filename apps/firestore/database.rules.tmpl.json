@@ -88,10 +88,10 @@
         },
         "m": { ".validate": "newData.isBoolean()" },
         "mount": {
-          ".validate": "newData.val() === 'horse' && !newData.parent().child('arena').exists() && !(newData.parent().child('x').val() >= 10.5 && newData.parent().child('x').val() < 20.5 && newData.parent().child('y').val() >= 16.5 && newData.parent().child('y').val() < 21.5)"
+          ".validate": "newData.val() === 'horse' && !newData.parent().child('arena').exists() && !(newData.parent().child('x').val() >= 15.5 && newData.parent().child('x').val() < 31.5 && newData.parent().child('y').val() >= 24.5 && newData.parent().child('y').val() < 33.5)"
         },
         "arena": {
-          ".validate": "newData.hasChildren(['hp', 'maxHp']) && newData.parent().child('x').val() >= 11 && newData.parent().child('x').val() < 21 && newData.parent().child('y').val() >= 17 && newData.parent().child('y').val() < 22",
+          ".validate": "newData.hasChildren(['hp', 'maxHp']) && newData.parent().child('x').val() >= 15.5 && newData.parent().child('x').val() < 31.5 && newData.parent().child('y').val() >= 24.5 && newData.parent().child('y').val() < 33.5",
           "hp": {
             ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= newData.parent().child('maxHp').val()"
           },

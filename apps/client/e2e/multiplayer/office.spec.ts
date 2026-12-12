@@ -46,8 +46,10 @@ test('eight Google players walk, throw, and exchange group and private messages'
     )
     const shooter = pages[shooterIndex]
     const victim = pages[victimIndex]
-    await walkTo(shooter, 'x', 20)
-    await walkTo(victim, 'x', 23)
+    await walkTo(shooter, 'y', 17)
+    await walkTo(victim, 'y', 17)
+    await walkTo(shooter, 'x', 26)
+    await walkTo(victim, 'x', 29)
     const shooterX = Math.round(await position(shooter, 'x'))
     const shooterY = Math.round(await position(shooter, 'y'))
     console.info('Multiplayer movement completed.')

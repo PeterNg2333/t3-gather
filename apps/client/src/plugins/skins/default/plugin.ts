@@ -12,21 +12,22 @@ import { officeAppearance } from './appearance.catalog.ts'
 const defaultSkin = defineSkin({
   kind: 'skin',
   id: 'default',
-  name: 'Studio Daylight',
+  name: 'Sunlit 777 Campus',
   tokens: {
-    '--surface': '#1e293b',
-    '--surface-muted': '#334155',
-    '--text': '#f8fafc',
-    '--accent': '#38bdf8',
+    '--surface': '#2d241e',
+    '--surface-muted': '#42352c',
+    '--text': '#fdf8f0',
+    '--accent': '#f59e0b',
   },
   lobby: {
     tileSize: 32,
     manifest: officeManifest,
-    floor: { asset: 'floor-hall-hd' },
+    floor: { asset: 'tile-meadow' },
     floors: officeFloors,
     chunks: officeChunks,
-    wall: { asset: 'wall-top-hd' },
-    wallFace: { asset: 'wall-face-hd' },
+    wall: { asset: 'tile-meadow' },
+    wallFace: { asset: 'tile-meadow' },
+    wallHeight: 0,
     portal: { animation: 'portal-spin' },
     portals: {
       'qq-farm': { animation: 'portal-spin' },
@@ -55,8 +56,8 @@ const defaultSkin = defineSkin({
       },
     },
     zoom: 1.5,
-    background: '#2b241f',
-    nameTag: { color: '#f8fafc', background: '#1e293b' },
+    background: '#7ea84f',
+    nameTag: { color: '#fffdf7', background: '#3a2d24' },
   },
 })
 

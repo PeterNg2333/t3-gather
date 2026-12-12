@@ -4,9 +4,10 @@ import { officeMap } from '@/plugins/lobby/office.map.ts'
 import { aimedAngle, facingAngle, nearbyPortal, spawnFor } from '@/plugins/lobby/lobby.helper.ts'
 
 describe('office map', () => {
-  test('every walkable office tile is reachable from spawn, including the farm portal', () => {
-    const world = new World(officeMap())
-    expect([world.width, world.height]).toEqual([32, 24])
+  test('every walkable big-world tile is reachable from spawn, including Office 777, creek, bridges, and portals', () => {
+    const layout = officeMap()
+    const world = new World(layout)
+    expect([world.width, world.height]).toEqual([48, 36])
     expect(world.spawnPoints).toHaveLength(15)
     expect(new Set(world.spawnPoints.map((point) => `${point.x},${point.y}`)).size).toBe(15)
     const visited = new Set<string>()
@@ -26,17 +27,61 @@ describe('office map', () => {
     ).filter(Boolean).length
     expect(visited.size).toBe(walkable)
     expect(world.portals).toHaveLength(3)
-    expect(world.portals[0].id).toBe('qq-farm')
-    expect(world.zones.map((zone) => zone.label)).toEqual([
-      'Product team',
-      'CX team',
-      'Lounge',
-      'Cafe',
-      'Garden',
-      'Art workshop',
-      'PvP arena',
-      'Personal bases',
+    expect(world.portals.map((portal) => portal.id).sort()).toEqual([
+      'personal-base',
+      'qq-farm',
+      'scene-artwork',
     ])
+    expect(world.zones.map((zone) => zone.label)).toEqual([
+      'Office · 777',
+      'Product team',
+      'Meeting room',
+      'Pantry',
+      'CX team',
+      'Grand plaza',
+      'Game boulevard',
+      'Art workshop',
+      'Cottage lane',
+      'Shallow creek',
+      'PvP arena',
+    ])
+    const deskObjects = world.objects.filter(
+      (object) => object.asset.startsWith('desk-') && object.asset !== 'desk-plain',
+    )
+    expect(deskObjects).toHaveLength(30)
+    const deskAssets = new Set(deskObjects.map((object) => object.asset))
+    expect([...deskAssets].sort()).toEqual([
+      'desk-boba',
+      'desk-cx',
+      'desk-design',
+      'desk-pc',
+      'desk-pm',
+      'desk-ultrawide',
+    ])
+    expect(world.floorAt(33, 22)).toBe('floor-river')
+    expect(world.isWalkable(33, 22)).toBe(true)
+    expect(world.floorAt(33, 18)).toBe('floor-bridge')
+    expect(world.isWalkable(33, 18)).toBe(true)
+    expect(
+      world.objects.filter((object) => object.asset === 'rug' && object.layer === 'floor'),
+    ).toHaveLength(5)
+    for (const asset of [
+      'plaza-fountain',
+      'cherry-tree',
+      'cafe-umbrella',
+      'gachapon',
+      'notice-board',
+      'flower-planter',
+      'treehouse',
+      'picnic-blanket',
+    ]) {
+      expect(world.objects.some((object) => object.asset === asset)).toBe(true)
+    }
+    for (const object of world.objects) {
+      if (object.interaction?.kind === 'warp') {
+        expect(world.isWalkable(object.interaction.to.x, object.interaction.to.y)).toBe(true)
+      }
+    }
     for (const uid of Array.from({ length: 15 }, (_, index) => `member-${index}`)) {
       const point = spawnFor(uid, world)
       expect(world.isWalkable(point.x, point.y)).toBe(true)
@@ -45,9 +90,10 @@ describe('office map', () => {
 
   test('portal prompts require standing on or immediately beside the portal', () => {
     const world = new World(officeMap())
-    const portal = world.portals[0].tiles[0]
-    expect(nearbyPortal(world, { x: portal.x, y: portal.y - 1 })?.id).toBe('qq-farm')
-    expect(nearbyPortal(world, { x: portal.x - 1, y: portal.y - 1 })).toBeNull()
+    const farmPortal = world.portals.find((portal) => portal.id === 'qq-farm')!
+    const tile = farmPortal.tiles[0]
+    expect(nearbyPortal(world, { x: tile.x, y: tile.y + 1 })?.id).toBe('qq-farm')
+    expect(nearbyPortal(world, { x: tile.x - 1, y: tile.y + 1 })).toBeNull()
     expect(nearbyPortal(world, world.spawn)).toBeNull()
   })
 

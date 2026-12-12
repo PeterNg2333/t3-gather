@@ -44,7 +44,7 @@ import type {
   ObjectPresetBinding,
 } from '@/shared/lobby/object-interaction.dto.ts'
 
-export interface ActiveObjectInteraction {
+interface ActiveObjectInteraction {
   skinId: string
   binding: ObjectPresetBinding
   preset: ObjectPreset
@@ -54,7 +54,7 @@ export interface ActiveObjectInteraction {
   pose: GridPosition
 }
 
-export const DEFAULT_LAYOUT = officeMap()
+const DEFAULT_LAYOUT = officeMap()
 
 abstract class LobbyCoreService {
   world: World
@@ -65,6 +65,7 @@ abstract class LobbyCoreService {
   protected navigation: LobbyNavigation | null = null
   protected readonly entities: LobbyEntities
   protected actionUntil = 0
+  protected wetUntil = 0
   protected readonly artwork: SceneArtwork
   protected baseLayout: LobbyLayout | null = null
   protected stopPresence: Dispose = () => {}
@@ -214,6 +215,7 @@ abstract class LobbyCoreService {
     if (now >= this.actionUntil) this.action = undefined
     const frozen = this.combat.isFrozen(now)
     const motion = this.frameMotion(deltaMs * this.combat.speed(now), direction, frozen)
+    const wet = this.stepWet(motion, now)
     const previous = this.get().arena
     const active = inArena({ x: motion.px, y: motion.py })
     if (active && motion.mount) {
@@ -232,6 +234,7 @@ abstract class LobbyCoreService {
       motion,
       arena,
       frozen,
+      wet,
       ...(view.effects ? { effects: view.effects } : {}),
       portal: nearbyPortal(this.world, navigation.tile)?.id ?? null,
       routeTarget: navigation.target,
@@ -249,6 +252,14 @@ abstract class LobbyCoreService {
 
   protected entity(uid: string | undefined): LobbyEntity | undefined {
     return this.get().entities.find((entity) => entity.id === uid)
+  }
+
+  private stepWet(motion: MotionState, now: number): boolean {
+    const inRiver =
+      this.world.floorAt(Math.round(motion.px), Math.round(motion.py)) ===
+      LOBBY_CONFIG.riverFloorKey
+    if (inRiver) this.wetUntil = Math.max(this.wetUntil, now + LOBBY_CONFIG.riverWetDurationMs)
+    return inRiver || now < this.wetUntil
   }
 
   protected frameMotion(
@@ -364,4 +375,5 @@ abstract class LobbyCoreService {
   }
 }
 
-export { LobbyCoreService }
+export { DEFAULT_LAYOUT, LobbyCoreService }
+export type { ActiveObjectInteraction }

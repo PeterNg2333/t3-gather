@@ -14,6 +14,7 @@ import { clamp } from '@/shared/helpers/index.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { ThemeResolver } from '@/shared/lobby/theme.resolver.ts'
 import type { ProjectileKind } from '@/shared/types.ts'
+import { LobbyAmbientLayer } from './lobby-ambient.layer.ts'
 import { LobbyDecorLayer } from './lobby-decor.layer.ts'
 import { LobbyFxLayer } from './lobby-fx.layer.ts'
 import { LobbyEntityLayer } from './lobby-entity.layer.ts'
@@ -24,7 +25,6 @@ import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
 import { LobbyCombatLayer } from './lobby-combat.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
-import type { StatueLook } from './statue-look.helper.ts'
 import { lobbyCameraZoom } from './lobby-camera.helper.ts'
 
 const LOBBY_SCENE_CONFIG = {
@@ -43,6 +43,7 @@ const LOBBY_SCENE_CONFIG = {
 interface LobbyLayers {
   tiles: LobbyTileLayer
   decor: LobbyDecorLayer
+  ambient: LobbyAmbientLayer
   reactions: LobbyReactionLayer
   entities: LobbyEntityLayer
   projectiles: LobbyProjectileLayer
@@ -64,7 +65,6 @@ class LobbyScene extends Phaser.Scene {
 
   private layers: LobbyLayers | null = null
   private latestEntities: readonly LobbyEntity[] = []
-  private latestStatueLooks: ReadonlyMap<string, StatueLook> = new Map()
   private isShutdown = false
 
   constructor(
@@ -101,13 +101,8 @@ class LobbyScene extends Phaser.Scene {
     const reactions = new LobbyReactionLayer(this, this.tileSize)
     this.layers = {
       tiles: new LobbyTileLayer(this, world, this.tileSize, this.assetLoader),
-      decor: new LobbyDecorLayer(
-        this,
-        world,
-        this.tileSize,
-        this.assetLoader,
-        this.config.getPersonalAppearance,
-      ),
+      decor: new LobbyDecorLayer(this, world, this.tileSize, this.assetLoader),
+      ambient: new LobbyAmbientLayer(this, world, this.tileSize),
       reactions,
       entities: new LobbyEntityLayer(
         this,
@@ -123,7 +118,6 @@ class LobbyScene extends Phaser.Scene {
       combat: new LobbyCombatLayer(this, this.tileSize),
     }
 
-    this.layers.decor.setStatueLooks(this.latestStatueLooks)
     this.applyThemeVisuals(this.layers)
     this.layers.entities.sync(this.latestEntities, this.activeNamespace)
 
@@ -150,7 +144,15 @@ class LobbyScene extends Phaser.Scene {
       }))
       layers.projectiles.update(clampedDelta, targets, this.config.onProjectileHit)
     }
+    for (const entity of this.latestEntities) {
+      const tileX = Math.round(entity.motion.px)
+      const tileY = Math.round(entity.motion.py)
+      if (this.config.world.floorAt(tileX, tileY) === 'floor-river') {
+        layers.reactions.wade(entity.id, layers.entities.spriteOf(entity.id))
+      }
+    }
     layers.reactions.update()
+    layers.ambient.update(clampedDelta, this.latestEntities)
     layers.entities.layout(this.activeNamespace)
     layers.combat.update((entityId) => layers.entities.spriteOf(entityId))
   }
@@ -158,11 +160,6 @@ class LobbyScene extends Phaser.Scene {
   setEntities(entities: readonly LobbyEntity[]): void {
     this.latestEntities = entities
     this.layers?.entities.sync(entities, this.activeNamespace)
-  }
-
-  setStatueLooks(looks: ReadonlyMap<string, StatueLook>): void {
-    this.latestStatueLooks = looks
-    this.layers?.decor.setStatueLooks(looks)
   }
 
   spawnProjectile(launch: ProjectileLaunch): void {
@@ -245,6 +242,7 @@ class LobbyScene extends Phaser.Scene {
     layers.combat.clear()
     layers.tiles.render(theme, this.activeNamespace)
     layers.decor.render(theme, this.activeNamespace, zoom)
+    layers.ambient.render(layers.decor.swayingSprites())
     layers.entities.setTheme(
       { ...this.config.avatarPresets, ...theme.avatars },
       theme.nameTag,
@@ -305,6 +303,7 @@ class LobbyScene extends Phaser.Scene {
     layers?.fx.clear()
     layers?.combat.clear()
     layers?.entities.destroy()
+    layers?.ambient.destroy()
     layers?.decor.destroy()
     layers?.tiles.destroy()
 

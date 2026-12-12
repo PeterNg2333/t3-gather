@@ -3,7 +3,6 @@ import { DirectionInput } from '@/engine/input.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
-import { statueLooks } from './statue-layout.helper.ts'
 
 const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {
   container.dataset.sceneReady = 'false'
@@ -57,11 +56,6 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     onPointerDown: (point) => lobby.click(point),
     onProjectileHit: (uid, kind, direction, launch) => lobby.hit(uid, kind, direction, launch),
   })
-  const syncStatues = () => scene.setStatueLooks(statueLooks(sceneWorld.objects, ctx.team.get()))
-  syncStatues()
-  const stopTeam = sceneWorld.objects.some((object) => object.statue?.memberUid)
-    ? ctx.team.subscribe(syncStatues)
-    : () => {}
   const handle = new PhaserHost(container, {
     scenes: [scene],
     label: 'Office map',
@@ -90,7 +84,6 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     () => {},
   )
   return () => {
-    stopTeam()
     stopHost()
     detach?.()
     input?.destroy()

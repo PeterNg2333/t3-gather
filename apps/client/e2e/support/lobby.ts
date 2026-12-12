@@ -51,10 +51,9 @@ const walkLobbyTo = async (page: Page, axis: 'x' | 'y', target: number): Promise
 }
 
 const openArtWorkshop = async (page: Page): Promise<void> => {
-  await walkLobbyTo(page, 'x', 20)
-  await walkLobbyTo(page, 'y', 16)
-  await walkLobbyTo(page, 'x', 4)
   await walkLobbyTo(page, 'y', 17)
+  await walkLobbyTo(page, 'x', 4)
+  await walkLobbyTo(page, 'y', 21)
   await expect(page.getByLabel('Office status')).toHaveText('Press E to open Art workshop')
   await page.keyboard.press('e')
   await expect(page.getByRole('dialog', { name: 'Scene artwork', exact: true })).toBeVisible()

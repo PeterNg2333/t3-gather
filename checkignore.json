@@ -126,17 +126,7 @@
           },
           "skins": {
             "/": {
-              "pokemon": {
-                "$accepts": ["*.ts"],
-                "/": { "assets": { "$accepts": ["*.svg"], "/": {} } }
-              },
               "default": {
-                "$accepts": ["*.ts"],
-                "/": {
-                  "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }
-                }
-              },
-              "dev-night": {
                 "$accepts": ["*.ts"],
                 "/": {
                   "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }

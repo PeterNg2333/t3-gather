@@ -7,38 +7,64 @@ const urls = import.meta.glob<string>('./assets/*.{png,webp}', {
   import: 'default',
 })
 
-const FLOOR_KEYS = ['hall', 'carpet', 'lounge', 'meeting', 'grass'] as const
+const PIXEL_FLOOR_KEYS = ['hall', 'carpet', 'lounge', 'meeting', 'grass'] as const
 const HD_WEBP_KEYS = [
+  'tile-meadow',
   'floor-hall-hd',
   'wall-face-hd',
   'wall-top-hd',
-  'chunk-office-product',
-  'chunk-office-cx',
-  'chunk-lounge',
-  'chunk-cafe',
-  'chunk-garden',
-  'chunk-workshop',
+  'chunk-road-h',
+  'chunk-road-v',
+  'chunk-creek-head',
+  'chunk-creek-v',
+  'chunk-office-cap-left',
+  'chunk-office-bay-left',
+  'chunk-office-center',
+  'chunk-office-bay-right',
+  'chunk-office-cap-right',
+  'chunk-plaza',
   'chunk-arena',
-  'chunk-bases',
+  'bridge-wood',
+  'bridge-stones',
 ] as const
-const OBJECT_KEYS = [
+const HD_OBJECT_KEYS = [
   'desk-pc',
-  'desk-plain',
-  'round-table',
-  'meeting-table',
-  'sofa',
-  'coffee-counter',
+  'desk-design',
+  'desk-boba',
+  'desk-pm',
+  'desk-cx',
+  'desk-ultrawide',
   'chair',
+  'meeting-table',
+  'round-table',
+  'coffee-counter',
+  'sofa',
   'armchair',
-  'plant-small',
-  'plant-tall',
   'water-cooler',
+  'rug',
+  'plant-tall',
+  'plant-small',
+  'tree',
+  'cherry-tree',
+  'plaza-fountain',
+  'cafe-umbrella',
+  'gachapon',
+  'notice-board',
+  'flower-planter',
+  'treehouse',
+  'picnic-blanket',
+  'slot-farm-barn',
+  'slot-holdem-tavern',
+  'cottage-wood',
+  'cottage-mushroom',
+  'warp-signpost',
+] as const
+const PIXEL_OBJECT_KEYS = [
+  'desk-plain',
   'bookshelf',
   'whiteboard',
   'aquarium',
   'ping-pong',
-  'tree',
-  'rug',
   'window',
 ] as const
 const AVATAR_KEYS = Array.from({ length: 8 }, (_, index) => `avatar-${index + 1}`)
@@ -60,12 +86,15 @@ const sheet = (
 const officeManifest: AssetManifest = {
   assets: {
     ...Object.fromEntries(
-      [...FLOOR_KEYS.map((key) => `floor-${key}`), ...OBJECT_KEYS, 'wall', 'wall-face'].map(
-        (key) => [key, { kind: 'image', url: urls[`./assets/${key}.png`], filter: 'pixel' }],
-      ),
+      [
+        ...PIXEL_FLOOR_KEYS.map((key) => `floor-${key}`),
+        ...PIXEL_OBJECT_KEYS,
+        'wall',
+        'wall-face',
+      ].map((key) => [key, { kind: 'image', url: urls[`./assets/${key}.png`], filter: 'pixel' }]),
     ),
     ...Object.fromEntries(
-      HD_WEBP_KEYS.map((key) => [
+      [...HD_WEBP_KEYS, ...HD_OBJECT_KEYS].map((key) => [
         key,
         { kind: 'image', url: urls[`./assets/${key}.webp`], filter: 'smooth' },
       ]),
@@ -101,23 +130,75 @@ const officeManifest: AssetManifest = {
   },
 }
 
-const officeFloors: Record<string, AssetRef> = Object.fromEntries(
-  FLOOR_KEYS.map((key) => [`floor-${key}`, { asset: `floor-${key}` }]),
-)
+const officeFloors: Record<string, AssetRef> = {
+  'floor-hall': { asset: 'tile-meadow' },
+  'floor-grass': { asset: 'tile-meadow' },
+  'floor-road-h': { asset: 'tile-meadow' },
+  'floor-road-v': { asset: 'tile-meadow' },
+  'floor-carpet': { asset: 'floor-carpet' },
+  'floor-meeting': { asset: 'floor-meeting' },
+  'floor-lounge': { asset: 'floor-lounge' },
+  'floor-river': { asset: 'tile-meadow' },
+  'floor-bridge': { asset: 'tile-meadow' },
+}
+
+const roadSegmentH = (x: number, w: number): LobbyFloorChunk => ({
+  asset: { asset: 'chunk-road-h' },
+  x,
+  y: 17.85,
+  w,
+  h: 2.3,
+})
+
+const creekSegmentV = (y: number): LobbyFloorChunk => ({
+  asset: { asset: 'chunk-creek-v' },
+  x: 32.4,
+  y,
+  w: 3.2,
+  h: 4,
+})
+
 const officeChunks: readonly LobbyFloorChunk[] = [
-  { asset: { asset: 'chunk-office-product' }, x: 1, y: 1, w: 15, h: 5 },
-  { asset: { asset: 'chunk-office-cx' }, x: 17, y: 1, w: 14, h: 5 },
-  { asset: { asset: 'chunk-lounge' }, x: 1, y: 10, w: 9, h: 5 },
-  { asset: { asset: 'chunk-cafe' }, x: 11, y: 10, w: 10, h: 5 },
-  { asset: { asset: 'chunk-garden' }, x: 22, y: 10, w: 9, h: 5 },
-  { asset: { asset: 'chunk-workshop' }, x: 1, y: 16, w: 9, h: 6 },
-  { asset: { asset: 'chunk-arena' }, x: 11, y: 17, w: 10, h: 5 },
-  { asset: { asset: 'chunk-bases' }, x: 22, y: 16, w: 9, h: 6 },
+  roadSegmentH(1, 3),
+  roadSegmentH(4, 3),
+  roadSegmentH(7, 3),
+  roadSegmentH(10, 3),
+  roadSegmentH(13, 3),
+  roadSegmentH(16, 3),
+  roadSegmentH(29, 1.8),
+  roadSegmentH(30.8, 1.8),
+  roadSegmentH(35.4, 2.9),
+  roadSegmentH(38.3, 2.9),
+  roadSegmentH(41.2, 2.9),
+  roadSegmentH(44.1, 2.9),
+  { asset: { asset: 'chunk-road-v' }, x: 22.85, y: 12.8, w: 2.3, h: 1.25 },
+  { asset: { asset: 'chunk-road-v' }, x: 22.85, y: 23.95, w: 2.3, h: 1.45 },
+  { asset: { asset: 'chunk-creek-head' }, x: 32.4, y: 14, w: 3.2, h: 2 },
+  creekSegmentV(16),
+  creekSegmentV(20),
+  creekSegmentV(24),
+  creekSegmentV(28),
+  creekSegmentV(32),
+  { asset: { asset: 'chunk-office-cap-left' }, x: 3.3, y: 0.4, w: 1.7, h: 13.4 },
+  { asset: { asset: 'chunk-office-bay-left' }, x: 5, y: 0.4, w: 7, h: 13.4 },
+  { asset: { asset: 'chunk-office-bay-left' }, x: 12, y: 0.4, w: 7, h: 13.4 },
+  { asset: { asset: 'chunk-office-center' }, x: 19, y: 0.4, w: 10, h: 13.4 },
+  { asset: { asset: 'chunk-office-bay-right' }, x: 29, y: 0.4, w: 7, h: 13.4 },
+  { asset: { asset: 'chunk-office-bay-right' }, x: 36, y: 0.4, w: 7, h: 13.4 },
+  { asset: { asset: 'chunk-office-cap-right' }, x: 43, y: 0.4, w: 1.7, h: 13.4 },
+  { asset: { asset: 'chunk-plaza' }, x: 19, y: 14, w: 10, h: 10 },
+  { asset: { asset: 'chunk-arena' }, x: 15, y: 24, w: 18, h: 11 },
+  { asset: { asset: 'bridge-wood' }, x: 32, y: 17.5, w: 4, h: 3.1 },
+  { asset: { asset: 'bridge-stones' }, x: 32, y: 28, w: 4, h: 2 },
 ]
+
 const officeObjects: Record<string, AssetRef> = {
-  ...Object.fromEntries(OBJECT_KEYS.map((key) => [key, { asset: key }])),
+  ...Object.fromEntries(
+    [...PIXEL_OBJECT_KEYS, ...HD_OBJECT_KEYS].map((key) => [key, { asset: key }]),
+  ),
   'lobby-cat': { asset: 'lobby-cat' },
 }
+
 const officeAvatars: Record<string, AssetRef> = Object.fromEntries(
   AVATAR_KEYS.map((key) => [key, { asset: key }]),
 )

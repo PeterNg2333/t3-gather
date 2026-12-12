@@ -4,8 +4,8 @@ import { member } from '@tests/kernel/host/session.fixture.ts'
 import { inArena, validArenaHp } from '@/shared/lobby/arena/arena.helper.ts'
 
 const layout = {
-  rows: Array.from({ length: 24 }, (_, row) =>
-    row === 18 ? '............S...................' : '.'.repeat(32),
+  rows: Array.from({ length: 36 }, (_, row) =>
+    row === 26 ? `${'.'.repeat(17)}S${'.'.repeat(30)}` : '.'.repeat(48),
   ),
   portals: {},
 }
@@ -13,7 +13,7 @@ const layout = {
 describe('lobby arena', () => {
   test('riding into the arena dismounts and leaving does not remount', () => {
     const entryLayout = { ...layout, rows: [...layout.rows] }
-    entryLayout.rows[18] = '..........S.....................'
+    entryLayout.rows[26] = `${'.'.repeat(15)}S${'.'.repeat(32)}`
     const { lobby, kernel, publishPosition } = setup(entryLayout)
     lobby.toggleMount()
     lobby.update(40, 'right')
@@ -31,9 +31,11 @@ describe('lobby arena', () => {
   })
 
   test('bounds and HP choices are finite and explicit', () => {
-    expect(inArena({ x: 11, y: 17 })).toBe(true)
-    expect(inArena({ x: 21, y: 18 })).toBe(false)
-    expect(inArena({ x: 12, y: 22 })).toBe(false)
+    expect(inArena({ x: 16, y: 25 })).toBe(true)
+    expect(inArena({ x: 31, y: 33 })).toBe(true)
+    expect(inArena({ x: 15, y: 25 })).toBe(false)
+    expect(inArena({ x: 32, y: 26 })).toBe(false)
+    expect(inArena({ x: 17, y: 34 })).toBe(false)
     for (const hp of [0, 9, 501, Infinity, NaN, 10.5]) expect(validArenaHp(hp)).toBe(false)
     expect(validArenaHp(250)).toBe(true)
   })
@@ -52,12 +54,12 @@ describe('lobby arena', () => {
         lastSeen: 1000,
       },
     })
-    position('bob', { x: 15, y: 18, f: 'left', m: false, t: 1000, arena: { hp: 100, maxHp: 100 } })
+    position('bob', { x: 20, y: 26, f: 'left', m: false, t: 1000, arena: { hp: 100, maxHp: 100 } })
     lobby.update(16, null)
     expect(lobby.get().arena).toMatchObject({ active: true, hp: 20, maxHp: 20 })
     lobby.setMaxHp(500)
     expect(lobby.get().arena.maxHp).toBe(20)
-    const shot = { ownerId: 'bob', kind: 'fire' as const, x: 15, y: 18, angleDeg: 180 }
+    const shot = { ownerId: 'bob', kind: 'fire' as const, x: 20, y: 26, angleDeg: 180 }
     lobby.hit('alice', 'fire', { x: -1, y: 0 }, { ...shot, y: 8 })
     expect(lobby.get().arena.hp).toBe(20)
     lobby.hit('alice', 'fire', { x: -1, y: 0 }, shot)

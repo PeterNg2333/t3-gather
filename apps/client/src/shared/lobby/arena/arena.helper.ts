@@ -1,10 +1,10 @@
 import type { GridPosition } from '@/shared/types.ts'
 
 const ARENA = {
-  x: 11,
-  y: 17,
-  w: 10,
-  h: 5,
+  x: 16,
+  y: 25,
+  w: 16,
+  h: 9,
   defaultHp: 100,
   minHp: 10,
   maxHp: 500,
