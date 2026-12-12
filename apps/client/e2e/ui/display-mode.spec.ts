@@ -125,7 +125,9 @@ for (const viewport of [
       await everyone.click()
       await message.fill('Display mode draft')
       await send.click({ trial: true })
-      await map.click({ position: { x: 3, y: 3 } })
+      const toolbar = page.getByRole('region', { name: 'Office controls' })
+      const bottom = (await toolbar.boundingBox())!.height
+      await map.click({ position: { x: 3, y: bottom + 3 } })
       await expect(page.getByRole('complementary', { name: 'Conversation preview' })).toHaveCount(0)
       await expect(message).not.toBeFocused()
       await settings.click()

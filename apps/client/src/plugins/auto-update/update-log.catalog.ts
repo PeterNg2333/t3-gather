@@ -13,6 +13,18 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-office-shortcuts',
+    revision: 9,
+    date: '2026-12-12',
+    title: 'Office shortcuts',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'Open your profile from your avatar. Ride has its own button. Shortcuts shows fire, water and snow. Use the wheel or keys 1–3 to select one. You can turn off wheel selection in the top right. Open Effects for your skill and saved effects. Keys 4–7 still work with the menu closed.',
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-saved-effects',
     revision: 8,
     date: '2026-12-12',

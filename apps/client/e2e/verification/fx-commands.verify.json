@@ -11,7 +11,7 @@
   ],
   "userJourney": {
     "entryPoint": "Sign in as a teammate, link local T3 helper, and use /ai or /skill from the unified chat input.",
-    "action": "Generate and broadcast a lobby effect with /ai, preview/reroll/save a PvP skill with /skill, see it as a '4 Skill' button with a hover card that explains the skill, cast it in the Arena with the button or key 4 alongside projectiles, and persist Effects preferences across reload. After an /ai effect plays, the user can save it into a slot they pick (replacing that slot's effect) or skip saving; saved effects show in three slots under the top bar and replay with keys 5-7 or by clicking the slot.",
+    "action": "Generate and broadcast a lobby effect with /ai, preview/reroll/save a PvP skill with /skill, open Effects to see the skill in slot 4 with a hover card that explains the skill, cast it in the Arena with the button or key 4 alongside projectiles, and persist Effects preferences across reload. After an /ai effect plays, the user can save it into a slot they pick (replacing that slot's effect) or skip saving; saved effects show in three slots in Effects and replay with keys 5-7 or by clicking the slot.",
     "expectedObservation": "Effects play for teammates without posting prompts to chat, saved skills respect power/cooldown budgets, projectiles (/fx) and skill casts (/skillFx) never overwrite each other, and defence/buff statuses apply only inside the Arena."
   },
   "guardrails": {
@@ -29,8 +29,8 @@
       "carol@example.com",
       "dave@example.com"
     ],
-    "status": "in-sync",
-    "driftReason": "Added a new spec case for saved effect slots. No existing condition or expected value was removed or weakened.",
-    "changeNote": "Added three saved effect slots under the top bar. After an /ai effect plays, the command card offers Save to / Replace buttons for each slot; nothing is saved unless the user picks one. Slots are kept per user in browser storage and replay with keys 5-7 under the same cooldown and daily limit as /ai."
+    "status": "updated",
+    "driftReason": "The lobby now shows skill 4 and saved effects 5–7 on demand. Open Effects before checking each slot's icon, number, accessible name and cooldown. Hotkeys still work when closed.",
+    "changeNote": "The toolbar groups the existing actions. Slot storage, replay limits and skill cooldowns are unchanged."
   }
 }

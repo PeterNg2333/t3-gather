@@ -4,7 +4,6 @@ import { defineFeature } from '@/kernel/sdk.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import { LobbyControls } from './LobbyControls.tsx'
 import { LobbyService } from './lobby.service.ts'
-import { LobbyStage } from './LobbyStage.tsx'
 import { PeoplePanel } from './PeoplePanel.tsx'
 import { ProfilePanel } from './ProfilePanel.tsx'
 import { SceneObjectsPanel } from './SceneObjectsPanel.tsx'
@@ -50,12 +49,7 @@ const lobbyPlugin = defineFeature({
     ctx.slots.register('stage', {
       id: 'office',
       order: 0,
-      Component: () => createElement(LobbyStage, { ctx, lobby }),
-    })
-    ctx.slots.register('topbar', {
-      id: 'office-controls',
-      order: 0,
-      Component: () => createElement(LobbyControls, { lobby, skills, saved }),
+      Component: () => createElement(LobbyControls, { ctx, lobby, skills, saved }),
     })
     ctx.slots.register('sidebar', {
       id: 'profile',

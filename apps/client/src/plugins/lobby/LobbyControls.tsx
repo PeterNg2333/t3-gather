@@ -1,74 +1,216 @@
-import { useSyncExternalStore } from 'react'
-import { PROJECTILE_KINDS } from '@/shared/constants.ts'
-import type { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
-import type { SavedEffects } from '@/plugins/lobby/fx/saved-effects.service.ts'
-import { SavedEffectsBar } from '@/plugins/lobby/fx/SavedEffectsBar.tsx'
+import { useRef, useSyncExternalStore } from 'react'
+import { ChevronDown, ChessKnight, Footprints, SlidersHorizontal, Sparkles } from 'lucide-react'
+import type { KernelContext, ProjectileKind } from '@/kernel/sdk.ts'
+import type { SkillService } from './skill/skill.service.ts'
+import type { SavedEffects } from './fx/saved-effects.service.ts'
+import { SavedEffectsBar } from './SavedEffectsBar.tsx'
 import type { LobbyService } from './lobby.service.ts'
 import { SkillButton } from './SkillButton.tsx'
+import { LobbyStage } from './LobbyStage.tsx'
+import { LobbyPortrait } from './LobbyPortrait.tsx'
+import { ProjectileIcon, ProjectilePicker } from './ProjectilePicker.tsx'
+import { TAB_CLASS } from './shortcut.constants.ts'
+import { useShortcuts } from './shortcut.hook.ts'
 
-const LobbyControls = ({
-  lobby,
-  skills,
-  saved,
-}: {
+const BAR_CLASS =
+  'pointer-events-auto relative z-10 grid h-[clamp(39px,7.2cqw,52px)] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch border-b border-[#8eabaa75] bg-linear-to-b from-[#0e1b23fa] to-[#0d1c24dc] px-[1.8%] text-sm font-semibold shadow-[0_4px_15px_#06101c47]'
+const PANEL_CLASS =
+  'pointer-events-auto flex items-center gap-[clamp(8px,1.5cqw,12px)] rounded-2xl border border-[#95bcb6a1] bg-[#10212ef5] p-[clamp(12px,2cqw,18px)] text-sm shadow-2xl'
+const LABEL_CLASS = 'hidden @min-[620px]:block'
+
+interface LobbyControlProps {
+  ctx: KernelContext
   lobby: LobbyService
   skills: SkillService
   saved: SavedEffects
+}
+
+const OfficeBar = ({
+  ctx,
+  lobby,
+  menu,
+  selected,
+  canCast,
+  art,
+}: Pick<LobbyControlProps, 'ctx' | 'lobby'> & {
+  menu: ReturnType<typeof useShortcuts>
+  selected: ProjectileKind | null
+  canCast: boolean
+  art: Parameters<typeof ProjectileIcon>[0]
 }) => {
-  const selected = useSyncExternalStore(lobby.subscribe, () => lobby.get().projectile)
   const mounted = useSyncExternalStore(lobby.subscribe, () => Boolean(lobby.get().motion?.mount))
-  const canMount = useSyncExternalStore(lobby.subscribe, () => {
-    const state = lobby.get()
-    return Boolean(state.motion && !state.arena.active && !state.frozen)
-  })
-  const canCast = useSyncExternalStore(lobby.subscribe, () => {
-    const state = lobby.get()
-    return Boolean(state.motion && !state.frozen)
-  })
+  const canMount = useSyncExternalStore(lobby.subscribe, () => !lobby.get().arena.active)
+  const { panel, close, toggle } = menu
+  const picking = panel === 'shortcuts' || panel === 'preview'
   return (
-    <div className="flex flex-col items-center gap-1">
-      <section
-        aria-label="Office controls"
-        className="flex items-center gap-1 whitespace-nowrap rounded-full bg-black/70 px-2 py-2 text-sm text-white shadow-lg sm:gap-2 sm:px-3 sm:text-base"
-      >
-        <span className="hidden lg:inline">
-          {selected ? 'Click / Space to throw · Esc to move' : 'Click to move · WASD / arrows'}
-        </span>
-        <button
-          type="button"
-          aria-pressed={selected === null}
-          onClick={() => lobby.selectProjectile(null)}
-          className={`min-h-10 rounded-full px-2 py-1 sm:px-3 ${selected === null ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
-        >
-          Move
-        </button>
-        <button
-          type="button"
-          aria-label={mounted ? 'Dismount horse' : 'Ride horse'}
-          disabled={!canMount}
-          onClick={lobby.toggleMount}
-          className="min-h-10 rounded-full px-2 py-1 hover:bg-white/20 disabled:opacity-40 sm:px-3"
-        >
-          {mounted ? 'Dismount' : 'Ride'}
-        </button>
-        {PROJECTILE_KINDS.map((kind, index) => (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={selected === kind}
-            onClick={() => lobby.selectProjectile(kind)}
-            className={`min-h-10 rounded-full px-2 py-1 capitalize sm:px-3 ${selected === kind ? 'bg-white text-slate-950' : 'hover:bg-white/20'}`}
-          >
-            {index + 1} {kind}
-          </button>
-        ))}
-        <SkillButton skills={skills} cast={() => lobby.castSkill()} disabled={!canCast} />
-      </section>
-      <SavedEffectsBar
-        saved={saved}
-        replay={(index) => lobby.replayEffect(index)}
-        disabled={!canCast}
+    <section aria-label="Office controls" className={BAR_CLASS}>
+      <LobbyPortrait
+        ctx={ctx}
+        open={() => {
+          close(false)
+          ctx.host.toggleSidebar('profile')
+        }}
       />
+      <div className="flex">
+        <button
+          type="button"
+          className={TAB_CLASS}
+          aria-label="Move"
+          title="Move"
+          aria-pressed={selected === null && !picking}
+          onClick={() => {
+            close(false)
+            lobby.selectProjectile(null)
+          }}
+        >
+          <Footprints size={21} />
+          <span className={LABEL_CLASS}>Move</span>
+        </button>
+        <button
+          type="button"
+          className={TAB_CLASS}
+          aria-label={mounted ? 'Dismount horse' : 'Ride horse'}
+          title={mounted ? 'Dismount' : 'Ride'}
+          disabled={!canMount || !canCast}
+          aria-pressed={mounted}
+          onClick={() => {
+            close(false)
+            lobby.toggleMount()
+          }}
+        >
+          <ChessKnight size={23} />
+          <span className={LABEL_CLASS}>{mounted ? 'Dismount' : 'Ride'}</span>
+        </button>
+        <button
+          type="button"
+          className={TAB_CLASS}
+          title="Shortcuts"
+          aria-label="Shortcuts"
+          aria-description={selected ?? 'Move'}
+          aria-expanded={picking}
+          aria-pressed={picking || selected !== null}
+          onClick={() => toggle('shortcuts')}
+        >
+          <span className="w-6">
+            <ProjectileIcon {...art} />
+          </span>
+          <span className={LABEL_CLASS}>Shortcuts</span>
+          <ChevronDown size={14} className={picking ? 'rotate-180' : ''} />
+        </button>
+        <button
+          type="button"
+          className={TAB_CLASS}
+          aria-label="Effect shortcuts"
+          title="Effects"
+          aria-pressed={panel === 'effects'}
+          aria-expanded={panel === 'effects'}
+          onClick={() => toggle('effects')}
+        >
+          <Sparkles size={21} />
+          <span className={LABEL_CLASS}>Effects</span>
+        </button>
+      </div>
+      <button
+        type="button"
+        aria-label="Shortcut settings"
+        title="Shortcut settings"
+        className={TAB_CLASS + ' justify-self-end'}
+        aria-pressed={panel === 'settings'}
+        aria-expanded={panel === 'settings'}
+        onClick={() => toggle('settings')}
+      >
+        <SlidersHorizontal size={21} />
+      </button>
+    </section>
+  )
+}
+
+const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
+  const stage = useRef<HTMLDivElement>(null)
+  const selected = useSyncExternalStore(lobby.subscribe, () => lobby.get().projectile)
+  const canCast = useSyncExternalStore(lobby.subscribe, () =>
+    Boolean(lobby.get().motion && !lobby.get().frozen),
+  )
+  const blocked = useSyncExternalStore(ctx.host.subscribe, () => lobby.inputBlocked)
+  const skinId = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().skinId)
+  const skins = ctx.host.getState().skins
+  const controls = useRef<HTMLDivElement>(null)
+  const menu = useShortcuts(lobby, stage, controls, selected, blocked)
+  const { panel, close } = menu
+  const picking = panel === 'shortcuts' || panel === 'preview'
+  const art = { kind: menu.chosen, theme: skins[skinId]?.lobby, fallback: skins.default?.lobby }
+  const select = (kind: ProjectileKind) => {
+    lobby.selectProjectile(kind)
+    close(false)
+    stage.current?.focus({ preventScroll: true })
+  }
+  return (
+    <div ref={stage} tabIndex={-1} className="relative size-full @container outline-none">
+      <LobbyStage ctx={ctx} lobby={lobby} />
+      <div
+        ref={controls}
+        className="pointer-events-none absolute inset-0 z-10 text-white"
+        onKeyDown={(event) => {
+          if (event.key === ' ') event.stopPropagation()
+        }}
+      >
+        <OfficeBar
+          ctx={ctx}
+          lobby={lobby}
+          menu={menu}
+          selected={selected}
+          canCast={canCast}
+          art={art}
+        />
+        {panel && (
+          <div className="absolute inset-0 grid place-items-center pt-[clamp(22px,3cqw,36px)]">
+            {panel !== 'preview' && (
+              <div
+                aria-hidden
+                onClick={() => close()}
+                className="pointer-events-auto absolute inset-0 bg-radial from-[#0a142332] to-[#07132566] backdrop-blur-[1.8px]"
+              />
+            )}
+            <div className="relative">
+              {picking && <ProjectilePicker {...art} step={menu.step} select={select} />}
+              {panel === 'effects' && (
+                <div className={PANEL_CLASS + ' pb-5'}>
+                  <SkillButton
+                    skills={skills}
+                    cast={() => {
+                      lobby.castSkill()
+                      close()
+                    }}
+                    disabled={!canCast}
+                  />
+                  <SavedEffectsBar
+                    saved={saved}
+                    replay={(index) => {
+                      lobby.replayEffect(index)
+                      close()
+                    }}
+                    disabled={!canCast}
+                  />
+                </div>
+              )}
+              {panel === 'settings' && (
+                <div className={PANEL_CLASS + ' flex-col'}>
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={menu.wheel}
+                      className="size-5 accent-teal-300"
+                      onChange={(event) => menu.changeWheel(event.currentTarget.checked)}
+                    />
+                    Wheel selection
+                  </label>
+                  {menu.temporary && <span role="status">Could not save. This session only.</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

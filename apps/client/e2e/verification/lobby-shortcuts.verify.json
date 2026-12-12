@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "featureId": "lobby-shortcuts",
+  "ownerPaths": [
+    "apps/client/src/plugins/lobby/LobbyControls.tsx",
+    "apps/client/src/plugins/lobby/LobbyPortrait.tsx",
+    "apps/client/src/plugins/lobby/ProjectilePicker.tsx",
+    "apps/client/src/plugins/lobby/SkillButton.tsx",
+    "apps/client/src/plugins/lobby/SavedEffectsBar.tsx",
+    "apps/client/src/plugins/lobby/shortcut.",
+    "apps/client/src/plugins/lobby/lobby.mount.ts"
+  ],
+  "userJourney": {
+    "entryPoint": "Sign in and use the Office controls above the map.",
+    "action": "Open Profile from the portrait, toggle Ride, select a projectile with Shortcuts or the wheel, open Effects, and switch off wheel selection.",
+    "expectedObservation": "The bar shows one selected icon. Slot numbers appear in the chooser. Wheel selection survives reload and never casts a skill or replays an effect."
+  },
+  "guardrails": {
+    "maxBounds": "Wrap across three projectiles only. Ignore repeated wheel events within 125 ms. Keep skill 4 and saved slots 5–7 separate.",
+    "legacySaveBehavior": "No player save changes. The wheel defaults to on. Blocked storage keeps the preference for this session.",
+    "otherPlayersView": "Only the local player sees the picker. Existing movement, mount, skill and replay services still handle shared actions.",
+    "viewportCheck": "Keep the controls and both pickers inside the map at desktop and compact viewport sizes including Preview mode."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/lobby-controls.spec.ts",
+    "controlledFailureCase": "Disable wheel selection, reload, and verify that scrolling cannot change Move. While typing, wheel and number keys must not change the current action.",
+    "snapshotAccounts": ["alice@example.com", "bob@example.com"],
+    "status": "updated",
+    "driftReason": "Projectile buttons now appear in Shortcuts. The explicit-throw test opens it before choosing fire. The toolbar now spans the top edge, so chat dismissal tests click visible map space below it.",
+    "changeNote": "Verify the Office toolbar and its keyboard, pointer, compact and reload paths."
+  }
+}
