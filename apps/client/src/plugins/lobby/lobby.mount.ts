@@ -1,3 +1,4 @@
+import { PROJECTILE_KINDS } from '@/shared/constants.ts'
 import { PhaserHost } from '@/engine/host.ts'
 import { DirectionInput } from '@/engine/input.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
@@ -22,12 +23,8 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     override create(): void {
       super.create()
       input = new DirectionInput(this)
-      for (const [key, kind] of [
-        ['1', 'fire'],
-        ['2', 'water'],
-        ['3', 'snow'],
-      ] as const) {
-        input.onPress(key, () => lobby.selectProjectile(kind))
+      for (const [index, kind] of PROJECTILE_KINDS.entries()) {
+        input.onPress(String(index + 1), () => lobby.selectProjectile(kind))
       }
       input.onPress('4', () => lobby.castSkill())
       for (let index = 0; index < SAVED_EFFECTS.slotCount; index += 1)

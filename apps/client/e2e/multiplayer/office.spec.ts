@@ -67,10 +67,9 @@ test('eight Google players walk, throw, and exchange group and private messages'
     console.info('Remote locate completed.')
 
     await shooter.keyboard.press('3')
-    await expect(shooter.getByRole('button', { name: '3 snow' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    const shortcuts = shooter.getByRole('button', { name: 'Shortcuts', exact: true })
+    await expect(shortcuts).toHaveAccessibleDescription('snow')
+    await expect(shortcuts).toHaveAttribute('aria-pressed', 'true')
     const freezeProbe = await victim.evaluateHandle(() => {
       const floor = globalThis.document.querySelector('[aria-label="Office floor"]')!
       let observed = false

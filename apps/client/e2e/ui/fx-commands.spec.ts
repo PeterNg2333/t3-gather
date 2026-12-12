@@ -178,28 +178,48 @@ test('a new /ai effect is saved only to the slot the user picks, survives reload
     'alice',
   )
   const slots = page.getByRole('region', { name: 'Saved effects' })
-  await expect(slots.getByRole('button')).toHaveText(['5 Empty', '6 Empty', '7 Empty'])
+  const effects = page.getByRole('button', { name: 'Effect shortcuts', exact: true })
+  const emptySlots = async () => {
+    await effects.click()
+    await expect(slots.getByRole('button')).toHaveText(['5', '6', '7'])
+    for (const key of [5, 6, 7]) {
+      await expect(slots.getByRole('button', { name: key + ' Empty effect slot' })).toBeVisible()
+    }
+    await effects.click()
+  }
+  await expect(slots).toHaveCount(0)
+  await emptySlots()
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
   const card = page.getByRole('status', { name: 'Command status' })
   await message.fill('/ai northern lights')
   await page.keyboard.press('Enter')
   const choice = card.getByRole('group', { name: 'Save this effect' })
   await expect(choice.getByRole('button')).toHaveText(['Save to 5', 'Save to 6', 'Save to 7'])
-  await expect(slots.getByRole('button')).toHaveText(['5 Empty', '6 Empty', '7 Empty'])
+  await emptySlots()
+  await message.click()
   await choice.getByRole('button', { name: 'Save to 5' }).click()
   await expect(card).toContainText('Saved to slot 5. Press 5 to play it again.')
   await expect(choice).toHaveCount(0)
   const replay = slots.getByRole('button', { name: '5 Replay Aurora Bloom' })
+  await effects.click()
   await expect(replay).toBeVisible()
   await page.reload()
+  await expect(page.getByLabel('Office floor', { exact: true })).toHaveAttribute(
+    'data-scene-ready',
+    'true',
+  )
+  await effects.click()
   await expect(replay).toBeVisible()
   await expect(slots.getByRole('button', { name: '6 Empty effect slot' })).toBeVisible()
+  await effects.click()
   await page.getByRole('application', { name: 'Office map', exact: true }).click({
     position: { x: 12, y: 100 },
   })
   await page.keyboard.press('5')
   await expect(page.getByText('Effects have a 60 second cooldown')).toBeVisible()
+  await effects.click()
   await slots.getByRole('button', { name: '6 Empty effect slot' }).click()
+  await effects.click()
   await expect(page.getByText('Slot 6 is empty.')).toBeVisible()
   expect(asks).toHaveLength(1)
   for (const size of [
@@ -271,7 +291,11 @@ test('a linked user previews a /skill, rerolls once, saves it, and then sees the
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
   const card = page.getByRole('status', { name: 'Command status' })
   const skillButton = page.getByRole('button', { name: /^4 Skill/ })
+  const effects = page.getByRole('button', { name: 'Effect shortcuts', exact: true })
+  await effects.click()
   await expect(skillButton).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '4 Empty skill slot' })).toBeVisible()
+  await effects.click()
   await message.fill('/skill frost ring')
   await page.keyboard.press('Enter')
   await expect(card).toContainText('Frost Ring')
@@ -285,6 +309,7 @@ test('a linked user previews a /skill, rerolls once, saves it, and then sees the
   await expect(card).toContainText(/Next skill in \d+:\d\d/)
   await page.getByRole('button', { name: 'Dismiss' }).click()
   const details = page.getByRole('tooltip')
+  await effects.click()
   await expect(skillButton).toBeVisible()
   await expect(details).toBeHidden()
   await skillButton.hover()
@@ -295,7 +320,8 @@ test('a linked user previews a /skill, rerolls once, saves it, and then sees the
   await expect(details).toContainText('Cooldown 9.2 s.')
   await expect(skillButton).toHaveAccessibleDescription(/Glacier Wheel/)
   await skillButton.click()
-  await expect(skillButton).toHaveText(/^4 Skill · ([1-9]|10) s$/)
+  await effects.click()
+  await expect(skillButton).toHaveAccessibleName(/^4 Skill · ([1-9]|10) s$/)
   const toolbar = page.getByRole('region', { name: 'Office controls' })
   for (const size of [page.viewportSize()!, { width: 390, height: 320 }]) {
     await page.setViewportSize(size)
@@ -312,6 +338,7 @@ test('a linked user previews a /skill, rerolls once, saves it, and then sees the
   const landscape = page.getByRole('region', { name: 'Gather landscape', exact: true })
   for (const url of ['/', '/?display=preview']) {
     await page.goto(url)
+    await effects.click()
     await expect(skillButton).toBeEnabled()
     await skillButton.focus()
     await expect(details).toBeVisible()

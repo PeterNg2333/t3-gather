@@ -71,10 +71,15 @@ const castSkill = async (page: Page) => {
   await page.keyboard.press('4')
 }
 
-const waitForSkillReady = (page: Page) =>
-  expect(page.getByRole('button', { name: '4 Skill', exact: true })).toBeEnabled({
+const waitForSkillReady = async (page: Page) => {
+  await page.bringToFront()
+  const effects = page.getByRole('button', { name: 'Effect shortcuts', exact: true })
+  await effects.click()
+  await expect(page.getByRole('button', { name: '4 Skill', exact: true })).toBeEnabled({
     timeout: 25_000,
   })
+  await effects.click()
+}
 
 const muteSkills = async (page: Page, muted: boolean) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()

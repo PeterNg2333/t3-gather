@@ -87,7 +87,7 @@ test('history and mentions collapse on map movement or focus leaving the input w
     await page
       .getByLabel('Office floor', { exact: true })
       .locator('canvas')
-      .click({ position: { x: 15, y: 15 } })
+      .click({ position: { x: 15, y: 100 } })
     await expect(history).toHaveCount(0)
     await expect(message).toHaveValue('Keep this draft')
     await expect(message).not.toBeFocused()
