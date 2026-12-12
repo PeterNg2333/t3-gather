@@ -62,7 +62,7 @@ const CAMPUS_FILLS: readonly TileFillSpec[] = [
   { x: 33, y: 28, w: 2, h: 2, symbol: 'b' },
   { x: ARENA.x, y: ARENA.y, w: ARENA.w, h: ARENA.h, symbol: 'c' },
   { x: 23, y: 15, w: 1, h: 1, symbol: 'S' },
-  { x: 13, y: 17, w: 2, h: 1, symbol: 'F' },
+  { x: 11, y: 17, w: 2, h: 1, symbol: 'F' },
   { x: 4, y: 22, w: 2, h: 2, symbol: 'W' },
   { x: 40, y: 17, w: 2, h: 1, symbol: 'B' },
 ]
@@ -324,7 +324,7 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
   {
     id: 'holdem-tavern',
     asset: 'slot-holdem-tavern',
-    x: 5,
+    x: 4,
     y: 14,
     w: 4,
     h: 3,
@@ -334,7 +334,7 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
   {
     id: 'farm-barn',
     asset: 'slot-farm-barn',
-    x: 12,
+    x: 10,
     y: 14,
     w: 4,
     h: 3,

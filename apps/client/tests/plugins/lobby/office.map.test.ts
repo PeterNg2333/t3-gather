@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
+import { lobbyCameraZoom } from '@/engine/scenes/lobby-camera.helper.ts'
 import { World } from '@/engine/world.ts'
+import { LOBBY_CONFIG } from '@/plugins/lobby/constants.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
 import { aimedAngle, facingAngle, nearbyPortal, spawnFor } from '@/plugins/lobby/lobby.helper.ts'
 
@@ -101,5 +103,59 @@ describe('office map', () => {
     expect(facingAngle('up')).toBe(270)
     expect(aimedAngle({ x: 4, y: 4 }, { x: 4, y: 0 })).toBe(270)
     expect(aimedAngle({ x: 4, y: 4 }, { x: 5, y: 5 })).toBe(45)
+  })
+
+  test('farm presence stays in spawn camera interest while compact canvas clicks clear game entries', () => {
+    const world = new World(officeMap())
+    const tile = 32
+    const preferredZoom = 1.5
+    const enterMarginTiles = 2
+    const halfViewW = 1280 / (2 * preferredZoom)
+    const halfViewH = 660 / (2 * preferredZoom)
+    for (const spawn of world.spawnPoints) {
+      const centerX = (spawn.x + 0.5) * tile
+      const centerY = (spawn.y + 0.5) * tile
+      for (let slot = 0; slot < 6; slot += 1) {
+        const fx = (LOBBY_CONFIG.farmPresenceOrigin.x + (slot % 3) + 0.5) * tile
+        const fy = (LOBBY_CONFIG.farmPresenceOrigin.y + Math.floor(slot / 3) + 0.5) * tile
+        expect(fx).toBeGreaterThanOrEqual(centerX - halfViewW - enterMarginTiles * tile)
+        expect(fx).toBeLessThanOrEqual(centerX + halfViewW + enterMarginTiles * tile)
+        expect(fy).toBeGreaterThanOrEqual(centerY - halfViewH - enterMarginTiles * tile)
+        expect(fy).toBeLessThanOrEqual(centerY + halfViewH + enterMarginTiles * tile)
+      }
+    }
+    const gameObjects = world.objects.filter((object) => object.interaction?.kind === 'game')
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 900, height: 500 },
+      { width: 640, height: 480 },
+      { width: 390, height: 320 },
+      { width: 539, height: 772 },
+      { width: 390, height: 844 },
+    ]
+    for (const { width, height } of viewports) {
+      const frameW = Math.min(width, (height * 16) / 9)
+      const frameH = (frameW * 9) / 16
+      const canvasW = Math.floor(frameW)
+      const canvasH = Math.floor(frameH - 56)
+      const zoom = lobbyCameraZoom(canvasW, canvasH, preferredZoom)
+      for (const spawn of world.spawnPoints) {
+        const halfW = canvasW / (2 * zoom)
+        const halfH = canvasH / (2 * zoom)
+        const camX = Math.max(halfW, Math.min(world.width * tile - halfW, (spawn.x + 0.5) * tile))
+        const camY = Math.max(halfH, Math.min(world.height * tile - halfH, (spawn.y + 0.5) * tile))
+        const tx = Math.floor((camX + (12 - canvasW / 2) / zoom) / tile)
+        const ty = Math.floor((camY + (100 - canvasH / 2) / zoom) / tile)
+        const hitGame = gameObjects.some(
+          (object) =>
+            tx >= object.x &&
+            tx < object.x + object.w &&
+            ty >= object.y &&
+            ty < object.y + object.h,
+        )
+        expect(hitGame).toBe(false)
+        expect(world.portalAt(tx, ty)).toBeNull()
+      }
+    }
   })
 })
