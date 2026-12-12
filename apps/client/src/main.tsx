@@ -31,7 +31,12 @@ if (backend.status === 'missing') {
   kernel.host.boot(Object.values(plugins))
   root.render(
     <StrictMode>
-      <App kernel={kernel} auth={backend.auth} mode={backend.mode} />
+      <App
+        kernel={kernel}
+        auth={backend.auth}
+        mode={backend.mode}
+        resetCache={backend.resetCache}
+      />
     </StrictMode>,
   )
   import.meta.hot?.dispose(async () => {

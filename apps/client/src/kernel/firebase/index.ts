@@ -14,6 +14,7 @@ interface FirebaseBackend {
   mode: 'emulator' | 'project'
   auth: AuthPort
   session: Readable<SessionPort | null>
+  resetCache(): Promise<void>
   dispose(): Promise<void>
 }
 
@@ -42,6 +43,9 @@ const createFirebaseBackend = ({
     mode: config.kind,
     auth,
     session,
+    resetCache: async () => {
+      await Promise.allSettled([content.clear(), client.resetData()])
+    },
     dispose: async () => {
       await session.dispose()
       content.dispose()
