@@ -106,6 +106,16 @@ describe('SavedEffects', () => {
     expect(names(reloaded)).toEqual(['Aurora', null, null])
   })
 
+  test('a second tab saving a different slot or signing out preserves the first save', () => {
+    const first = new SavedEffects(sessionFor().ctx)
+    const session = sessionFor()
+    const second = new SavedEffects(session.ctx)
+    first.put(0, effect('Aurora'))
+    second.put(1, effect('Bloom'))
+    session.signIn(null)
+    expect(names(new SavedEffects(sessionFor().ctx))).toEqual(['Aurora', 'Bloom', null])
+  })
+
   test('does not save while signed out and stops following the session on dispose', () => {
     const session = sessionFor()
     const saved = new SavedEffects(session.ctx)
@@ -146,7 +156,8 @@ describe('SavedEffects', () => {
       removeItem: () => {},
     })
     const blocked = new SavedEffects(sessionFor().ctx)
-    expect(blocked.put(0, effect('Memory'))).toBe(true)
+    expect(blocked.put(0, effect('Memory'))).toBe('temporary')
     expect(names(blocked)).toEqual(['Memory', null, null])
+    expect(names(new SavedEffects(sessionFor().ctx))).toEqual([null, null, null])
   })
 })

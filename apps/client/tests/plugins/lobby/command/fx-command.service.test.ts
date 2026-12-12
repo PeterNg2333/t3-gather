@@ -421,6 +421,16 @@ describe('FxCommandService saved effects', () => {
     })
   })
 
+  test('a memory-only slot warns that the effect will be lost on reload', async () => {
+    const saved = { slots: () => [null, null, null], put: () => 'temporary' as const }
+    const { kernel, statuses, reply, start } = setup(undefined, null, null, saved)
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'done']))
+    kernel.events.emit('fx:effect-save', { id: 'cmd-0001-aaaa', slot: 0 })
+    expect(statuses.at(-1)?.message).toContain('Slot 5 is temporary and will be lost on reload')
+  })
+
   test('a rejected save keeps the offer open', async () => {
     const saved = writer()
     saved.put.mockReturnValueOnce(false)

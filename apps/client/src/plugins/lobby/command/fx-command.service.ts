@@ -26,7 +26,7 @@ interface FxPrefsReader {
 
 interface SavedEffectsWriter {
   slots(): readonly ({ spec: EffectSpec } | null)[]
-  put(index: number, spec: EffectSpec): boolean
+  put(index: number, spec: EffectSpec): boolean | 'temporary'
 }
 
 type ReplayOutcome = 'shared' | 'local' | 'busy' | 'cooldown' | 'daily' | 'hidden' | 'failed'
@@ -318,7 +318,8 @@ class FxCommandService {
   private saveEffect(id: string, slot: number): void {
     const pending = this.unsaved
     if (!this.saved || pending?.id !== id) return
-    if (!this.saved.put(slot, pending.spec))
+    const result = this.saved.put(slot, pending.spec)
+    if (!result)
       return this.status(
         id,
         'done',
@@ -327,7 +328,9 @@ class FxCommandService {
         this.saveSlotsFor(id),
       )
     this.unsaved = null
-    this.status(id, 'done', COMMAND_MESSAGES.savedToSlot(hotkeyOf(slot)))
+    const message =
+      result === 'temporary' ? COMMAND_MESSAGES.temporarySlot : COMMAND_MESSAGES.savedToSlot
+    this.status(id, 'done', message(hotkeyOf(slot)))
   }
 
   dispose(): void {

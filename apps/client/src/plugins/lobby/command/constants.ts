@@ -34,6 +34,8 @@ const COMMAND_MESSAGES = {
     'Your effect played for you, but it could not be shared. You may have reached the effect limit.',
   hiddenLobby: 'Effects can only play while the lobby is visible.',
   savedToSlot: (key: string) => `Saved to slot ${key}. Press ${key} to play it again.`,
+  temporarySlot: (key: string) =>
+    `Browser storage is unavailable. Slot ${key} is temporary and will be lost on reload or sign-out.`,
   effectSaveFailed: 'The effect could not be saved. Sign in again and retry.',
 } as const
 
