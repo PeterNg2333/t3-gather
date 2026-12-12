@@ -413,26 +413,26 @@ const CROP_BALANCE_V2 = {
   radish: { level: 1, hours: 0.5 },
   daisy: { level: 1, hours: 1 },
   carrot: { level: 3, hours: 1 },
-  cosmos: { level: 4, hours: 1 },
+  cosmos: { level: 4, hours: 1.5 },
   tulip: { level: 5, hours: 2 },
   corn: { level: 6, hours: 2 },
-  tomato: { level: 8, hours: 2 },
-  marigold: { level: 10, hours: 4 },
+  tomato: { level: 8, hours: 3 },
+  marigold: { level: 10, hours: 3 },
   sunflower: { level: 12, hours: 4 },
   lavender: { level: 15, hours: 6 },
-  eggplant: { level: 18, hours: 8 },
+  eggplant: { level: 18, hours: 6 },
   rose: { level: 20, hours: 8 },
-  strawberry: { level: 24, hours: 12 },
-  watermelon: { level: 28, hours: 12 },
-  pumpkin: { level: 32, hours: 24 },
-  grape: { level: 35, hours: 24 },
-  'crystal-berry': { level: 35, hours: 12 },
-  blueberry: { level: 40, hours: 24 },
-  peach: { level: 43, hours: 36 },
-  starfruit: { level: 45, hours: 24 },
-  dragonfruit: { level: 50, hours: 48 },
-  ginseng: { level: 55, hours: 48 },
-  'golden-lotus': { level: 55, hours: 36 },
+  strawberry: { level: 24, hours: 10 },
+  watermelon: { level: 26, hours: 10 },
+  pumpkin: { level: 30, hours: 12 },
+  'crystal-berry': { level: 32, hours: 10 },
+  grape: { level: 34, hours: 14 },
+  blueberry: { level: 38, hours: 16 },
+  peach: { level: 42, hours: 18 },
+  starfruit: { level: 44, hours: 16 },
+  dragonfruit: { level: 50, hours: 20 },
+  ginseng: { level: 55, hours: 24 },
+  'golden-lotus': { level: 55, hours: 20 },
 } as const satisfies Readonly<Record<CropId, { level: number; hours: number }>>
 
 const buildCropCatalog = (
@@ -442,7 +442,7 @@ const buildCropCatalog = (
     CROP_IDS.map((id) => {
       const base = BASE_CROP_SPECS[id]
       const balance = CROP_BALANCE_V2[id]
-      const revenue = 65 * balance.hours ** 0.9 * (1 + balance.level * 0.06)
+      const revenue = 65 * balance.hours ** 0.98 * (1 + balance.level * 0.065)
       const sellPrice = id === 'fodder' ? 4 : Math.ceil(revenue / base.baseYield)
       const seedCost = base.source === 'workshop' ? 0 : Math.floor(sellPrice * base.baseYield * 0.3)
       return [

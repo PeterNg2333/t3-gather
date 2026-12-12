@@ -16,7 +16,7 @@ test('pasture and workshop training stop at Farm level and resume after Farm adv
     await fixture.update((state) => {
       establishFarm(state)
       state.level = 3
-      state.pastureProgress = { level: 2, xp: 293 }
+      state.pastureProgress = { level: 2, xp: 289 }
       state.workshopProgress = { level: 3, xp: 0 }
     })
     const farm = page.getByRole('region', { name: 'Farm', exact: true })
@@ -47,11 +47,11 @@ test('pasture and workshop training stop at Farm level and resume after Farm adv
     await expect(training.getByRole('button', { name: 'Training', exact: true })).toBeEnabled()
     await training.getByRole('button', { name: 'Training', exact: true }).click()
     await training.getByRole('button', { name: 'Confirm training', exact: true }).click()
-    await expect.poll(async () => record((await fixture.read()).workshopProgress).xp).toBe(21)
+    await expect.poll(async () => record((await fixture.read()).workshopProgress).xp).toBe(20)
     const saved = await fixture.read()
     expect(saved.level).toBe(4)
     expect(saved.xp).toBe(0)
-    expect(saved.coins).toBe(1_000_000 + 450 - 53)
+    expect(saved.coins).toBe(1_000_000 + 450 - 50)
     expect(record(saved.barn).radish).toBe(91)
     await page.reload()
     await openFarm(page)
@@ -93,10 +93,10 @@ test('legacy progress above Farm remains intact while training waits for Farm to
     await training.getByRole('combobox', { name: 'Pay with', exact: true }).selectOption('radish')
     await training.getByRole('button', { name: 'Training', exact: true }).click()
     await training.getByRole('button', { name: 'Confirm training', exact: true }).click()
-    await expect.poll(async () => record((await fixture.read()).pastureProgress).xp).toBe(87)
+    await expect.poll(async () => record((await fixture.read()).pastureProgress).xp).toBe(78)
     expect(record((await fixture.read()).pastureProgress).level).toBe(5)
     expect((await fixture.read()).coins).toBe(1_000_000)
-    expect(record((await fixture.read()).barn).radish).toBe(75)
+    expect(record((await fixture.read()).barn).radish).toBe(80)
   } finally {
     await page.close()
     await fixture.restore()

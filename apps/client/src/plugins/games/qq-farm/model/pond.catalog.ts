@@ -1,3 +1,4 @@
+import { XP_EXCHANGE } from './constants.ts'
 import type { FishId, PondFishSlot } from './types.ts'
 const FISH_IDS = [
   'carp',
@@ -91,24 +92,25 @@ const POND_BALANCE_V2 = {
   trout: { level: 8, hours: 2 },
   koi: { level: 16, hours: 4 },
   crab: { level: 25, hours: 8 },
-  salmon: { level: 40, hours: 24 },
-  arowana: { level: 55, hours: 48 },
+  salmon: { level: 40, hours: 16 },
+  arowana: { level: 55, hours: 24 },
 } as const satisfies Readonly<Record<FishId, { level: number; hours: number }>>
 const POND_CATALOG = Object.fromEntries(
   FISH_IDS.map((id) => {
     const base = BASE_POND_CATALOG[id]
     const balance = POND_BALANCE_V2[id]
-    const gross = 65 * balance.hours ** 0.9 * (1 + balance.level * 0.06) * 2.5
+    const gross = 65 * balance.hours ** 0.98 * (1 + balance.level * 0.065) * 2.5
     const sellPrice = Math.ceil(gross / base.harvestQty)
+    const totalGross = sellPrice * base.harvestQty
     return [
       id,
       {
         ...base,
         level: balance.level,
         growMs: Math.round(balance.hours * 3_600_000),
-        fryCost: Math.floor(sellPrice * base.harvestQty * 0.3),
+        fryCost: Math.floor(totalGross * 0.3),
         sellPrice,
-        harvestXp: Math.round((25 + balance.level * 1.8) * Math.sqrt(balance.hours) * 0.9),
+        harvestXp: Math.round(totalGross / (XP_EXCHANGE.coinsPerXp * 2)),
       },
     ]
   }),
