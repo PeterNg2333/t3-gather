@@ -10,6 +10,7 @@ const CHAT_CONFIG = {
   previewMaxLength: 140,
   messageMaxLength: DATA_VALUES.messageMaxLength,
   commandPromptMax: 280,
+  firstEffectSlotKey: 5,
   t3LinkSidebarId: 't3-link',
 } as const
 

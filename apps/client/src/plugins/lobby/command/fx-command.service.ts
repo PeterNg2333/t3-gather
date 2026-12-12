@@ -9,6 +9,7 @@ import type { EffectSpec } from '@/shared/lobby/fx/fx.types.ts'
 import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import type { FxPreview } from '@/shared/types.ts'
 import type { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
+import { hotkeyOf } from '@/plugins/lobby/fx/saved-effects.service.ts'
 import { COMMAND_MESSAGES, COOLDOWN_COPY, ERROR_COPY } from './constants.ts'
 
 type Reply = KernelEvents['generate:reply']
@@ -22,6 +23,13 @@ interface FxPlayer {
 interface FxPrefsReader {
   get(): { reduceFlashing: boolean }
 }
+
+interface SavedEffectsWriter {
+  slots(): readonly ({ spec: EffectSpec } | null)[]
+  put(index: number, spec: EffectSpec): boolean | 'temporary'
+}
+
+type ReplayOutcome = 'shared' | 'local' | 'busy' | 'cooldown' | 'daily' | 'hidden' | 'failed'
 
 interface Run {
   id: string
@@ -40,12 +48,15 @@ class FxCommandService {
   private quota: EffectQuota | null = null
   private stopQuota: Dispose = () => {}
   private tick: ReturnType<typeof setTimeout> | null = null
+  private replaying = false
+  private unsaved: { id: string; spec: EffectSpec } | null = null
 
   constructor(
     private readonly ctx: Pick<KernelContext, 'events' | 'session'>,
     private readonly player: FxPlayer,
     private readonly prefs: FxPrefsReader = { get: () => ({ reduceFlashing: false }) },
     private readonly skills: Pick<SkillService, 'readyInMs' | 'save' | 'subscribe'> | null = null,
+    private readonly saved: SavedEffectsWriter | null = null,
   ) {
     this.uid = ctx.session.get()?.me.uid ?? null
     this.watchQuota()
@@ -57,6 +68,7 @@ class FxCommandService {
       ctx.events.on('fx:command-cancel', ({ id }) => {
         if (this.current?.id === id) this.cancel()
       }),
+      ctx.events.on('fx:effect-save', ({ id, slot }) => this.saveEffect(id, slot)),
       ctx.events.on('fx:command-decision', (decision) => {
         if (this.current?.id === decision.id) void this.decide(this.current, decision.decision)
       }),
@@ -66,6 +78,7 @@ class FxCommandService {
         const uid = session?.me.uid ?? null
         if (uid !== this.uid) {
           this.cancel()
+          this.unsaved = null
           this.uid = uid
         }
         if (ctx.session.get()?.presence !== this.presence) this.watchQuota()
@@ -110,12 +123,14 @@ class FxCommandService {
     phase: KernelEvents['fx:command-status']['phase'],
     message?: string,
     preview?: FxPreview,
+    saveSlots?: readonly (string | null)[],
   ) {
     this.ctx.events.emit('fx:command-status', {
       id,
       phase,
       ...(message ? { message } : {}),
       ...(preview ? { preview } : {}),
+      ...(saveSlots ? { saveSlots } : {}),
     })
   }
 
@@ -237,20 +252,26 @@ class FxCommandService {
     }
   }
 
+  private share(spec: EffectSpec, at: { x: number; y: number }): Promise<boolean> {
+    const presence = this.ctx.session.get()?.presence
+    if (!presence) return Promise.resolve(false)
+    return presence.publishEffect(
+      { spec, x: at.x, y: at.y, clearAfterMs: spec.durationMs + FX_RUNTIME.endGraceMs },
+      this.quota,
+    )
+  }
+
   private play(run: Run, spec: EffectSpec): void {
     const at = this.player.selfPosition()
     const reduced = this.prefs.get().reduceFlashing
     if (!at || !this.player.playEffect(spec, { reduced })) {
       return this.finish(run, 'error', COMMAND_MESSAGES.hiddenLobby)
     }
+    this.unsaved = this.saved ? { id: run.id, spec } : null
     const seconds = Math.round(spec.durationMs / 100) / 10
-    const presence = this.ctx.session.get()?.presence
-    if (!presence) return this.finish(run, 'done', `'${spec.name}' is playing (${seconds} s).`)
-    presence
-      .publishEffect(
-        { spec, x: at.x, y: at.y, clearAfterMs: spec.durationMs + FX_RUNTIME.endGraceMs },
-        this.quota,
-      )
+    if (!this.ctx.session.get()?.presence)
+      return this.finish(run, 'done', `'${spec.name}' is playing (${seconds} s).`)
+    this.share(spec, at)
       .then((shared) => {
         if (this.current !== run) return
         const note = shared
@@ -263,9 +284,53 @@ class FxCommandService {
       })
   }
 
+  async replay(spec: EffectSpec): Promise<ReplayOutcome> {
+    if (!this.uid || this.current || this.replaying) return 'busy'
+    const gate = checkCast(this.quota, this.now())
+    if (!gate.ok) {
+      this.announce()
+      return gate.reason
+    }
+    const at = this.player.selfPosition()
+    if (!at || !this.player.playEffect(spec, { reduced: this.prefs.get().reduceFlashing }))
+      return 'hidden'
+    this.replaying = true
+    try {
+      return (await this.share(spec, at)) ? 'shared' : 'local'
+    } catch {
+      return 'failed'
+    } finally {
+      this.replaying = false
+    }
+  }
+
   private finish(run: Run, phase: 'done' | 'error', message: string): void {
     if (this.current === run) this.current = null
-    this.status(run.id, phase, message)
+    if (phase === 'error' && this.unsaved?.id === run.id) this.unsaved = null
+    this.status(run.id, phase, message, undefined, this.saveSlotsFor(run.id))
+  }
+
+  private saveSlotsFor(id: string): readonly (string | null)[] | undefined {
+    if (!this.saved || this.unsaved?.id !== id) return undefined
+    return this.saved.slots().map((slot) => slot?.spec.name ?? null)
+  }
+
+  private saveEffect(id: string, slot: number): void {
+    const pending = this.unsaved
+    if (!this.saved || pending?.id !== id) return
+    const result = this.saved.put(slot, pending.spec)
+    if (!result)
+      return this.status(
+        id,
+        'done',
+        COMMAND_MESSAGES.effectSaveFailed,
+        undefined,
+        this.saveSlotsFor(id),
+      )
+    this.unsaved = null
+    const message =
+      result === 'temporary' ? COMMAND_MESSAGES.temporarySlot : COMMAND_MESSAGES.savedToSlot
+    this.status(id, 'done', message(hotkeyOf(slot)))
   }
 
   dispose(): void {
@@ -277,3 +342,4 @@ class FxCommandService {
 }
 
 export { FxCommandService }
+export type { ReplayOutcome }

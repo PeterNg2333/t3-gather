@@ -109,6 +109,11 @@ const useComposerFx = (
     if (!current || current.phase !== 'preview') return
     ctx.events.emit('fx:command-decision', { id: current.id, decision })
   }
+  const saveEffect = (slot: number) => {
+    const current = runRef.current
+    if (current?.phase === 'done' && current.saveSlots)
+      ctx.events.emit('fx:effect-save', { id: current.id, slot })
+  }
   const dismissRun = () => {
     updateRun(null)
     input.current?.focus()
@@ -131,6 +136,7 @@ const useComposerFx = (
     cancelFx,
     retryFx: () => input.current?.form?.requestSubmit(),
     decide,
+    saveEffect,
     dismissRun,
     openLinkPanel,
   }

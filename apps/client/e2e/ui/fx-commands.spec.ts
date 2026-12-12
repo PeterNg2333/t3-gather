@@ -165,6 +165,54 @@ test('after casting, the card shows the effect cooldown and blocks a second requ
   expect(asks).toHaveLength(1)
 })
 
+test('a new /ai effect is saved only to the slot the user picks, survives reload, and replays with key 5 under the shared cooldown', async ({
+  page,
+}) => {
+  const asks: Record<string, unknown>[] = []
+  await linkWithMockedHelper(
+    page,
+    (body) => {
+      asks.push(body)
+      return VALID_EFFECT
+    },
+    'alice',
+  )
+  const slots = page.getByRole('region', { name: 'Saved effects' })
+  await expect(slots.getByRole('button')).toHaveText(['5 Empty', '6 Empty', '7 Empty'])
+  const message = page.getByRole('textbox', { name: 'Message', exact: true })
+  const card = page.getByRole('status', { name: 'Command status' })
+  await message.fill('/ai northern lights')
+  await page.keyboard.press('Enter')
+  const choice = card.getByRole('group', { name: 'Save this effect' })
+  await expect(choice.getByRole('button')).toHaveText(['Save to 5', 'Save to 6', 'Save to 7'])
+  await expect(slots.getByRole('button')).toHaveText(['5 Empty', '6 Empty', '7 Empty'])
+  await choice.getByRole('button', { name: 'Save to 5' }).click()
+  await expect(card).toContainText('Saved to slot 5. Press 5 to play it again.')
+  await expect(choice).toHaveCount(0)
+  const replay = slots.getByRole('button', { name: '5 Replay Aurora Bloom' })
+  await expect(replay).toBeVisible()
+  await page.reload()
+  await expect(replay).toBeVisible()
+  await expect(slots.getByRole('button', { name: '6 Empty effect slot' })).toBeVisible()
+  await page.getByRole('application', { name: 'Office map', exact: true }).click({
+    position: { x: 12, y: 100 },
+  })
+  await page.keyboard.press('5')
+  await expect(page.getByText('Effects have a 60 second cooldown')).toBeVisible()
+  await slots.getByRole('button', { name: '6 Empty effect slot' }).click()
+  await expect(page.getByText('Slot 6 is empty.')).toBeVisible()
+  expect(asks).toHaveLength(1)
+  for (const size of [
+    { width: 390, height: 320 },
+    { width: 900, height: 500 },
+  ]) {
+    await page.setViewportSize(size)
+    const box = (await slots.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width)
+  }
+})
+
 test('the Effects panel keeps reduce flashing and hide effects per user', async ({ page }) => {
   await page.route('http://127.0.0.1:17879/**', (route) => route.abort())
   await signInAs(page, 'alice')
