@@ -15,7 +15,7 @@
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/farm-responsive.spec.ts",
-    "controlledFailureCase": "Compact viewports and Preview mode reject overflow outside the 16:9 frame and fail if controls overlap the bottom bar.",
+    "controlledFailureCase": "Hold a crop image during startup. Check that the meadow and loading message remain visible, then release the image and check the controls. Compact viewports and Preview mode reject overflow outside the 16:9 frame and fail if controls overlap the bottom bar.",
     "snapshotAccounts": ["grace@example.com"],
     "status": "updated",
     "changeNote": "Use a compact seat board, player parts and separate token balances. Observe self, current farm and visible friend rows. Lv55 adds slower crops, a 55-level curve, Pasture and Workshop training, six new animals, one shared pasture, pond tabs, market confirm dialogs and a home button. T3 batching, entry summaries and 30 FPS rendering remain. The price review sets seeds and fry to 30% of one harvest, halves land and upgrade prices, adds Farm training, and makes hungry animals rest. Training accepts multiple harvested crops and coins together. The field cursor shows the active seed or tool. Both pond views animate stocked fish. Ten species and seven aquatic recipes are available. The animal market and enclosures share a larger responsive dialog. Inventory, training and workshop panels have more space. Check direct market access, feed, More and close actions on small screens.",

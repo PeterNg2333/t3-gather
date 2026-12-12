@@ -87,6 +87,12 @@ class FarmSession {
     this.flushVisit()
   }
 
+  markFieldReady(): void {
+    if (!this.active || this.snapshot.fieldReady) return
+    this.snapshot.fieldReady = true
+    this.publish()
+  }
+
   dispose(): void {
     const leave = this.leave()
     if (leave)

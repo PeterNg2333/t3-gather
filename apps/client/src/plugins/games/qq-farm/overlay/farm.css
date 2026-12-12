@@ -370,7 +370,13 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: #dcefb0c9;
+  background: #50682d1a;
+}
+.farm-loading > span {
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #fff9e8f2;
+  box-shadow: 0 2px 8px #46361933;
   font-weight: bold;
 }
 .farm-modal-backdrop {

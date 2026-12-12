@@ -14,6 +14,7 @@ const createFarmSnapshot = (runtime: GameRuntimeContext<FarmChannel>): FarmUiSna
     selectedSeed: 'radish',
     busy: false,
     ready: false,
+    fieldReady: false,
     entryReady: false,
     entrySummary: null,
     statusMessage: 'Opening Farm...',

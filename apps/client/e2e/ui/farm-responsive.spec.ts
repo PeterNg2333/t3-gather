@@ -1,7 +1,8 @@
-import { openFarm } from '#e2e/support/farm.ts'
+import { dismissFarmSummary, openFarm } from '#e2e/support/farm.ts'
 import { signInAs } from '#e2e/support/auth.ts'
 import { farmFixture, objects, record } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { officeFloor } from '#e2e/support/lobby.ts'
 import { captureVerificationViews } from '#e2e/support/verification.ts'
 
 test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes', async ({
@@ -168,4 +169,41 @@ test('animal market uses the viewport and keeps the selected enclosure visible',
     })
     .toBe(true)
   await inventory.getByRole('button', { name: 'Close', exact: true }).click()
+})
+
+test('Farm shows the meadow until the field and its controls are ready', async ({ page }) => {
+  await signInAs(page, 'grace')
+  const image = /\/crop-seed\.webp$/
+  const gate = Promise.withResolvers<void>()
+  await page.route(image, async (route) => {
+    await gate.promise
+    await route.continue()
+  })
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  const stage = farm.locator('.farm-scene-canvas')
+  const canvas = stage.locator('canvas')
+  const launch = page.getByRole('button', { name: 'Play games', exact: true })
+  try {
+    await launch.click()
+    const dialog = page.getByRole('dialog', { name: 'Games', exact: true })
+    await Promise.all([
+      page.waitForRequest(image),
+      dialog.getByRole('button', { name: 'Farm', exact: true }).click(),
+    ])
+    await expect(canvas).toBeAttached()
+    await expect(canvas).toBeHidden()
+    await expect(stage.locator('..')).toHaveCSS('background-image', /farm-scene-v2\.webp/)
+    await expect(farm.locator('.farm-loading')).toBeVisible()
+    await expect(farm.locator('.farm-chrome')).toBeHidden()
+    await captureVerificationViews(page, 'loading-field')
+  } finally {
+    gate.resolve()
+  }
+  await expect(canvas).toBeVisible()
+  await dismissFarmSummary(page)
+  await expect(farm.locator('.farm-loading')).toBeHidden()
+  await expect(farm.locator('.farm-chrome')).toBeVisible()
+  await farm.getByRole('button', { name: 'Exit game', exact: true }).click()
+  await expect(launch).toBeVisible()
+  await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
 })

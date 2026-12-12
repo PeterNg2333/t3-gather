@@ -23,6 +23,7 @@ class FarmScene extends Phaser.Scene {
     private readonly runtime: FarmRuntime,
     private readonly session: FarmSession,
     private readonly release: () => void,
+    private readonly reveal: () => void,
     private readonly displayScale: () => number = () => 1,
   ) {
     super({ key: 'qq-farm-scene' })
@@ -64,9 +65,11 @@ class FarmScene extends Phaser.Scene {
       this.input.off('pointerdown', focus)
       this.input.keyboard?.off('keydown', keyDown)
       this.loader.unloadNamespace(this, FARM_ASSET_NAMESPACE)
+      this.events.off(Phaser.Scenes.Events.RENDER, this.reveal)
       this.events.off(Phaser.Scenes.Events.SHUTDOWN, shutdown)
       this.events.off(Phaser.Scenes.Events.DESTROY, shutdown)
     }
+    this.events.once(Phaser.Scenes.Events.RENDER, this.reveal)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, shutdown)
     this.events.once(Phaser.Scenes.Events.DESTROY, shutdown)
     this.render()
