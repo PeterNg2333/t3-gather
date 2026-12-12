@@ -37,7 +37,7 @@ describe('reviewed Farm prices', () => {
       expect(fish.fryCost, fish.id).toBe(Math.floor(gross * 0.3))
       expect(gross - fish.fryCost, fish.id).toBeGreaterThan(fish.fryCost)
     }
-    expect(POND_CATALOG.carp.fryCost).toBe(28)
+    expect(POND_CATALOG.carp.fryCost).toBe(26)
     expect(POND_CATALOG.arowana.fryCost).toBeLessThan(7000)
   })
 

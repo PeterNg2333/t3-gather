@@ -85,16 +85,25 @@ const hashString = (seed: string): number => {
 const rollsHazard = (seedHash: number, odds: HazardOdds): boolean =>
   (seedHash >>> odds.shift) % 100 < odds.percent
 
-const xpForNextLevel = (level: number, ratio: number = FARM_TUNING.difficultyRatio): number =>
-  Math.max(
-    20,
-    Math.round(
-      (BASE_XP_PER_LEVEL +
-        (Math.max(1, level) - 1) * PROGRESSION_CONFIG.xpIncreasePerLevel +
-        (Math.max(1, level) - 1) ** 2 * PROGRESSION_CONFIG.xpCurvePerLevel) *
-        ratio,
-    ),
-  )
+const xpForNextLevel = (level: number, ratio: number = FARM_TUNING.difficultyRatio): number => {
+  const clamped = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1
+  const { xpTierStep, xpTierSlopes, xpOverflowTierMultiplier, minXpPerLevel } = PROGRESSION_CONFIG
+  let remaining = clamped - 1
+  let raw = BASE_XP_PER_LEVEL
+  let tier = 0
+  while (remaining > 0) {
+    const steps = Math.min(remaining, xpTierStep)
+    const slope =
+      tier < xpTierSlopes.length
+        ? xpTierSlopes[tier]
+        : xpTierSlopes[xpTierSlopes.length - 1] *
+          xpOverflowTierMultiplier ** (tier - xpTierSlopes.length + 1)
+    raw += steps * slope
+    remaining -= steps
+    tier += 1
+  }
+  return Math.max(minXpPerLevel, Math.round(raw * ratio))
+}
 
 const utcDayKey = (now: number): number => Math.floor(Math.max(0, now) / CARE_REWARDS.dayMs)
 

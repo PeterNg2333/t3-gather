@@ -48,12 +48,12 @@ describe('office-paced economy through level 55', () => {
     for (const ids of [CROP_IDS, ANIMAL_IDS, BYPRODUCT_IDS])
       expect(new Set(ids).size).toBe(ids.length)
   })
-  test('offers half-hour, hourly and two-hour choices before extending to full days', () => {
+  test('offers half-hour, hourly and two-hour choices and caps every timer at 24 hours', () => {
     expect(CROP_CATALOG.radish.growthSeconds).toBe(1800)
     expect(CROP_CATALOG.daisy).toMatchObject({ unlockLevel: 1, growthSeconds: 3600 })
     expect(CROP_CATALOG.corn).toMatchObject({ unlockLevel: 6, growthSeconds: 7200 })
-    expect(CROP_CATALOG.pumpkin).toMatchObject({ unlockLevel: 32, growthSeconds: 86_400 })
-    expect(CROP_CATALOG.ginseng).toMatchObject({ unlockLevel: 55, growthSeconds: 172_800 })
+    expect(CROP_CATALOG.pumpkin).toMatchObject({ unlockLevel: 30, growthSeconds: 43_200 })
+    expect(CROP_CATALOG.ginseng).toMatchObject({ unlockLevel: 55, growthSeconds: 86_400 })
     expect(CROP_CATALOG['golden-lotus'].unlockLevel).toBe(55)
     expect(
       Object.values(CROP_CATALOG).filter((crop) => crop.unlockLevel > 20).length,
@@ -61,8 +61,19 @@ describe('office-paced economy through level 55', () => {
     for (const crop of Object.values(CROP_CATALOG)) {
       expect(crop.unlockLevel).toBeLessThanOrEqual(55)
       expect(crop.growthSeconds).toBeGreaterThanOrEqual(1800)
+      expect(crop.growthSeconds, crop.id).toBeLessThanOrEqual(86_400)
       expect(crop.reMatureSeconds).toBe(crop.seasons > 1 ? crop.growthSeconds : 0)
       expect(crop.unlockLevel).toBeGreaterThanOrEqual(SOIL_CATALOG[crop.minSoil].unlockLevel - 1)
+    }
+    for (const animal of Object.values(ANIMAL_CATALOG)) {
+      expect(animal.growMs, animal.id).toBeLessThanOrEqual(86_400_000)
+      expect(animal.cycleMs, animal.id).toBeLessThanOrEqual(86_400_000)
+    }
+    for (const fish of Object.values(POND_CATALOG)) {
+      expect(fish.growMs, fish.id).toBeLessThanOrEqual(86_400_000)
+    }
+    for (const recipe of Object.values(WORKSHOP_RECIPES)) {
+      expect(recipe.durationMs, recipe.id).toBeLessThanOrEqual(86_400_000)
     }
   })
   test('keeps every purchased crop profitable before upgrades and makes office visits worthwhile', () => {
@@ -90,16 +101,68 @@ describe('office-paced economy through level 55', () => {
     expect(goldXpPerVisitHour('blueberry')).toBeGreaterThan(goldXpPerVisitHour('tomato'))
     expect(goldXpPerVisitHour('ginseng')).toBeGreaterThan(goldXpPerVisitHour('blueberry'))
   })
-  test('uses an increasing curve with substantially longer late levels', () => {
-    expect([1, 20, 55].map((level) => xpForNextLevel(level))).toEqual([180, 7134, 46404])
+  test('uses a continuous 10-level tiered curve with smooth monotonic subsystem rates', () => {
+    expect([1, 10, 20, 30, 40, 50, 55].map((level) => xpForNextLevel(level))).toEqual([
+      180, 1170, 3440, 7820, 15660, 28630, 38380,
+    ])
     expect(xpForNextLevel(0)).toBe(180)
     expect(xpForNextLevel(-10)).toBe(180)
+    expect(xpForNextLevel(Number.NaN)).toBe(180)
+    expect(xpForNextLevel(Number.POSITIVE_INFINITY)).toBe(180)
+    expect(xpForNextLevel(65)).toBe(62320)
     let total = 0
     for (let level = 1; level < 55; level++) {
       expect(xpForNextLevel(level + 1)).toBeGreaterThan(xpForNextLevel(level))
+      if (level > 1) {
+        const prevStep = xpForNextLevel(level) - xpForNextLevel(level - 1)
+        const nextStep = xpForNextLevel(level + 1) - xpForNextLevel(level)
+        expect(nextStep, `step at level ${level}`).toBeGreaterThanOrEqual(prevStep)
+      }
       total += xpForNextLevel(level)
     }
-    expect(total).toBe(867366)
+    expect(total).toBe(565620)
+    const shopCrops = Object.values(CROP_CATALOG)
+      .filter((crop) => crop.source === 'shop' && crop.id !== 'fodder' && crop.id !== 'daisy')
+      .sort((a, b) => a.unlockLevel - b.unlockLevel || a.growthSeconds - b.growthSeconds)
+    for (let index = 1; index < shopCrops.length; index++) {
+      const prevRate = shopCrops[index - 1].harvestXp / (shopCrops[index - 1].growthSeconds / 3600)
+      const currRate = shopCrops[index].harvestXp / (shopCrops[index].growthSeconds / 3600)
+      expect(currRate, shopCrops[index].id).toBeGreaterThanOrEqual(prevRate)
+    }
+    const fishList = Object.values(POND_CATALOG).sort((a, b) => a.level - b.level)
+    for (let index = 1; index < fishList.length; index++) {
+      const prevXpRate = fishList[index - 1].harvestXp / (fishList[index - 1].growMs / 3_600_000)
+      const currXpRate = fishList[index].harvestXp / (fishList[index].growMs / 3_600_000)
+      expect(currXpRate, fishList[index].id).toBeGreaterThan(prevXpRate)
+    }
+    const goods = Object.values(WORKSHOP_RECIPES)
+      .filter((recipe) => recipe.tab === 'goods')
+      .sort((a, b) => a.level - b.level)
+    for (let index = 1; index < goods.length; index++) {
+      const prevXpRate = goods[index - 1].craftXp / (goods[index - 1].durationMs / 3_600_000)
+      const currXpRate = goods[index].craftXp / (goods[index].durationMs / 3_600_000)
+      expect(currXpRate, goods[index].id).toBeGreaterThan(prevXpRate)
+    }
+    for (const enclosure of ['nest', 'pen'] as const) {
+      const group = Object.values(ANIMAL_CATALOG)
+        .filter((spec) => spec.enclosure === enclosure)
+        .sort((a, b) => a.level - b.level)
+      for (let index = 1; index < group.length; index++) {
+        const life = (spec: (typeof group)[number]) =>
+          (spec.growMs + spec.maxCycles * spec.cycleMs) / 3_600_000
+        const net = (spec: (typeof group)[number]) =>
+          spec.wholeHarvestCoins +
+          spec.batchQty * spec.maxCycles * spec.byproductPrice -
+          spec.cost -
+          spec.maxCycles * spec.fodderPerCycle * PASTURE_LIMITS.fodderPrice
+        expect(net(group[index]) / life(group[index]), group[index].id).toBeGreaterThan(
+          net(group[index - 1]) / life(group[index - 1]),
+        )
+        expect(group[index].wholeHarvestXp / life(group[index]), group[index].id).toBeGreaterThan(
+          group[index - 1].wholeHarvestXp / life(group[index - 1]),
+        )
+      }
+    }
   })
   test('distinguishes historical reference levels from custom animal unlocks', () => {
     expect(ANIMAL_REFERENCE_LEVELS).toEqual({

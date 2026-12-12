@@ -55,7 +55,7 @@ describe('qq-farm farm-catalog', () => {
 
     expect(xpForNextLevel(1, 1)).toBe(180)
     expect(xpForNextLevel(1, 0.5)).toBe(90)
-    expect(xpForNextLevel(5, 0.5)).toBe(402)
+    expect(xpForNextLevel(5, 0.5)).toBe(310)
     expect(xpForNextLevel(1, 0.1)).toBe(20)
 
     const classicFert = buildFertilizerDurationsMs(1)

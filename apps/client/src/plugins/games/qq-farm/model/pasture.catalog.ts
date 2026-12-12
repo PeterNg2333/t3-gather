@@ -319,8 +319,8 @@ const BASE_ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
     name: 'Flamingo',
     level: 45,
     cost: 18000,
-    growMs: 129_600_000,
-    cycleMs: 86_400_000,
+    growMs: 57_600_000,
+    cycleMs: 64_800_000,
     maxCycles: 6,
     fodderPerCycle: 8,
     byproductId: 'flamingo-feather',
@@ -336,8 +336,8 @@ const BASE_ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
     name: 'Horse',
     level: 50,
     cost: 26000,
-    growMs: 129_600_000,
-    cycleMs: 129_600_000,
+    growMs: 72_000_000,
+    cycleMs: 72_000_000,
     maxCycles: 6,
     fodderPerCycle: 9,
     byproductId: 'horsehair',
@@ -353,8 +353,8 @@ const BASE_ANIMAL_CATALOG: Readonly<Record<AnimalId, AnimalSpec>> = {
     name: 'Elephant',
     level: 55,
     cost: 40000,
-    growMs: 172_800_000,
-    cycleMs: 172_800_000,
+    growMs: 86_400_000,
+    cycleMs: 86_400_000,
     maxCycles: 6,
     fodderPerCycle: 12,
     byproductId: 'forage-basket',
@@ -369,21 +369,21 @@ const ANIMAL_BALANCE_V2 = {
   chicken: { level: 1, growHours: 0.5, cycleHours: 2 },
   cow: { level: 1, growHours: 1, cycleHours: 2 },
   rabbit: { level: 4, growHours: 1, cycleHours: 2 },
-  sheep: { level: 5, growHours: 2, cycleHours: 4 },
-  duck: { level: 7, growHours: 2, cycleHours: 4 },
-  pig: { level: 9, growHours: 4, cycleHours: 4 },
-  goose: { level: 11, growHours: 4, cycleHours: 6 },
-  goat: { level: 14, growHours: 6, cycleHours: 8 },
-  peacock: { level: 17, growHours: 8, cycleHours: 8 },
-  alpaca: { level: 22, growHours: 12, cycleHours: 12 },
-  swan: { level: 26, growHours: 18, cycleHours: 12 },
-  deer: { level: 29, growHours: 24, cycleHours: 18 },
-  penguin: { level: 30, growHours: 24, cycleHours: 24 },
-  turkey: { level: 35, growHours: 24, cycleHours: 24 },
-  squirrel: { level: 40, growHours: 24, cycleHours: 24 },
-  flamingo: { level: 45, growHours: 36, cycleHours: 24 },
-  horse: { level: 50, growHours: 36, cycleHours: 36 },
-  elephant: { level: 55, growHours: 48, cycleHours: 48 },
+  sheep: { level: 5, growHours: 1.5, cycleHours: 3 },
+  duck: { level: 7, growHours: 2, cycleHours: 3 },
+  pig: { level: 9, growHours: 2, cycleHours: 4 },
+  goose: { level: 11, growHours: 3, cycleHours: 4 },
+  goat: { level: 14, growHours: 4, cycleHours: 6 },
+  peacock: { level: 17, growHours: 4, cycleHours: 6 },
+  alpaca: { level: 22, growHours: 6, cycleHours: 8 },
+  swan: { level: 26, growHours: 8, cycleHours: 8 },
+  deer: { level: 29, growHours: 8, cycleHours: 10 },
+  penguin: { level: 30, growHours: 10, cycleHours: 12 },
+  turkey: { level: 35, growHours: 12, cycleHours: 12 },
+  squirrel: { level: 40, growHours: 12, cycleHours: 16 },
+  flamingo: { level: 45, growHours: 16, cycleHours: 18 },
+  horse: { level: 50, growHours: 20, cycleHours: 20 },
+  elephant: { level: 55, growHours: 24, cycleHours: 24 },
 } as const satisfies Readonly<
   Record<AnimalId, { level: number; growHours: number; cycleHours: number }>
 >
@@ -393,11 +393,20 @@ const LEGACY_ANIMAL_TIMES = Object.fromEntries(
     { growMs: BASE_ANIMAL_CATALOG[id].growMs, cycleMs: BASE_ANIMAL_CATALOG[id].cycleMs },
   ]),
 ) as Readonly<Record<AnimalId, { growMs: number; cycleMs: number }>>
+const ANIMAL_FODDER_PRICE = 10
 const ANIMAL_CATALOG = Object.fromEntries(
   ANIMAL_IDS.map((id) => {
     const base = BASE_ANIMAL_CATALOG[id]
     const balance = ANIMAL_BALANCE_V2[id]
     const lifetimeHours = balance.growHours + base.maxCycles * balance.cycleHours
+    const enclosureBonus = base.enclosure === 'pen' ? 1.15 : 1
+    const targetNet = Math.round(lifetimeHours * 36 * (1 + balance.level * 0.055) * enclosureBonus)
+    const fodderCost = base.maxCycles * base.fodderPerCycle * ANIMAL_FODDER_PRICE
+    const byproductRevenue = base.batchQty * base.maxCycles * base.byproductPrice
+    const wholeHarvestCoins = Math.max(
+      base.cost,
+      Math.round((targetNet + base.cost + fodderCost - byproductRevenue) / 10) * 10,
+    )
     return [
       id,
       {
@@ -405,7 +414,8 @@ const ANIMAL_CATALOG = Object.fromEntries(
         level: balance.level,
         growMs: Math.round(balance.growHours * 3_600_000),
         cycleMs: Math.round(balance.cycleHours * 3_600_000),
-        wholeHarvestXp: Math.round(lifetimeHours * (12 + balance.level * 0.5)),
+        wholeHarvestCoins,
+        wholeHarvestXp: Math.round(lifetimeHours * (20 + balance.level * 1.1)),
       },
     ]
   }),
