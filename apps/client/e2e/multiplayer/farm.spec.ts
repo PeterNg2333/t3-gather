@@ -163,7 +163,7 @@ test('friends quick bar supports pasture help, protected stealing and pond scoop
     await tools.getByRole('button', { name: 'Back to Farm', exact: true }).click()
     await farm.getByRole('button', { name: 'Fishing pond', exact: true }).click()
     const pond = farm.getByRole('dialog', { name: 'Fishing pond', exact: true })
-    const fish = pond.getByRole('button', { name: /^Pond slot 1 ·/ })
+    const fish = pond.locator('.farm-pond-fish[data-fish="carp"]')
     await fish.focus()
     await fish.press('Enter')
     await expect(fish).toHaveAttribute('aria-disabled', 'true')

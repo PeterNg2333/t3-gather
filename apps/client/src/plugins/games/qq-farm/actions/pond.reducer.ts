@@ -16,37 +16,50 @@ const POND_HANDLERS: FarmActionHandlers<
     stock.pondLevel += 1
     return { message: 'Pond upgraded.', tone: 'success' }
   },
-  'plant-fry': ({ self, now }, { slot, fishId }) => {
+  'plant-fry': ({ self, now }, { slot, fishId, quantity = 1 }) => {
     const stock = productionFor(self, now)
     const spec = POND_CATALOG[fishId]
-    if (!spec || self.level < spec.level) throw new Error('This fish is not unlocked.')
-    if (!Number.isInteger(slot) || slot < 0 || slot >= stock.pondLevel * 2)
+    if (!FISH_IDS.includes(fishId) || self.level < spec.level)
+      throw new Error('This fish is not unlocked.')
+    const capacity = POND_UPGRADES[stock.pondLevel - 1].slots
+    const open = Array.from({ length: capacity }, (_, i) => i).filter(
+      (i) => !stock.pondSlots.some((fish) => fish.slot === i),
+    )
+    if (
+      slot !== undefined &&
+      (!Number.isInteger(slot) || slot < 0 || slot >= capacity || quantity !== 1)
+    )
       throw new Error('This pond slot is locked.')
-    if (stock.pondSlots.some((fish) => fish.slot === slot))
-      throw new Error('This pond slot is occupied.')
-    spend(self, 'coins', spec.fryCost, 'Not enough coins for this fish.')
-    stock.pondSlots.push({
-      slot,
-      fishId,
-      placedAt: now,
-      timingVersion: 2,
-      stolenCount: 0,
-      stolenBySeats: 0,
-    })
+    if (slot !== undefined && !open.includes(slot)) throw new Error('This pond slot is occupied.')
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > open.length)
+      throw new Error('Choose a quantity that fits the pond.')
+    spend(self, 'coins', spec.fryCost * quantity, 'Not enough coins for this fish.')
+    for (const index of slot === undefined ? open.slice(0, quantity) : [slot])
+      stock.pondSlots.push({
+        slot: index,
+        fishId,
+        placedAt: now,
+        timingVersion: 2,
+        stolenCount: 0,
+        stolenBySeats: 0,
+      })
     return { message: 'Fish fry planted.', tone: 'success' }
   },
-  'harvest-fish': ({ self, now, player }, { slot }) => {
+  'harvest-fish': ({ self, now, player }, action) => {
     const stock = productionFor(self, now)
-    const fish = stock.pondSlots.find((entry) => entry.slot === slot)
-    if (!fish || now < fish.placedAt + fishGrowMs(fish)) throw new Error('This fish is not ready.')
-    const spec = POND_CATALOG[fish.fishId]
-    stock.fish[fish.fishId] = addStock(
-      stock.fish[fish.fishId] ?? 0,
-      spec.harvestQty - fish.stolenCount,
+    const ready = stock.pondSlots.filter(
+      (fish) =>
+        ('slot' in action ? fish.slot === action.slot : fish.fishId === action.fishId) &&
+        now >= fish.placedAt + fishGrowMs(fish),
     )
-    stock.pondSlots = stock.pondSlots.filter((entry) => entry.slot !== slot)
-    stock.fishBook |= 2 ** FISH_IDS.indexOf(fish.fishId)
-    grantXp(self, spec.harvestXp, now, player)
+    if (!ready.length) throw new Error('This fish is not ready.')
+    const id = ready[0].fishId
+    const spec = POND_CATALOG[id]
+    const quantity = ready.reduce((sum, fish) => sum + spec.harvestQty - fish.stolenCount, 0)
+    stock.fish[id] = addStock(stock.fish[id] ?? 0, quantity)
+    stock.pondSlots = stock.pondSlots.filter((fish) => !ready.includes(fish))
+    stock.fishBook |= 2 ** FISH_IDS.indexOf(id)
+    grantXp(self, spec.harvestXp * ready.length, now, player)
     return { message: 'Fish harvested.', tone: 'success' }
   },
   'steal-fish': ({ state, self, now, player }, { ownerId, slot }) => {

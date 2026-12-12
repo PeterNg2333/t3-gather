@@ -4,7 +4,6 @@ import { FarmPondWater } from '@/plugins/games/qq-farm/overlay/FarmPondWater.tsx
 import { FarmTrainingPanel } from '@/plugins/games/qq-farm/overlay/FarmTrainingPanel.tsx'
 import { FarmHomeButton } from '@/plugins/games/qq-farm/overlay/FarmHomeButton.tsx'
 import { FarmHudBar } from '@/plugins/games/qq-farm/overlay/FarmHudBar.tsx'
-import { trainingOffer } from '@/plugins/games/qq-farm/model/progression-training.helper.ts'
 import { fishGrowMs } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { act, stockOf } from './farm-overhaul.fixture.ts'
 import { overlayFor, renderFarm, stockedRoom } from './farm-ui.fixture.ts'
@@ -83,33 +82,23 @@ describe('Farm pond, home, and training controls', () => {
     expect(full).toContain('aria-disabled="true"')
   })
 
-  test('training shows crop and coin costs, cooldown, and owner permission', () => {
-    let room = stockedRoom()
+  test('training shows matching costs and owner permission', () => {
+    const room = stockedRoom()
     const farm = room.players.alice
     farm.pastureProgress = { level: 1, xp: 0 }
-    const offer = trainingOffer(farm, 'pasture', BASE_TIME)
     const first = renderFarm(
       'en',
       createElement(FarmTrainingPanel, { overlay: overlayFor(room), domain: 'pasture' }),
     )
-    expect(first.text).toContain(`${offer.cost} 🪙`)
-    expect(first.text).toContain('00:00 JST')
-    expect(first.text).toContain('1 XP = 2.5 🪙')
-    expect(first.text).toContain('Up to 6 sessions per day')
+    expect(first.text).toContain('1 XP = 1 coin + 1 coin of crops')
+    expect(first.text).not.toContain('sessions')
     const farmPanel = renderFarm(
       'tc',
       createElement(FarmTrainingPanel, { overlay: overlayFor(room), domain: 'farm' }),
     )
     expect(farmPanel.text).toContain('農場等級')
-    expect(farmPanel.text).toContain('金幣（持有')
-    expect(farmPanel.html).not.toContain('disabled=""')
-    room = act(room, { type: 'train-domain', domain: 'pasture', cropId: 'radish' })
-    const cooling = renderFarm(
-      'en',
-      createElement(FarmTrainingPanel, { overlay: overlayFor(room), domain: 'pasture' }),
-    )
-    expect(cooling.text).toContain('Next session:')
-    expect(cooling.html).toMatch(/<button[^>]*disabled=""/)
+    expect(farmPanel.text).toContain('1 經驗 = 1 金幣')
+    expect(farmPanel.html).toContain('type="number"')
     const visiting = renderFarm(
       'en',
       createElement(FarmTrainingPanel, {

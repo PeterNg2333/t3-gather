@@ -23,6 +23,7 @@ const maxedPlayer = (seat: number): PlayerFarm => {
   farm.pastureProgress = { level: 55, xp: 40031, training: { ...training } }
   farm.workshopProgress = { level: 55, xp: 40031, training: { ...training } }
   farm.coins = 10_000_000
+  farm.trainingCredit = 1
   farm.vouchers = 1_000_000
   farm.xp = 1759
   farm.dog = { breed: 'husky', fedUntil: BASE_TIME + 72 * 3_600_000 }
@@ -69,8 +70,8 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     orderRefreshAt: BASE_TIME,
     cropBook: 2 ** 24 - 1,
     animalBook: 2 ** 18 - 1,
-    fishBook: 63,
-    recipeBook: 2 ** 14 - 1,
+    fishBook: 2 ** FISH_IDS.length - 1,
+    recipeBook: 2 ** RECIPE_IDS.length - 1,
     bookRewards: 15,
     milk: 999,
     casts: 1_000_000,
@@ -97,7 +98,7 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     recipeId: RECIPE_IDS[slot],
     readyAt: BASE_TIME + 3_600_000,
   }))
-  stock.pondSlots = FISH_IDS.map((fishId, slot) => ({
+  stock.pondSlots = FISH_IDS.slice(0, 6).map((fishId, slot) => ({
     slot,
     fishId,
     placedAt: BASE_TIME,

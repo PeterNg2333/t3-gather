@@ -224,6 +224,7 @@ interface PlayerFarm {
   xp: number
   level: number
   farmTraining?: TrainingState
+  trainingCredit?: number
   pastureProgress?: FarmProgress
   workshopProgress?: FarmProgress
   seeds: Record<CropId, number>
@@ -239,9 +240,22 @@ interface PlayerFarm {
 }
 
 type LegacyProductId = 'cream' | 'jam' | 'bouquet'
-type ProductId = LegacyProductId | 'cheese-cake' | 'knit-scarf' | 'truffle-pasta' | 'royal-feast'
+type ProductId =
+  | LegacyProductId
+  | 'cheese-cake'
+  | 'knit-scarf'
+  | 'truffle-pasta'
+  | 'royal-feast'
+  | 'carp-soup'
+  | 'koi-bowl'
+  | 'grilled-trout'
+  | 'smoked-catfish'
+  | 'reef-tank'
+  | 'seafood-rice'
+  | 'dragon-tank'
 type LegacyFishId = 'carp' | 'trout' | 'koi'
-type FishId = LegacyFishId | 'crab' | 'salmon' | 'arowana'
+type FishId =
+  LegacyFishId | 'crab' | 'salmon' | 'arowana' | 'goldfish' | 'discus' | 'catfish' | 'clownfish'
 type LegacyDecorationId = 'windmill' | 'gazebo'
 type DecorationId =
   LegacyDecorationId | 'stone-fence' | 'flower-arch' | 'wooden-cottage' | 'golden-fountain'
@@ -409,7 +423,7 @@ interface FarmRoomState {
 }
 
 type FarmAction =
-  | { type: 'train-domain'; domain: FarmDomain; cropId?: CropId }
+  | { type: 'train-domain'; domain: FarmDomain; crops: Partial<Record<CropId, number>>; xp: number }
   | { type: 'claim-book-milestone'; category: 'crops' | 'animals' | 'fish' | 'recipes' }
   | { type: 'harvest-all' }
   | { type: 'plow-all' }
@@ -430,8 +444,9 @@ type FarmAction =
   | { type: 'complete-order'; slot: number; dayKey: number; generation: number }
   | { type: 'refresh-order'; slot: number; dayKey: number; generation: number }
   | { type: 'upgrade-pond' }
-  | { type: 'plant-fry'; slot: number; fishId: FishId }
+  | { type: 'plant-fry'; slot?: number; quantity?: number; fishId: FishId }
   | { type: 'harvest-fish'; slot: number }
+  | { type: 'harvest-fish'; fishId: FishId }
   | { type: 'steal-fish'; ownerId: Uid; slot: number }
   | { type: 'check-in' }
   | { type: 'claim-daily-quest'; questId: 'harvest' | 'pasture' | 'workshop' }

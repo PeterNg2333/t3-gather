@@ -24,6 +24,13 @@ const RECIPE_IDS = [
   'knit-scarf',
   'truffle-pasta',
   'royal-feast',
+  'carp-soup',
+  'koi-bowl',
+  'grilled-trout',
+  'smoked-catfish',
+  'reef-tank',
+  'seafood-rice',
+  'dragon-tank',
 ] as const satisfies readonly WorkshopRecipeId[]
 const PRODUCT_IDS = [
   'cream',
@@ -33,6 +40,13 @@ const PRODUCT_IDS = [
   'knit-scarf',
   'truffle-pasta',
   'royal-feast',
+  'carp-soup',
+  'koi-bowl',
+  'grilled-trout',
+  'smoked-catfish',
+  'reef-tank',
+  'seafood-rice',
+  'dragon-tank',
 ] as const satisfies readonly ProductId[]
 type WorkshopIngredient = OrderIngredient | { kind: 'poop'; quantity: number }
 type WorkshopOutput =
@@ -41,7 +55,7 @@ type WorkshopOutput =
   | { kind: 'product'; id: ProductId; quantity: number }
 interface WorkshopRecipe {
   id: WorkshopRecipeId
-  tab: 'items' | 'seeds' | 'goods'
+  tab: 'items' | 'seeds' | 'goods' | 'aquatics'
   name: string
   level: number
   workshop: number
@@ -52,7 +66,50 @@ interface WorkshopRecipe {
   valueCurrency: CurrencyKind
   craftXp: number
 }
+const pondRecipe = (
+  id: ProductId,
+  name: string,
+  level: number,
+  hours: number,
+  ingredients: WorkshopIngredient[],
+): WorkshopRecipe => ({
+  id,
+  name,
+  level,
+  tab: 'aquatics',
+  workshop: level >= 8 ? 2 : 1,
+  ingredients,
+  durationMs: hours * 3_600_000,
+  output: { kind: 'product', id, quantity: 1 },
+  value: 0,
+  valueCurrency: 'coins',
+  craftXp: 0,
+})
 const BASE_WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> = {
+  'carp-soup': pondRecipe('carp-soup', 'Carp Soup', 1, 0.5, [
+    { kind: 'fish', id: 'carp', quantity: 2 },
+  ]),
+  'koi-bowl': pondRecipe('koi-bowl', 'Garden Fishbowl', 7, 2, [
+    { kind: 'fish', id: 'koi', quantity: 1 },
+    { kind: 'fish', id: 'goldfish', quantity: 1 },
+  ]),
+  'grilled-trout': pondRecipe('grilled-trout', 'Grilled Trout', 4, 1, [
+    { kind: 'fish', id: 'trout', quantity: 2 },
+  ]),
+  'smoked-catfish': pondRecipe('smoked-catfish', 'Smoked Catfish', 6, 1.5, [
+    { kind: 'fish', id: 'catfish', quantity: 2 },
+  ]),
+  'reef-tank': pondRecipe('reef-tank', 'Reef Aquarium', 11, 3, [
+    { kind: 'fish', id: 'discus', quantity: 1 },
+    { kind: 'fish', id: 'clownfish', quantity: 1 },
+  ]),
+  'seafood-rice': pondRecipe('seafood-rice', 'Seafood Rice', 18, 6, [
+    { kind: 'fish', id: 'crab', quantity: 1 },
+    { kind: 'fish', id: 'salmon', quantity: 1 },
+  ]),
+  'dragon-tank': pondRecipe('dragon-tank', 'Golden Dragon Aquarium', 26, 8, [
+    { kind: 'fish', id: 'arowana', quantity: 1 },
+  ]),
   'craft-fert-normal': {
     id: 'craft-fert-normal',
     tab: 'items',
@@ -281,7 +338,9 @@ const BASE_WORKSHOP_RECIPES: Readonly<Record<WorkshopRecipeId, WorkshopRecipe>> 
     craftXp: 340,
   },
 }
-const RECIPE_BALANCE: Readonly<Record<WorkshopRecipeId, { level: number; hours: number }>> = {
+const RECIPE_BALANCE: Readonly<
+  Partial<Record<WorkshopRecipeId, { level: number; hours: number }>>
+> = {
   'craft-fert-normal': { level: 1, hours: 0.5 },
   'craft-dog-food': { level: 4, hours: 1 },
   'craft-fert-fast': { level: 12, hours: 2 },
@@ -314,7 +373,7 @@ const ingredientValue = (ingredient: WorkshopIngredient): number => {
 const WORKSHOP_RECIPES = Object.fromEntries(
   RECIPE_IDS.map((id) => {
     const base = BASE_WORKSHOP_RECIPES[id]
-    const balance = RECIPE_BALANCE[id]
+    const balance = RECIPE_BALANCE[id] ?? { level: base.level, hours: base.durationMs / 3_600_000 }
     const rawValue = base.ingredients.reduce(
       (sum, ingredient) => sum + ingredientValue(ingredient),
       0,

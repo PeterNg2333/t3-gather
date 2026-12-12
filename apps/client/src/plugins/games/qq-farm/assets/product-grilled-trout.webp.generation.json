@@ -1,0 +1,28 @@
+{
+  "tool": "agy generate_image",
+  "prompt": "Paint a storybook inventory atlas with carp soup, goldfish bowl, grilled trout, smoked catfish, reef tank and seafood rice on solid magenta.",
+  "referenceImages": [],
+  "sourceImage": {
+    "sha256": "cdd3539c7201f5fdab5bd6d062741696211b46a16684008b96b03cf497244fc0"
+  },
+  "output": {
+    "file": "product-grilled-trout.webp",
+    "sha256": "28e860e43b8b9f64661dc9755a8d2d3030fa068a5e567a59b4817265decec9c0",
+    "bytes": 20382,
+    "dimensions": [256, 256],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "opaquePixels": 31980,
+      "transparentPixels": 31934
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "sha256": "de1450024ea3ae4da4cea3f5cafba6df4f8add0aee63ccb9a4c6d670c803b85d"
+    },
+    "notes": "Reviewed extracted WebP icons on light and dark backgrounds."
+  }
+}

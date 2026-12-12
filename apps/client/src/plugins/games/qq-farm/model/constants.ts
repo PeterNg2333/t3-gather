@@ -154,8 +154,6 @@ const ROOM_LIMITS = {
 
 const XP_EXCHANGE = { coinsPerXp: 2.5 } as const
 
-const TRAINING_CONFIG = { dailySessions: 6, cooldownMs: 30 * 60_000, xpRatio: 0.05 } as const
-
 const T3_TIME_CONFIG = {
   vouchersPerHour: FARM_TUNING.vouchersPerT3Hour,
   msPerVoucher: Math.round(3_600_000 / FARM_TUNING.vouchersPerT3Hour),
@@ -188,7 +186,6 @@ export {
   ROOM_LIMITS,
   STEAL_CONFIG,
   T3_TIME_CONFIG,
-  TRAINING_CONFIG,
   XP_EXCHANGE,
   buildFertilizerDurationsMs,
   scaleCost,

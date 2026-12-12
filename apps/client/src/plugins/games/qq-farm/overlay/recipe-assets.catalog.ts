@@ -1,0 +1,25 @@
+import type { FarmAssetKey } from '../assets.manifest.ts'
+import type { WorkshopRecipeId } from '../model/types.ts'
+export const RECIPE_ASSETS: Record<WorkshopRecipeId, FarmAssetKey> = {
+  'craft-fert-normal': 'icon-fertilizer',
+  'craft-fert-fast': 'icon-fertilizer-fast',
+  'craft-fert-instant': 'icon-fertilizer-instant',
+  'craft-dog-food': 'icon-dog-food',
+  'seed-crystal-berry': 'seed-crystal-berry',
+  'seed-starfruit': 'seed-starfruit',
+  'seed-golden-lotus': 'seed-golden-lotus',
+  cream: 'product-cream',
+  jam: 'product-jam',
+  bouquet: 'product-bouquet',
+  'cheese-cake': 'product-cheese-cake',
+  'knit-scarf': 'product-knit-scarf',
+  'truffle-pasta': 'product-truffle-pasta',
+  'carp-soup': 'product-carp-soup',
+  'koi-bowl': 'product-koi-bowl',
+  'grilled-trout': 'product-grilled-trout',
+  'smoked-catfish': 'product-smoked-catfish',
+  'reef-tank': 'product-reef-tank',
+  'seafood-rice': 'product-seafood-rice',
+  'dragon-tank': 'product-dragon-tank',
+  'royal-feast': 'product-royal-feast',
+}

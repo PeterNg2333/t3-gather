@@ -10,11 +10,13 @@ const FarmProductionContext = ({
   point,
   onClose,
   children,
+  expanded,
 }: {
   overlay: FarmOverlayModel
   title: string
   point: { x: number; y: number }
   onClose(): void
+  expanded?: boolean
   children: ReactNode
 }) => {
   const { t } = useFarmLocale()
@@ -22,7 +24,7 @@ const FarmProductionContext = ({
   const panel = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const closeAction = useRef(onClose)
-  const { frame, width, height, left, top } = productionContextLayout(overlay.size, point)
+  const { frame, width, height, left, top } = productionContextLayout(overlay.size, point, expanded)
   useEffect(() => {
     closeAction.current = onClose
   }, [onClose])

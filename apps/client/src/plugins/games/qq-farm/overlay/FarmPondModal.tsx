@@ -1,3 +1,4 @@
+import { FISH_IDS, POND_CATALOG, type FishCategory } from '../model/pond.catalog.ts'
 import { useState } from 'react'
 import type { FarmTextKey } from '../model/locale.helper.ts'
 import { projectProduction } from '../model/production-view.helper.ts'
@@ -29,13 +30,17 @@ const FarmPondContents = ({
   initialTab?: PondTab
 }) => {
   const { t } = useFarmLocale()
-  const [selected, select] = useState<number | null>(null)
+  const [category, setCategory] = useState<FishCategory | 'allFish'>('allFish')
+  const fishList = FISH_IDS.filter(
+    (id) => category === 'allFish' || category === POND_CATALOG[id].category,
+  ).sort((a, b) => POND_CATALOG[a].level - POND_CATALOG[b].level)
   const [tab, setTab] = useState<PondTab>(initialTab)
   const [trade, setTrade] = useState<PondTrade | null>(null)
   const stock = projectProduction(overlay.viewedFarm, overlay.now)
   const busy = overlay.snapshot.busy || !overlay.viewedFarm || !overlay.myFarm
   const changeTab = (next: PondTab) => {
     setTrade(null)
+    setCategory('allFish')
     setTab(next)
   }
   if (trade)
@@ -66,8 +71,12 @@ const FarmPondContents = ({
         ))}
       </div>
       <p className="farm-pond-summary">
-        {t('pondCapacity', { level: stock.pondLevel, slots: stock.pondLevel * 2 })} ·{' '}
-        {t('domainLevel', { name: t('farm'), level: overlay.viewedFarm?.level ?? 1 })}
+        {t('pondCapacity', {
+          level: stock.pondLevel,
+          slots: stock.pondLevel * 2,
+          count: stock.pondSlots.length,
+        })}{' '}
+        · {t('domainLevel', { name: t('farm'), level: overlay.viewedFarm?.level ?? 1 })}
       </p>
       {tab === 'pond' && (
         <>
@@ -75,17 +84,31 @@ const FarmPondContents = ({
           <p className="farm-muted">{t('pondFarmingHint')}</p>
         </>
       )}
+      {(tab === 'nursery' || tab === 'storage') && (
+        <div className="farm-pond-filter" role="group" aria-label={t('fishCategory')}>
+          {(['allFish', 'freshwater', 'ornamental', 'coastal'] as const).map((key) => (
+            <button
+              type="button"
+              aria-pressed={category === key}
+              key={key}
+              onClick={() => setCategory(key)}
+            >
+              {t(key)}
+            </button>
+          ))}
+        </div>
+      )}
       {tab === 'nursery' && ownerTab && (
-        <FarmFishNursery
-          overlay={overlay}
-          stock={stock}
-          selected={selected}
-          onSelect={select}
-          onTrade={setTrade}
-        />
+        <FarmFishNursery overlay={overlay} stock={stock} fishList={fishList} onTrade={setTrade} />
       )}
       {tab === 'storage' && (
-        <FarmFishStorage overlay={overlay} stock={stock} busy={busy} onTrade={setTrade} />
+        <FarmFishStorage
+          fishList={fishList}
+          overlay={overlay}
+          stock={stock}
+          busy={busy}
+          onTrade={setTrade}
+        />
       )}
       {tab === 'upgrade' && ownerTab && (
         <FarmPondUpgrade overlay={overlay} stock={stock} busy={busy} />

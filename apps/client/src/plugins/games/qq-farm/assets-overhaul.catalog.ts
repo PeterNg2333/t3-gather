@@ -1,3 +1,14 @@
+import fishGoldfishUrl from './assets/fish-goldfish.webp?url'
+import fishDiscusUrl from './assets/fish-discus.webp?url'
+import fishCatfishUrl from './assets/fish-catfish.webp?url'
+import fishClownfishUrl from './assets/fish-clownfish.webp?url'
+import productCarpSoupUrl from './assets/product-carp-soup.webp?url'
+import productKoiBowlUrl from './assets/product-koi-bowl.webp?url'
+import productGrilledTroutUrl from './assets/product-grilled-trout.webp?url'
+import productSmokedCatfishUrl from './assets/product-smoked-catfish.webp?url'
+import productReefTankUrl from './assets/product-reef-tank.webp?url'
+import productSeafoodRiceUrl from './assets/product-seafood-rice.webp?url'
+import productDragonTankUrl from './assets/product-dragon-tank.webp?url'
 import actorChickenUrl from './assets/actor-chicken.webp?url'
 import actorRabbitUrl from './assets/actor-rabbit.webp?url'
 import actorDuckUrl from './assets/actor-duck.webp?url'
@@ -152,6 +163,17 @@ const OVERHAUL_ASSET_URLS = {
   'tool-care-all': toolCareAllUrl,
   'icon-daily': iconDailyUrl,
   'icon-book': iconBookUrl,
+  'fish-goldfish': fishGoldfishUrl,
+  'fish-discus': fishDiscusUrl,
+  'fish-catfish': fishCatfishUrl,
+  'fish-clownfish': fishClownfishUrl,
+  'product-carp-soup': productCarpSoupUrl,
+  'product-koi-bowl': productKoiBowlUrl,
+  'product-grilled-trout': productGrilledTroutUrl,
+  'product-smoked-catfish': productSmokedCatfishUrl,
+  'product-reef-tank': productReefTankUrl,
+  'product-seafood-rice': productSeafoodRiceUrl,
+  'product-dragon-tank': productDragonTankUrl,
   'fish-carp': fishCarpUrl,
   'fish-trout': fishTroutUrl,
   'fish-koi': fishKoiUrl,

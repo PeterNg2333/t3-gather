@@ -1,0 +1,31 @@
+{
+  "tool": "agy generate_image",
+  "background": {
+    "file": "pond-water.webp",
+    "promptSummary": "Overhead farm pond, jade water, a short wooden pier, lilies and reeds at the edges.",
+    "sourceSha256": "a86a86a48dda58bb55e3bc88d22da951b9e9cb8220c6f5f1e2f0ce04f0cfb4e3",
+    "sha256": "cd47d1e8c267feb9464b1a207c1eba0e7d11542cb7f9960f626a241c22e3408b"
+  },
+  "swimmers": {
+    "file": "fish-swim.webp",
+    "promptSummary": "Three successive swimming poses per species on magenta, seen slightly from above. All heads face left.",
+    "sourceSha256": [
+      "15a6c4cb76e9948f4034a13dce13520ad455da55dd24514cea372e7af1a8ecb6",
+      "721d35c95f16ba59c5f58c50cfe3a769b0eb0fec92bbb3cd7d41bf91a895db2d"
+    ],
+    "frameSize": [128, 96],
+    "rows": [
+      "carp",
+      "trout",
+      "koi",
+      "crab",
+      "salmon",
+      "arowana",
+      "goldfish",
+      "discus",
+      "catfish",
+      "clownfish"
+    ],
+    "sha256": "5f4eed3ed66876a9d6476b3925337b9306dc1e897dc8654abaf5c1e326cdb89b"
+  }
+}

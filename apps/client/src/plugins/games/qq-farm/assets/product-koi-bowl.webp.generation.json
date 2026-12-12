@@ -1,0 +1,28 @@
+{
+  "tool": "agy generate_image",
+  "prompt": "Paint a storybook inventory atlas with carp soup, goldfish bowl, grilled trout, smoked catfish, reef tank and seafood rice on solid magenta.",
+  "referenceImages": [],
+  "sourceImage": {
+    "sha256": "cdd3539c7201f5fdab5bd6d062741696211b46a16684008b96b03cf497244fc0"
+  },
+  "output": {
+    "file": "product-koi-bowl.webp",
+    "sha256": "257105bfa98f8fe8208dbb9afa1eeca836a9dae00876be8e24ef77d74c676598",
+    "bytes": 24234,
+    "dimensions": [256, 256],
+    "alpha": {
+      "min": 0,
+      "max": 255,
+      "opaquePixels": 48209,
+      "transparentPixels": 15294
+    }
+  },
+  "visualReview": {
+    "accepted": true,
+    "backgrounds": ["#fff8e1", "#1f2937"],
+    "contactSheet": {
+      "sha256": "de1450024ea3ae4da4cea3f5cafba6df4f8add0aee63ccb9a4c6d670c803b85d"
+    },
+    "notes": "Reviewed extracted WebP icons on light and dark backgrounds."
+  }
+}

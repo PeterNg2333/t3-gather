@@ -5,6 +5,7 @@ import type { PlayerFarm, FarmAction } from '@/plugins/games/qq-farm/model/types
 import { projectProduction } from '../model/production-view.helper.ts'
 import { DECORATION_CATALOG } from '../model/decorations.catalog.ts'
 import { DECORATION_WORLD_LAYOUT } from '../scene/farm-world.helper.ts'
+import { PondSwimmers } from './FarmPondWater.tsx'
 import { useFarmLocale } from './locale.context.ts'
 interface FarmBuildingsProps {
   farm: PlayerFarm | undefined
@@ -150,6 +151,7 @@ const FarmBuildings = ({
         aria-label={t('fishingPond')}
         onClick={onPond}
       >
+        {production.pondSlots.length > 0 && <PondSwimmers fish={production.pondSlots} now={now} />}
         <span>{t('pond')}</span>
         {production.pondSlots.length > 0 && (
           <b className="farm-building-badge">{production.pondSlots.length}</b>

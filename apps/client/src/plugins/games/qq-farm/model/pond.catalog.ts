@@ -1,5 +1,6 @@
 import { XP_EXCHANGE } from './constants.ts'
 import type { FishId, PondFishSlot } from './types.ts'
+
 const FISH_IDS = [
   'carp',
   'trout',
@@ -7,10 +8,16 @@ const FISH_IDS = [
   'crab',
   'salmon',
   'arowana',
+  'goldfish',
+  'discus',
+  'catfish',
+  'clownfish',
 ] as const satisfies readonly FishId[]
+type FishCategory = 'freshwater' | 'ornamental' | 'coastal'
 interface FishSpec {
   id: FishId
   name: string
+  category: FishCategory
   level: number
   fryCost: number
   growMs: number
@@ -19,111 +26,61 @@ interface FishSpec {
   harvestXp: number
   assetKey: string
 }
-const BASE_POND_CATALOG: Readonly<Record<FishId, FishSpec>> = {
-  carp: {
-    id: 'carp',
-    name: 'Pond Carp',
-    level: 1,
-    fryCost: 25,
-    growMs: 10 * 60_000,
-    harvestQty: 4,
-    sellPrice: 15,
-    harvestXp: 16,
-    assetKey: 'fish-carp',
-  },
-  trout: {
-    id: 'trout',
-    name: 'Rainbow Trout',
-    level: 4,
-    fryCost: 70,
-    growMs: 15 * 60_000,
-    harvestQty: 4,
-    sellPrice: 38,
-    harvestXp: 32,
-    assetKey: 'fish-trout',
-  },
-  koi: {
-    id: 'koi',
-    name: 'Golden Koi',
-    level: 8,
-    fryCost: 180,
-    growMs: 25 * 60_000,
-    harvestQty: 4,
-    sellPrice: 95,
-    harvestXp: 68,
-    assetKey: 'fish-koi',
-  },
-  crab: {
-    id: 'crab',
-    name: 'Hairy Crab',
-    level: 13,
-    fryCost: 360,
-    growMs: 30 * 60_000,
-    harvestQty: 4,
-    sellPrice: 185,
-    harvestXp: 115,
-    assetKey: 'fish-crab',
-  },
-  salmon: {
-    id: 'salmon',
-    name: 'Silver Salmon',
-    level: 19,
-    fryCost: 720,
-    growMs: 35 * 60_000,
-    harvestQty: 4,
-    sellPrice: 360,
-    harvestXp: 195,
-    assetKey: 'fish-salmon',
-  },
-  arowana: {
-    id: 'arowana',
-    name: 'Golden Arowana',
-    level: 26,
-    fryCost: 1500,
-    growMs: 45 * 60_000,
-    harvestQty: 4,
-    sellPrice: 740,
-    harvestXp: 340,
-    assetKey: 'fish-arowana',
-  },
+
+const fishSpec = (
+  id: FishId,
+  name: string,
+  category: FishCategory,
+  level: number,
+  hours: number,
+  valueTier: number,
+): FishSpec => {
+  const harvestQty = 4
+  const gross = 65 * hours ** 0.98 * (1 + valueTier * 0.065) * 2.5
+  const sellPrice = Math.ceil(gross / harvestQty)
+  const totalGross = sellPrice * harvestQty
+  return {
+    id,
+    name,
+    category,
+    level,
+    growMs: Math.round(hours * 3_600_000),
+    harvestQty,
+    sellPrice,
+    fryCost: Math.floor(totalGross * 0.3),
+    harvestXp: Math.round(totalGross / (XP_EXCHANGE.coinsPerXp * 2)),
+    assetKey: 'fish-' + id,
+  }
 }
-const POND_BALANCE_V2 = {
-  carp: { level: 1, hours: 0.5 },
-  trout: { level: 8, hours: 2 },
-  koi: { level: 16, hours: 4 },
-  crab: { level: 25, hours: 8 },
-  salmon: { level: 40, hours: 16 },
-  arowana: { level: 55, hours: 24 },
-} as const satisfies Readonly<Record<FishId, { level: number; hours: number }>>
-const POND_CATALOG = Object.fromEntries(
-  FISH_IDS.map((id) => {
-    const base = BASE_POND_CATALOG[id]
-    const balance = POND_BALANCE_V2[id]
-    const gross = 65 * balance.hours ** 0.98 * (1 + balance.level * 0.065) * 2.5
-    const sellPrice = Math.ceil(gross / base.harvestQty)
-    const totalGross = sellPrice * base.harvestQty
-    return [
-      id,
-      {
-        ...base,
-        level: balance.level,
-        growMs: Math.round(balance.hours * 3_600_000),
-        fryCost: Math.floor(totalGross * 0.3),
-        sellPrice,
-        harvestXp: Math.round(totalGross / (XP_EXCHANGE.coinsPerXp * 2)),
-      },
-    ]
-  }),
-) as Readonly<Record<FishId, FishSpec>>
-const fishGrowMs = (fish: PondFishSlot): number =>
-  fish.timingVersion === 2
-    ? POND_BALANCE_V2[fish.fishId].hours * 3_600_000
-    : BASE_POND_CATALOG[fish.fishId].growMs
+const POND_CATALOG: Readonly<Record<FishId, FishSpec>> = {
+  carp: fishSpec('carp', 'Pond Carp', 'freshwater', 1, 0.5, 1),
+  trout: fishSpec('trout', 'Rainbow Trout', 'freshwater', 4, 2, 8),
+  koi: fishSpec('koi', 'Golden Koi', 'ornamental', 7, 4, 16),
+  crab: fishSpec('crab', 'Hairy Crab', 'coastal', 13, 8, 25),
+  salmon: fishSpec('salmon', 'Silver Salmon', 'coastal', 18, 16, 40),
+  arowana: fishSpec('arowana', 'Golden Arowana', 'ornamental', 26, 24, 55),
+  goldfish: fishSpec('goldfish', 'Fantail Goldfish', 'ornamental', 2, 1, 4),
+  discus: fishSpec('discus', 'Blue Discus', 'ornamental', 9, 5, 19),
+  catfish: fishSpec('catfish', 'Spotted Catfish', 'freshwater', 6, 3, 12),
+  clownfish: fishSpec('clownfish', 'Clownfish', 'coastal', 11, 6, 22),
+}
+const legacyMinutes: Partial<Record<FishId, number>> = {
+  carp: 10,
+  trout: 15,
+  koi: 25,
+  crab: 30,
+  salmon: 35,
+  arowana: 45,
+}
+const fishGrowMs = (fish: PondFishSlot): number => {
+  const minutes = legacyMinutes[fish.fishId]
+  return fish.timingVersion !== 2 && minutes ? minutes * 60_000 : POND_CATALOG[fish.fishId].growMs
+}
 const POND_UPGRADES = [
   { level: 1, cost: 0, slots: 2 },
-  { level: 20, cost: 4500, slots: 4 },
-  { level: 40, cost: 18000, slots: 6 },
+  { level: 5, cost: 4500, slots: 4 },
+  { level: 12, cost: 18000, slots: 6 },
 ] as const
 const POND_LIMITS = { slots: 6, stealQuantity: 1, reserveRatio: 0.5 } as const
 export { FISH_IDS, POND_CATALOG, POND_UPGRADES, POND_LIMITS, fishGrowMs }
-export type { FishSpec }
+export type { FishSpec, FishCategory }

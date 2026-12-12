@@ -7,9 +7,8 @@ import {
   PLOT_GRID,
   ROOM_ID_PATTERN,
   ROOM_LIMITS,
-  TRAINING_CONFIG,
 } from './constants.ts'
-import { CROP_IDS } from './crops.catalog.ts'
+import { CROP_CATALOG, CROP_IDS } from './crops.catalog.ts'
 import { SOIL_TIER_ORDER } from './land.catalog.ts'
 import { FarmProductionSchema } from './production.dto.ts'
 import { migrateProduction } from './production-migration.helper.ts'
@@ -22,7 +21,7 @@ const DogBreedSchema = z.enum(['none', 'shiba', 'spotted', 'husky'] as [DogBreed
 const NonNegIntSchema = z.int().check(z.gte(0))
 const TrainingStateSchema = z.object({
   dayKey: NonNegIntSchema,
-  count: z.int().check(z.gte(0), z.lte(TRAINING_CONFIG.dailySessions)),
+  count: z.int().check(z.gte(0), z.lte(6)),
   lastAt: NonNegIntSchema,
   sessionXp: NonNegIntSchema,
 })
@@ -76,6 +75,9 @@ const PlayerFarmSchema = z.object({
   vouchers: NonNegIntSchema,
   xp: NonNegIntSchema,
   level: z.int().check(z.gte(1)),
+  trainingCredit: z.optional(
+    NonNegIntSchema.check(z.lt(Math.max(...CROP_IDS.map((id) => CROP_CATALOG[id].sellPrice)))),
+  ),
   farmTraining: z.optional(TrainingStateSchema),
   pastureProgress: z.optional(FarmProgressSchema),
   workshopProgress: z.optional(FarmProgressSchema),

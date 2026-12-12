@@ -1,5 +1,5 @@
-import { Fragment, useRef, useState } from 'react'
-import { matureCropUrl } from '../assets.manifest.ts'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { FARM_ASSET_URLS, type FarmAssetKey } from '../assets.manifest.ts'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
@@ -10,6 +10,20 @@ import {
 } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import { FarmPlotStatus } from './FarmPlotStatus.tsx'
+const toolImages: Partial<Record<FarmUiSnapshot['selectedTool'], FarmAssetKey>> = {
+  harvest: 'tool-harvest',
+  water: 'tool-water',
+  shovel: 'tool-shovel',
+  weed: 'icon-weed',
+  spray: 'icon-spray',
+  'fertilize-normal': 'icon-fertilizer',
+  'fertilize-fast': 'icon-fertilizer-fast',
+  'fertilize-instant': 'icon-fertilizer-instant',
+  'upgrade-soil': 'icon-upgrade',
+  steal: 'icon-steal',
+  'sabotage-weed': 'icon-weed',
+  'sabotage-pest': 'icon-mosquito',
+}
 interface FarmFieldControlsProps {
   own: boolean
   snapshot: FarmUiSnapshot
@@ -30,42 +44,45 @@ const FarmFieldControls = ({
 }: FarmFieldControlsProps) => {
   const { locale, t } = useFarmLocale()
   const [touchPlot, setTouchPlot] = useState<number | null>(null)
-  const seedGhost = useRef<HTMLSpanElement>(null)
-  const holdingSeed = own && snapshot.selectedTool === 'plant'
+  const field = useRef<HTMLDivElement>(null)
+  const tool = snapshot.selectedTool
+  const seed = tool === 'plant' && own ? snapshot.selectedSeed : null
+  const icon = seed ? 'tool-seeds' : toolImages[tool]
+  useEffect(() => {
+    const node = field.current
+    if (!icon || !node) return
+    const image = new Image()
+    const crop = seed ? new Image() : null
+    const paint = () => {
+      if (!image.naturalWidth || (crop && !crop.naturalWidth)) return
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 40
+      const pen = canvas.getContext('2d')
+      if (!pen) return
+      pen.shadowColor = '#18361d'
+      pen.shadowBlur = 3
+      pen.drawImage(image, 2, 2, 36, 36)
+      if (crop) pen.drawImage(crop, 15, 15, 25, 25)
+      node.style.setProperty('--farm-cursor', `url("${canvas.toDataURL()}") 20 20, pointer`)
+    }
+    image.onload = paint
+    if (crop && seed) {
+      crop.onload = paint
+      crop.src = FARM_ASSET_URLS[`${seed}-mature`]
+    }
+    image.src = FARM_ASSET_URLS[icon]
+    return () => {
+      image.onload = null
+      if (crop) crop.onload = null
+      node.style.removeProperty('--farm-cursor')
+    }
+  }, [icon, seed])
   const farm = snapshot.roomState?.players[snapshot.ownerId]
   const next = farm?.plots.findIndex((plot) => !plot.unlocked)
   const plots = farm?.plots.filter((plot) => plot.unlocked || plot.index === next) ?? []
   const layout = fieldLayout(width, height, displayScale)
   return (
-    <div
-      className="farm-field-controls"
-      role="group"
-      aria-label={t('selectPlot')}
-      onPointerMove={(event) => {
-        if (!holdingSeed || event.pointerType === 'touch' || !seedGhost.current) return
-        const bounds = event.currentTarget.getBoundingClientRect()
-        if (bounds.width <= 0 || bounds.height <= 0) return
-        const x = ((event.clientX - bounds.left) * width) / bounds.width
-        const y = ((event.clientY - bounds.top) * height) / bounds.height
-        seedGhost.current.style.transform = `translate(${x + 12 / displayScale}px, ${y + 12 / displayScale}px)`
-        seedGhost.current.style.opacity = '1'
-      }}
-      onPointerLeave={() => {
-        if (seedGhost.current) seedGhost.current.style.opacity = '0'
-      }}
-    >
-      <span
-        ref={seedGhost}
-        className="farm-seed-ghost"
-        hidden={!holdingSeed}
-        aria-hidden="true"
-        style={{
-          width: 30 / Math.max(0.2, displayScale),
-          height: 30 / Math.max(0.2, displayScale),
-        }}
-      >
-        <img src={matureCropUrl(snapshot.selectedSeed)} alt="" />
-      </span>
+    <div className="farm-field-controls" role="group" aria-label={t('selectPlot')} ref={field}>
       {plots.map((plot) => {
         if (!own && !plot.unlocked) return null
         const pos = plotPosition(plot.index, layout)

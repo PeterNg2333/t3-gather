@@ -113,8 +113,8 @@ describe('independent Farm activities', () => {
 
   test('pasture-only experience does not unlock Farm fish, and new pasture rewards stay separate', () => {
     let room = seedRoomWithPlayers(alice)
-    room.players.alice.level = 31
-    room.players.alice.pastureProgress = { xp: 0, level: 30 }
+    room.players.alice.level = 25
+    room.players.alice.pastureProgress = { xp: 0, level: 24 }
     room.players.alice.coins = 10_000
     expect(() => act(room, { type: 'plant-fry', fishId: 'arowana', slot: 0 })).toThrow(/unlocked/)
     room = act(room, { type: 'adopt-animal', animal: 'cat' })
