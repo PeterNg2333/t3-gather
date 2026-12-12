@@ -13,6 +13,18 @@ interface UpdateLogRelease {
 
 const UPDATE_LOG: readonly UpdateLogRelease[] = [
   {
+    id: 'gather-2026-12-saved-effects',
+    revision: 8,
+    date: '2026-12-12',
+    title: 'Saved effects',
+    entries: [
+      {
+        kind: 'feature',
+        text: 'You can now keep up to three /ai effects in slots under the top bar. After an effect plays, pick a slot to save it in, or close the card to skip. If the slot already has an effect, the new one replaces it. Press 5, 6 or 7, or click a slot, to play a saved effect again for everyone. Replays use the same 60 second wait and daily limit as /ai. Saved effects stay on this browser.',
+      },
+    ],
+  },
+  {
     id: 'gather-2026-12-skill-button',
     revision: 7,
     date: '2026-12-09',

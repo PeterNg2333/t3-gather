@@ -22,6 +22,7 @@ type FxRun = {
   phase: FxStatus['phase']
   message?: string
   preview?: FxPreview
+  saveSlots?: readonly (string | null)[]
   startedAt: number
 }
 
@@ -49,13 +50,18 @@ const commandHints = (text: string): readonly { name: FxCommandKind; usage: stri
   return COMMAND_HINTS.filter((hint) => hint.name.startsWith(typed))
 }
 
-const advanceRun = (run: FxRun, { phase, message, preview }: FxStatus, now: number): FxRun => ({
+const advanceRun = (
+  run: FxRun,
+  { phase, message, preview, saveSlots }: FxStatus,
+  now: number,
+): FxRun => ({
   id: run.id,
   kind: run.kind,
   startedAt: phase === 'generating' && run.phase === 'preview' ? now : run.startedAt,
   phase,
   ...(message ? { message } : {}),
   ...(preview ? { preview } : {}),
+  ...(saveSlots ? { saveSlots } : {}),
 })
 
 export { advanceRun, commandHints, parseCommand }

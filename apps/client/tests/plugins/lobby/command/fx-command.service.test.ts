@@ -41,6 +41,7 @@ const setup = (
   play = vi.fn<(spec: EffectSpec) => boolean>(() => true),
   quota: EffectQuota | null = null,
   skills: ConstructorParameters<typeof FxCommandService>[3] = null,
+  saved: ConstructorParameters<typeof FxCommandService>[4] = null,
 ) => {
   const publish = vi.fn(async () => true)
   const preview = vi.fn(() => true)
@@ -70,6 +71,7 @@ const setup = (
     { playEffect: play, previewSkill: preview, selfPosition: () => ({ x: 4, y: 5 }) },
     { get: () => ({ reduceFlashing: false }) },
     skills,
+    saved,
   )
   const reply = (
     id: string,
@@ -373,5 +375,121 @@ describe('FxCommandService skills', () => {
     kernel.events.emit('fx:command-cancel', { id: 'cmd-0001-aaaa' })
     startSkill('cmd-0002-bbbb')
     expect(requests).toHaveLength(2)
+  })
+})
+
+describe('FxCommandService saved effects', () => {
+  const spec = valid as unknown as EffectSpec
+
+  const writer = (names: (string | null)[] = [null, 'Old Glow', null]) => {
+    const slots = names.map((name) => (name ? { spec: { ...spec, name } } : null))
+    return {
+      slots: vi.fn(() => slots),
+      put: vi.fn((index: number, next: EffectSpec) => {
+        slots[index] = { spec: next }
+        return true
+      }),
+    }
+  }
+
+  test('a played effect is not saved by itself and offers every slot with its current name', async () => {
+    const saved = writer()
+    const { statuses, reply, start } = setup(undefined, null, null, saved)
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'done']))
+    expect(saved.put).not.toHaveBeenCalled()
+    expect(statuses[1]!.saveSlots).toEqual([null, 'Old Glow', null])
+  })
+
+  test('choosing a slot replaces that slot once and names the replay key', async () => {
+    const saved = writer()
+    const { kernel, statuses, reply, start } = setup(undefined, null, null, saved)
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'done']))
+    kernel.events.emit('fx:effect-save', { id: 'other-run', slot: 0 })
+    expect(saved.put).not.toHaveBeenCalled()
+    kernel.events.emit('fx:effect-save', { id: 'cmd-0001-aaaa', slot: 1 })
+    kernel.events.emit('fx:effect-save', { id: 'cmd-0001-aaaa', slot: 2 })
+    expect(saved.put).toHaveBeenCalledTimes(1)
+    expect(saved.put).toHaveBeenCalledWith(1, expect.objectContaining({ name: 'Snow Waltz' }))
+    expect(statuses.at(-1)).toEqual({
+      id: 'cmd-0001-aaaa',
+      phase: 'done',
+      message: 'Saved to slot 6. Press 6 to play it again.',
+    })
+  })
+
+  test('a rejected save keeps the offer open', async () => {
+    const saved = writer()
+    saved.put.mockReturnValueOnce(false)
+    const { kernel, statuses, reply, start } = setup(undefined, null, null, saved)
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses)).toEqual(['generating', 'done']))
+    kernel.events.emit('fx:effect-save', { id: 'cmd-0001-aaaa', slot: 0 })
+    expect(statuses.at(-1)!.message).toContain('could not be saved')
+    expect(statuses.at(-1)!.saveSlots).toHaveLength(3)
+    kernel.events.emit('fx:effect-save', { id: 'cmd-0001-aaaa', slot: 0 })
+    expect(saved.put).toHaveBeenCalledTimes(2)
+  })
+
+  test('an effect that cannot play offers no save', async () => {
+    const saved = writer()
+    const { kernel, statuses, reply, start } = setup(
+      vi.fn(() => false),
+      null,
+      null,
+      saved,
+    )
+    start()
+    reply('cmd-0001-aaaa', { payload: valid })
+    await vi.waitFor(() => expect(phases(statuses).at(-1)).toBe('error'))
+    expect(statuses.at(-1)!.saveSlots).toBeUndefined()
+    kernel.events.emit('fx:effect-save', { id: 'cmd-0001-aaaa', slot: 0 })
+    expect(saved.put).not.toHaveBeenCalled()
+  })
+
+  test('a replay plays locally and shares with the current quota', async () => {
+    const quota = { t: NOW - 120_000, d: Math.floor(NOW / 86_400_000), c: 2 }
+    const { service, play, publish, requests } = setup(undefined, quota)
+    await expect(service.replay(spec)).resolves.toBe('shared')
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({ x: 4, y: 5, spec }), quota)
+    expect(requests).toHaveLength(0)
+  })
+
+  test('a replay respects the 60 second cooldown and the daily limit', async () => {
+    const cooling = setup(undefined, { t: NOW - 10_000, d: Math.floor(NOW / 86_400_000), c: 1 })
+    await expect(cooling.service.replay(spec)).resolves.toBe('cooldown')
+    const daily = setup(undefined, { t: NOW - 120_000, d: Math.floor(NOW / 86_400_000), c: 20 })
+    await expect(daily.service.replay(spec)).resolves.toBe('daily')
+    expect(cooling.play).not.toHaveBeenCalled()
+    expect(daily.publish).not.toHaveBeenCalled()
+  })
+
+  test('a replay is refused while /ai runs or another replay is sharing', async () => {
+    const { service, start, publish } = setup()
+    start()
+    await expect(service.replay(spec)).resolves.toBe('busy')
+    service.dispose()
+    const second = setup()
+    let release: (value: boolean) => void = () => {}
+    second.publish.mockImplementationOnce(() => new Promise<boolean>((done) => (release = done)))
+    const first = second.service.replay(spec)
+    await expect(second.service.replay(spec)).resolves.toBe('busy')
+    release(true)
+    await expect(first).resolves.toBe('shared')
+    expect(publish).not.toHaveBeenCalled()
+  })
+
+  test('a hidden lobby or a failed share is reported', async () => {
+    const hidden = setup(vi.fn(() => false))
+    await expect(hidden.service.replay(spec)).resolves.toBe('hidden')
+    const failing = setup()
+    failing.publish.mockRejectedValueOnce(new Error('PERMISSION_DENIED'))
+    await expect(failing.service.replay(spec)).resolves.toBe('failed')
+    await expect(failing.service.replay(spec)).resolves.toBe('shared')
   })
 })

@@ -24,6 +24,12 @@ const COPY = {
   'too-long': `Keep the description to ${CHAT_CONFIG.commandPromptMax} characters or fewer.`,
 } as const
 
+const SAVE_COPY = {
+  prompt: 'Save this effect to replay it later? Pick a slot. Close this card to skip.',
+  empty: (key: string) => `Save to ${key}`,
+  replace: (key: string, name: string) => `Replace ${key} · ${name}`,
+} as const
+
 const CooldownLine = ({
   composer,
   kind,
@@ -71,6 +77,31 @@ const PreviewDetails = ({ preview }: { preview: NonNullable<ComposerModel['run']
         Saving starts a 10 minute cooldown. Reroll and Discard do not.
       </p>
     </>
+  )
+}
+
+const SaveSlotChoice = ({ composer }: { composer: ComposerModel }) => {
+  const slots = composer.run?.saveSlots
+  if (composer.run?.phase !== 'done' || !slots) return null
+  return (
+    <div role="group" aria-label="Save this effect" className="mt-3">
+      <p className="gather-conversation-hint text-xs opacity-80">{SAVE_COPY.prompt}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {slots.map((name, index) => {
+          const key = String(CHAT_CONFIG.firstEffectSlotKey + index)
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => composer.saveEffect(index)}
+              className="max-w-full truncate rounded-xl bg-white/10 px-3 py-2 text-sm"
+            >
+              {name ? SAVE_COPY.replace(key, name) : SAVE_COPY.empty(key)}
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -178,6 +209,7 @@ const RunCard = ({ composer }: { composer: ComposerModel }) => {
       </header>
       <p className="gather-conversation-hint">{copy}</p>
       <PreviewDetails preview={run.preview} />
+      <SaveSlotChoice composer={composer} />
       {!fxActive && run.phase !== 'preview' && <CooldownLine composer={composer} kind={run.kind} />}
       {fxActive && run.phase !== 'saving' && (
         <p className="gather-conversation-hint mt-1 text-xs opacity-70">

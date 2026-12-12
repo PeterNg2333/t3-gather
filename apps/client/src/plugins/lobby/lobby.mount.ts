@@ -4,6 +4,7 @@ import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { statueLooks } from './statue-layout.helper.ts'
+import { SAVED_EFFECTS, hotkeyOf } from '@/plugins/lobby/fx/saved-effects.service.ts'
 
 const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {
   container.dataset.sceneReady = 'false'
@@ -30,6 +31,8 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
         input.onPress(key, () => lobby.selectProjectile(kind))
       }
       input.onPress('4', () => lobby.castSkill())
+      for (let index = 0; index < SAVED_EFFECTS.slotCount; index += 1)
+        input.onPress(hotkeyOf(index), () => lobby.replayEffect(index))
       input.onPress(' ', () => lobby.throwProjectile())
       input.onPress('escape', () => lobby.selectProjectile(null))
       input.onPress('e', () => lobby.enterPortal())
