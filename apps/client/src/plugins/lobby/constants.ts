@@ -7,7 +7,7 @@ const LOBBY_CONFIG = {
   locateMs: 8000,
   riverFloorKey: 'floor-river',
   riverWetDurationMs: 3000,
-  farmPresenceOrigin: { x: 4, y: 17 },
+  farmPresenceOrigin: { x: 13, y: 17 },
   avatarIds: Array.from({ length: 8 }, (_, index) => `avatar-${index + 1}`),
 } as const
 
