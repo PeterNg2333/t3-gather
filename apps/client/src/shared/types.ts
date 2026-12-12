@@ -118,7 +118,14 @@ interface KernelEvents {
   'generate:reply': { id: string; kind: FxKind; payload?: unknown; error?: GenerateError }
   'fx:command': { id: string; kind: FxKind; prompt: string }
   'fx:command-cancel': { id: string }
-  'fx:command-status': { id: string; phase: FxPhase; message?: string; preview?: FxPreview }
+  'fx:command-status': {
+    id: string
+    phase: FxPhase
+    message?: string
+    preview?: FxPreview
+    saveSlots?: readonly (string | null)[]
+  }
+  'fx:effect-save': { id: string; slot: number }
   'fx:command-decision': { id: string; decision: 'save' | 'reroll' | 'discard' }
   'fx:cooldowns': {
     effect: { reason: 'cooldown' | 'daily'; readyInMs: number } | null

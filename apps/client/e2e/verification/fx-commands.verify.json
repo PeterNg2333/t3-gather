@@ -11,18 +11,18 @@
   ],
   "userJourney": {
     "entryPoint": "Sign in as a teammate, link local T3 helper, and use /ai or /skill from the unified chat input.",
-    "action": "Generate and broadcast a lobby effect with /ai, preview/reroll/save a PvP skill with /skill, see it as a '4 Skill' button with a hover card that explains the skill, cast it in the Arena with the button or key 4 alongside projectiles, and persist Effects preferences across reload.",
+    "action": "Generate and broadcast a lobby effect with /ai, preview/reroll/save a PvP skill with /skill, see it as a '4 Skill' button with a hover card that explains the skill, cast it in the Arena with the button or key 4 alongside projectiles, and persist Effects preferences across reload. After an /ai effect plays, the user can save it into a slot they pick (replacing that slot's effect) or skip saving; saved effects show in three slots under the top bar and replay with keys 5-7 or by clicking the slot.",
     "expectedObservation": "Effects play for teammates without posting prompts to chat, saved skills respect power/cooldown budgets, projectiles (/fx) and skill casts (/skillFx) never overwrite each other, and defence/buff statuses apply only inside the Arena."
   },
   "guardrails": {
-    "maxBounds": "1 /ai effect per 60 s and 20 per UTC day, 10-minute /skill save cooldown, every attack cast deals 15 damage and every debuff 5 (split over hits, T3's damage ignored), cooldown derived from area, range, wind-up and status (4-20 s, >= power/8 s and >= 2x status duration), shield/guard slow the caster 1:1 and haste raises damage taken 1:1, status applies once per cast, one skill cast takes at most 40% of the target's max HP. Pictures allow at most two contiguous 8-16 cell grids with at most six colours. Stored skill pictures stay within 900 characters.",
-    "legacySaveBehavior": "Older accounts without skills/{uid} or /skillFx/{uid} load cleanly with zero migration; existing /fx/{uid} projectile format remains unchanged.",
+    "maxBounds": "1 /ai effect per 60 s and 20 per UTC day, 10-minute /skill save cooldown, every attack cast deals 15 damage and every debuff 5 (split over hits, T3's damage ignored), cooldown derived from area, range, wind-up and status (4-20 s, >= power/8 s and >= 2x status duration), shield/guard slow the caster 1:1 and haste raises damage taken 1:1, status applies once per cast, one skill cast takes at most 40% of the target's max HP. Pictures allow at most two contiguous 8-16 cell grids with at most six colours. Stored skill pictures stay within 900 characters. Three saved effect slots per user per browser; replays share the /ai 60 s cooldown and 20-per-day limit.",
+    "legacySaveBehavior": "Older accounts without skills/{uid} or /skillFx/{uid} load cleanly with zero migration; existing /fx/{uid} projectile format remains unchanged. Browsers without gather:fx-saved start with three empty slots; corrupt or invalid stored slots are dropped.",
     "otherPlayersView": "Teammates see aimed effects/skills and can mute others' visuals without disabling Arena combat hits; localStorage caches specs lazily per revision.",
     "viewportCheck": "Command status card and Effects settings remain inside the 16:9 frame at 390x320 and desktop viewports."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/fx-commands.spec.ts",
-    "controlledFailureCase": "Casting /ai a second time inside 60 s is blocked, saving /skill inside 10 minutes or over power budget is rejected by Firestore rules, /fx rejects skill payloads, and hostile Origins to t3-link return 403.",
+    "controlledFailureCase": "Casting /ai a second time inside 60 s is blocked, saving /skill inside 10 minutes or over power budget is rejected by Firestore rules, /fx rejects skill payloads, and hostile Origins to t3-link return 403. Replaying a saved effect inside the 60 s cooldown is blocked with a toast, and an empty slot explains how to fill it.",
     "snapshotAccounts": [
       "alice@example.com",
       "bob@example.com",
@@ -30,7 +30,7 @@
       "dave@example.com"
     ],
     "status": "in-sync",
-    "driftReason": "Moved the unchanged Connected-status and player-position assertions into apps/client/e2e/support/fx.ts. Both command and picture specs call that helper. No condition or expected value was removed or weakened.",
-    "changeNote": "Added the '4 Skill' toolbar button with a plain-language hover card and cast countdown, fixed damage per cast for every attack and debuff, a strategic cooldown from area, range and wind-up, defence/speed trade-offs, and a 40% max-HP cap per cast. Rebalancing runs on read, so older saved skills follow the same rules."
+    "driftReason": "Added a new spec case for saved effect slots. No existing condition or expected value was removed or weakened.",
+    "changeNote": "Added three saved effect slots under the top bar. After an /ai effect plays, the command card offers Save to / Replace buttons for each slot; nothing is saved unless the user picks one. Slots are kept per user in browser storage and replay with keys 5-7 under the same cooldown and daily limit as /ai."
   }
 }

@@ -89,6 +89,7 @@ abstract class LobbyCoreService {
 
   protected skills: { castMine(angleDeg: number): 'cast' | 'none' | 'cooldown' | 'closed' } | null =
     null
+  private replaySlot: ((index: number) => void) | null = null
 
   protected abstract follow(session: SessionPort | null): void
   protected abstract followLayout(): void
@@ -302,6 +303,9 @@ abstract class LobbyCoreService {
   ) => {
     this.skills = skills
   }
+  useEffectSlots = (replay: ((index: number) => void) | null) => {
+    this.replaySlot = replay
+  }
   isSilenced = (): boolean => this.combat.isSilenced(this.session?.presence.now() ?? 0)
   applySelfStatus = (spec: SkillEffect): void => {
     if (this.session && this.get().arena.active)
@@ -338,6 +342,11 @@ abstract class LobbyCoreService {
     if (this.isSilenced()) return void this.ctx.host.toast('You are silenced for a moment.')
     if (this.session && this.combat.isFrozen(this.session.presence.now())) return
     toastSkillResult(this.ctx, this.skills.castMine(facingAngle(motion.facing)))
+  }
+
+  replayEffect(index: number): void {
+    if (!this.navigation || !this.replaySlot || this.inputBlocked || this.paused) return
+    this.replaySlot(index)
   }
 
   throwProjectile(target?: TilePoint): void {

@@ -13,6 +13,8 @@ import { EffectsSettingsPanel } from '@/plugins/lobby/fx/EffectsSettingsPanel.ts
 import { FxBroadcastService } from '@/plugins/lobby/fx/fx-broadcast.service.ts'
 import { FxCommandService } from '@/plugins/lobby/command/fx-command.service.ts'
 import { FxPrefs } from '@/plugins/lobby/fx/fx-prefs.service.ts'
+import { replaySavedEffect } from '@/plugins/lobby/command/effect-slots.helper.ts'
+import { SavedEffects } from '@/plugins/lobby/fx/saved-effects.service.ts'
 import { SkillCastFeed } from '@/plugins/lobby/skill/skill-cast-feed.service.ts'
 import { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
 
@@ -27,7 +29,10 @@ const lobbyPlugin = defineFeature({
     const skillFeed = new SkillCastFeed(ctx, lobby, prefs, lobby)
     lobby.useSkills(skills)
     lobby.useReducedFx(() => prefs.get().reduceFlashing)
-    const fx = new FxCommandService(ctx, lobby, prefs, skills)
+    const saved = new SavedEffects(ctx)
+    const fx = new FxCommandService(ctx, lobby, prefs, skills, saved)
+    const replay = (index: number) => void replaySavedEffect(ctx, saved, fx, index)
+    lobby.useEffectSlots(replay)
     ctx.slots.register('sidebar', {
       id: 'arena-settings',
       order: 26,
@@ -50,7 +55,7 @@ const lobbyPlugin = defineFeature({
     ctx.slots.register('topbar', {
       id: 'office-controls',
       order: 0,
-      Component: () => createElement(LobbyControls, { lobby, skills }),
+      Component: () => createElement(LobbyControls, { lobby, skills, saved }),
     })
     ctx.slots.register('sidebar', {
       id: 'profile',
@@ -75,7 +80,9 @@ const lobbyPlugin = defineFeature({
       Component: () => createElement(SceneObjectsPanel, { ctx, lobby }),
     })
     return () => {
+      lobby.useEffectSlots(null)
       fx.dispose()
+      saved.dispose()
       lobby.useSkills(null)
       skills.dispose()
       skillFeed.dispose()

@@ -33,6 +33,22 @@ const COMMAND_MESSAGES = {
   shareFailed:
     'Your effect played for you, but it could not be shared. You may have reached the effect limit.',
   hiddenLobby: 'Effects can only play while the lobby is visible.',
+  savedToSlot: (key: string) => `Saved to slot ${key}. Press ${key} to play it again.`,
+  temporarySlot: (key: string) =>
+    `Browser storage is unavailable. Slot ${key} is temporary and will be lost on reload or sign-out.`,
+  effectSaveFailed: 'The effect could not be saved. Sign in again and retry.',
 } as const
 
-export { COMMAND_MESSAGES, COOLDOWN_COPY, ERROR_COPY }
+const REPLAY_COPY = {
+  empty: (key: string) =>
+    `Slot ${key} is empty. Type /ai and a short idea in the chat box to fill it.`,
+  busy: 'Wait for your current effect to finish, then try again.',
+  cooldown: 'Effects have a 60 second cooldown. Wait for the timer, then try again.',
+  daily: 'Daily effect limit reached. It resets at 00:00 UTC.',
+  hidden: 'Effects can only play while the lobby is visible.',
+  local: 'The effect played for you, but it could not be shared.',
+  failed:
+    'Your effect played for you, but it could not be shared. You may have reached the effect limit.',
+} as const
+
+export { COMMAND_MESSAGES, COOLDOWN_COPY, ERROR_COPY, REPLAY_COPY }
