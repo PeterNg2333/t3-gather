@@ -1,4 +1,5 @@
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
+import { LOBBY_CONFIG } from './constants.ts'
 import { RemoteMotion } from '@/engine/interpolation.ts'
 import type { InterestChange } from '@/engine/interest.helper.ts'
 import type { LobbyEntity, MotionState, ProjectileLaunch } from '@/engine/types.ts'
@@ -149,8 +150,8 @@ class LobbyEntities {
             appearanceRef: member.appearanceRef,
             label: member.displayName,
             motion: {
-              px: 25 + (slot % 3),
-              py: 11 + Math.floor(slot / 3),
+              px: LOBBY_CONFIG.farmPresenceOrigin.x + (slot % 3),
+              py: LOBBY_CONFIG.farmPresenceOrigin.y + Math.floor(slot / 3),
               facing: 'down',
               moving: false,
               frame: 0,

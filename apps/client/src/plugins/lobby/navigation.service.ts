@@ -88,6 +88,16 @@ class LobbyNavigation {
     this.local.onStep(() => this.reachedTile())
   }
 
+  teleport(tile: GridPosition, facing: Facing = 'down'): boolean {
+    if (!this.world.isWalkable(tile.x, tile.y)) return false
+    const mount = this.local.state.mount
+    this.cancel()
+    this.local = new LocalMotion(this.world, tile, { initialFacing: facing })
+    if (mount && !inArena(tile)) this.local.setMount(mount)
+    this.local.onStep(() => this.reachedTile())
+    return true
+  }
+
   private plan(): void {
     const request = this.waiting
     this.waiting = null

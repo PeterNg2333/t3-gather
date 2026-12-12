@@ -17,7 +17,7 @@
     "e2eSpec": "apps/client/e2e/ui/lobby-responsive.spec.ts",
     "controlledFailureCase": "Layout assertions fail if lobby controls overflow or clip outside the 16:9 frame on compact viewports.",
     "snapshotAccounts": ["carol@example.com"],
-    "status": "in-sync",
-    "changeNote": "Baseline verification contract for office theme skins and responsive lobby layout."
+    "status": "updated",
+    "changeNote": "Upgraded default skin to Sunlit 777 Campus with empty modular Office 777 & Grand Plaza architectural shells, 30 workstations across 6 desk variants, independent movable Nano Banana 3 plants/rugs/plaza objects/treehouse/picnic blanket, frontend meadow grass rustle & breeze animations, seamless road and creek chunks, walkable river wet effect, removed grey stone statues and legacy dev-night/pokemon skins."
   }
 }

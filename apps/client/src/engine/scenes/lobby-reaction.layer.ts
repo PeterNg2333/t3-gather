@@ -7,6 +7,7 @@ import { artScale, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 const REACTION_CONFIG = {
   fire: { durationMs: 2000, tint: 0xffac70 },
   water: { durationMs: 2000, tint: 0x7fb4ff },
+  riverWetMs: 3000,
   snow: { durationMs: 1000, tint: 0xc9ecff },
   steam: { durationMs: 800, tint: 0xe8f1f4 },
   flash: { tint: 0xffe4b5, stepMs: 80, steps: 4 },
@@ -43,6 +44,11 @@ interface ReactionState {
   ice: Phaser.GameObjects.Rectangle | null
 }
 
+interface PlayReactionOptions {
+  hop?: boolean
+  durationMs?: number
+}
+
 class LobbyReactionLayer {
   private readonly scene: Phaser.Scene
   private readonly tileSize: number
@@ -54,15 +60,41 @@ class LobbyReactionLayer {
     this.tileSize = tileSize
   }
 
-  play(entityId: string, incoming: ProjectileKind, sprite: Phaser.GameObjects.Sprite | null): void {
+  wade(entityId: string, sprite: Phaser.GameObjects.Sprite | null): void {
+    const now = this.scene.time.now
+    const current = this.states.get(entityId)
+    if (current && current.until > now) {
+      if (current.kind === 'fire') {
+        this.play(entityId, 'water', sprite, { hop: false })
+        return
+      }
+      if (current.kind === 'water') {
+        current.until = Math.max(current.until, now + REACTION_CONFIG.riverWetMs)
+        return
+      }
+      return
+    }
+    this.play(entityId, 'water', sprite, { hop: false, durationMs: REACTION_CONFIG.riverWetMs })
+  }
+
+  play(
+    entityId: string,
+    incoming: ProjectileKind,
+    sprite: Phaser.GameObjects.Sprite | null,
+    options?: PlayReactionOptions,
+  ): void {
     const now = this.scene.time.now
     const kind = resolveReaction(this.states.get(entityId), incoming, now)
     this.stop(entityId)
     const scale = artScale(this.tileSize)
+    const durationMs =
+      kind === incoming && options?.durationMs
+        ? options.durationMs
+        : REACTION_CONFIG[kind].durationMs
     const state: ReactionState = {
       kind,
       startedAt: now,
-      until: now + REACTION_CONFIG[kind].durationMs,
+      until: now + durationMs,
       lift: 0,
       emitter: null,
       sprite,
@@ -70,7 +102,7 @@ class LobbyReactionLayer {
     }
     this.states.set(entityId, state)
 
-    if (incoming === 'water') {
+    if (incoming === 'water' && options?.hop !== false) {
       this.scene.tweens.add({
         targets: state,
         lift: -REACTION_CONFIG.hop.heightPx * 3 * scale,

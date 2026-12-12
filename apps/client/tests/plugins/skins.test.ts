@@ -1,14 +1,37 @@
 import { describe, expect, test } from 'vitest'
-import { createKernel } from '@/kernel/sdk.ts'
+import { createKernel, defineSkin } from '@/kernel/sdk.ts'
 import defaultSkin from '@/plugins/skins/default/plugin.ts'
-import devNightSkin from '@/plugins/skins/dev-night/plugin.ts'
-import pokemonSkin from '@/plugins/skins/pokemon/plugin.ts'
 import { validateManifest } from '@/shared/assets/manifest.dto.ts'
 import { validateAppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 import { officeAppearance } from '@/plugins/skins/default/appearance.catalog.ts'
 import { officeAppearanceAssets } from '@/plugins/skins/default/art.manifest.ts'
 import { selectAppearanceFrame } from '@/shared/assets/appearance-timeline.helper.ts'
 import { ThemeResolver } from '@/shared/lobby/theme.resolver.ts'
+
+const alternateSkin = defineSkin({
+  kind: 'skin',
+  id: 'custom-preview',
+  name: 'Custom Preview',
+  tokens: {
+    '--surface': '#1b1a26',
+    '--surface-muted': '#2d2b3e',
+    '--text': '#f8fafc',
+    '--accent': '#38bdf8',
+  },
+  lobby: {
+    tileSize: 32,
+    manifest: {
+      assets: {
+        floor: { kind: 'svg', url: '/custom/floor.svg', width: 32, height: 32 },
+        wall: { kind: 'svg', url: '/custom/wall.svg', width: 32, height: 32 },
+        portal: { kind: 'svg', url: '/custom/portal.svg', width: 32, height: 32 },
+      },
+    },
+    floor: { asset: 'floor' },
+    wall: { asset: 'wall' },
+    portal: { asset: 'portal' },
+  },
+})
 
 describe('skin plugins', () => {
   test('official appearance selects four facings and preserves missing action fallback', () => {
@@ -47,13 +70,12 @@ describe('skin plugins', () => {
     }
   })
 
-  test('skins resolve valid art with per-item default fallbacks for the night palette', () => {
+  test('default skin resolves big-world chunks, six desk variants, and river tiles with zero problems', () => {
     const resolver = new ThemeResolver()
 
     expect(validateManifest(defaultSkin.lobby.manifest)).toEqual([])
     expect(validateAppearanceManifest(officeAppearance)).toEqual([])
-    expect(validateManifest(devNightSkin.lobby.manifest)).toEqual([])
-    expect(validateManifest(pokemonSkin.lobby.manifest)).toEqual([])
+    expect(validateManifest(alternateSkin.lobby.manifest)).toEqual([])
 
     const defaultResolved = resolver.resolve(defaultSkin.lobby, defaultSkin.lobby)
     expect(defaultResolved.fallbacks).toEqual([])
@@ -61,24 +83,62 @@ describe('skin plugins', () => {
     expect(defaultResolved.theme.appearancePackages?.[officeAppearance.packageId]).toEqual(
       officeAppearance,
     )
+    expect(defaultResolved.theme.floors?.['floor-river']).toEqual({ asset: 'tile-meadow' })
+    expect(defaultResolved.theme.floors?.['floor-bridge']).toEqual({ asset: 'tile-meadow' })
+    for (const desk of [
+      'desk-pc',
+      'desk-design',
+      'desk-boba',
+      'desk-pm',
+      'desk-cx',
+      'desk-ultrawide',
+    ]) {
+      expect(defaultResolved.theme.objects?.[desk]).toEqual({ asset: desk })
+    }
+    const chunkAssets = new Set(
+      defaultResolved.theme.chunks?.map((chunk) =>
+        'asset' in chunk.asset ? chunk.asset.asset : '',
+      ),
+    )
+    expect([...chunkAssets].sort()).toEqual([
+      'bridge-stones',
+      'bridge-wood',
+      'chunk-arena',
+      'chunk-creek-head',
+      'chunk-creek-v',
+      'chunk-office-bay-left',
+      'chunk-office-bay-right',
+      'chunk-office-cap-left',
+      'chunk-office-cap-right',
+      'chunk-office-center',
+      'chunk-plaza',
+      'chunk-road-h',
+      'chunk-road-v',
+    ])
 
-    const nightResolved = resolver.resolve(devNightSkin.lobby, defaultSkin.lobby)
-    expect(nightResolved.fallbacks).toContain('objects.desk-pc')
-    expect(nightResolved.fallbacks).toContain('avatars.avatar-1')
-    expect(nightResolved.problems).toEqual([])
-    expect(resolver.resolve(pokemonSkin.lobby, defaultSkin.lobby).problems).toEqual([])
+    const customResolved = resolver.resolve(alternateSkin.lobby, defaultSkin.lobby)
+    expect(customResolved.fallbacks).toContain('objects.desk-pc')
+    expect(customResolved.fallbacks).toContain('avatars.avatar-1')
+    expect(customResolved.problems).toEqual([])
   })
 
-  test('both skins boot cleanly in PluginHost and switch cleanly', () => {
+  test('PluginHost switches registered skins and falls back cleanly from retired skin IDs', () => {
     const { host } = createKernel({ initialSkinId: 'default' })
-    host.boot([defaultSkin, devNightSkin])
+    host.boot([defaultSkin, alternateSkin])
 
     const state = host.getState()
     expect(state.failed).toEqual([])
-    expect(Object.keys(state.skins)).toEqual(['default', 'dev-night'])
+    expect(Object.keys(state.skins)).toEqual(['default', 'custom-preview'])
     expect(state.skinId).toBe('default')
 
-    host.setSkin('dev-night')
-    expect(host.getState().skinId).toBe('dev-night')
+    host.setSkin('custom-preview')
+    expect(host.getState().skinId).toBe('custom-preview')
+
+    for (const retired of ['dev-night', 'pokemon']) {
+      const legacyKernel = createKernel({ initialSkinId: retired })
+      legacyKernel.host.boot([defaultSkin])
+      expect(legacyKernel.host.getState().skinId).toBe('default')
+      legacyKernel.dispose()
+    }
   })
 })

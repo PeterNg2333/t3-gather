@@ -227,9 +227,13 @@ describe('PresenceAdapter between two teammates', () => {
       await expect(set(target, { ...sample, mount: 'dragon' })).rejects.toThrow(
         /permission_denied/i,
       )
-      await expect(set(target, { ...sample, x: 11, y: 17, mount: 'horse' })).rejects.toThrow(
+      await expect(set(target, { ...sample, x: 16, y: 25, mount: 'horse' })).rejects.toThrow(
         /permission_denied/i,
       )
+      await set(target, { ...sample, x: 16, y: 25, arena: { hp: 100, maxHp: 100 } })
+      await expect(
+        set(target, { ...sample, x: 15, y: 25, arena: { hp: 100, maxHp: 100 } }),
+      ).rejects.toThrow(/permission_denied/i)
       await set(target, { ...sample, m: false })
       await waitFor(() => received.at(-1)?.m === false && received.at(-1)?.mount === undefined)
     } finally {

@@ -21,6 +21,7 @@ interface LobbySnapshot {
   bindingsRevision: number
   portal: string | null
   frozen: boolean
+  wet: boolean
   lastHit: ProjectileKind | null
   hitCount: number
   entities: readonly LobbyEntity[]

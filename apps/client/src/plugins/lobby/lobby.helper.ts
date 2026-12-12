@@ -47,6 +47,7 @@ const initialSnapshot = (): LobbySnapshot => ({
   bindingsRevision: 0,
   portal: null,
   frozen: false,
+  wet: false,
   lastHit: null,
   hitCount: 0,
   entities: [],

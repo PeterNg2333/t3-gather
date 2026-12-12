@@ -17,6 +17,8 @@ const MOTION_CONFIG = {
   walkFrameMs: 120,
   msPerSecond: 1000,
   mountedSpeedMultiplier: 1.35,
+  riverFloorKey: 'floor-river',
+  riverSpeedMultiplier: 0.75,
 } as const
 
 interface ActiveStep {
@@ -144,6 +146,12 @@ class LocalMotion {
       return false
     }
 
+    const inRiver =
+      this.world.floorAt(this.currentTile.x, this.currentTile.y) === MOTION_CONFIG.riverFloorKey ||
+      this.world.floorAt(nextTile.x, nextTile.y) === MOTION_CONFIG.riverFloorKey
+    const speedMultiplier =
+      (this.currentState.mount ? MOTION_CONFIG.mountedSpeedMultiplier : 1) *
+      (inRiver ? MOTION_CONFIG.riverSpeedMultiplier : 1)
     this.activeStep = {
       from: this.currentTile,
       to: nextTile,
@@ -151,7 +159,7 @@ class LocalMotion {
       durationMs:
         (this.stepDurationMs *
           Math.hypot(nextTile.x - this.currentTile.x, nextTile.y - this.currentTile.y)) /
-        (this.currentState.mount ? MOTION_CONFIG.mountedSpeedMultiplier : 1),
+        speedMultiplier,
       knockback: false,
       footFrame: this.nextFootFrame,
     }

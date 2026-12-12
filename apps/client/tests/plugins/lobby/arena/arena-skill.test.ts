@@ -1,16 +1,18 @@
 import { describe, expect, test } from 'vitest'
 import { setup } from '@tests/plugins/lobby/lobby.fixture.ts'
 import { member } from '@tests/kernel/host/session.fixture.ts'
+import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
 import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import { skillOf } from '@tests/shared/lobby/skill/skill.fixture.ts'
 
+const VICTIM = { x: ARENA.x + 4, y: ARENA.y + 2 }
 const layout = {
-  rows: Array.from({ length: 24 }, (_, row) =>
-    row === 18 ? '............S...................' : '.'.repeat(32),
+  rows: Array.from({ length: 36 }, (_, row) =>
+    row === VICTIM.y ? `${'.'.repeat(VICTIM.x)}S${'.'.repeat(47 - VICTIM.x)}` : '.'.repeat(48),
   ),
   portals: {},
 }
-const ORIGIN = { x: 15, y: 18 }
+const ORIGIN = { x: VICTIM.x + 3, y: VICTIM.y }
 const LEFT = 180
 
 const arenaSetup = (bobInArena = true, maxHp?: number) => {
@@ -22,8 +24,8 @@ const arenaSetup = (bobInArena = true, maxHp?: number) => {
     bob: { uid: 'bob', online: true, sessionCount: 1, location: { area: 'lobby' }, lastSeen: 1000 },
   })
   position('bob', {
-    x: 15,
-    y: 18,
+    x: ORIGIN.x,
+    y: ORIGIN.y,
     f: 'left',
     m: false,
     t: 1000,
@@ -55,7 +57,7 @@ describe('arena skills (victim side)', () => {
     const { lobby } = arenaSetup()
     hit(lobby, 'bob', skill(), ORIGIN, 0)
     hit(lobby, 'bob', skill({ rangeTiles: 1 }), ORIGIN, LEFT)
-    hit(lobby, 'bob', skill({ shape: 'line' }), { x: 15, y: 20 }, LEFT)
+    hit(lobby, 'bob', skill({ shape: 'line' }), { x: ORIGIN.x, y: ORIGIN.y + 2 }, LEFT)
     expect(lobby.get().arena.hp).toBe(100)
   })
 
@@ -87,7 +89,14 @@ describe('arena skills (victim side)', () => {
         lastSeen: 1000,
       },
     })
-    position('bob', { x: 15, y: 18, f: 'left', m: false, t: 1000, arena: { hp: 100, maxHp: 100 } })
+    position('bob', {
+      x: ORIGIN.x,
+      y: ORIGIN.y,
+      f: 'left',
+      m: false,
+      t: 1000,
+      arena: { hp: 100, maxHp: 100 },
+    })
     lobby.update(16, null)
     expect(lobby.get().arena.active).toBe(false)
     hit(lobby, 'bob', skill({ shape: 'circle', radiusTiles: 3, rangeTiles: 8 }), ORIGIN, LEFT)

@@ -12,7 +12,7 @@ const projectId = 'demo-t3-gather'
 const adminHeaders = { Authorization: 'Bearer owner' }
 const legacyUrl = 'https://legacy-avatar.example.test/bob.png?legacy-appearance-check=1'
 const legacyPath = fileURLToPath(
-  new URL('../../src/plugins/skins/dev-night/assets/avatar-night.png', import.meta.url),
+  new URL('../../src/plugins/skins/default/assets/avatar-2.png', import.meta.url),
 )
 
 const expectActiveOffice = async (page: Page): Promise<void> => {
@@ -167,13 +167,13 @@ test('two players preload the complete official appearance and reuse it while wa
     await bob.getByRole('button', { name: 'Close Profile' }).click()
     const cachedDownloads = { alice: [...loaded.alice], bob: [...loaded.bob] }
 
-    await walkLobbyTo(alice, 'x', 14)
-    await walkLobbyTo(alice, 'x', 15)
-    await walkLobbyTo(alice, 'x', 14)
-    await walkLobbyTo(alice, 'y', 9)
+    await walkLobbyTo(alice, 'x', 22)
+    await walkLobbyTo(alice, 'x', 23)
+    await walkLobbyTo(alice, 'x', 22)
+    await walkLobbyTo(alice, 'y', 16)
     expect(loaded).toEqual(cachedDownloads)
 
-    await walkLobbyTo(alice, 'y', 7)
+    await walkLobbyTo(alice, 'y', 14)
     expect(loaded).toEqual(cachedDownloads)
 
     await bob.getByRole('button', { name: 'Settings', exact: true }).click()

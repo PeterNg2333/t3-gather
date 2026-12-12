@@ -1,23 +1,28 @@
 ﻿import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
-test('themes live in Settings and the chosen skin survives a reload', async ({ page }) => {
+test('themes live in Settings and retired saved skins fall back cleanly to default', async ({
+  page,
+}) => {
   await signInAs(page, 'bob')
   const html = page.locator('html')
   await expect(html).toHaveAttribute('data-skin', 'default')
   const settings = page.getByRole('button', { name: 'Settings', exact: true })
   await settings.click()
   await page.getByRole('button', { name: 'Skin' }).click()
-  await expect(page.getByRole('menuitemradio', { name: 'Studio Daylight' })).toHaveAttribute(
+  await expect(page.getByRole('menuitemradio', { name: 'Sunlit 777 Campus' })).toHaveAttribute(
     'aria-checked',
     'true',
   )
-  await page.getByRole('menuitemradio', { name: 'Starlight Night' }).click()
-  await expect(html).toHaveAttribute('data-skin', 'dev-night')
+  await expect(page.getByRole('menuitemradio', { name: 'Starlight Night' })).toHaveCount(0)
+  await page.getByRole('menuitemradio', { name: 'Sunlit 777 Campus' }).click()
   await expect(page.getByRole('menu', { name: 'Skin' })).toBeHidden()
   await expect(page.getByRole('navigation', { name: 'Settings' })).toBeHidden()
+  await page.evaluate(() => {
+    window.localStorage.setItem('t3-gather:skin', 'dev-night')
+  })
   await page.reload()
-  await expect(html).toHaveAttribute('data-skin', 'dev-night')
+  await expect(html).toHaveAttribute('data-skin', 'default')
   await settings.click()
   await expect(page.getByRole('region', { name: 'Your profile' })).toContainText('Bob')
 })

@@ -6,9 +6,6 @@ import { addArtSprite, DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.he
 import { artScale, boundingRect, LOBBY_LAYOUT, objectPlacement } from './lobby-layout.helper.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import { isUploadedImage } from '@/shared/assets/upload.helper.ts'
-import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
-import { LobbyStatueLayer } from './lobby-statue.layer.ts'
-import type { StatueLook } from './statue-look.helper.ts'
 
 const DECOR_CONFIG = {
   placeholder: {
@@ -45,33 +42,16 @@ class LobbyDecorLayer {
   private readonly tileSize: number
   private readonly assetLoader: AssetLoader
   private readonly items: Phaser.GameObjects.GameObject[] = []
+  private readonly swaying: Phaser.GameObjects.Sprite[] = []
   private readonly imageKeys: string[] = []
   private generation = 0
   private readonly images = new AvatarService()
-  private readonly statues: LobbyStatueLayer
 
-  constructor(
-    scene: Phaser.Scene,
-    world: WorldMap,
-    tileSize: number,
-    assetLoader: AssetLoader,
-    getPersonalAppearance?: () => PersonalAppearanceReader | undefined,
-  ) {
+  constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
     this.scene = scene
     this.world = world
     this.tileSize = tileSize
     this.assetLoader = assetLoader
-    this.statues = new LobbyStatueLayer(
-      scene,
-      tileSize,
-      new AvatarService(assetLoader),
-      assetLoader,
-      getPersonalAppearance,
-    )
-  }
-
-  setStatueLooks(looks: ReadonlyMap<string, StatueLook>): void {
-    this.statues.setLooks(looks)
   }
 
   render(theme: LobbyTheme, namespace: string, zoom: number): void {
@@ -81,13 +61,17 @@ class LobbyDecorLayer {
     this.world.zones.forEach((zone) => this.addZone(zone, zoom))
   }
 
+  swayingSprites(): readonly Phaser.GameObjects.Sprite[] {
+    return this.swaying
+  }
+
   destroy(): void {
     this.generation += 1
-    this.statues.destroy()
     for (const item of this.items) {
       item.destroy()
     }
     this.items.length = 0
+    this.swaying.length = 0
     for (const key of this.imageKeys) this.images.releaseTexture(this.scene, key)
     this.imageKeys.length = 0
   }
@@ -96,10 +80,6 @@ class LobbyDecorLayer {
     const placement = objectPlacement(object, this.tileSize)
     if (placement.depth >= LOBBY_LAYOUT.depth.sortBase)
       this.addShadow(object, placement.x, placement.y)
-    if (object.statue) {
-      this.statues.add(object, theme, namespace)
-      return
-    }
     const reference = theme.objects?.[object.asset]
     const sprite = reference
       ? addArtSprite(
@@ -114,8 +94,14 @@ class LobbyDecorLayer {
           object.asset === 'lobby-cat' ? this.ensureCat() : this.ensurePlaceholder(object),
         )
 
-    sprite.setOrigin(0.5, 1).setScale(artScale(this.tileSize)).setDepth(placement.depth)
+    const targetWidth = object.w * this.tileSize
+    const scale =
+      sprite.width > targetWidth * 1.4 ? targetWidth / sprite.width : artScale(this.tileSize)
+    sprite.setOrigin(0.5, 1).setScale(scale).setDepth(placement.depth)
     this.items.push(sprite)
+    if (object.asset === 'treehouse' || object.asset === 'cherry-tree') {
+      this.swaying.push(sprite)
+    }
     if (object.imageUrl && isUploadedImage(object.imageUrl)) {
       const generation = this.generation
       void this.images

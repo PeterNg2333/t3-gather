@@ -1,7 +1,6 @@
 import * as z from 'zod/mini'
 import { DATA_VALUES, PROJECTILE_KINDS } from '@/shared/constants.ts'
 import type { Facing, GridPosition, PortalSpec, ProjectileKind } from '@/shared/types.ts'
-import { LobbyStatueSchema, type LobbyStatue } from './statue.dto.ts'
 
 interface LobbyTileRect {
   x: number
@@ -14,6 +13,7 @@ type LobbyInteraction = { action?: string; facing?: Facing; durationMs?: number 
   | { kind: 'seat'; label: string }
   | { kind: 'reaction'; label: string; text: string; reaction?: ProjectileKind }
   | { kind: 'game'; label: string; gameId: string }
+  | { kind: 'warp'; label: string; to: GridPosition }
 )
 
 interface LobbyObject extends LobbyTileRect {
@@ -23,7 +23,6 @@ interface LobbyObject extends LobbyTileRect {
   solid?: boolean
   layer?: 'floor' | 'world'
   interaction?: LobbyInteraction
-  statue?: LobbyStatue
 }
 
 interface LobbyZone extends LobbyTileRect {
@@ -70,6 +69,14 @@ const InteractionSchema = z.discriminatedUnion('kind', [
     facing: z.optional(z.enum(DATA_VALUES.facings)),
     durationMs: z.optional(z.number().check(z.positive())),
   }),
+  z.object({
+    kind: z.literal('warp'),
+    label: z.string(),
+    to: z.object({ x: z.int(), y: z.int() }),
+    action: z.optional(z.string()),
+    facing: z.optional(z.enum(DATA_VALUES.facings)),
+    durationMs: z.optional(z.number().check(z.positive())),
+  }),
 ])
 const LobbyLayoutSchema: z.ZodMiniType<LobbyLayout> = z.object({
   rows: z.array(z.string()).check(z.minLength(1)),
@@ -85,7 +92,6 @@ const LobbyLayoutSchema: z.ZodMiniType<LobbyLayout> = z.object({
         solid: z.optional(z.boolean()),
         layer: z.optional(z.enum(['floor', 'world'])),
         interaction: z.optional(InteractionSchema),
-        statue: z.optional(LobbyStatueSchema),
       }),
     ),
   ),
