@@ -8,6 +8,7 @@ interface DockButtonProps {
   label: string
   icon: SlotIcon
   pressed?: boolean
+  disabled?: boolean
   badge?: Readable<number>
   popoverTarget?: string
   style?: CSSProperties
@@ -36,6 +37,7 @@ const DockButton = ({
   label,
   icon: Icon,
   pressed,
+  disabled,
   badge,
   popoverTarget,
   style,
@@ -44,12 +46,13 @@ const DockButton = ({
   <button
     type="button"
     title={label}
+    disabled={disabled}
     aria-pressed={pressed}
     popoverTarget={popoverTarget}
     style={style}
     onClick={onClick}
     className={clsx(
-      'relative grid size-11 shrink-0 place-items-center rounded-xl transition hover:bg-white/10 hover:text-white sm:size-12',
+      'relative grid size-11 shrink-0 place-items-center rounded-xl transition hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-50 sm:size-12',
       pressed ? 'bg-white/15 text-white' : 'text-white/75',
     )}
   >

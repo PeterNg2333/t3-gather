@@ -15,7 +15,7 @@
         "headers": [
           {
             "key": "Content-Security-Policy",
-            "value": "default-src \u0027self\u0027; script-src \u0027self\u0027 https://apis.google.com https://*.firebaseapp.com; style-src \u0027self\u0027 \u0027unsafe-inline\u0027; img-src \u0027self\u0027 data: blob: https://*.googleusercontent.com; font-src \u0027self\u0027 data:; connect-src \u0027self\u0027 http://127.0.0.1:17879 data: blob: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src \u0027self\u0027 blob:; object-src \u0027none\u0027; base-uri \u0027self\u0027; form-action \u0027self\u0027; frame-ancestors \u0027none\u0027"
+            "value": "default-src \u0027self\u0027; script-src \u0027self\u0027 https://apis.google.com https://*.firebaseapp.com https://*.firebasedatabase.app/.lp https://*.firebaseio.com/.lp; style-src \u0027self\u0027 \u0027unsafe-inline\u0027; img-src \u0027self\u0027 data: blob: https://*.googleusercontent.com; font-src \u0027self\u0027 data:; connect-src \u0027self\u0027 http://127.0.0.1:17879 data: blob: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app; frame-src https://*.firebaseapp.com https://accounts.google.com https://*.firebasedatabase.app/.lp https://*.firebaseio.com/.lp; worker-src \u0027self\u0027 blob:; object-src \u0027none\u0027; base-uri \u0027self\u0027; form-action \u0027self\u0027; frame-ancestors \u0027none\u0027"
           },
           {
             "key": "Strict-Transport-Security",

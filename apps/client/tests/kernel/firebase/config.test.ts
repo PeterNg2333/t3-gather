@@ -63,3 +63,42 @@ describe('emulator constants', () => {
     expect(emulators.database).toEqual({ host, port: ports.database })
   })
 })
+
+describe('hosting Content-Security-Policy', () => {
+  const parseDirectives = (): Record<string, string[]> => {
+    const parsed = JSON.parse(firebaseJsonText) as {
+      hosting: {
+        headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
+      }
+    }
+    const rule = parsed.hosting.headers.find((entry) => entry.source === '!/__/**')
+    const csp =
+      rule?.headers.find((header) => header.key === 'Content-Security-Policy')?.value ?? ''
+    return Object.fromEntries(
+      csp
+        .split(';')
+        .map((part) => part.trim().split(/\s+/).filter(Boolean))
+        .filter((tokens) => tokens.length > 0)
+        .map(([name, ...values]) => [name, values]),
+    )
+  }
+
+  test('allows Firebase RTDB long-polling script and disconnect frame endpoints without opening whole RTDB domains', () => {
+    const directives = parseDirectives()
+    expect(directives['script-src']).toContain('https://*.firebasedatabase.app/.lp')
+    expect(directives['script-src']).toContain('https://*.firebaseio.com/.lp')
+    expect(directives['script-src']).not.toContain('https://*.firebasedatabase.app')
+    expect(directives['script-src']).not.toContain('https://*.firebaseio.com')
+    expect(directives['script-src']).not.toContain("'unsafe-inline'")
+    expect(directives['frame-src']).toContain('https://*.firebasedatabase.app/.lp')
+    expect(directives['frame-src']).toContain('https://*.firebaseio.com/.lp')
+    expect(directives['connect-src']).toEqual(
+      expect.arrayContaining([
+        'https://*.firebasedatabase.app',
+        'wss://*.firebasedatabase.app',
+        'https://*.firebaseio.com',
+        'wss://*.firebaseio.com',
+      ]),
+    )
+  })
+})

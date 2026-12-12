@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { LayoutGrid, LogOut, Monitor, Settings } from 'lucide-react'
+import { LayoutGrid, LogOut, Monitor, RotateCcw, Settings } from 'lucide-react'
+import { resetAllClientCache } from '@/ui/cache-reset.helper.ts'
 import { useHostState, useShell } from '@/ui/shell.hooks.ts'
 import { changeDisplayMode, readDisplayMode } from '@/ui/display-mode.helper.ts'
 import { DockButton } from './DockButton.tsx'
@@ -9,12 +10,14 @@ import { SkinMenu } from './SkinMenu.tsx'
 import './dock.css'
 
 const Dock = ({ children }: { children: ReactNode }) => {
-  const { kernel, auth } = useShell()
+  const { kernel, auth, resetCache } = useShell()
   const panels = useHostState((state) => state.slots.sidebar)
   const openPanelId = useHostState((state) => state.sidebar)
   const menuId = useId()
   const menuToggle = useRef<HTMLButtonElement>(null)
+  const resettingRef = useRef(false)
   const [expanded, setExpanded] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [displayMode, setDisplayMode] = useState(readDisplayMode)
   useEffect(() => {
     if (!expanded) return
@@ -87,6 +90,21 @@ const Dock = ({ children }: { children: ReactNode }) => {
             const next = displayMode === 'preview' ? 'webpage' : 'preview'
             changeDisplayMode(next)
             setDisplayMode(next)
+          }}
+        />
+        <DockButton
+          label="Reset all cache"
+          icon={RotateCcw}
+          disabled={resetting}
+          onClick={() => {
+            if (resettingRef.current) return
+            resettingRef.current = true
+            setResetting(true)
+            close()
+            void resetAllClientCache({ clearBackendCache: resetCache }).finally(() => {
+              resettingRef.current = false
+              setResetting(false)
+            })
           }}
         />
         <DockButton

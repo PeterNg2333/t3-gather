@@ -253,3 +253,37 @@ test('Settings switches display modes and the URL restores each mode after reloa
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
   }
 })
+
+test('Settings Reset all cache clears stale local caches and reloads while staying signed in', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signInAs(page, 'frank')
+  await page.evaluate(async () => {
+    window.localStorage.setItem('firebase:previous_websocket_failure', 'true')
+    window.localStorage.setItem('t3-gather:cache-probe', 'stale')
+    window.sessionStorage.setItem('t3-gather:session-probe', 'stale')
+    if ('caches' in window) {
+      const cache = await window.caches.open('t3-gather-probe-cache')
+      await cache.put('/probe', new Response('stale'))
+    }
+  })
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const reset = page.getByRole('button', { name: 'Reset all cache', exact: true })
+  await reset.scrollIntoViewIfNeeded()
+  await expect(reset).toBeVisible()
+  await Promise.all([page.waitForNavigation(), reset.click()])
+  await expect(page.getByRole('application', { name: 'Office map', exact: true })).toBeVisible()
+  const remaining = await page.evaluate(async () => ({
+    wsFailure: window.localStorage.getItem('firebase:previous_websocket_failure'),
+    localProbe: window.localStorage.getItem('t3-gather:cache-probe'),
+    sessionProbe: window.sessionStorage.getItem('t3-gather:session-probe'),
+    cacheKeys: 'caches' in window ? await window.caches.keys() : [],
+  }))
+  expect(remaining).toEqual({
+    wsFailure: null,
+    localProbe: null,
+    sessionProbe: null,
+    cacheKeys: [],
+  })
+})

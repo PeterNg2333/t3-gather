@@ -8,6 +8,7 @@ interface ShellServices {
   kernel: KernelInstance
   auth: AuthPort
   mode: BackendMode
+  resetCache?: () => Promise<void>
 }
 
 export type { BackendMode, SceneGame, ShellServices }

@@ -5,8 +5,11 @@ import { SkinTheme } from './SkinTheme.tsx'
 import { ToastStack } from './ToastStack.tsx'
 import type { ShellServices } from './types.ts'
 
-const App = ({ kernel, auth, mode }: ShellServices) => {
-  const services = useMemo(() => ({ kernel, auth, mode }), [kernel, auth, mode])
+const App = ({ kernel, auth, mode, resetCache }: ShellServices) => {
+  const services = useMemo(
+    () => ({ kernel, auth, mode, resetCache }),
+    [kernel, auth, mode, resetCache],
+  )
 
   return (
     <ShellContext value={services}>
