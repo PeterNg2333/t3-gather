@@ -39,6 +39,9 @@ const FAST_SUITES: readonly Suite[] = [
     root: 'scripts/checks',
     inputs: [
       'scripts/checks',
+      '.githooks/pre-push',
+      'apps/client/e2e/verification/qq-farm.verify.json',
+      'apps/client/e2e/ui/farm-responsive.spec.ts',
       'checkignore.json',
       'apps/client/package.json',
       'apps/firestore/scripts/seed-emulator.mjs',

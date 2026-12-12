@@ -1,6 +1,6 @@
 # GitHub Copilot Code Review Instructions
 
-Static checks (`pnpm verify:pr` in `.github/workflows/deploy.yml`) already verify TypeScript, ESLint, `dependency-cruiser`, Prettier, `checkignore.json` layout, file naming, unit tests, Firebase security rules, and Playwright E2E.
+Local `pnpm verify:pr` checks types, lint, boundaries, formatting, layout, unit tests, and builds. GitHub Actions verifies Firebase rules and runs Playwright E2E for app PRs.
 
 Focus Pull Request reviews on high-signal semantic issues that static tools miss:
 

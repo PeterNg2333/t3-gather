@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -179,6 +179,10 @@ test('verification-gate rejects uncovered Tier 1 plugins and accepts valid contr
       'utf8',
     )
 
+    const local = runVerificationGate({ repoRoot: dir, baseRef: 'main' })
+    assert.equal(local.violations.length, 0)
+    assert.deepEqual(local.affectedFeatures, ['demo-game'])
+
     const noProof = runVerificationGate({ repoRoot: dir, baseRef: 'main', requireProof: true })
     assert.ok(noProof.violations.some((item) => item.rule === 'missing-real-surface-proof'))
 
@@ -198,6 +202,13 @@ test('verification-gate rejects uncovered Tier 1 plugins and accepts valid contr
       }),
       'utf8',
     )
+
+    const proofFile = path.join(dir, PROOF_PATH_REL)
+    const proof = readFileSync(proofFile, 'utf8')
+    writeFileSync(proofFile, proof.replace('local-emulator', 'ci-draft-pending'))
+    const pending = runVerificationGate({ repoRoot: dir, baseRef: 'main', requireProof: true })
+    assert.ok(pending.violations.some((item) => item.rule === 'missing-real-surface-proof'))
+    writeFileSync(proofFile, proof)
 
     const passed = runVerificationGate({ repoRoot: dir, baseRef: 'main', requireProof: true })
     assert.equal(passed.violations.length, 0)

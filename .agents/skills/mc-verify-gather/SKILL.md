@@ -3,13 +3,16 @@ name: mc-verify-gather
 description: >-
   Project-local real-surface verification skill for T3 Gather features. Guides
   agents through creating and maintaining Tier 1 verification contracts,
-  running seeded Firebase emulator E2E checks, capturing screenshots, and
+  reviewing seeded GitHub Actions E2E results and screenshots, and
   distinguishing check drift from product regressions.
 ---
 
 # Verify T3 Gather on the Real Application Surface
 
 Run this skill when creating a new Tier 1 feature or modifying an existing feature under `apps/client/src/plugins/`.
+
+GitHub Actions runs seeded checks on app PRs with affected features.
+Run local E2E only when the user explicitly requests it for this task. Do not prompt for a local run.
 
 ## 1. Application Surface and Data Isolation
 
@@ -19,7 +22,7 @@ Run this skill when creating a new Tier 1 feature or modifying an existing featu
   - `bob@example.com` (teammate/visitor for read-only and privacy checks).
   - `legacy@team.example.com` (legacy v1 save missing optional fields).
   - `maxed@team.example.com` (full 8/8 assets, 999 farm stock, 24 base items, 20 log items).
-- **Private team snapshot (optional, local only):** Run `pnpm snapshot:pull` to save a private team snapshot into gitignored `.state/private-snapshot.json`. Pass `--private` to `pnpm emulators:seeded` or `pnpm verify:feature <slug>`. Never commit `.state/`.
+- **Private team snapshot (optional, local only):** Run `pnpm snapshot:pull` to save a private team snapshot into gitignored `.state/private-snapshot.json`. Pass `--private` to `pnpm emulators:seeded` or an explicitly requested `pnpm verify:feature <slug> --local-e2e`. Never commit `.state/`.
 - **Manual interactive run:** Run `pnpm emulators:seeded` in Terminal 1, then run `pnpm dev` in Terminal 2.
 
 ## 2. Feature Verification Map
@@ -46,22 +49,24 @@ Current baseline contracts:
    - One positive end-to-end user journey with reload persistence when applicable.
    - One controlled failing case proving the test catches invalid input, zero/max bounds, or unauthorized access.
    - One legacy or compact 16:9 viewport check.
-4. Run `pnpm verify:feature <slug>` and inspect the screenshots written to `.state/verify-screenshots/<slug>/`.
-5. Show the screenshots and plain-language gap summary to the contributor before pushing.
+4. Run `pnpm verify:pr` to check contracts locally. Report pending E2E results before pushing.
+5. Inspect the GitHub Actions screenshots with the contributor before marking the PR ready.
 
 ## 4. Maintain Verification for Existing Features (`$mc-maintain-verification`)
 
 When a change modifies files covered by `ownerPaths` in an existing `*.verify.json`:
 
-1. Run the existing E2E spec **before** editing test assertions (`pnpm verify:feature <slug>`).
+1. Check the existing spec and available GitHub Actions evidence before editing assertions.
 2. Classify the result:
    - **In sync:** Existing spec passes unchanged against the real surface.
-   - **Check drift:** Expected product behavior intentionally changed. Update the spec, explain why in `verification.driftReason` inside `*.verify.json`, and re-run `pnpm verify:feature <slug>`.
+   - **Check drift:** Expected product behavior intentionally changed. Update the spec, explain why in `verification.driftReason` inside `*.verify.json`, and verify the next GitHub Actions run.
    - **Product regression:** Product code broke an existing invariant. Fix the product code rather than weakening assertions.
-   - **Blocked:** Missing local Java runtime. Run `pnpm verify:feature <slug> --allow-draft-ci`, open a **Draft PR**, wait for CI E2E + screenshots, and review them before marking the PR ready.
+   - **Blocked:** If evidence is missing, keep the PR in draft. Inspect the CI logs and report the gap.
 3. Confirm the controlled failing case still fails when guarded invariants are violated.
 
 ## 5. Evidence and Cleanup
 
-- `pnpm verify:feature <slug>` writes a git-tree-hash-bound proof to `.state/verify-proof.json` and screenshots to `.state/verify-screenshots/<slug>/`.
-- Both files live inside gitignored `.state/`. Emulators started by `firebase emulators:exec` stop automatically when the command exits.
+- In GitHub Actions, check the `feature_e2e` job and download `feature-verification-screenshots`. For reused evidence, inspect the source run.
+- Locally, `pnpm verify:feature <slug>` validates the contract only. It creates no E2E proof.
+- Only for an explicit local request, use `pnpm verify:feature <slug> --local-e2e`.
+- Local runs write `.state/verify-proof.json` and `.state/verify-screenshots/<slug>/`. Never commit these files.
