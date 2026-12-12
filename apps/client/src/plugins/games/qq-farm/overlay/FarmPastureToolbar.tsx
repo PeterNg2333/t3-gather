@@ -37,24 +37,27 @@ const FarmPastureToolbar = ({
         <FarmSceneTool
           asset="tool-harvest-all"
           label={t('collectAllPasture')}
+          compactLabel={t('toolbarHarvest')}
           hint={t('hintCollect')}
           disabled={busy || !ready || collectFull}
           disabledReason={t(busy ? 'actionBusy' : collectFull ? 'inventoryFull' : 'noPastureReady')}
           onClick={() => onDispatch({ type: 'collect-all-pasture' })}
         />
       )}
-      <FarmSceneTool
-        asset="icon-fodder"
-        label={t('addFodder')}
-        onClick={() => onSelect({ kind: 'fodder' })}
-      />
       {overlay.own && (
         <FarmSceneTool
           asset="tool-shop"
           label={t('animalShop')}
+          compactLabel={t('market')}
           onClick={() => onSelect({ kind: 'shop' })}
         />
       )}
+      <FarmSceneTool
+        asset="icon-fodder"
+        label={t('addFodder')}
+        compactLabel={t('feed')}
+        onClick={() => onSelect({ kind: 'fodder' })}
+      />
       {overlay.own && (
         <FarmSceneTool
           asset="icon-upgrade"
@@ -66,6 +69,7 @@ const FarmPastureToolbar = ({
       <FarmSceneTool
         asset="basket"
         label={t('animalStock')}
+        compactLabel={t('recipeItems')}
         onClick={() => onSelect({ kind: 'stock' })}
       />
       <FarmSceneTool

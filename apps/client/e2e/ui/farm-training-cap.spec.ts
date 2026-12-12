@@ -26,6 +26,15 @@ test('pasture and workshop training stop at Farm level and resume after Farm adv
     let training = farm.getByRole('dialog', { name: 'Training', exact: true })
     await training.getByRole('spinbutton', { name: 'White Radish', exact: true }).fill('1')
     await training.getByRole('button', { name: 'Training', exact: true }).click()
+    await expect(
+      training.getByRole('button', { name: 'Confirm training', exact: true }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(
+      training.getByRole('spinbutton', { name: 'White Radish', exact: true }),
+    ).toHaveValue('1')
+    expect((await fixture.read()).coins).toBe(1_000_000)
+    await training.getByRole('button', { name: 'Training', exact: true }).click()
     await training.getByRole('button', { name: 'Confirm training', exact: true }).click()
     await expect.poll(async () => record((await fixture.read()).pastureProgress).level).toBe(3)
     expect(record((await fixture.read()).pastureProgress).xp).toBe(0)

@@ -17,7 +17,6 @@ import { farmCountdown, type FarmTextKey } from '../model/locale.helper.ts'
 import { getProgress } from '../model/progression.helper.ts'
 import type { Enclosure, FarmAction, PastureAnimalSlot } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
-import { FarmPastureShopModal } from './FarmPastureShopModal.tsx'
 import { FarmFodderControls } from './FarmFodderControls.tsx'
 import { useFarmLocale } from './locale.context.ts'
 
@@ -197,7 +196,7 @@ const FarmEnclosureCare = ({
           ? t('notEnoughCoins')
           : ''
   return (
-    <>
+    <div className="farm-enclosure-upgrade">
       {upgrade ? (
         <>
           <p>{t('pastureLevelCost', { level: upgrade.level, n: upgrade.cost })}</p>
@@ -206,12 +205,7 @@ const FarmEnclosureCare = ({
               type="button"
               className="farm-production-button"
               title={reason || t('hintUpgrade')}
-              disabled={
-                overlay.snapshot.busy ||
-                !overlay.viewedFarm ||
-                getProgress(overlay.viewedFarm, 'pasture').level < upgrade.level ||
-                overlay.viewedFarm.coins < upgrade.cost
-              }
+              disabled={!!reason}
               onClick={() => overlay.dispatch({ type: 'upgrade-enclosure', enclosure })}
             >
               {t('upgradeEnclosure', { name: t(enclosure) })}
@@ -222,8 +216,7 @@ const FarmEnclosureCare = ({
       ) : (
         <p>{t('maximumTier')}</p>
       )}
-      <FarmPastureShopModal overlay={overlay} stock={stock} initialTab={enclosure} />
-    </>
+    </div>
   )
 }
 const FarmPastureStock = ({

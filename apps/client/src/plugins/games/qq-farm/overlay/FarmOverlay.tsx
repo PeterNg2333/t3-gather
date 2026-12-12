@@ -42,8 +42,10 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
         aria-busy={!snapshot.entryReady || snapshot.busy}
         data-layout="landscape"
         data-compact={canvas.compact}
+        data-small={FARM_CANVAS.width * canvas.scale < 520}
         style={
           {
+            '--farm-inverse': 1 / canvas.scale,
             '--farm-hud-width': `${chrome.hudWidth}px`,
             '--farm-hud-height': `${chrome.hudHeight}px`,
             '--farm-tools-width': `${chrome.toolsWidth}px`,

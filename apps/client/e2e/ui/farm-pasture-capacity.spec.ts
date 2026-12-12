@@ -10,7 +10,7 @@ for (const viewport of [
   test(`legacy pasture returns from four animals to two slots at ${viewport.width}`, async ({
     page,
     request,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize(viewport)
     await signInAs(page, 'heidi')
     await openFarm(page)
@@ -58,7 +58,34 @@ for (const viewport of [
       await expect(badge).toHaveText('Nest · 1/2')
       await badge.click()
       const shop = farm.getByRole('dialog', { name: 'Nest', exact: true })
-      await shop.locator('[data-species="chicken"] button').click()
+      await expect(shop).toBeVisible()
+      const bounds = (await shop.boundingBox())!
+      expect(bounds.width).toBeGreaterThan(viewport.width < 500 ? 340 : 800)
+      expect(bounds.x).toBeGreaterThanOrEqual(0)
+      expect(bounds.y).toBeGreaterThanOrEqual(0)
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
+      expect(await shop.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      await shop.getByRole('button', { name: 'Pen', exact: true }).click()
+      const pen = farm.getByRole('dialog', { name: 'Pen', exact: true })
+      await expect(pen).toBeVisible()
+      await expect(pen.locator('[data-species="chicken"]')).toHaveCount(0)
+      await expect(pen.getByRole('button', { name: /Upgrade Nest/i })).toHaveCount(0)
+      await pen.getByRole('button', { name: 'Nest', exact: true }).click()
+      const hen = shop.locator('[data-species="chicken"] button')
+      await expect(hen).toBeInViewport({ ratio: 0.98 })
+      await page.screenshot({ path: testInfo.outputPath('animal-shop-' + viewport.width + '.png') })
+      const before = (await fixture.read()).coins
+      await hen.click()
+      const confirmation = shop.getByRole('alertdialog', { name: 'Confirm purchase' })
+      await expect(confirmation.getByRole('button', { name: 'Buy', exact: true })).toBeInViewport({
+        ratio: 1,
+      })
+      await page.keyboard.press('Escape')
+      await expect(confirmation).toBeHidden()
+      expect((await fixture.read()).coins).toBe(before)
+      await expect(badge).toHaveText('Nest · 1/2')
+      await hen.click()
       await farm
         .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
         .getByRole('button', { name: 'Buy', exact: true })

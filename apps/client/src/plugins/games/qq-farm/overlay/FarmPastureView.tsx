@@ -80,9 +80,10 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         className="farm-trough"
         type="button"
         aria-label={t('fodderMeter', { n: stock.fodder })}
+        title={t('fodderMeter', { n: stock.fodder })}
         onClick={() => select({ kind: 'fodder' })}
       >
-        <span>{t('fodderMeter', { n: stock.fodder })}</span>
+        <span data-short={t('feed')}>{t('fodderMeter', { n: stock.fodder })}</span>
         <progress max={1000} value={stock.fodder} aria-label={t('addFodder')} />
       </button>
       <FarmPastureHazards hazards={hazards} busy={busy} poop={stock.poop} effects={effects} />

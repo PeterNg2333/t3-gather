@@ -28,6 +28,12 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
       { width: 900, height: 500 },
     ]) {
       await page.setViewportSize(viewport)
+      const dock = farm.getByRole('navigation', { name: 'Tools', exact: true })
+      for (const name of ['Shovel', 'Backpack']) {
+        await expect(dock.getByRole('button', { name, exact: true })).toBeInViewport({
+          ratio: 0.98,
+        })
+      }
       await page.screenshot({
         path: `../../output/playwright/farm-responsive-${viewport.width}.png`,
       })
@@ -81,4 +87,85 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
     await page.close()
     await fixture.restore()
   }
+})
+
+test('animal market uses the viewport and keeps the selected enclosure visible', async ({
+  page,
+}) => {
+  await signInAs(page, 'grace')
+  await openFarm(page)
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+  const entry = farm.getByRole('button', { name: 'Animal market', exact: true })
+  await entry.click()
+  const market = farm.getByRole('dialog', { name: 'Animal market', exact: true })
+  const hen = market.getByRole('button', { name: 'Hen', exact: true })
+  await expect(hen).toBeVisible()
+  await market.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map((animation) => animation.finished))
+  })
+  await captureVerificationViews(page, 'animal-market')
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 844, height: 390 },
+    { width: 320, height: 568 },
+    { width: 390, height: 320 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expect
+      .poll(async () => {
+        const box = (await market.boundingBox())!
+        return (
+          box.width >= Math.min(800, viewport.width - 32) &&
+          box.x >= 8 &&
+          box.y >= 8 &&
+          box.x + box.width <= viewport.width - 8 &&
+          box.y + box.height <= viewport.height - 8
+        )
+      })
+      .toBe(true)
+    await expect
+      .poll(() => market.evaluate((node) => node.scrollWidth <= node.clientWidth))
+      .toBe(true)
+    await expect(hen).toBeInViewport({ ratio: 0.98 })
+    await market.getByRole('button', { name: 'Pen', exact: true }).click()
+    await expect(market.getByRole('button', { name: 'Pen', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await market.getByRole('button', { name: 'Nest', exact: true }).click()
+    await expect(hen).toBeVisible()
+  }
+  await page.keyboard.press('Escape')
+  await expect(market).toBeHidden()
+  await expect(entry).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(market).toBeVisible()
+  await market.getByRole('button', { name: 'Close', exact: true }).click()
+  await farm.locator('.farm-trough').click()
+  const feed = farm.getByRole('dialog', { name: 'Add fodder', exact: true })
+  await expect(feed.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({
+    ratio: 1,
+  })
+  await feed.getByRole('button', { name: 'Close', exact: true }).click()
+  await farm.locator('.farm-scene-rail summary').click()
+  await farm.getByRole('button', { name: 'Training', exact: true }).click()
+  const training = farm.getByRole('dialog', { name: 'Training', exact: true })
+  await expect(training).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(training).toBeHidden()
+  await farm.getByRole('button', { name: 'Workshop', exact: true }).click()
+  await farm.getByRole('button', { name: 'Workshop inventory', exact: true }).click()
+  const inventory = farm.getByRole('dialog', { name: 'Workshop inventory', exact: true })
+  await expect(inventory).toBeVisible()
+  await page.setViewportSize({ width: 900, height: 500 })
+  await expect
+    .poll(async () => {
+      const box = (await inventory.boundingBox())!
+      const hud = (await farm.locator('.farm-hud').boundingBox())!
+      const tools = (await farm.locator('.farm-scene-rail').boundingBox())!
+      return box.width >= 475 && box.y > hud.y + hud.height && box.y + box.height < tools.y
+    })
+    .toBe(true)
+  await inventory.getByRole('button', { name: 'Close', exact: true }).click()
 })

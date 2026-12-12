@@ -105,11 +105,17 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         {overlay.own && (
           <FarmSceneTool
             label={t('upgradeMachine')}
+            compactLabel={t('unlockMachineShort')}
             asset="icon-upgrade"
             onClick={() => select('upgrade')}
           />
         )}
-        <FarmSceneTool label={t('workshopStock')} asset="basket" onClick={() => select('stock')} />
+        <FarmSceneTool
+          label={t('workshopStock')}
+          compactLabel={t('recipeGoods')}
+          asset="basket"
+          onClick={() => select('stock')}
+        />
         {overlay.own && (
           <FarmSceneTool
             label={t('training')}
@@ -121,7 +127,7 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
       </FarmProductionToolbar>
       {selected !== null && (
         <FarmProductionContext
-          expanded={selected === 'training'}
+          expanded={selected !== 'upgrade'}
           key={selected}
           overlay={overlay}
           point={point}
