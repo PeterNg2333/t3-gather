@@ -151,6 +151,7 @@ class LobbyScene extends Phaser.Scene {
         layers.reactions.wade(entity.id, layers.entities.spriteOf(entity.id))
       }
     }
+    layers.decor.fitLabels()
     layers.reactions.update()
     layers.ambient.update(clampedDelta, this.latestEntities)
     layers.entities.layout(this.activeNamespace)
@@ -280,9 +281,15 @@ class LobbyScene extends Phaser.Scene {
     )
   }
 
-  private readonly handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
+  private readonly handlePointerDown = (
+    pointer: Phaser.Input.Pointer,
+    over: Phaser.GameObjects.GameObject[] = [],
+  ): void => {
     const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
-    this.config.onPointerDown?.(worldToTile(worldPoint, this.tileSize))
+    const point = worldToTile(worldPoint, this.tileSize)
+    const sign = this.layers?.decor.signTarget(over)
+    if (sign) this.config.onPointerDown?.(point, sign)
+    else this.config.onPointerDown?.(point)
   }
 
   private readonly redrawTilesAfterRestore = (): void => {

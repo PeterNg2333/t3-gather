@@ -37,6 +37,7 @@ const createFake = (kind: string, props: Record<string, unknown> = {}): FakeObje
         return target[key]
       }
       target[key] = vi.fn((...args: unknown[]) => {
+        if (key === 'setZoom') target.zoom = args[0]
         if (key === 'setDepth') target.depth = args[0] as number
         if (key === 'setPosition') Object.assign(target, { x: args[0], y: args[1] })
         if (key === 'setTexture' && kind === 'sprite') target.texture = { key: args[0] }
@@ -110,6 +111,7 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
   const camera = createFake('camera', {
     width: 64,
     height: 48,
+    zoom: 1,
     worldView: { x: -4096, y: -4096, width: 8192, height: 8192 },
     getWorldPoint: vi.fn((x: number, y: number) => ({ x: x * 2, y: y * 2 })),
   })

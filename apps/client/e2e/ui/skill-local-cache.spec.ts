@@ -21,6 +21,11 @@ const waitForSavedSkill = async (page: Page, name: string): Promise<void> => {
   await page.getByRole('button', { name: 'Close Arena', exact: true }).click()
 }
 
+const expectArenaPair = async (caster: Page, recipient: Page): Promise<void> => {
+  await expect(caster.getByLabel('Arena players')).toContainText('Carol: 100/100 HP')
+  await expect(recipient.getByLabel('Arena players')).toContainText('Frank: 100/100 HP')
+}
+
 test('skill effects and visuals use local revision caches without teammate Firestore reads', async ({
   page,
   browser,
@@ -90,6 +95,7 @@ test('skill effects and visuals use local revision caches without teammate Fires
       await enterArena(player)
     }
     await walkLobbyTo(remote, 'y', 30)
+    await expectArenaPair(page, remote)
     await expect(officeFloor(page)).toHaveAttribute('data-player-y', '27.00')
     await expect(officeFloor(remote)).toHaveAttribute('data-player-y', '30.00')
     await expect(officeFloor(remote)).toHaveAttribute('data-arena', 'true')
@@ -108,11 +114,12 @@ test('skill effects and visuals use local revision caches without teammate Fires
     await expect.poll(() => count(visualPath)).toBe(1)
     expect(count(effectPath)).toBe(1)
     await remote.screenshot({ path: testInfo.outputPath('picture-skill-cache.png') })
+    await waitForSkillReady(page)
     await remote.reload()
     await expect(officeFloor(remote)).toHaveAttribute('data-scene-ready', 'true')
     await enterArena(remote)
     await walkLobbyTo(remote, 'y', 30)
-    await waitForSkillReady(page)
+    await expectArenaPair(page, remote)
     await castSkill(page)
     await expect(officeFloor(remote)).toHaveAttribute('data-hp', '85')
     expect(count(effectPath)).toBe(1)

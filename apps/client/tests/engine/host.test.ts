@@ -100,6 +100,7 @@ const createFakePhaserEnvironment = (
 
   const fakeNamespace = {
     AUTO: 0,
+    CANVAS: 1,
     Scale: { RESIZE: 3 },
     Game: FakeGame,
   } as unknown as typeof Phaser
@@ -121,6 +122,22 @@ afterEach(() => {
 })
 
 describe('PhaserHost', () => {
+  test('only opted-in scenes use the Canvas renderer', async () => {
+    const { createdGames, loadPhaser } = createFakePhaserEnvironment()
+    const scene = {} as Phaser.Types.Scenes.SceneType
+    const options = { scenes: [scene], label: 'Office map' }
+    const office = new PhaserHost(
+      createFakeContainer(),
+      { ...options, renderer: 'canvas' },
+      loadPhaser,
+    )
+    const game = new PhaserHost(createFakeContainer(), options, loadPhaser)
+    await Promise.all([office.ready, game.ready])
+    expect(createdGames.map(({ config }) => config.type)).toEqual([1, 0])
+    office.destroy()
+    game.destroy()
+  })
+
   test('boots Phaser with accessible canvas attributes, dom option, and ResizeObserver', async () => {
     const resizeCallbacks: (() => void)[] = []
     const disconnectResize = vi.fn()

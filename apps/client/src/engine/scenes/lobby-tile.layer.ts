@@ -5,7 +5,7 @@ import type { WorldMap } from '@/engine/types.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { LobbyTheme, LobbyFloorChunk } from '@/shared/lobby/theme.dto.ts'
 import { DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
-import { LOBBY_LAYOUT, wallPlacement } from './lobby-layout.helper.ts'
+import { LOBBY_LAYOUT, sortDepth, wallPlacement } from './lobby-layout.helper.ts'
 
 const TILE_LAYER_CONFIG = {
   variantHash: { x: 73_856_093, y: 19_349_663 },
@@ -154,26 +154,33 @@ class LobbyTileLayer {
     const surface = this.scene.textures.createCanvas(key, frame.cutWidth, frame.cutHeight)
     if (!surface) return texture
     const ctx = surface.getContext()
-    ctx.save()
-    ctx.scale(frame.cutWidth / chunk.w, frame.cutHeight / chunk.h)
-    ctx.beginPath()
-    for (const { x, y, w, h, radius } of chunk.clip) {
-      if (radius) ctx.roundRect(x, y, w, h, radius)
-      else ctx.rect(x, y, w, h)
+    const sx = frame.cutWidth / chunk.w
+    const sy = frame.cutHeight / chunk.h
+    for (const region of chunk.clip) {
+      const { x, y, w, h, radius, source = region } = region
+      const left = Math.round(x * sx)
+      const top = Math.round(y * sy)
+      const width = Math.round((x + w) * sx) - left
+      const height = Math.round((y + h) * sy) - top
+      ctx.save()
+      if (radius) {
+        ctx.beginPath()
+        ctx.roundRect(left, top, width, height, { x: radius * sx, y: radius * sy })
+        ctx.clip()
+      }
+      ctx.drawImage(
+        frame.source.image as CanvasImageSource,
+        frame.cutX + source.x * sx,
+        frame.cutY + source.y * sy,
+        source.w * sx,
+        source.h * sy,
+        left,
+        top,
+        width,
+        height,
+      )
+      ctx.restore()
     }
-    ctx.clip()
-    ctx.drawImage(
-      frame.source.image as CanvasImageSource,
-      frame.cutX,
-      frame.cutY,
-      frame.cutWidth,
-      frame.cutHeight,
-      0,
-      0,
-      chunk.w,
-      chunk.h,
-    )
-    ctx.restore()
     surface.refresh()
     this.clipped.add(key)
     return key
@@ -195,6 +202,18 @@ class LobbyTileLayer {
         .setDisplaySize(chunk.w * this.tileSize, chunk.h * this.tileSize)
         .setDepth(LOBBY_LAYOUT.depth.floor + 0.5)
       this.chunkImages.push(image)
+      for (const band of chunk.clip ?? []) {
+        if (!band.foreground) continue
+        const sx = image.frame.cutWidth / chunk.w
+        const sy = image.frame.cutHeight / chunk.h
+        const foreground = this.scene.add
+          .image(image.x, image.y, key, image.frame.name)
+          .setOrigin(0, 0)
+          .setScale(image.scaleX, image.scaleY)
+          .setCrop(band.x * sx, band.y * sy, band.w * sx, band.h * sy)
+          .setDepth(sortDepth(chunk.y + band.y + band.h))
+        this.chunkImages.push(foreground)
+      }
     }
   }
 

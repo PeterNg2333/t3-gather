@@ -151,6 +151,42 @@ describe('normalizeAvatarSpec', () => {
 })
 
 describe('AvatarService', () => {
+  test('software tint and stripes follow each torso row and clip to sprite alpha', () => {
+    const image = {}
+    const fillRect = vi.fn()
+    const context = {
+      fillStyle: '',
+      fillRect,
+      globalCompositeOperation: 'source-over',
+      drawImage: vi.fn(),
+      createPattern: vi.fn(() => ({})),
+    }
+    const createCanvas = vi.fn((width: number, height: number) => ({
+      width,
+      height,
+      getContext: () => context,
+    })) as unknown as (width: number, height: number) => HTMLCanvasElement
+    const service = new AvatarService(undefined, createCanvas)
+    const { scene } = createFakeScene()
+    const frame = {
+      texture: { key: 'hero' },
+      sourceIndex: 0,
+      source: { width: 36, height: 80, image },
+      cutHeight: 40,
+      cutWidth: 36,
+    } as unknown as Phaser.Textures.Frame
+    const key = service.ensurePatternOverlay(scene, 'stripes', '#ffffff', frame, 0x778899)
+    expect(createCanvas).toHaveBeenLastCalledWith(36, 80)
+    expect(context.globalCompositeOperation).toBe('destination-in')
+    expect(context.drawImage).toHaveBeenLastCalledWith(image, 0, 0, 36, 80)
+    expect(fillRect).toHaveBeenCalledWith(0, 22, 36, 12)
+    expect(fillRect).toHaveBeenCalledWith(0, 62, 36, 12)
+    expect(service.ensurePatternOverlay(scene, 'stripes', '#ffffff', frame, 0x778899)).toBe(key)
+    expect(createCanvas).toHaveBeenCalledTimes(2)
+    expect(service.ensurePatternOverlay(scene, 'none', '#ffffff', frame, 0x445566, true)).not.toBe(
+      key,
+    )
+  })
   const presets: Record<string, AvatarVisual> = {
     default: { asset: 'avatar-default' },
     knight: {

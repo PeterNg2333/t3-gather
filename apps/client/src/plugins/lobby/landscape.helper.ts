@@ -1,4 +1,5 @@
 import type Phaser from 'phaser'
+import { ensureDrawnTexture } from '@/engine/scenes/lobby-art.helper.ts'
 import { LOBBY_LAYOUT, sortDepth } from '@/engine/scenes/lobby-layout.helper.ts'
 import { SEASON_ART, seasonAt } from '@/shared/lobby/seasons.catalog.ts'
 import { CHUNK_SIZE, CHUNKS, LANDSCAPE, TERRAIN, terrainAt } from './landscape.catalog.ts'
@@ -153,47 +154,65 @@ const addFeature = (scene: Phaser.Scene, x: number, y: number, size: number) => 
 const addWater = (art: Art, x: number, y: number) => {
   if (noise(x + 59, y) < 0.42) return
   for (let i = 0; i < 2; i++) {
-    const u = (x + 0.1 + noise(3 * x + i, 7 * y) * 0.8) * 32
-    const v = (y + 0.2 + noise(11 * y, i + 5 * x) * 0.6) * 32
+    const u = (0.1 + noise(3 * x + i, 7 * y) * 0.8) * 32
+    const v = (0.2 + noise(11 * y, i + 5 * x) * 0.6) * 32
     const width = 3 + noise(x, y + i) * 9
     art.fillStyle(0xd8ffef, 0.2 + noise(x + i, y) * 0.51).fillRect(u, v, width, 1.3)
     if (i === 0) art.fillStyle(0xeaffff, 0.5).fillRect(u - 3, v + 2, 3, 1.3)
   }
 }
 
-const drawLandscape = (scene: Phaser.Scene, size: number) => {
-  const sea = scene.add
-    .graphics()
-    .setScale(size / 32)
-    .setDepth(LOBBY_LAYOUT.depth.floor + 0.33)
-  paintGround(scene, size)
-  for (const chunk of CHUNKS) {
-    const detail = scene.add
-      .graphics()
-      .setPosition(chunk.x * size, chunk.y * size)
-      .setScale(size / 32)
-      .setDepth(LOBBY_LAYOUT.depth.floor + 0.3)
+const patchImage = (
+  scene: Phaser.Scene,
+  chunk: { x: number; y: number },
+  size: number,
+  water: boolean,
+) => {
+  const edge = CHUNK_SIZE * 32
+  const key = `lobby:${water ? 'reflections' : 'details'}:${chunk.x},${chunk.y}`
+  ensureDrawnTexture(scene, key, edge, edge, (art) => {
     for (let i = 0; i < CHUNK_SIZE * CHUNK_SIZE; i++) {
-      const dx = i % CHUNK_SIZE,
-        dy = Math.floor(i / CHUNK_SIZE)
-      const x = chunk.x + dx,
-        y = chunk.y + dy
-      const kind = terrainAt(x, y)
-      if (kind === TERRAIN.sea) addWater(sea, x, y)
-      else if ([TERRAIN.fence, TERRAIN.rock, TERRAIN.pier].some((t) => t === kind))
-        addFeature(scene, x, y, size)
-      else {
-        detail.save().translateCanvas(dx * 32, (dy + 1) * 32)
-        details(detail, x, y)
-        detail.restore()
-      }
+      const dx = i % CHUNK_SIZE
+      const dy = Math.floor(i / CHUNK_SIZE)
+      const x = chunk.x + dx
+      const y = chunk.y + dy
+      if ((terrainAt(x, y) === TERRAIN.sea) !== water) continue
+      art.save().translateCanvas(dx * 32, (water ? dy : dy + 1) * 32)
+      if (water) addWater(art, x, y)
+      else details(art, x, y)
+      art.restore()
     }
+  })
+  return scene.add
+    .image(chunk.x * size, chunk.y * size, key)
+    .setOrigin(0)
+    .setScale(size / 32)
+    .setDepth(LOBBY_LAYOUT.depth.floor + (water ? 0.33 : 0.3))
+}
+
+const drawLandscape = (scene: Phaser.Scene, size: number) => {
+  paintGround(scene, size)
+  const sea: Phaser.GameObjects.Image[] = []
+  for (const chunk of CHUNKS) {
+    let hasWater = false
+    let hasDetails = false
+    for (let i = 0; i < CHUNK_SIZE * CHUNK_SIZE; i++) {
+      const x = chunk.x + (i % CHUNK_SIZE)
+      const y = chunk.y + Math.floor(i / CHUNK_SIZE)
+      const kind = terrainAt(x, y)
+      if (kind === TERRAIN.sea) hasWater = true
+      else if (kind === TERRAIN.fence || kind === TERRAIN.rock || kind === TERRAIN.pier)
+        addFeature(scene, x, y, size)
+      else hasDetails = true
+    }
+    if (hasDetails) patchImage(scene, chunk, size, false)
+    if (hasWater) sea.push(patchImage(scene, chunk, size, true))
   }
   scene.tweens.add({
     targets: sea,
     alpha: 0.23,
-    x: 3,
-    y: 1,
+    x: '+=3',
+    y: '+=1',
     duration: 1850,
     ease: 'Sine.InOut',
     yoyo: true,

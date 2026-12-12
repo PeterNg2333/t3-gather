@@ -143,7 +143,7 @@ class PhaserHost implements PhaserHandle {
     onPostBoot: (game: Phaser.Game) => void,
   ): Phaser.Types.Core.GameConfig {
     const config: Phaser.Types.Core.GameConfig = {
-      type: phaser.AUTO,
+      type: this.options.renderer === 'canvas' ? phaser.CANVAS : phaser.AUTO,
       parent: this.container,
       width:
         this.options.fixedSize?.width ??

@@ -1,4 +1,7 @@
+import { captureVerificationViews } from '#e2e/support/verification.ts'
 import type { Locator } from '@playwright/test'
+import { dismissFarmSummary } from '#e2e/support/farm.ts'
+import { officeFloor } from '#e2e/support/lobby.ts'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -104,7 +107,8 @@ for (const viewport of [
     const settings = page.getByRole('button', { name: 'Settings', exact: true })
     const history = page.getByRole('complementary', { name: 'Conversation preview' })
     const recipients = page.getByRole('listbox', { name: 'Recipients', exact: true })
-    for (const control of [message, send, settings]) {
+    const launcher = page.getByRole('button', { name: 'Play games', exact: true })
+    for (const control of [message, send, settings, launcher]) {
       await expect.poll(() => controlGeometry(control)).toEqual(usableGeometry)
     }
     for (const control of await page
@@ -196,4 +200,41 @@ test('the viewport check rejects a visible but clipped composer', async ({ page 
   await expect.poll(() => controlGeometry(message)).toEqual(usableGeometry)
   await message.click()
   await expect(message).toBeFocused()
+})
+
+test('Games opens from the map, protects movement shortcuts and launches Farm at compact size', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signInAs(page, 'grace')
+  const floor = officeFloor(page)
+  await expect(floor).toHaveAttribute('data-scene-ready', 'true')
+  const launcher = page.getByRole('button', { name: 'Play games', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Games', exact: true })
+  await captureVerificationViews(page, 'campus-spawn')
+  await launcher.focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  await captureVerificationViews(page, 'campus-games')
+  await dialog.hover()
+  await page.mouse.wheel(0, 120)
+  await page.keyboard.press('1')
+  await page.keyboard.press('Escape')
+  await expect(launcher).toBeFocused()
+  await expect(floor).toHaveAttribute('data-mode', 'move')
+  await page.setViewportSize({ width: 390, height: 320 })
+  await launcher.click()
+  for (const name of ['My Base', 'Farm', "Texas Hold'em", 'Water Balloon Arena']) {
+    await expect
+      .poll(() => controlGeometry(dialog.getByRole('button', { name, exact: true })))
+      .toEqual(usableGeometry)
+  }
+  await page.screenshot({ path: testInfo.outputPath('office-games-compact.png') })
+  await dialog.getByRole('button', { name: 'Farm', exact: true }).click()
+  await dismissFarmSummary(page)
+  await expect(launcher).toBeHidden()
+  await page.getByRole('button', { name: 'Exit game', exact: true }).click()
+  await expect(launcher).toBeVisible()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(1)
 })

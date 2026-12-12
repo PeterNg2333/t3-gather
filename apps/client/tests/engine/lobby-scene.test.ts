@@ -149,7 +149,7 @@ describe('LobbyScene', () => {
     expect(assetLoader.queueManifest).toHaveBeenCalledWith(scene, defaultTheme.manifest, {
       namespace: 'theme:1',
     })
-    expect(fn(runtime.camera, 'setZoom')).toHaveBeenCalledWith(2.5)
+    expect(fn(runtime.camera, 'setZoom')).toHaveBeenCalledWith(1.7)
     expect(fn(runtime.camera, 'setBounds')).toHaveBeenCalledWith(0, -20, 128, 116)
     expect(fn(runtime.camera, 'setBackgroundColor')).toHaveBeenCalledWith('#101820')
     expect(fn(runtime.renderTexture(), 'stamp')).toHaveBeenCalledTimes(14)

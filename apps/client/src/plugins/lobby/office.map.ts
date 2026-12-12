@@ -16,8 +16,17 @@ import {
 } from './office-layout.catalog.ts'
 
 const withDefaultInteraction = (object: LobbyObject): LobbyObject => {
-  if (object.interaction || object.asset === 'window') return object
+  if (object.interaction || object.id?.startsWith('window-box-')) return object
   const reading = object.asset === 'bookshelf'
+  const plant = [
+    'plant-tall',
+    'plant-small',
+    'flower-planter',
+    'bamboo',
+    'tree',
+    'cherry-tree',
+  ].includes(object.asset)
+  if (!plant && !reading) return object
   return {
     ...object,
     interaction: {

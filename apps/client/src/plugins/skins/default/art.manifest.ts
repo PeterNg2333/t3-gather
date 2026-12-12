@@ -1,3 +1,4 @@
+import { officeWall } from './office-wall.helper.ts'
 import type { AssetManifest, AssetRef, AssetSource } from '@/shared/assets/manifest.dto.ts'
 import type { LobbyFloorChunk } from '@/shared/lobby/theme.dto.ts'
 
@@ -160,18 +161,6 @@ const creekSegmentV = (y: number): LobbyFloorChunk => ({
   y,
   w: 3.2,
   h: 4,
-})
-
-const officeWall = (panel: string, x: number, w: number, left = 0, right = w): LobbyFloorChunk => ({
-  asset: { asset: 'chunk-office-' + panel },
-  x,
-  y: 0.4,
-  w,
-  h: 13.4,
-  clip: [
-    { x: left, y: 0.89, w: right - left, h: 11.68 },
-    ...(panel === 'center' ? [{ x: 3.14, y: 12.4, w: 3.72, h: 0.63 }] : []),
-  ],
 })
 
 const officeChunks: readonly LobbyFloorChunk[] = [

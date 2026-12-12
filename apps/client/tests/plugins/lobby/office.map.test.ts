@@ -1,11 +1,31 @@
 import { describe, expect, test } from 'vitest'
-import { lobbyCameraZoom } from '@/engine/scenes/lobby-camera.helper.ts'
+import { campusSign } from '@/shared/lobby/campus.catalog.ts'
+import { lobbyCameraZoom, lobbyFocusOffset } from '@/engine/scenes/lobby-camera.helper.ts'
 import { World } from '@/engine/world.ts'
 import { LOBBY_CONFIG } from '@/plugins/lobby/constants.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
 import { aimedAngle, facingAngle, nearbyPortal, spawnFor } from '@/plugins/lobby/lobby.helper.ts'
 
 describe('office map', () => {
+  test('only usable signs and entrances advertise destinations, and only plants take water', () => {
+    const objects = officeMap().objects!
+    const signs = objects.filter((object) => object.interaction?.kind === 'warp')
+    expect(signs).toHaveLength(6)
+    for (const sign of signs) expect(campusSign(sign)).toMatch(/[↑↓←→]/)
+    for (const object of objects) {
+      if (object.interaction?.kind === 'game')
+        expect(campusSign(object)).toBe(object.interaction.label)
+      if (object.asset === 'plant-tall') expect(object.interaction?.label).toBe('Water plant')
+      if (
+        object.asset === 'water-cooler' ||
+        object.asset === 'rug' ||
+        object.id?.startsWith('window-box-')
+      ) {
+        expect(object.interaction).toBeUndefined()
+        expect(campusSign(object)).toBeUndefined()
+      }
+    }
+  })
   test('every walkable big-world tile is reachable from spawn, including Office 777, creek, bridges, and portals', () => {
     const layout = officeMap()
     const world = new World(layout)
@@ -143,7 +163,13 @@ describe('office map', () => {
         const halfW = canvasW / (2 * zoom)
         const halfH = canvasH / (2 * zoom)
         const camX = Math.max(halfW, Math.min(world.width * tile - halfW, (spawn.x + 0.5) * tile))
-        const camY = Math.max(halfH, Math.min(world.height * tile - halfH, (spawn.y + 0.5) * tile))
+        const camY = Math.max(
+          halfH,
+          Math.min(
+            world.height * tile - halfH,
+            (spawn.y + 1) * tile - lobbyFocusOffset(canvasH, zoom, 0),
+          ),
+        )
         const tx = Math.floor((camX + (12 - canvasW / 2) / zoom) / tile)
         const ty = Math.floor((camY + (100 - canvasH / 2) / zoom) / tile)
         const hitGame = gameObjects.some(

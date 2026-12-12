@@ -125,11 +125,20 @@ const OFFICE_DESK_SPECS: readonly DeskSeatSpec[] = [
 ]
 
 const OFFICE_INTERIOR_OBJECTS: readonly LobbyObject[] = [
-  { id: 'rug-product-west', asset: 'rug', layer: 'floor', x: 5, y: 4, w: 5, h: 4 },
-  { id: 'rug-product-east', asset: 'rug', layer: 'floor', x: 14, y: 4, w: 5, h: 4 },
-  { id: 'rug-meeting', asset: 'rug', layer: 'floor', x: 20, y: 4, w: 4, h: 3 },
-  { id: 'rug-cx-west', asset: 'rug', layer: 'floor', x: 30, y: 4, w: 5, h: 4 },
-  { id: 'rug-cx-east', asset: 'rug', layer: 'floor', x: 39, y: 4, w: 5, h: 4 },
+  ...[7, 19, 27, 39].map((x): LobbyObject => ({
+    id: 'window-box-' + x,
+    asset: 'flower-planter',
+    layer: 'world',
+    x,
+    y: 12,
+    w: 2,
+    h: 1,
+  })),
+  { id: 'rug-product-west', asset: 'rug', layer: 'floor', x: 5, y: 4, w: 5, h: 6 },
+  { id: 'rug-product-east', asset: 'rug', layer: 'floor', x: 14, y: 4, w: 5, h: 6 },
+  { id: 'rug-meeting', asset: 'rug', layer: 'floor', x: 20, y: 4, w: 5, h: 3 },
+  { id: 'rug-cx-west', asset: 'rug', layer: 'floor', x: 30, y: 4, w: 5, h: 6 },
+  { id: 'rug-cx-east', asset: 'rug', layer: 'floor', x: 39, y: 4, w: 5, h: 6 },
   { id: 'office-plant-p1', asset: 'plant-tall', x: 7, y: 4, w: 1, h: 1, solid: true },
   { id: 'office-plant-p2', asset: 'plant-small', x: 13, y: 4, w: 1, h: 1, solid: true },
   { id: 'office-plant-m1', asset: 'plant-tall', x: 20, y: 4, w: 1, h: 1, solid: true },

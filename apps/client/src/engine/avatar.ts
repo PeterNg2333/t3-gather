@@ -4,7 +4,7 @@ import { isHexColor } from '@/shared/helpers/index.ts'
 import type { AvatarPattern, AvatarSpec, Facing, HexColor } from '@/shared/types.ts'
 import { AssetLoader } from './asset-loader.ts'
 import { PHASER_CONSTANTS } from './constants.ts'
-import { drawPattern, hashAvatarUrl } from './avatar-pattern.helper.ts'
+import { drawPattern, hashAvatarUrl, paintFrameOverlay } from './avatar-pattern.helper.ts'
 import {
   ACTION_PATTERN,
   AVATAR_ACTIONS,
@@ -348,26 +348,25 @@ class AvatarService {
     scene: Phaser.Scene,
     pattern: AvatarPattern,
     accentColor: HexColor = AVATAR_RULES.defaultPatternColor,
+    frame?: Phaser.Textures.Frame,
+    tint: number | null = null,
+    fill = false,
   ): string | null {
-    if (pattern === 'none') {
-      return null
-    }
-
-    const normalizedColor = isHexColor(accentColor) ? accentColor : AVATAR_RULES.defaultPatternColor
-    const textureKey = `${AVATAR_RULES.patternTexturePrefix}${pattern}:${normalizedColor}`
-    if (scene.textures.exists(textureKey)) {
-      return textureKey
-    }
-
+    if (pattern === 'none' && tint === null) return null
+    const color = isHexColor(accentColor) ? accentColor : AVATAR_RULES.defaultPatternColor
+    const sourceKey = frame ? `:${frame.texture.key}:${frame.sourceIndex}:${tint}:${fill}` : ''
+    const textureKey = `${AVATAR_RULES.patternTexturePrefix}${pattern}:${color}${sourceKey}`
+    if (scene.textures.exists(textureKey)) return textureKey
     const size = AVATAR_RULES.patternSizePx
-    const canvas = this.createCanvas(size, size)
-    const context = canvas.getContext('2d')
-    if (!context) {
-      throw new Error('AvatarService: could not acquire 2D canvas context')
+    const tile = pattern === 'none' ? null : this.createCanvas(size, size)
+    if (tile && pattern !== 'none') {
+      const paint = tile.getContext('2d')
+      if (!paint) return null
+      drawPattern(paint, size, pattern, color)
     }
-
-    drawPattern(context, size, pattern, normalizedColor)
-
+    const canvas = frame ? this.createCanvas(frame.source.width, frame.source.height) : tile
+    if (!canvas) return null
+    if (frame && !paintFrameOverlay(canvas, frame, tile, tint, fill)) return null
     const texture = scene.textures.addCanvas(textureKey, canvas)
     if (!texture) {
       throw new Error(`AvatarService: failed to register pattern texture "${textureKey}"`)

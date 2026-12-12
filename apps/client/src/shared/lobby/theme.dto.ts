@@ -8,11 +8,16 @@ import type { CharacterActions } from './actions.catalog.ts'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 
 const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.minLength(1))])
-const ClipRegionSchema = z.strictObject({
+const chunkRect = {
   x: z.number(),
   y: z.number(),
   w: z.number().check(z.positive()),
   h: z.number().check(z.positive()),
+}
+const ClipRegionSchema = z.strictObject({
+  ...chunkRect,
+  source: z.optional(z.strictObject(chunkRect)),
+  foreground: z.optional(z.boolean()),
   radius: z.optional(z.number().check(z.nonnegative())),
 })
 const FloorChunkSchema = z.strictObject({

@@ -4,6 +4,7 @@ import { DirectionInput } from '@/engine/input.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
+import { officeRenderer } from './office-renderer.helper.ts'
 import { drawCampusPaths } from './campus.helper.ts'
 import { SAVED_EFFECTS, hotkeyOf } from '@/plugins/lobby/fx/saved-effects.service.ts'
 
@@ -55,12 +56,13 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
       scene.setEntities(lobby.get().entities)
       container.dataset.sceneReady = 'true'
     },
-    onPointerDown: (point) => lobby.click(point),
+    onPointerDown: (point, sign) => lobby.click(sign && !lobby.get().projectile ? sign : point),
     onProjectileHit: (uid, kind, direction, launch) => lobby.hit(uid, kind, direction, launch),
   })
   const handle = new PhaserHost(container, {
     scenes: [scene],
     label: 'Office map',
+    renderer: officeRenderer(),
     onError: (error) => ctx.host.toast(`Office: ${error.message}`, { tone: 'error' }),
   })
   const syncHost = () => {
