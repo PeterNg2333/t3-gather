@@ -237,6 +237,31 @@ describe('LobbyScene', () => {
     expect(assetLoader.unloadNamespace).toHaveBeenCalledWith(scene, 'theme:2')
   })
 
+  test('a viewport resize keeps the last world center without restarting follow', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    scene.setEntities([createEntity('me', 1, 1, { isSelf: true })])
+    const [event, resize] = fn(runtime.scale, 'on').mock.calls[0]
+    expect(event).toBe('resize')
+    for (const [width, height] of [
+      [32, 18],
+      [96, 54],
+    ]) {
+      Object.assign(runtime.camera, { width, height, midPoint: { x: 51, y: 62 } })
+      fn(runtime.camera, 'centerOn').mockClear()
+      resize()
+      expect(fn(runtime.camera, 'centerOn')).toHaveBeenCalledExactlyOnceWith(51, 62)
+    }
+    expect(fn(runtime.camera, 'startFollow')).toHaveBeenCalledOnce()
+    runtime.triggerShutdown()
+    expect(fn(runtime.scale, 'off')).toHaveBeenCalledWith('resize', resize)
+  })
+
   test('camera follows ground position without inheriting walking bob or reaction lift', () => {
     const theme = createTheme('default', '#101820')
     const scene = new LobbyScene(

@@ -111,6 +111,7 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
   const camera = createFake('camera', {
     width: 64,
     height: 48,
+    midPoint: { x: 32, y: 24 },
     zoom: 1,
     worldView: { x: -4096, y: -4096, width: 8192, height: 8192 },
     getWorldPoint: vi.fn((x: number, y: number) => ({ x: x * 2, y: y * 2 })),

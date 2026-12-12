@@ -47,6 +47,7 @@ for (const viewport of [
   test(`lobby controls remain usable at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await signInAs(page, 'carol')
     await page.setViewportSize(viewport)
+    await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
     const canvas = page.getByRole('application', { name: 'Office map', exact: true })
     const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
     const landscape = page.getByRole('region', { name: 'Gather landscape', exact: true })
@@ -154,6 +155,7 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport)
     await signInAs(page, 'carol')
+    await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
     for (const control of [
       page.getByRole('textbox', { name: 'Message', exact: true }),
       page.getByRole('button', { name: 'Settings', exact: true }),
@@ -161,7 +163,9 @@ for (const viewport of [
       const box = (await control.boundingBox())!
       expect.soft(box.height, 'compact control height').toBeGreaterThanOrEqual(48)
     }
-    const status = (await page.getByRole('status', { name: 'Office status' }).boundingBox())!
+    const officeStatus = page.getByRole('status', { name: 'Office status' })
+    await expect(officeStatus).toHaveText(/^Office · \d+ here · \d+, \d+$/)
+    const status = (await officeStatus.boundingBox())!
     const bar = (await page.getByRole('region', { name: 'Gather bar', exact: true }).boundingBox())!
     const overlaps =
       status.x < bar.x + bar.width &&
@@ -178,6 +182,7 @@ for (const viewport of [
 test('the viewport check rejects a visible but clipped composer', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 480 })
   await signInAs(page, 'carol')
+  await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
   const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
   await expect.poll(() => controlGeometry(message)).toEqual(usableGeometry)
@@ -235,6 +240,7 @@ test('Games opens from the map, protects movement shortcuts and launches Farm at
   await expect(launcher).toBeHidden()
   await page.getByRole('button', { name: 'Exit game', exact: true }).click()
   await expect(launcher).toBeVisible()
+  await expect(floor).toHaveAttribute('data-scene-ready', 'true')
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(1)
 })

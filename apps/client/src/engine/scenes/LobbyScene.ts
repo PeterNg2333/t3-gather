@@ -279,6 +279,7 @@ class LobbyScene extends Phaser.Scene {
       Math.max(mapWidth, viewWidth),
       Math.max(mapHeight, viewHeight),
     )
+    camera.centerOn(camera.midPoint.x, camera.midPoint.y)
   }
 
   private readonly handlePointerDown = (
