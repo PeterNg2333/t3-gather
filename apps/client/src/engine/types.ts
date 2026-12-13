@@ -3,6 +3,7 @@ import type { MoveDirection } from './movement.helper.ts'
 import type { InterestChange } from './interest.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { SkillShape } from '@/shared/lobby/skill/skill.types.ts'
+import type { ArenaFrame } from '@/shared/lobby/arena/arena-life.helper.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
@@ -166,6 +167,7 @@ interface LobbyEntity {
   action?: string
   gameActivity?: { gameId: string; description: string }
   arena?: { hp: number; maxHp: number }
+  arenaFrame?: ArenaFrame
 }
 
 interface ProjectileLaunch {

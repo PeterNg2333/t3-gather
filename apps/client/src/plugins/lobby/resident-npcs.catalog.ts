@@ -3,6 +3,7 @@ import type { AvatarSpec, GridPosition } from '@/kernel/sdk.ts'
 interface ResidentNpc {
   id: string
   name: string
+  nickname?: string
   role: string
   avatar: AvatarSpec
   color: number
@@ -58,6 +59,26 @@ const RESIDENT_NPCS: readonly ResidentNpc[] = [
       'I walk in circles so the loading spinner does not have to.',
       'Campus tip: talk to people. Even the suspiciously colorful ones.',
       'I checked all four seasons. Still no season for fixing Friday deploys.',
+    ],
+  },
+  {
+    id: 'resident-npc:simpo',
+    name: 'SChiu-project',
+    nickname: 'Simpo',
+    role: 'Contributor',
+    avatar: { presetId: 'avatar-3' },
+    color: 0xdcb1ff,
+    route: [
+      { x: 22, y: 22 },
+      { x: 24, y: 22 },
+      { x: 24, y: 23 },
+      { x: 22, y: 23 },
+    ],
+    lines: [
+      'I used to be a statue by the Art workshop. Now I test spells on the way to the Arena.',
+      'Try /skill in chat to design a move. Press 4 in the Arena to cast it.',
+      'My first snow spell turned the fountain into a giant slushie.',
+      'The Arena is just south of here. If you fall, count to three!',
     ],
   },
 ]

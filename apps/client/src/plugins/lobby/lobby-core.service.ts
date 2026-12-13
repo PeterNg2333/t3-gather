@@ -169,12 +169,12 @@ abstract class LobbyCoreService {
   }
   get inputBlocked(): boolean {
     const { activeGame, sidebar, modal } = this.ctx.host.getState()
-    return Boolean(activeGame || sidebar || modal)
+    return Boolean(activeGame || sidebar || modal || this.knockedOut)
   }
   get objects(): readonly StoredDoc<SceneObjectDoc>[] {
     return this.artwork.objects
   }
-  protected get knockedOut(): boolean {
+  get knockedOut(): boolean {
     const { active, hp } = this.get().arena
     return active && hp === 0
   }
@@ -246,6 +246,7 @@ abstract class LobbyCoreService {
         session.me,
         this.action,
         active ? arena : undefined,
+        this.reducedFx(),
       ),
       locateUid: now < this.locateUntil ? this.get().locateUid : null,
     })
@@ -308,8 +309,27 @@ abstract class LobbyCoreService {
   }
   isSilenced = (): boolean => this.combat.isSilenced(this.session?.presence.now() ?? 0)
   applySelfStatus = (spec: SkillEffect): void => {
-    if (this.session && this.get().arena.active)
+    if (this.session && this.get().arena.active && !this.knockedOut)
       this.combat.applySelf(spec, this.session.presence.now())
+  }
+
+  protected recordHit(arena?: LobbySnapshot['arena'], kind?: ProjectileKind): void {
+    const now = this.session?.presence.now() ?? 0
+    const down = arena?.hp === 0
+    if (down) {
+      this.leaveInteraction()
+      this.navigation?.halt()
+      this.wetUntil = 0
+    } else if (kind === 'water') this.wetUntil = Math.max(this.wetUntil, now + 2000)
+    else if (kind === 'fire') this.wetUntil = 0
+    this.store.setState((state) => ({
+      ...(arena ? { arena } : {}),
+      ...(kind ? { lastHit: kind } : {}),
+      ...(down ? { motion: this.navigation?.state ?? null, routeTarget: null, effects: [] } : {}),
+      hitCount: state.hitCount + 1,
+      frozen: this.combat.isFrozen(now),
+      wet: now < this.wetUntil,
+    }))
   }
 
   skillTick(attackerUid: string, spec: SkillEffect, cast: SkillCastView, withStatus: boolean) {
@@ -329,16 +349,17 @@ abstract class LobbyCoreService {
     })
     if (!outcome) return false
     if (outcome.label) this.renderer?.damage(session.me.uid, outcome.label, this.reducedFx())
-    this.store.setState((state) => ({ arena: outcome.arena, hitCount: state.hitCount + 1 }))
+    this.recordHit(outcome.arena)
     if (outcome.knockback)
       navigation.knockback(outcome.knockback.direction, outcome.knockback.magnitude)
-    if (outcome.reaction) this.renderer?.reaction(session.me.uid, outcome.reaction)
+    if (outcome.reaction && outcome.arena.hp > 0)
+      this.renderer?.reaction(session.me.uid, outcome.reaction)
     return true
   }
 
   castSkill(): void {
     const motion = this.navigation?.state
-    if (!motion || !this.skills || this.inputBlocked || this.paused || this.knockedOut) return
+    if (!motion || !this.skills || this.inputBlocked) return
     if (this.isSilenced()) return void this.ctx.host.toast('You are silenced for a moment.')
     if (this.session && this.combat.isFrozen(this.session.presence.now())) return
     toastSkillResult(this.ctx, this.skills.castMine(facingAngle(motion.facing)))
@@ -352,7 +373,7 @@ abstract class LobbyCoreService {
   throwProjectile(target?: TilePoint): void {
     const { session, navigation } = this
     const kind = this.get().projectile
-    if (!session || !navigation || !kind || this.inputBlocked || this.knockedOut) return
+    if (!session || !navigation || !kind || this.inputBlocked) return
     if (this.combat.isFrozen(session.presence.now())) return
     const origin = { x: navigation.state.px, y: navigation.state.py }
     const angle = target ? aimedAngle(origin, target) : facingAngle(navigation.state.facing)

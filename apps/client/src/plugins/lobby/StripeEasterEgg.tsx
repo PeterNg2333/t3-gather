@@ -4,8 +4,11 @@ import { STRIPE_EASTER_EGG } from './easter-egg.catalog.ts'
 const BADGE_CLASS =
   'pointer-events-auto absolute top-[calc(clamp(39px,7.2cqw,52px)+8px)] right-2 flex w-44 max-w-[calc(100%-1rem)] items-center overflow-hidden rounded-xl border border-[#a99aff] bg-[#635bff] text-sm text-white shadow-lg'
 
-const StripeEasterEgg = ({ disable }: { disable: () => void }) => (
-  <section aria-label="Stripe integration easter egg" className={BADGE_CLASS}>
+const StripeEasterEgg = ({ disable, inArena }: { disable: () => void; inArena: boolean }) => (
+  <section
+    aria-label="Stripe integration easter egg"
+    className={BADGE_CLASS + (inArena ? ' @max-[620px]:hidden' : '')}
+  >
     <a
       href={STRIPE_EASTER_EGG.url}
       target="_blank"

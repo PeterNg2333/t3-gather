@@ -109,14 +109,19 @@ const applyProjectileHit = (
     launch,
   })
   if (state.paused || !lands) return
-  state.renderer?.reaction(uid, kind)
-  if (!state.session || !self) return
+  if (!state.session || !self) {
+    if (state.entity(uid)?.arena?.hp !== 0) state.renderer?.reaction(uid, kind)
+    return
+  }
   const now = state.session.presence.now()
   const nextArena = state.arena.active
     ? state.combat.hurt(state.arena, ARENA.damage, now)
     : undefined
-  if (kind === 'water' && direction) state.navigation?.knockback(direction)
-  if (kind === 'snow') state.combat.freeze(now, PROJECTILE_RULES.frozenMs)
+  if (nextArena?.hp !== 0) {
+    state.renderer?.reaction(uid, kind)
+    if (kind === 'water' && direction) state.navigation?.knockback(direction)
+    if (kind === 'snow') state.combat.freeze(now, PROJECTILE_RULES.frozenMs)
+  }
   state.updateHit({ arena: nextArena, kind })
 }
 

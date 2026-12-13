@@ -1,6 +1,13 @@
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import { RemoteMotion } from '@/engine/interpolation.ts'
+import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
+import {
+  arenaFrame,
+  arenaTransition,
+  type ArenaTransition,
+} from '@/shared/lobby/arena/arena-life.helper.ts'
+import type { LobbySnapshot } from './types.ts'
 import type { InterestChange } from '@/engine/interest.helper.ts'
 import type { LobbyEntity, MotionState, ProjectileLaunch } from '@/engine/types.ts'
 import type {
@@ -26,11 +33,18 @@ const FARM_ACTIVITIES: Record<
   visit: { action: 'walk', bubble: '👋 Visiting', description: 'visiting a farm' },
 }
 
+interface RemotePlayer {
+  motion: RemoteMotion
+  timestamp: number
+  action?: string
+  arena?: PositionSample['arena']
+  transition?: ArenaTransition
+}
+
 class LobbyEntities {
   readonly bubbles = new Map<string, { text: string; until: number }>()
-  private readonly remote = new Map<string, RemoteMotion>()
-  private readonly remoteActions = new Map<string, string>()
-  private readonly remoteArena = new Map<string, NonNullable<PositionSample['arena']>>()
+  private readonly remote = new Map<string, RemotePlayer>()
+  private selfTransition?: ArenaTransition
   private readonly details = new Map<string, RosterEntry | null>()
   private readonly detailStops = new Map<string, Dispose>()
   private visible: ReadonlySet<string> = new Set()
@@ -87,21 +101,41 @@ class LobbyEntities {
   }
 
   receive(uid: string, sample: PositionSample | null): void {
-    if (sample?.arena) this.remoteArena.set(uid, sample.arena)
-    else this.remoteArena.delete(uid)
-    if (sample?.action && !sample.m) this.remoteActions.set(uid, sample.action)
-    else this.remoteActions.delete(uid)
-    if (!sample) this.remote.delete(uid)
-    else if (this.remote.has(uid)) this.remote.get(uid)!.push(sample)
-    else this.remote.set(uid, new RemoteMotion(sample))
+    if (!sample) {
+      this.remote.delete(uid)
+      return
+    }
+    const previous = this.remote.get(uid)
+    if (previous && sample.t < previous.timestamp) return
+    const down = sample.arena?.hp === 0
+    const falling = down && previous?.arena?.hp !== 0
+    const at = sample.arena
+      ? Math.min(sample.t, this.session?.presence.now() ?? sample.t)
+      : sample.t
+    const motion = falling
+      ? new RemoteMotion({ ...sample, m: false })
+      : (previous?.motion ?? new RemoteMotion(sample))
+    if (previous && !down) motion.push(sample)
+    this.remote.set(uid, {
+      motion,
+      timestamp: sample.t,
+      action: sample.m || down ? undefined : sample.action,
+      arena: sample.arena,
+      transition: arenaTransition(previous?.transition, sample.arena?.hp, at),
+    })
   }
 
   clear(): void {
     this.clearDetails()
     this.remote.clear()
-    this.remoteActions.clear()
-    this.remoteArena.clear()
+    this.selfTransition = undefined
     this.bubbles.clear()
+  }
+
+  private selfFrame(arena: LobbySnapshot['arena'] | undefined, now: number, reduced: boolean) {
+    const at = arena?.hp === 0 ? arena.respawnAt - ARENA.respawnMs : now
+    this.selfTransition = arenaTransition(this.selfTransition, arena?.hp, at)
+    return arenaFrame(this.selfTransition, now, reduced)
   }
 
   current(
@@ -110,7 +144,8 @@ class LobbyEntities {
     now: number,
     me: SessionPort['me'],
     action: LobbyEntity['action'],
-    arena?: LobbyEntity['arena'],
+    arena: LobbySnapshot['arena'] | undefined,
+    reduced: boolean,
   ): LobbyEntity[] {
     this.bubbles.forEach((bubble, uid) => {
       if (bubble.until <= now) this.bubbles.delete(uid)
@@ -129,6 +164,7 @@ class LobbyEntities {
         bubble: this.bubbles.get(self.uid)?.text,
         action,
         arena,
+        arenaFrame: this.selfFrame(arena, now, reduced),
       },
     ]
     for (const member of team) {
@@ -171,11 +207,12 @@ class LobbyEntities {
         spec: member.avatar,
         appearanceRef: member.appearanceRef,
         label: member.displayName,
-        motion: remote.update(deltaMs),
+        motion: remote.motion.update(deltaMs),
         online: true,
         bubble: this.bubbles.get(member.uid)?.text,
-        action: this.remoteActions.get(member.uid),
-        arena: this.remoteArena.get(member.uid),
+        action: remote.action,
+        arena: remote.arena,
+        arenaFrame: arenaFrame(remote.transition, now, reduced),
       })
     }
     return entities

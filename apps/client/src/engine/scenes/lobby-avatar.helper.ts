@@ -2,6 +2,7 @@ import type { LobbyEntity } from '@/engine/types.ts'
 import { entityPlacement, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 import { actionName, avatarPose } from '@/shared/assets/action-pattern.helper.ts'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
+import type { ArenaFrame } from '@/shared/lobby/arena/arena-life.helper.ts'
 
 const chairAction = (
   event?: string,
@@ -25,10 +26,34 @@ const lobbyPlacement = (
   return { ...position, depth, seatLift }
 }
 
-const lobbyPose = ({ action, motion }: LobbyEntity, sheet: boolean, time: number) =>
-  sheet
+const knockoutPose = (frame: ArenaFrame, facing: LobbyEntity['motion']['facing'], tile: number) => {
+  const falling = frame.phase === 'down'
+  const duration = falling ? 310 : 360
+  const t = frame.reduced ? 1 : Math.min(1, frame.elapsedMs / duration)
+  const turn = falling ? t * t * (3 - 2 * t) : (1 - t) ** 3
+  const side = facing === 'left' || facing === 'up' ? 1 : -1
+  const angle = side * 86 * turn
+  const tilt = Math.sin((angle * Math.PI) / 180)
+  const lift = Math.sin(t * Math.PI) * (falling ? 0.12 : 0.26)
+  return {
+    x: -tile * 0.62 * tilt,
+    y: -tile * (0.32 * Math.abs(tilt) + lift),
+    scaleY: 1,
+    angle,
+  }
+}
+
+const lobbyPose = (
+  { action, motion, arenaFrame }: LobbyEntity,
+  sheet: boolean,
+  time: number,
+  tile: number,
+) => {
+  if (arenaFrame && !motion.moving) return knockoutPose(arenaFrame, motion.facing, tile)
+  return sheet
     ? { x: 0, y: 0, scaleY: 1, angle: 0 }
     : avatarPose(actionName(chairAction(action), motion.moving && !motion.mount), time)
+}
 
 const fabricTint = (color: number): number => {
   const channel = (shift: number) => 255 - Math.round((255 - ((color >> shift) & 255)) * 0.48)
