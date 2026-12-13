@@ -161,6 +161,17 @@ test('Simpo talks about skills on the Arena path, pauses and resumes independent
   await expectResidents(page)
   await expect(officeFloor(page)).not.toHaveAttribute('data-players', /resident-npc:/)
   await walkLobbyTo(page, 'x', 22)
+  await walkLobbyTo(page, 'y', 21)
+  await expect
+    .poll(
+      async () => {
+        const npc = await simpoPosition(page)
+        return npc?.x === 22 && npc.y === 22
+      },
+      { timeout: 10_000, intervals: [100, 250] },
+    )
+    .toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('simpo-from-fountain.png') })
   await walkLobbyTo(page, 'y', 24)
   await walkLobbyTo(page, 'x', 23)
   await expect.poll(async () => (await simpoPosition(page))?.name).toBe('SChiu-project')

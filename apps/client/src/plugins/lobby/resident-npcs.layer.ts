@@ -6,7 +6,7 @@ import type { InterestChange } from '@/engine/interest.helper.ts'
 import type { KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { RESIDENT_NPCS, RESIDENT_RULES, type ResidentNpc } from './resident-npcs.catalog.ts'
-import { residentMotion, residentPatrol } from './resident-patrol.helper.ts'
+import { residentLabelX, residentMotion, residentPatrol } from './resident-patrol.helper.ts'
 import { ResidentNpcDialog } from './ResidentNpcDialog.tsx'
 import { ResidentAvatars } from './resident-avatars.layer.ts'
 
@@ -72,10 +72,12 @@ class ResidentNpcs {
   update(now: number): void {
     const chatting = this.ctx.host.getState().modal?.id === RESIDENT_RULES.modalId
     const team = this.ctx.team.get()
+    const { motion } = this.lobby.get()
+    const player = motion && entityPlacement({ x: motion.px, y: motion.py }, this.tileSize)
     const entities: LobbyEntity[] = this.views.flatMap((view, index) => {
       const paused = chatting && this.talkingId === view.resident.id
       this.move(view, now, index, paused)
-      this.draw(view, now)
+      this.draw(view, now, player)
       if (!view.motion) return []
       const member = team.find((person) => person.displayName === view.resident.name)
       return [
@@ -109,7 +111,7 @@ class ResidentNpcs {
     }
   }
 
-  private draw(view: ResidentView, now: number): void {
+  private draw(view: ResidentView, now: number, player: TilePoint | null): void {
     const { motion, frame, tag, speech, resident } = view
     frame.clear().setVisible(Boolean(motion))
     tag.setVisible(Boolean(motion))
@@ -121,11 +123,14 @@ class ResidentNpcs {
     frame.setPosition(point.x, point.y).setDepth(point.depth + 0.002)
     frame.lineStyle(2.5, resident.color, 0.95)
     frame.strokeRoundedRect(-width / 2, -height, width, height, 8)
-    const scale = 1 / tag.scene.cameras.main.zoom
-    tag
-      .setScale(scale)
-      .setPosition(point.x, point.y - height - 5 * scale)
-      .setDepth(LOBBY_LAYOUT.depth.nameTags + motion.py)
+    const { width: viewport, zoom } = tag.scene.cameras.main
+    const scale = 1 / zoom
+    const available = viewport / 2 - (width * zoom) / 2 - 8
+    tag.setScale(scale * Math.min(1, Math.max(0.85, available / tag.width)))
+    const y = point.y - height - 5 * scale
+    const label = { x: point.x, y, width: tag.displayWidth, height: tag.displayHeight }
+    const x = residentLabelX(label, player, this.tileSize, tag.x)
+    tag.setPosition(x, y).setDepth(LOBBY_LAYOUT.depth.nameTags + motion.py)
     if (speech.visible && view.bubble) {
       speech
         .setText(view.bubble.text)
