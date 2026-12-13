@@ -21,7 +21,10 @@ const ResidentNpcDialog = ({
   }
   return (
     <section aria-label="Resident NPC conversation" className="space-y-4">
-      <p className="font-semibold text-amber-200">NPC · {resident.role}</p>
+      <p className="font-semibold text-amber-200">
+        NPC · {resident.role}
+        {resident.nickname && ` · ${resident.name}`}
+      </p>
       {isSelf && <p>You look familiar. Are we both waiting for the same build?</p>}
       <p aria-live="polite" className="min-h-16 rounded-xl bg-white/5 p-3">
         {reaction ?? resident.lines[line]}

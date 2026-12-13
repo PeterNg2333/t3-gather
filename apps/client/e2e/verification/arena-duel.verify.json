@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "featureId": "arena-duel",
+  "ownerPaths": [
+    "apps/client/src/plugins/lobby/arena/",
+    "apps/client/src/plugins/lobby/lobby-core.service.ts",
+    "apps/client/src/plugins/lobby/lobby-entities.service.ts",
+    "apps/client/src/plugins/lobby/lobby-interaction.helper.ts",
+    "apps/client/src/plugins/lobby/navigation.service.ts"
+  ],
+  "userJourney": {
+    "entryPoint": "Sign in as Alice and Bob, choose different HP limits and walk south into the Office Arena.",
+    "action": "Land a fire hit and a final snow hit. Try to shoot and move while knocked out, then walk out after revival.",
+    "expectedObservation": "Both views show Bob going down and counting from three to one. He gets up once when HP returns. Snow does not replace the countdown."
+  },
+  "guardrails": {
+    "maxBounds": "The existing 10 to 500 HP limits and three-second respawn stay in place. The countdown adds no writes, timers or subscriptions.",
+    "legacySaveBehavior": "Use the existing HP and timestamp samples. An absent Arena sample clears the effect. Rejoining an active duel does not replay an old revival.",
+    "otherPlayersView": "Use each player's health. Repeat zero samples do not extend the countdown. Only an actual return to positive HP triggers the recovery.",
+    "viewportCheck": "Capture the attacker on desktop and the downed player at 390x320, including the countdown and recovery."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/arena.spec.ts",
+    "controlledFailureCase": "Bob cannot change his HP limit inside the Arena or move and damage Alice while down. After he leaves the Arena, Alice cannot damage him.",
+    "snapshotAccounts": ["alice@example.com", "bob@example.com"],
+    "status": "updated",
+    "driftReason": "The old HP-only assertions missed a frozen hint and allowed walking at zero HP. Verify both perspectives through the full countdown.",
+    "changeNote": "Capture the existing two-player duel during knockout and revival. Include compact controls, movement rejection and the Arena boundary."
+  }
+}

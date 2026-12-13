@@ -48,9 +48,9 @@ const ArenaPanel = ({ lobby, skills }: { lobby: ArenaControls; skills: SkillServ
   return (
     <section className="space-y-4 p-4">
       <p>
-        Walk into the marked arena south of the cafe to duel. Choose 1, 2 or 3, then click to aim or
-        press Space to shoot. Each hit costs 10 HP. Press 4 to cast your saved skill. You respawn
-        after 3 seconds.
+        Walk south from the fountain to duel. Choose 1, 2 or 3, then click to aim or press Space to
+        shoot. Each hit costs {ARENA.damage} HP. Press 4 to cast your saved skill. At 0 HP, you
+        cannot move or attack until you respawn in {ARENA.respawnMs / 1000} seconds.
       </p>
       <label className="flex items-center justify-between gap-3">
         Maximum HP

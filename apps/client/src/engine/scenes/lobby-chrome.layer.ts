@@ -4,10 +4,13 @@ import type { LobbyNameTagStyle } from '@/shared/lobby/theme.dto.ts'
 import { hexToNumber } from './lobby-art.helper.ts'
 import { lobbyTopInset } from './lobby-camera.helper.ts'
 import { LOBBY_LAYOUT } from './lobby-layout.helper.ts'
+import { arenaFrameLabel, type ArenaFrame } from '@/shared/lobby/arena/arena-life.helper.ts'
 
 const CHROME_CONFIG = {
   fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
   defaultNameTag: { color: '#f8fafc', background: '#0f172a' },
+  down: { color: '#ffedc2', background: '#611f31', dot: 0xffbb65 },
+  revive: { color: '#e0fff9', background: '#064b47', dot: 0x74ffda },
   nameTag: {
     fontSize: '11px',
     alpha: 0.86,
@@ -71,13 +74,15 @@ class LobbyChromeLayer {
     }
 
     const isOnline = entity.online !== false
-    const label = entity.arena
-      ? `${entity.label ?? ''} · ${entity.arena.hp}/${entity.arena.maxHp} HP`
-      : entity.label
+    const { arena, arenaFrame } = entity
+    const suffix = arenaFrame
+      ? arenaFrameLabel(arenaFrame)
+      : arena && `${arena.hp}/${arena.maxHp} HP`
+    const label = suffix && entity.label ? `${entity.label} · ${suffix}` : suffix || entity.label
     const nameKey = label ? `${isOnline ? 'on' : 'off'}:${label}` : ''
     if (nameKey !== node.nameKey) {
       node.nameTag?.destroy()
-      node.nameTag = label ? this.buildNameTag(node, label, isOnline) : null
+      node.nameTag = label ? this.buildNameTag(node, label, isOnline, arenaFrame?.phase) : null
       node.nameKey = nameKey
     }
 
@@ -95,15 +100,16 @@ class LobbyChromeLayer {
     const nameBottom = headY - CHROME_CONFIG.nameTag.gap * scale
     const camera = this.scene.cameras.main
     const top =
-      entity.isSelf && !entity.arena
+      entity.isSelf && (!entity.arena || entity.arenaFrame)
         ? focusY - (camera.height / 2 - lobbyTopInset(camera.width)) / camera.zoom
         : -Infinity
     const bubbleHeight = (node.bubble?.height ?? 0) * scale
     const nameHeight = node.nameHeight * scale
     const stackHeight =
       nameHeight + (node.bubble ? CHROME_CONFIG.bubble.gap * scale + bubbleHeight : 0)
+    const crowded = nameBottom - stackHeight < top
     const hideName =
-      (node.bubble !== null || !!entity.motion.mount) && nameBottom - stackHeight < top
+      !entity.arenaFrame && crowded && (node.bubble !== null || !!entity.motion.mount)
     node.nameTag
       ?.setVisible(!hideName)
       .setPosition(x, Math.max(nameBottom, top + nameHeight))
@@ -113,7 +119,7 @@ class LobbyChromeLayer {
         ? nameBottom - nameHeight - CHROME_CONFIG.bubble.gap * scale
         : nameBottom
     node.bubble
-      ?.setVisible(true)
+      ?.setVisible(!entity.arenaFrame || !crowded)
       .setPosition(x, Math.max(bubbleBottom, top + bubbleHeight))
       .setDepth(LOBBY_LAYOUT.depth.bubbles + row)
   }
@@ -141,13 +147,17 @@ class LobbyChromeLayer {
     node: ChromeNode,
     label: string,
     isOnline: boolean,
+    phase?: ArenaFrame['phase'],
   ): Phaser.GameObjects.Container {
     const config = CHROME_CONFIG.nameTag
+    const palette = phase ? CHROME_CONFIG[phase] : this.colors
     const text = this.scene.add
       .text(0, 0, label, {
         fontFamily: CHROME_CONFIG.fontFamily,
         fontSize: config.fontSize,
-        color: this.colors.color,
+        color: palette.color,
+        fontStyle: phase ? 'bold' : 'normal',
+        resolution: phase ? 2 : 1,
       })
       .setOrigin(0, 0.5)
 
@@ -158,9 +168,11 @@ class LobbyChromeLayer {
     text.setPosition(left + config.paddingX + dotSpace, -height / 2)
 
     const background = this.scene.add.graphics()
-    background.fillStyle(hexToNumber(this.colors.background), config.alpha)
+    background.fillStyle(hexToNumber(palette.background), phase ? 0.97 : config.alpha)
     background.fillRoundedRect(left, -height, width, height, height / 2)
-    background.fillStyle(isOnline ? config.online : config.offline)
+    background.fillStyle(
+      phase ? CHROME_CONFIG[phase].dot : isOnline ? config.online : config.offline,
+    )
     background.fillCircle(left + config.paddingX + config.dotRadius, -height / 2, config.dotRadius)
 
     node.nameHeight = height

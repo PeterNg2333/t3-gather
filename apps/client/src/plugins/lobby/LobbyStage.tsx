@@ -4,6 +4,7 @@ import { mountBackgroundScene } from '@/engine/background-scene.helper.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { LobbyGames } from './LobbyGames.tsx'
 import { describeLobby } from './lobby.helper.ts'
+import { arenaFrameLabel } from '@/shared/lobby/arena/arena-life.helper.ts'
 
 const ABOVE_CHAT = 'bottom-[max(78px,calc(70px+env(safe-area-inset-bottom)))]'
 const OFFICE_EDGE =
@@ -52,10 +53,14 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
       element.dataset.interaction = state.interaction ?? ''
       element.dataset.players = state.entities.map((entity) => entity.id).join(',')
       if (arenaPlayers.current) {
-        arenaPlayers.current.textContent = state.entities
-          .filter((entity) => entity.arena)
-          .map((entity) => `${entity.label}: ${entity.arena!.hp}/${entity.arena!.maxHp} HP`)
+        const players = state.entities
+          .flatMap(({ arena, arenaFrame, label }) => {
+            if (!arena) return []
+            const status = arenaFrame ? ` · ${arenaFrameLabel(arenaFrame)}` : ''
+            return [`${label}: ${arena.hp}/${arena.maxHp} HP${status}`]
+          })
           .join(' · ')
+        if (arenaPlayers.current.textContent !== players) arenaPlayers.current.textContent = players
       }
       if (farmingPlayers.current) {
         farmingPlayers.current.textContent = state.entities
@@ -64,7 +69,8 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
           .join(' · ')
       }
       if (status.current) {
-        status.current.textContent = describeLobby(state)
+        const message = describeLobby(state)
+        if (status.current.textContent !== message) status.current.textContent = message
       }
       if (waypoint.current) {
         const target = state.entities.find((entity) => entity.id === state.locateUid)

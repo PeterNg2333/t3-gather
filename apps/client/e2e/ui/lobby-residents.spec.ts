@@ -12,6 +12,28 @@ interface NpcPosition {
 const npcPositions = async (page: Parameters<typeof officeFloor>[0]): Promise<NpcPosition[]> =>
   JSON.parse((await officeFloor(page).getAttribute('data-npcs')) ?? '[]') as NpcPosition[]
 
+const expectResidents = async (page: Parameters<typeof officeFloor>[0]) => {
+  await expect
+    .poll(async () => (await npcPositions(page)).map(({ name }) => name).sort())
+    .toEqual(['PeterNg2333', 'SChiu-project', 'mongzy0223'])
+}
+
+const simpoPosition = async (page: Parameters<typeof officeFloor>[0]) =>
+  (await npcPositions(page)).find(({ id }) => id === 'resident-npc:simpo')
+
+const clickSimpoFromArenaPath = async (page: Parameters<typeof officeFloor>[0]) => {
+  const canvas = officeFloor(page).locator('canvas')
+  const bounds = (await canvas.boundingBox())!
+  const simpo = (await simpoPosition(page))!
+  const desktopTile = 48
+  await canvas.click({
+    position: {
+      x: bounds.width / 2 + (simpo.x - 23) * desktopTile,
+      y: bounds.height / 2 + (simpo.y - 24.5) * desktopTile,
+    },
+  })
+}
+
 test('Stripe prank opens only the music link and its off switch survives reload independently of NPCs', async ({
   page,
 }, testInfo) => {
@@ -19,7 +41,7 @@ test('Stripe prank opens only the music link and its off switch survives reload 
   await signInAs(page, 'alice')
   const badge = page.getByRole('region', { name: 'Stripe integration easter egg' })
   await expect(badge).toBeVisible()
-  await expect.poll(async () => (await npcPositions(page)).length).toBe(2)
+  await expectResidents(page)
   const link = badge.getByRole('link')
   await expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
   await page.context().route('https://www.youtube.com/**', (route) =>
@@ -38,7 +60,7 @@ test('Stripe prank opens only the music link and its off switch survives reload 
   await page.reload()
   await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
   await expect(badge).toHaveCount(0)
-  await expect.poll(async () => (await npcPositions(page)).length).toBe(2)
+  await expectResidents(page)
   await page.getByRole('button', { name: 'Shortcut settings' }).click()
   const toggle = page.getByRole('checkbox', { name: 'Stripe easter egg' })
   await expect(toggle).not.toBeChecked()
@@ -79,7 +101,7 @@ test('compact Preview can turn off the prank when device storage is rejected', a
   await expect(page.getByText('Could not save. This session only.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Stripe integration easter egg' })).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await expect.poll(async () => (await npcPositions(page)).length).toBe(2)
+  await expectResidents(page)
 })
 
 test('contributor NPCs stroll, pause for conversations, react, and resume after Escape', async ({
@@ -87,7 +109,7 @@ test('contributor NPCs stroll, pause for conversations, react, and resume after 
 }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await signInAs(page, 'carol')
-  await expect.poll(async () => (await npcPositions(page)).length).toBe(2)
+  await expectResidents(page)
   const before = await npcPositions(page)
   await expect
     .poll(async () => JSON.stringify(await npcPositions(page)))
@@ -128,5 +150,43 @@ test('contributor NPCs stroll, pause for conversations, react, and resume after 
     .poll(async () => JSON.stringify((await npcPositions(page))[0]))
     .not.toBe(JSON.stringify(paused))
   await page.reload()
-  await expect.poll(async () => (await npcPositions(page)).length).toBe(2)
+  await expectResidents(page)
+})
+
+test('Simpo talks about skills on the Arena path, pauses and resumes independently', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await signInAs(page, 'carol')
+  await expectResidents(page)
+  await expect(officeFloor(page)).not.toHaveAttribute('data-players', /resident-npc:/)
+  await walkLobbyTo(page, 'x', 22)
+  await walkLobbyTo(page, 'y', 24)
+  await walkLobbyTo(page, 'x', 23)
+  await expect.poll(async () => (await simpoPosition(page))?.name).toBe('SChiu-project')
+  await page.screenshot({ path: testInfo.outputPath('simpo-near-arena.png') })
+  await page.keyboard.press('e')
+  const dialog = page.getByRole('dialog', { name: 'Simpo · NPC', exact: true })
+  await expect(dialog.getByText('NPC · Contributor · SChiu-project')).toBeVisible()
+  await expect(dialog.getByText(/statue by the Art workshop/)).toBeVisible()
+  const paused = await simpoPosition(page)
+  await dialog.getByRole('button', { name: 'Chat again' }).click()
+  await expect(dialog.getByText(/Try \/skill in chat/)).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('simpo-conversation.png') })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(() => simpoPosition(page)).not.toEqual(paused)
+  await clickSimpoFromArenaPath(page)
+  await expect(dialog).toBeVisible()
+  const stopped = await simpoPosition(page)
+  await page.setViewportSize({ width: 390, height: 320 })
+  await dialog.getByRole('button', { name: 'Share a coffee' }).click()
+  await expect(dialog.getByText(/One imaginary coffee/)).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('simpo-compact.png') })
+  expect(await simpoPosition(page)).toEqual(stopped)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(() => simpoPosition(page)).not.toEqual(stopped)
+  await page.reload()
+  await expectResidents(page)
 })

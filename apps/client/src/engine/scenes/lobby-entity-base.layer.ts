@@ -323,6 +323,7 @@ abstract class LobbyEntityBaseLayer {
     }
     if (node.culled) node.sprite.setActive(true)
     node.culled = false
+    if (entity.arenaFrame?.phase === 'down') this.reactions.stop(entity.id)
     this.applyAppearance(node, activeNamespace)
     const action =
       node.renderedActionSheet && entity.appearanceRef && entity.appearanceRef.source !== 'default'
@@ -369,7 +370,12 @@ abstract class LobbyEntityBaseLayer {
       ? {}
       : (this.actionOf(node.entity) ?? {})
     const workMotion = Math.sin(this.scene.time.now / periodMs) * sway
-    const pose = lobbyPose(node.entity, node.renderedActionSheet, this.scene.time.now)
+    const pose = lobbyPose(
+      node.entity,
+      node.renderedActionSheet,
+      this.scene.time.now,
+      this.tileSize,
+    )
     if (!node.appearanceReady) {
       this.chrome.setVisible(id, false)
       this.mounts.remove(id)
@@ -401,7 +407,9 @@ abstract class LobbyEntityBaseLayer {
     this.chrome.place(
       node.entity,
       x,
-      node.sprite.y - node.sprite.displayHeight * head,
+      node.entity.arenaFrame
+        ? y - this.tileSize * 1.42
+        : node.sprite.y - node.sprite.displayHeight * head,
       this.followTarget.y,
     )
   }

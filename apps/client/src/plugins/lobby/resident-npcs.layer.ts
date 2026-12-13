@@ -40,7 +40,7 @@ class ResidentNpcs {
       path: residentPatrol(world, resident.route),
       frame: scene.add.graphics(),
       tag: scene.add
-        .text(0, 0, `NPC · ${resident.name}`, {
+        .text(0, 0, `NPC · ${resident.nickname ?? resident.name}`, {
           fontFamily: 'system-ui, sans-serif',
           fontSize: '11px',
           color: `#${resident.color.toString(16)}`,
@@ -163,7 +163,7 @@ class ResidentNpcs {
     const isSelf = this.ctx.session.get()?.me.displayName === view.resident.name
     this.ctx.host.openModal({
       id: RESIDENT_RULES.modalId,
-      title: `${view.resident.name} · NPC`,
+      title: `${view.resident.nickname ?? view.resident.name} · NPC`,
       Component: () =>
         createElement(ResidentNpcDialog, {
           resident: view.resident,

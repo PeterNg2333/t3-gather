@@ -8,6 +8,25 @@ import { ResidentNpcs } from '@/plugins/lobby/resident-npcs.layer.ts'
 describe('resident contributor patrols', () => {
   const world = new World(officeMap())
 
+  test('all three contributors still patrol the plaza, with Simpo on the Arena approach', () => {
+    expect(RESIDENT_NPCS.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['PeterNg2333', 'mongzy0223', 'SChiu-project']),
+    )
+    const simpo = RESIDENT_NPCS.find(({ id }) => id === 'resident-npc:simpo')!
+    expect(simpo).toMatchObject({
+      name: 'SChiu-project',
+      nickname: 'Simpo',
+      role: 'Contributor',
+      avatar: { presetId: 'avatar-3' },
+    })
+    const others = RESIDENT_NPCS.filter((resident) => resident !== simpo)
+    const occupied = others.flatMap(({ route }) => residentPatrol(world, route))
+    for (const stop of residentPatrol(world, simpo.route)) {
+      expect(occupied).not.toContainEqual(stop)
+      expect(Math.hypot(stop.x - 23, stop.y - 24)).toBeLessThan(RESIDENT_RULES.talkRadius)
+    }
+  })
+
   test('every patrol is closed, moves, and stays on walkable tiles without crossing objects', () => {
     for (const resident of RESIDENT_NPCS) {
       const path = residentPatrol(world, resident.route)
@@ -69,6 +88,7 @@ describe('resident contributor patrols', () => {
         'id',
         'lines',
         'name',
+        ...(resident.nickname ? ['nickname'] : []),
         'role',
         'route',
       ])
@@ -78,11 +98,11 @@ describe('resident contributor patrols', () => {
   })
 
   test('NPCs cannot enter player presence subscriptions during viewport entry or cleanup', () => {
-    const npc = RESIDENT_NPCS[0].id
+    const residents = RESIDENT_NPCS.map(({ id }) => id)
     const filtered = ResidentNpcs.playerInterest({
-      inView: new Set(['alice', npc]),
-      entered: [npc, 'alice'],
-      left: [RESIDENT_NPCS[1].id, 'bob'],
+      inView: new Set(['alice', ...residents]),
+      entered: [...residents, 'alice'],
+      left: [...residents, 'bob'],
     })
     expect([...filtered.inView]).toEqual(['alice'])
     expect(filtered.entered).toEqual(['alice'])

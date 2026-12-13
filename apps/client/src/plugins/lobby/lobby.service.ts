@@ -36,18 +36,7 @@ class LobbyService
       combat: this.combat,
       navigation: this.navigation,
       renderer: this.renderer,
-      updateHit: ({ arena, kind: hitKind }) => {
-        const now = this.session?.presence.now() ?? 0
-        if (hitKind === 'water') this.wetUntil = Math.max(this.wetUntil, now + 2000)
-        if (hitKind === 'fire') this.wetUntil = 0
-        this.store.setState((state) => ({
-          ...(arena ? { arena } : {}),
-          lastHit: hitKind,
-          hitCount: state.hitCount + 1,
-          frozen: hitKind === 'snow' || state.frozen,
-          wet: hitKind === 'water' || (hitKind !== 'fire' && state.wet),
-        }))
-      },
+      updateHit: ({ arena, kind: hitKind }) => this.recordHit(arena, hitKind),
     })
   }
 

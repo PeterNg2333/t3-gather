@@ -58,6 +58,11 @@ class LobbyNavigation {
     this.local.setDirection(null)
   }
 
+  halt(): void {
+    const { px, py, facing } = this.state
+    this.teleport({ x: Math.round(px), y: Math.round(py) }, facing)
+  }
+
   setMount(mount: MotionState['mount']): void {
     this.local.setMount(mount)
   }

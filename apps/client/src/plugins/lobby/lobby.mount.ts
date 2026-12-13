@@ -9,6 +9,21 @@ import { drawCampusPaths } from './campus.helper.ts'
 import { SAVED_EFFECTS, hotkeyOf } from '@/plugins/lobby/fx/saved-effects.service.ts'
 import { ResidentNpcs } from './resident-npcs.layer.ts'
 import { RESIDENT_RULES } from './resident-npcs.catalog.ts'
+import { ArenaLifeLayer } from './arena/arena-life.layer.ts'
+
+const bindLobbyKeys = (input: DirectionInput, lobby: LobbyService, residents: ResidentNpcs) => {
+  for (const [index, kind] of PROJECTILE_KINDS.entries()) {
+    input.onPress(String(index + 1), () => lobby.selectProjectile(kind))
+  }
+  input.onPress('4', () => lobby.castSkill())
+  for (let index = 0; index < SAVED_EFFECTS.slotCount; index += 1)
+    input.onPress(hotkeyOf(index), () => lobby.replayEffect(index))
+  input.onPress(' ', () => lobby.throwProjectile())
+  input.onPress('escape', () => lobby.selectProjectile(null))
+  input.onPress('e', () => {
+    if (!residents.talkNearby()) lobby.enterPortal()
+  })
+}
 
 const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {
   container.dataset.sceneReady = 'false'
@@ -24,23 +39,15 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
   let skinId = state.skinId
   let ready = false
   let residents: ResidentNpcs | null = null
+  let arenaLife: ArenaLifeLayer | null = null
   class OfficeScene extends LobbyScene {
     override create(): void {
       super.create()
       drawCampusPaths(this, fallback.tileSize)
       residents = new ResidentNpcs(this, lobby.world, fallback.tileSize, ctx, lobby)
+      arenaLife = new ArenaLifeLayer(this, fallback.tileSize)
       input = new DirectionInput(this)
-      for (const [index, kind] of PROJECTILE_KINDS.entries()) {
-        input.onPress(String(index + 1), () => lobby.selectProjectile(kind))
-      }
-      input.onPress('4', () => lobby.castSkill())
-      for (let index = 0; index < SAVED_EFFECTS.slotCount; index += 1)
-        input.onPress(hotkeyOf(index), () => lobby.replayEffect(index))
-      input.onPress(' ', () => lobby.throwProjectile())
-      input.onPress('escape', () => lobby.selectProjectile(null))
-      input.onPress('e', () => {
-        if (!residents?.talkNearby()) lobby.enterPortal()
-      })
+      bindLobbyKeys(input, lobby, residents)
       detach = lobby.attach({
         projectile: (launch) => this.spawnProjectile(launch),
         reaction: (uid, kind) => this.playReaction(uid, kind),
@@ -60,7 +67,9 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     onFrame: (delta) => {
       lobby.update(delta, input?.direction() ?? null)
       const now = ctx.session.get()?.presence.now() ?? 0
-      scene.setEntities(lobby.get().entities)
+      const { entities } = lobby.get()
+      scene.setEntities(entities)
+      arenaLife?.update(entities)
       residents?.update(now)
       container.dataset.npcs = residents?.positions() ?? '[]'
       container.dataset.sceneReady = 'true'
@@ -107,6 +116,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     detach?.()
     input?.destroy()
     residents?.destroy()
+    arenaLife?.destroy()
     handle.destroy()
   }
 }
