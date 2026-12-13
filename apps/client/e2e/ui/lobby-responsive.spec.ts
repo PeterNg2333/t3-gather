@@ -80,7 +80,6 @@ for (const viewport of [
         { message: 'Chat must float inside the full map with visible map on both sides' },
       )
       .toBe(true)
-    const mapHeight = frame.height
     await expect
       .poll(() =>
         canvas.evaluate((element) => {
@@ -89,7 +88,7 @@ for (const viewport of [
           return {
             viewport: { width: window.innerWidth, height: window.innerHeight },
             canvas: { width: canvas.width, height: canvas.height },
-            bounds: { width: Math.round(box.width), height: Math.round(box.height) },
+            bounds: { x: box.x, y: box.y, width: box.width, height: box.height },
             scroll: {
               width: document.documentElement.scrollWidth,
               height: document.documentElement.scrollHeight,
@@ -99,8 +98,8 @@ for (const viewport of [
       )
       .toEqual({
         viewport,
-        canvas: { width: Math.floor(frame.width), height: Math.floor(mapHeight) },
-        bounds: { width: Math.floor(frame.width), height: Math.floor(mapHeight) },
+        canvas: { width: Math.floor(frame.width), height: Math.floor(frame.height) },
+        bounds: frame,
         scroll: viewport,
       })
     const message = page.getByRole('textbox', { name: 'Message', exact: true })
@@ -149,6 +148,8 @@ for (const viewport of [
 for (const viewport of [
   { width: 900, height: 500 },
   { width: 640, height: 480 },
+  { width: 390, height: 320 },
+  { width: 320, height: 568 },
 ]) {
   test(`compact controls are enlarged and status clears chat at ${viewport.width}x${viewport.height}`, async ({
     page,
@@ -167,6 +168,12 @@ for (const viewport of [
     await expect(officeStatus).toHaveText(/^Office · \d+ here · \d+, \d+$/)
     const status = (await officeStatus.boundingBox())!
     const bar = (await page.getByRole('region', { name: 'Gather bar', exact: true }).boundingBox())!
+    const launcher = (await page
+      .getByRole('button', { name: 'Play games', exact: true })
+      .boundingBox())!
+    expect(launcher.y + launcher.height).toBeLessThan(bar.y)
+    expect(status.height).toBeLessThanOrEqual(20)
+    expect(launcher.x + launcher.width).toBeLessThan(status.x)
     const overlaps =
       status.x < bar.x + bar.width &&
       status.x + status.width > bar.x &&

@@ -15,6 +15,7 @@ vi.mock('phaser', () => {
 })
 
 import { AvatarService } from '@/engine/avatar.ts'
+import { LobbyChromeLayer } from '@/engine/scenes/lobby-chrome.layer.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import { World } from '@/engine/world.ts'
 import { officeAppearance } from '@/plugins/skins/default/appearance.catalog.ts'
@@ -235,6 +236,48 @@ describe('LobbyScene', () => {
     expect(runtime.renderTexture().destroyed).toBe(true)
     expect(fn(runtime.input, 'off')).toHaveBeenCalledWith('pointerdown', expect.any(Function))
     expect(assetLoader.unloadNamespace).toHaveBeenCalledWith(scene, 'theme:2')
+  })
+
+  test('compact speech and riding only displace the local name while space is tight', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    Object.assign(runtime.camera, { width: 390, height: 219, zoom: 1.65 })
+    const chrome = new LobbyChromeLayer(scene)
+    chrome.setStyle(theme.nameTag, 1.5)
+    const self = createEntity('me', 1, 2, { isSelf: true, bubble: 'Watering' })
+    chrome.sync(self)
+    chrome.place(self, 50, 75, 100)
+    const [label, bubble] = runtime.ofKind('container')
+    expect(fn(label, 'setVisible')).toHaveBeenLastCalledWith(false)
+    expect(fn(bubble, 'setVisible')).toHaveBeenLastCalledWith(true)
+    runtime.camera.height = 480
+    chrome.place(self, 50, 75, 100)
+    expect(fn(label, 'setVisible')).toHaveBeenLastCalledWith(true)
+    runtime.camera.height = 219
+    const quiet = createEntity('me', 1, 2, { isSelf: true })
+    chrome.sync(quiet)
+    chrome.place(quiet, 50, 75, 100)
+    expect(bubble.destroyed).toBe(true)
+    expect(fn(label, 'setVisible')).toHaveBeenLastCalledWith(true)
+    quiet.motion.mount = 'horse'
+    chrome.place(quiet, 50, 56, 100)
+    expect(fn(label, 'setVisible')).toHaveBeenLastCalledWith(false)
+    delete quiet.motion.mount
+    chrome.place(quiet, 50, 75, 100)
+    expect(fn(label, 'setVisible')).toHaveBeenLastCalledWith(true)
+    const peer = createEntity('peer', 1, 2, { bubble: 'Hello' })
+    const arena = { ...self, arena: { hp: 50, maxHp: 100 } }
+    for (const entity of [peer, arena]) {
+      chrome.sync(entity)
+      chrome.place(entity, 50, 56, 100)
+      expect(fn(runtime.ofKind('container').at(-2)!, 'setVisible')).toHaveBeenLastCalledWith(true)
+    }
+    chrome.destroy()
+    expect(label.destroyed).toBe(true)
   })
 
   test('a viewport resize keeps the last world center without restarting follow', () => {

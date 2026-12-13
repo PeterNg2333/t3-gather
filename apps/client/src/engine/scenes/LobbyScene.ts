@@ -25,7 +25,7 @@ import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
 import { LobbyCombatLayer } from './lobby-combat.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
-import { lobbyCameraZoom } from './lobby-camera.helper.ts'
+import { lobbyCameraZoom, lobbyFollowLerp } from './lobby-camera.helper.ts'
 
 const LOBBY_SCENE_CONFIG = {
   sceneKey: 'lobby',
@@ -273,6 +273,7 @@ class LobbyScene extends Phaser.Scene {
     const viewHeight = camera.height / zoom
 
     camera.setZoom(zoom)
+    camera.setLerp(lobbyFollowLerp(camera.height))
     camera.setBounds(
       Math.min(0, (mapWidth - viewWidth) / 2),
       -topPadding + Math.min(0, (mapHeight - viewHeight) / 2),

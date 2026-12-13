@@ -63,6 +63,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     scenes: [scene],
     label: 'Office map',
     renderer: officeRenderer(),
+    resizeOnFrame: true,
     onError: (error) => ctx.host.toast(`Office: ${error.message}`, { tone: 'error' }),
   })
   const syncHost = () => {

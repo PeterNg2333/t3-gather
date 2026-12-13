@@ -209,9 +209,9 @@ class PhaserHost implements PhaserHandle {
       }
       const width = this.container.clientWidth
       const height = this.container.clientHeight
-      if (width > 0 && height > 0) {
-        game.scale.resize(width, height)
-      }
+      if (width <= 0 || height <= 0) return
+      if (this.options.resizeOnFrame) game.scale.dirty = true
+      else game.scale.resize(width, height)
     })
 
     observer.observe(this.container)

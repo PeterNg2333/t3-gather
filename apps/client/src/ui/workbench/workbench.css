@@ -23,3 +23,9 @@
   position: absolute;
   inset: auto 0 0;
 }
+
+@media (max-width: 400px), (max-height: 225px) {
+  .gather-workbench[data-office='true'] > .gather-bar {
+    padding-block: 2px;
+  }
+}

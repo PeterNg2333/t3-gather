@@ -1,4 +1,4 @@
-import { lobbyFocusOffset } from './lobby-camera.helper.ts'
+import { lobbyComposerInset, lobbyFocusOffset, lobbyFollowLerp } from './lobby-camera.helper.ts'
 import { lobbyPlacement, lobbyPose } from './lobby-avatar.helper.ts'
 import type Phaser from 'phaser'
 import type { InterestChange } from '@/engine/interest.helper.ts'
@@ -27,7 +27,6 @@ import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 export const ENTITY_LAYER_CONFIG = {
   walkSheet: { columns: 3, frames: 12, rows: { down: 0, left: 1, right: 2, up: 3 } },
   placeholder: { width: 32, height: 48, body: 0xe2e8f0, outline: 0x334155, eyes: 0x1e293b },
-  followLerp: 0.12,
   interestTiles: { enter: 2, leave: 3 },
 } as const
 
@@ -343,8 +342,8 @@ abstract class LobbyEntityBaseLayer {
     }
 
     if (entity.isSelf && this.followedEntityId !== entity.id) {
-      const { followLerp } = ENTITY_LAYER_CONFIG
       const camera = this.scene.cameras.main
+      const followLerp = lobbyFollowLerp(camera.height)
       camera.startFollow(this.followTarget, true, followLerp, followLerp)
       camera.centerOn(this.followTarget.x, this.followTarget.y)
       this.followedEntityId = entity.id
@@ -352,12 +351,12 @@ abstract class LobbyEntityBaseLayer {
   }
 
   protected place(node: EntityNode): void {
-    const { id, motion } = node.entity
+    const { id } = node.entity
     const { x, y, depth, seatLift } = lobbyPlacement(node.entity, this.tileSize)
     if (node.entity.isSelf) {
-      const { height, zoom } = this.scene.cameras.main
+      const { width, height, zoom } = this.scene.cameras.main
       this.followTarget.x = x
-      this.followTarget.y = y - lobbyFocusOffset(height, zoom, seatLift)
+      this.followTarget.y = y - lobbyFocusOffset(height, zoom, seatLift, lobbyComposerInset(width))
     }
     const { tint = node.baseTint, lift = 0, fill = false } = this.reactions.styleOf(id) ?? {}
     const {
@@ -371,8 +370,8 @@ abstract class LobbyEntityBaseLayer {
       : (this.actionOf(node.entity) ?? {})
     const workMotion = Math.sin(this.scene.time.now / periodMs) * sway
     const pose = lobbyPose(node.entity, node.renderedActionSheet, this.scene.time.now)
-    this.chrome.setVisible(id, node.appearanceReady)
     if (!node.appearanceReady) {
+      this.chrome.setVisible(id, false)
       this.mounts.remove(id)
       node.overlay?.setVisible(false)
       return
@@ -399,7 +398,12 @@ abstract class LobbyEntityBaseLayer {
       .setFlip(node.sprite.flipX, node.sprite.flipY)
       .setDepth(depth + LOBBY_LAYOUT.depth.overlayBias)
     const head = node.renderedActionSheet && !node.entity.appearanceRef ? 0.68 : node.sprite.originY
-    this.chrome.place(id, x, node.sprite.y - node.sprite.displayHeight * head, motion.py)
+    this.chrome.place(
+      node.entity,
+      x,
+      node.sprite.y - node.sprite.displayHeight * head,
+      this.followTarget.y,
+    )
   }
 }
 

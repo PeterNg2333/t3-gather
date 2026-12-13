@@ -16,7 +16,7 @@ interface FakeGameRecord {
       tick: ReturnType<typeof vi.fn>
     }
     canvas: { tabIndex: number; setAttribute: ReturnType<typeof vi.fn> }
-    scale: { resize: ReturnType<typeof vi.fn> }
+    scale: { dirty: boolean; resize: ReturnType<typeof vi.fn> }
     pause: ReturnType<typeof vi.fn>
     resume: ReturnType<typeof vi.fn>
     destroy: ReturnType<typeof vi.fn>
@@ -58,6 +58,7 @@ const createFakePhaserEnvironment = (
           setAttribute: vi.fn(),
         },
         scale: {
+          dirty: false,
           resize: vi.fn(),
         },
         pause: vi.fn(() => {
@@ -116,6 +117,20 @@ const createFakeContainer = (width = 640, height = 480) =>
     clientHeight: height,
   }) as unknown as HTMLElement
 
+const stubResizeObserver = () => {
+  const callbacks: (() => void)[] = []
+  const disconnect = vi.fn()
+  class FakeResizeObserver {
+    constructor(callback: () => void) {
+      callbacks.push(callback)
+    }
+    observe = vi.fn()
+    disconnect = disconnect
+  }
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+  return { resize: () => callbacks.forEach((callback) => callback()), disconnect }
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -139,19 +154,7 @@ describe('PhaserHost', () => {
   })
 
   test('boots Phaser with accessible canvas attributes, dom option, and ResizeObserver', async () => {
-    const resizeCallbacks: (() => void)[] = []
-    const disconnectResize = vi.fn()
-    const observeResize = vi.fn()
-
-    class FakeResizeObserver {
-      constructor(callback: () => void) {
-        resizeCallbacks.push(callback)
-      }
-
-      observe = observeResize
-      disconnect = disconnectResize
-    }
-    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+    const { resize, disconnect } = stubResizeObserver()
 
     const { createdGames, loadPhaser } = createFakePhaserEnvironment()
     const container = createFakeContainer(0, 0)
@@ -184,15 +187,46 @@ describe('PhaserHost', () => {
     expect(instance.canvas.setAttribute).toHaveBeenCalledWith('aria-label', 'Team Lobby')
 
     Object.assign(container, { clientWidth: 800, clientHeight: 600 })
-    for (const callback of resizeCallbacks) {
-      callback()
-    }
+    resize()
     expect(instance.scale.resize).toHaveBeenCalledWith(800, 600)
+    expect(instance.scale.dirty).toBe(false)
 
     host.destroy()
     host.destroy()
-    expect(disconnectResize).toHaveBeenCalledOnce()
+    expect(disconnect).toHaveBeenCalledOnce()
     expect(instance.destroy).toHaveBeenCalledWith(true)
+  })
+
+  test('frame-synced resizing keeps the last image until Phaser draws at the new size', async () => {
+    const { resize, disconnect } = stubResizeObserver()
+    const { createdGames, loadPhaser } = createFakePhaserEnvironment({ autoBoot: false })
+    const container = createFakeContainer()
+    const host = new PhaserHost(
+      container,
+      { scenes: [], label: 'Office map', resizeOnFrame: true },
+      loadPhaser,
+    )
+    await Promise.resolve()
+    const [game] = createdGames
+    const { scale } = game.instance
+    resize()
+    expect(scale.dirty).toBe(false)
+    game.triggerPostBoot()
+    await host.ready
+    Object.assign(container, { clientHeight: 0 })
+    resize()
+    expect(scale.dirty).toBe(false)
+    Object.assign(container, { clientWidth: 390, clientHeight: 320 })
+    resize()
+    Object.assign(container, { clientWidth: 1280, clientHeight: 720 })
+    resize()
+    expect(scale.dirty).toBe(true)
+    expect(scale.resize).not.toHaveBeenCalled()
+    scale.dirty = false
+    host.destroy()
+    resize()
+    expect(disconnect).toHaveBeenCalledOnce()
+    expect(scale.dirty).toBe(false)
   })
 
   test('supports pause and resume before and after boot', async () => {

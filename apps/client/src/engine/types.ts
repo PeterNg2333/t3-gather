@@ -94,6 +94,7 @@ type ResolvedAssetRef = { texture: string; frame?: string | number } | { animati
 
 interface PhaserHostOptions {
   renderer?: 'auto' | 'canvas'
+  resizeOnFrame?: boolean
   scenes: Phaser.Types.Scenes.SceneType[]
   label: string
   fps?: 30 | 60

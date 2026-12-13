@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { campusSign } from '@/shared/lobby/campus.catalog.ts'
-import { lobbyCameraZoom, lobbyFocusOffset } from '@/engine/scenes/lobby-camera.helper.ts'
+import {
+  lobbyCameraZoom,
+  lobbyComposerInset,
+  lobbyFocusOffset,
+} from '@/engine/scenes/lobby-camera.helper.ts'
 import { World } from '@/engine/world.ts'
 import { LOBBY_CONFIG } from '@/plugins/lobby/constants.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
@@ -167,7 +171,7 @@ describe('office map', () => {
           halfH,
           Math.min(
             world.height * tile - halfH,
-            (spawn.y + 1) * tile - lobbyFocusOffset(canvasH, zoom, 0),
+            (spawn.y + 1) * tile - lobbyFocusOffset(canvasH, zoom, 0, lobbyComposerInset(canvasW)),
           ),
         )
         const tx = Math.floor((camX + (12 - canvasW / 2) / zoom) / tile)
