@@ -17,7 +17,7 @@ test('Stripe prank opens only the music link and its off switch survives reload 
 }, testInfo) => {
   await page.setViewportSize({ width: 900, height: 500 })
   await signInAs(page, 'alice')
-  const badge = page.getByRole('complementary', { name: 'Stripe integration easter egg' })
+  const badge = page.getByRole('region', { name: 'Stripe integration easter egg' })
   await expect(badge).toBeVisible()
   await expect.poll(async () => (await npcPositions(page)).length).toBe(2)
   const link = badge.getByRole('link')
@@ -77,9 +77,7 @@ test('compact Preview can turn off the prank when device storage is rejected', a
   await toggle.uncheck()
   await expect(toggle).not.toBeChecked()
   await expect(page.getByText('Could not save. This session only.')).toBeVisible()
-  await expect(
-    page.getByRole('complementary', { name: 'Stripe integration easter egg' }),
-  ).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Stripe integration easter egg' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect.poll(async () => (await npcPositions(page)).length).toBe(2)
 })

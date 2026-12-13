@@ -24,6 +24,7 @@
     "controlledFailureCase": "Reject preference storage and verify the prank still switches off for the session. Disabled pranks remain absent after reload when storage works.",
     "snapshotAccounts": ["alice@example.com", "bob@example.com", "carol@example.com"],
     "status": "updated",
+    "driftReason": "The floating payment prank is a named region. Existing feature panels remain dialogs. The compact badge now has a bounded width across platform fonts.",
     "changeNote": "Add independent prank controls and interactive resident patrols without payment or database state."
   }
 }
