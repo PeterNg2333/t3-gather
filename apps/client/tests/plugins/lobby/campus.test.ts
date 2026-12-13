@@ -5,7 +5,7 @@ import { LobbyAmbientLayer } from '@/engine/scenes/lobby-ambient.layer.ts'
 import { World } from '@/engine/world.ts'
 import { LobbyNavigation } from '@/plugins/lobby/navigation.service.ts'
 import { findPath } from '@/engine/pathfinding.helper.ts'
-import { ARENA, ARENA_ROWS, inArena } from '@/shared/lobby/arena/arena.helper.ts'
+import { ARENA, STAGE, inArena } from '@/shared/lobby/arena/arena.helper.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
 import { LobbyMeadowLayer } from '@/engine/scenes/lobby-meadow.layer.ts'
 import { sortDepth } from '@/engine/scenes/lobby-layout.helper.ts'
@@ -71,37 +71,63 @@ describe('Campus scenery', () => {
     }
   })
 
-  test('arena seats, fences and barrels block movement from both sides while the gate stays open', () => {
+  test('the stage and its approaches are clear, with PvP only inside the rim', () => {
     const { world } = fixture()
-    for (const row of ARENA_ROWS) expect(row).toHaveLength(ARENA.w)
-    for (const x of [16, 17, 18, 29, 30, 31]) {
-      for (let y = 27; y <= 32; y++) {
-        expect(world.isWalkable(x, y)).toBe(false)
-        expect(inArena({ x, y })).toBe(false)
+    for (let x = ARENA.x; x < ARENA.x + ARENA.w; x++) {
+      for (let y = ARENA.y; y < ARENA.y + ARENA.h; y++) {
+        expect(world.isWalkable(x, y)).toBe(true)
+        expect(inArena({ x, y })).toBe(world.floorAt(x, y) === 'floor-deck')
       }
     }
-    for (const [x, y] of [
-      [21, 29],
-      [26, 29],
-      [27, 29],
-      [26, 31],
-      [23, 32],
-      [22, 27],
-      [25, 27],
-    ] as const)
-      expect(findPath(world, world.spawn, { x, y })).toBeNull()
-    const west = { x: 15, y: 30 }
-    expect(world.step(west, 'right')).toEqual(west)
-    expect(world.step({ x: 32, y: 30 }, 'left')).toEqual({ x: 32, y: 30 })
-    const route = findPath(world, west, { x: 24, y: 30 })!
-    expect(route.some(({ x, y }) => (x === 23 || x === 24) && y === 27)).toBe(true)
-    expect(route.every(({ x, y }) => world.isWalkable(x, y))).toBe(true)
-    expect(inArena(west)).toBe(false)
-    const nav = new LobbyNavigation(world, west, vi.fn())
-    expect(nav.teleport({ x: 16, y: 30 })).toBe(false)
-    nav.knockback({ x: 1, y: 0 }, 3)
-    nav.update(400, null)
-    expect(nav.tile).toEqual(west)
+    for (let y = STAGE.y; y < STAGE.y + STAGE.h; y++) {
+      const west = { x: STAGE.x - 1, y }
+      const east = { x: STAGE.x + STAGE.w, y }
+      expect(findPath(world, west, east)).toHaveLength(STAGE.w + 1)
+      expect(world.step(east, 'left').x).toBe(east.x - 1)
+    }
+    for (let x = STAGE.x; x < STAGE.x + STAGE.w; x++) {
+      const north = { x, y: STAGE.y - 1 }
+      const south = { x, y: STAGE.y + STAGE.h }
+      expect(findPath(world, north, south)).toHaveLength(STAGE.h + 1)
+      expect(world.step(south, 'up').y).toBe(south.y - 1)
+    }
+  })
+
+  test('each Office doorway lane leads straight into the hall and back outside', () => {
+    const { world } = fixture()
+    for (const x of [22, 23, 24, 25]) {
+      const nav = new LobbyNavigation(world, { x, y: 13 }, vi.fn())
+      for (const y of [10, 13]) {
+        nav.walkTo({ x, y }, null)
+        for (let step = 0; step < 10; step++) {
+          nav.update(75, null)
+          expect(nav.state.px).toBe(x)
+        }
+        expect(nav.tile).toEqual({ x, y })
+      }
+    }
+  })
+
+  test('diagonal walking slides along both Office walls without cutting corners', () => {
+    const { world } = fixture()
+    for (const [x, direction] of [
+      [5, 'down-left'],
+      [43, 'down-right'],
+    ] as const) {
+      const nav = new LobbyNavigation(world, { x, y: 9 }, vi.fn())
+      nav.update(150, direction)
+      expect(nav.tile).toEqual({ x, y: 10 })
+      nav.update(300, direction)
+      expect(nav.tile).toEqual({ x, y: 10 })
+    }
+    const nav = new LobbyNavigation(world, { x: 21, y: 10 }, vi.fn())
+    nav.update(150, 'down-right')
+    expect(nav.tile).toEqual({ x: 22, y: 10 })
+    nav.update(220, 'down-right')
+    expect(nav.tile).toEqual({ x: 23, y: 11 })
+    const continuous = new LobbyNavigation(world, { x: 21, y: 10 }, vi.fn())
+    for (let i = 0; i < 23; i++) continuous.update(16, 'down-right')
+    expect(continuous.tile).toEqual(nav.tile)
   })
 
   test('a desk and its chair lead to the same seated tile instead of the aisle in front of the wall', () => {
@@ -155,7 +181,45 @@ describe('Campus scenery', () => {
     expect(images.every((image) => image.destroyed)).toBe(true)
   })
 
-  test('crossing a grass tile releases a leaf and stone does not', () => {
+  test('grass flattens within a step, stays down briefly and then springs back', () => {
+    const { world, scene, runtime } = fixture()
+    const layer = new LobbyMeadowLayer(scene, world, 32)
+    const images = runtime.ofKind('image')
+    const walker = createEntity('walker', 12, 30)
+    walker.motion.moving = true
+    layer.update(0, [])
+    const height = images.map((image) => Number(image.scaleY))
+    const lowest = () => Math.min(...images.map((image, i) => Number(image.scaleY) / height[i]))
+    layer.update(90, [walker])
+    expect(lowest()).toBeLessThan(0.25)
+    layer.update(180, [])
+    expect(lowest()).toBeLessThan(0.25)
+    for (let i = 0; i < 12; i++) layer.update(100, [])
+    expect(lowest()).toBeGreaterThan(0.75)
+    layer.destroy()
+  })
+
+  test('only a canopy between the player and the camera fades', () => {
+    const { world, scene, runtime } = fixture()
+    const layer = new LobbyAmbientLayer(scene, world, 32)
+    const tree = scene.add.sprite(0, 0, 'tree').setPosition(12.5 * 32, 32 * 32)
+    Object.assign(tree, { displayWidth: 64, displayHeight: 96 })
+    layer.render([tree])
+    const alpha = fn(runtime.ofKind('sprite')[0], 'setAlpha')
+    const walker = createEntity('guest', 12, 30, { isSelf: true })
+    layer.update(16, [walker])
+    expect(alpha.mock.lastCall?.[0]).toBeCloseTo(0.28)
+    walker.motion.py = 31
+    layer.update(16, [walker])
+    expect(alpha).toHaveBeenLastCalledWith(1)
+    walker.motion.py = 30
+    walker.motion.px = 15
+    layer.update(16, [walker])
+    expect(alpha).toHaveBeenLastCalledWith(1)
+    layer.destroy()
+  })
+
+  test('grass and lawn show temporary flattened blades and a leaf while paving and rocks stay clear', () => {
     const { world, scene, runtime } = fixture()
     const layer = new LobbyAmbientLayer(scene, world, 32)
     layer.render()
@@ -169,8 +233,19 @@ describe('Campus scenery', () => {
     expect(released()).toHaveLength(0)
     walker.motion.py = 30
     layer.update(16, [walker])
-    expect(released().length).toBeGreaterThan(0)
-    layer.update(600, [])
+    expect(released()).toHaveLength(2)
+    layer.update(600, [walker])
+    expect(released()).toHaveLength(0)
+    walker.motion.px = 17
+    walker.motion.py = 26
+    expect(world.floorAt(17, 26)).toBe('floor-lawn')
+    layer.update(16, [walker])
+    expect(released()).toHaveLength(2)
+    layer.update(600, [walker])
+    expect(released()).toHaveLength(0)
+    walker.motion.px = 22
+    walker.motion.py = 39
+    layer.update(16, [walker])
     expect(released()).toHaveLength(0)
     layer.destroy()
     expect(runtime.ofKind('image').every((item) => item.destroyed)).toBe(true)

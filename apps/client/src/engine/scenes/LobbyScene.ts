@@ -151,7 +151,7 @@ class LobbyScene extends Phaser.Scene {
         layers.reactions.wade(entity.id, layers.entities.spriteOf(entity.id))
       }
     }
-    layers.decor.fitLabels()
+    layers.decor.fitLabels(this.latestEntities.find((entity) => entity.isSelf)?.motion)
     layers.reactions.update()
     layers.ambient.update(clampedDelta, this.latestEntities)
     layers.entities.layout(this.activeNamespace)

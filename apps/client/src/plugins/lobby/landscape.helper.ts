@@ -142,6 +142,7 @@ const addFeature = (scene: Phaser.Scene, x: number, y: number, size: number) => 
     .setDepth(sortDepth(y + 1))
   if (tile === TERRAIN.fence) fence(art, terrainAt(x - 1, y) !== tile)
   if (tile === TERRAIN.rock) {
+    art.setDepth(LOBBY_LAYOUT.depth.decorBase)
     rock(art, 16, -5, 21 + noise(x, y) * 6)
     rock(art, 25, -3, 10)
   }

@@ -1,5 +1,5 @@
 import { CAMPUS_SURFACES } from '@/shared/lobby/campus.catalog.ts'
-import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
+import { ARENA, STAGE } from '@/shared/lobby/arena/arena.helper.ts'
 import type { LobbyObject, LobbyZone } from '@/shared/lobby/layout.dto.ts'
 import type { GridPosition } from '@/shared/types.ts'
 
@@ -21,6 +21,7 @@ interface DeskSeatSpec {
 }
 
 const WORLD_FLOORS: Readonly<Record<string, string>> = {
+  a: 'floor-lawn',
   h: 'floor-road-h',
   v: 'floor-road-v',
   c: 'floor-carpet',
@@ -77,6 +78,7 @@ const CAMPUS_FILLS: readonly TileFillSpec[] = [
   { x: 23, y: 15, w: 1, h: 1, symbol: 'S' },
   { x: 11, y: 17, w: 2, h: 1, symbol: 'F' },
   { x: 39, y: 17, w: 2, h: 1, symbol: 'B' },
+  { ...STAGE, symbol: 'd' },
 ]
 
 const SPAWN_POINTS: readonly GridPosition[] = Array.from({ length: 15 }, (_, index) => ({
@@ -247,7 +249,7 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
     y: 15,
     w: 2,
     h: 2,
-    solid: true,
+    layer: 'world',
     interaction: { kind: 'reaction', label: 'Admire blossoms', text: 'Sakura breeze 🌸' },
   },
   {
@@ -453,44 +455,44 @@ const coastalTrees: LobbyObject[] = [
   [13, 38, 2],
   [21, 35, 2],
   [26, 38, 2],
-].map(([x, y, w], i) => ({
+].map(([x, y, w], i): LobbyObject => ({
   id: `coast-tree-${x}-${y}`,
   asset: i % 3 ? 'tree' : 'cherry-tree',
   x,
   y,
   w,
   h: 1,
-  solid: true,
+  layer: 'world',
 }))
 
 const PERIMETER_NATURE_OBJECTS: readonly LobbyObject[] = [
-  { id: 'tree-104', asset: 'tree', x: 1, y: 2, w: 2, h: 1, solid: true },
-  { id: 'tree-105', asset: 'tree', x: 1, y: 10, w: 2, h: 1, solid: true },
-  { id: 'cherry-tree-106', asset: 'cherry-tree', x: 1, y: 24, w: 2, h: 2, solid: true },
-  { id: 'tree-107', asset: 'tree', x: 2, y: 31, w: 2, h: 1, solid: true },
-  { id: 'tree-108', asset: 'tree', x: 10, y: 31, w: 2, h: 1, solid: true },
-  { id: 'tree-109', asset: 'tree', x: 38, y: 31, w: 2, h: 1, solid: true },
-  { id: 'tree-110', asset: 'tree', x: 44, y: 28, w: 2, h: 1, solid: true },
-  { id: 'tree-1-6', asset: 'tree', x: 1, y: 6, w: 2, h: 1, solid: true },
-  { id: 'tree-46-4', asset: 'tree', x: 46, y: 4, w: 1, h: 1, solid: true },
-  { id: 'tree-46-7', asset: 'tree', x: 46, y: 7, w: 1, h: 1, solid: true },
-  { id: 'cherry-tree-46-11', asset: 'cherry-tree', x: 46, y: 11, w: 1, h: 1, solid: true },
-  { id: 'tree-14-16', asset: 'tree', x: 14, y: 16, w: 2, h: 1, solid: true },
-  { id: 'cherry-tree-18-15', asset: 'cherry-tree', x: 18, y: 15, w: 2, h: 2, solid: true },
-  { id: 'orchard-oak', asset: 'tree', x: 4, y: 22, w: 3, h: 2, solid: true },
-  { id: 'orchard-cherry', asset: 'cherry-tree', x: 11, y: 22, w: 2, h: 2, solid: true },
-  { id: 'orchard-sapling', asset: 'tree', x: 13, y: 24, w: 2, h: 1, solid: true },
-  { id: 'tree-1-22', asset: 'tree', x: 1, y: 22, w: 2, h: 1, solid: true },
-  { id: 'tree-1-29', asset: 'tree', x: 1, y: 29, w: 3, h: 1, solid: true },
-  { id: 'tree-4-33', asset: 'tree', x: 4, y: 33, w: 2, h: 1, solid: true },
-  { id: 'cherry-tree-11-27', asset: 'cherry-tree', x: 11, y: 27, w: 3, h: 2, solid: true },
-  { id: 'tree-13-33', asset: 'tree', x: 13, y: 33, w: 2, h: 1, solid: true },
-  { id: 'tree-36-16', asset: 'tree', x: 36, y: 16, w: 2, h: 1, solid: true },
-  { id: 'cherry-tree-37-22', asset: 'cherry-tree', x: 37, y: 22, w: 2, h: 2, solid: true },
-  { id: 'tree-44-22', asset: 'tree', x: 44, y: 22, w: 3, h: 1, solid: true },
-  { id: 'tree-42-32', asset: 'tree', x: 42, y: 32, w: 3, h: 1, solid: true },
+  { id: 'tree-104', asset: 'tree', x: 1, y: 2, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-105', asset: 'tree', x: 1, y: 10, w: 2, h: 1, layer: 'world' },
+  { id: 'cherry-tree-106', asset: 'cherry-tree', x: 1, y: 24, w: 2, h: 2, layer: 'world' },
+  { id: 'tree-107', asset: 'tree', x: 2, y: 31, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-108', asset: 'tree', x: 10, y: 31, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-109', asset: 'tree', x: 38, y: 31, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-110', asset: 'tree', x: 44, y: 28, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-1-6', asset: 'tree', x: 1, y: 6, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-46-4', asset: 'tree', x: 46, y: 4, w: 1, h: 1, layer: 'world' },
+  { id: 'tree-46-7', asset: 'tree', x: 46, y: 7, w: 1, h: 1, layer: 'world' },
+  { id: 'cherry-tree-46-11', asset: 'cherry-tree', x: 46, y: 11, w: 1, h: 1, layer: 'world' },
+  { id: 'tree-14-16', asset: 'tree', x: 14, y: 16, w: 2, h: 1, layer: 'world' },
+  { id: 'cherry-tree-18-15', asset: 'cherry-tree', x: 18, y: 15, w: 2, h: 2, layer: 'world' },
+  { id: 'orchard-oak', asset: 'tree', x: 4, y: 22, w: 3, h: 2, layer: 'world' },
+  { id: 'orchard-cherry', asset: 'cherry-tree', x: 11, y: 22, w: 2, h: 2, layer: 'world' },
+  { id: 'orchard-sapling', asset: 'tree', x: 13, y: 24, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-1-22', asset: 'tree', x: 1, y: 22, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-1-29', asset: 'tree', x: 1, y: 29, w: 3, h: 1, layer: 'world' },
+  { id: 'tree-4-33', asset: 'tree', x: 4, y: 33, w: 2, h: 1, layer: 'world' },
+  { id: 'cherry-tree-11-27', asset: 'cherry-tree', x: 11, y: 27, w: 3, h: 2, layer: 'world' },
+  { id: 'tree-13-33', asset: 'tree', x: 13, y: 33, w: 2, h: 1, layer: 'world' },
+  { id: 'tree-36-16', asset: 'tree', x: 36, y: 16, w: 2, h: 1, layer: 'world' },
+  { id: 'cherry-tree-37-22', asset: 'cherry-tree', x: 37, y: 22, w: 2, h: 2, layer: 'world' },
+  { id: 'tree-44-22', asset: 'tree', x: 44, y: 22, w: 3, h: 1, layer: 'world' },
+  { id: 'tree-42-32', asset: 'tree', x: 42, y: 32, w: 3, h: 1, layer: 'world' },
   ...coastalTrees,
-  { id: 'cherry-tree-36-32', asset: 'cherry-tree', x: 36, y: 32, w: 2, h: 2, solid: true },
+  { id: 'cherry-tree-36-32', asset: 'cherry-tree', x: 36, y: 32, w: 2, h: 2, layer: 'world' },
 ]
 
 const CAMPUS_ZONES: readonly LobbyZone[] = [
