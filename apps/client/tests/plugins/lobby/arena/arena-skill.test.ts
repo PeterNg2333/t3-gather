@@ -5,7 +5,7 @@ import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
 import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import { skillOf } from '@tests/shared/lobby/skill/skill.fixture.ts'
 
-const VICTIM = { x: ARENA.x + 4, y: ARENA.y + 2 }
+const VICTIM = { x: ARENA.x + 4, y: ARENA.y + 5 }
 const layout = {
   rows: Array.from({ length: 36 }, (_, row) =>
     row === VICTIM.y ? `${'.'.repeat(VICTIM.x)}S${'.'.repeat(47 - VICTIM.x)}` : '.'.repeat(48),

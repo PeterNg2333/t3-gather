@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import type { LobbyEntity } from '@/engine/types.ts'
 import type { LobbyNameTagStyle } from '@/shared/lobby/theme.dto.ts'
 import { hexToNumber } from './lobby-art.helper.ts'
+import { lobbyTopInset } from './lobby-camera.helper.ts'
 import { LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 
 const CHROME_CONFIG = {
@@ -80,23 +81,41 @@ class LobbyChromeLayer {
       node.nameKey = nameKey
     }
 
-    this.syncBubble(node, entity.bubble?.trim() ?? '')
+    this.syncBubble(node, entity.bubble?.trim() ?? '', Boolean(entity.isSelf))
   }
 
-  place(entityId: string, x: number, headY: number, row: number): void {
-    const node = this.nodes.get(entityId)
+  place(entity: LobbyEntity, x: number, headY: number, focusY: number): void {
+    const node = this.nodes.get(entity.id)
     if (!node) {
       return
     }
 
     const scale = 1 / this.zoom
+    const row = entity.motion.py
     const nameBottom = headY - CHROME_CONFIG.nameTag.gap * scale
-    node.nameTag?.setPosition(x, nameBottom).setDepth(LOBBY_LAYOUT.depth.nameTags + row)
-
-    const bubbleBottom = node.nameTag
-      ? nameBottom - (node.nameHeight + CHROME_CONFIG.bubble.gap) * scale
-      : nameBottom
-    node.bubble?.setPosition(x, bubbleBottom).setDepth(LOBBY_LAYOUT.depth.bubbles + row)
+    const camera = this.scene.cameras.main
+    const top =
+      entity.isSelf && !entity.arena
+        ? focusY - (camera.height / 2 - lobbyTopInset(camera.width)) / camera.zoom
+        : -Infinity
+    const bubbleHeight = (node.bubble?.height ?? 0) * scale
+    const nameHeight = node.nameHeight * scale
+    const stackHeight =
+      nameHeight + (node.bubble ? CHROME_CONFIG.bubble.gap * scale + bubbleHeight : 0)
+    const hideName =
+      (node.bubble !== null || !!entity.motion.mount) && nameBottom - stackHeight < top
+    node.nameTag
+      ?.setVisible(!hideName)
+      .setPosition(x, Math.max(nameBottom, top + nameHeight))
+      .setDepth(LOBBY_LAYOUT.depth.nameTags + row)
+    const bubbleBottom =
+      node.nameTag && !hideName
+        ? nameBottom - nameHeight - CHROME_CONFIG.bubble.gap * scale
+        : nameBottom
+    node.bubble
+      ?.setVisible(true)
+      .setPosition(x, Math.max(bubbleBottom, top + bubbleHeight))
+      .setDepth(LOBBY_LAYOUT.depth.bubbles + row)
   }
 
   setVisible(entityId: string, visible: boolean): void {
@@ -148,7 +167,7 @@ class LobbyChromeLayer {
     return this.scene.add.container(0, 0, [background, text]).setScale(1 / this.zoom)
   }
 
-  private syncBubble(node: ChromeNode, rawText: string): void {
+  private syncBubble(node: ChromeNode, rawText: string, self: boolean): void {
     const { maxChars } = CHROME_CONFIG.bubble
     const bubbleText =
       rawText.length > maxChars ? `${rawText.slice(0, maxChars - 1).trimEnd()}…` : rawText
@@ -157,31 +176,35 @@ class LobbyChromeLayer {
     }
 
     node.bubble?.destroy()
-    node.bubble = bubbleText ? this.buildBubble(bubbleText) : null
+    node.bubble = bubbleText ? this.buildBubble(bubbleText, self) : null
     node.bubbleText = bubbleText
   }
 
-  private buildBubble(message: string): Phaser.GameObjects.Container {
+  private buildBubble(message: string, self: boolean): Phaser.GameObjects.Container {
     const config = CHROME_CONFIG.bubble
+    const paddingY = self ? 3 : config.paddingY
     const text = this.scene.add
-      .text(0, -config.tail - config.paddingY, message, {
+      .text(0, -config.tail - paddingY, message, {
         fontFamily: CHROME_CONFIG.fontFamily,
         fontSize: config.fontSize,
         color: config.color,
         align: 'center',
         maxLines: config.maxLines,
-        wordWrap: { width: config.wrapWidth, useAdvancedWrap: true },
+        wordWrap: { width: self ? 250 : config.wrapWidth, useAdvancedWrap: true },
       })
       .setOrigin(0.5, 1)
 
     const width = text.width + config.paddingX * 2
-    const height = text.height + config.paddingY * 2
+    const height = text.height + paddingY * 2
     const background = this.scene.add.graphics()
     background.fillStyle(config.fill, config.alpha)
     background.fillRoundedRect(-width / 2, -config.tail - height, width, height, config.radius)
     background.fillTriangle(-config.tail, -config.tail, config.tail, -config.tail, 0, 0)
 
-    return this.scene.add.container(0, 0, [background, text]).setScale(1 / this.zoom)
+    return this.scene.add
+      .container(0, 0, [background, text])
+      .setSize(width, height + config.tail)
+      .setScale(1 / this.zoom)
   }
 }
 

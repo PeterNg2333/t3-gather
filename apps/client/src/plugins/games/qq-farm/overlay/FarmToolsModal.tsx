@@ -52,6 +52,7 @@ const FarmToolsModal = ({
   const { locale, t } = useFarmLocale()
   return (
     <FarmModal
+      className="farm-toolbox"
       title={t('tools')}
       onClose={onClose}
       footer={

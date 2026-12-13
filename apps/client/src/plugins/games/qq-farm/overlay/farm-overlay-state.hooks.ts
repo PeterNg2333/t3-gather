@@ -26,7 +26,7 @@ const useFarmOverlayState = (runtime: FarmRuntime) => {
     ),
   }))
   const [now, setNow] = useState(() => runtime.now())
-  const [size, setSize] = useState({ width: 390, height: 700 })
+  const [size, setSize] = useState({ width: 0, height: 0 })
   const [notice, setNotice] = useState<Notice | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const summaryShown = useRef(panel.name !== null)
@@ -82,9 +82,10 @@ const useFarmOverlayState = (runtime: FarmRuntime) => {
         pendingTeammates = null
       }
     }, 1000)
-    const observer = new ResizeObserver(([entry]) =>
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
-    )
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      if (width > 0 && height > 0) setSize({ width, height })
+    })
     if (root.current) observer.observe(root.current)
     return () => {
       off.forEach((dispose) => dispose())

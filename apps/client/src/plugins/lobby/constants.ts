@@ -1,8 +1,9 @@
+import { LANDSCAPE } from './landscape.catalog.ts'
+
 const LOBBY_CONFIG = {
   pluginId: 'lobby',
   peopleId: 'people',
-  width: 48,
-  height: 36,
+  ...LANDSCAPE,
   bubbleMs: 5000,
   locateMs: 8000,
   riverFloorKey: 'floor-river',

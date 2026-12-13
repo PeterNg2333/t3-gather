@@ -1,7 +1,8 @@
-import { containFarmModalTab } from './farm-modal.helper.ts'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { cancelFarmDialog, handleFarmDialogKey } from './farm-modal.helper.ts'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useFarmLocale } from './locale.context.ts'
+import { FarmDialogNotices } from './FarmNotices.tsx'
 
 interface FarmModalProps {
   title: string
@@ -13,62 +14,55 @@ interface FarmModalProps {
 
 const FarmModal = ({ title, onClose, children, footer, className }: FarmModalProps) => {
   const { t } = useFarmLocale()
-  const ref = useRef<HTMLDivElement>(null)
+  const native = useRef<HTMLDialogElement>(null)
   const closeRef = useRef(onClose)
-  useEffect(() => {
+  useLayoutEffect(() => {
     closeRef.current = onClose
   }, [onClose])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const opener = document.activeElement
-    const panel = ref.current!
-    panel.querySelector<HTMLButtonElement>('button')?.focus()
-    const keydown = (event: KeyboardEvent): void => {
-      const confirmation = panel.querySelector<HTMLElement>('[data-farm-confirm]')
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        if (confirmation)
-          confirmation.querySelector<HTMLButtonElement>('[data-farm-confirm-cancel]')?.click()
-        else closeRef.current()
-        return
-      }
-      containFarmModalTab(confirmation ?? panel, event)
-    }
+    const dialog = native.current
+    if (!dialog) return
+    dialog.showModal()
+    const keydown = (event: KeyboardEvent): void =>
+      handleFarmDialogKey(event, dialog, closeRef.current)
     document.addEventListener('keydown', keydown, true)
     return () => {
+      dialog.close()
       document.removeEventListener('keydown', keydown, true)
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
     }
   }, [])
+  const panelClass = ['farm-modal', className].filter(Boolean).join(' ')
   return (
-    <div
-      className="farm-modal-backdrop"
+    <dialog
+      ref={native}
+      role="dialog"
+      className={panelClass}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault()
+        cancelFarmDialog(event.currentTarget, onClose)
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={['farm-modal', className].filter(Boolean).join(' ')}
-      >
-        <header className="farm-modal-header">
-          <h2>{title}</h2>
-          <button
-            type="button"
-            className="farm-icon-button"
-            onClick={onClose}
-            aria-label={t('close')}
-          >
-            <X size={20} />
-          </button>
-        </header>
-        <div className="farm-modal-body">{children}</div>
-        {footer && <footer className="farm-modal-footer">{footer}</footer>}
-      </div>
-    </div>
+      <header className="farm-modal-header">
+        <h2>{title}</h2>
+        <button
+          type="button"
+          className="farm-icon-button"
+          onClick={onClose}
+          aria-label={t('close')}
+        >
+          <X size={20} />
+        </button>
+      </header>
+      <div className="farm-modal-body">{children}</div>
+      {footer && <footer className="farm-modal-footer">{footer}</footer>}
+      <FarmDialogNotices />
+    </dialog>
   )
 }
 

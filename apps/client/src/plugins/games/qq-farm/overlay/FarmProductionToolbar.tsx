@@ -7,6 +7,7 @@ import { TOOL_HINTS } from './tool-hints.catalog.ts'
 
 const FarmSceneTool = ({
   label,
+  compactLabel,
   asset,
   hint,
   disabledReason,
@@ -19,6 +20,7 @@ const FarmSceneTool = ({
   hintId,
 }: {
   label: string
+  compactLabel?: string
   asset: FarmAssetKey
   hint?: string
   disabledReason?: string
@@ -61,7 +63,7 @@ const FarmSceneTool = ({
         onClick={onClick}
       >
         {icon ?? <img src={FARM_ASSET_URLS[asset]} alt="" />}
-        <span>{label}</span>
+        <span data-short={compactLabel}>{label}</span>
         {children}
       </button>
       {!onHintChange && (
@@ -127,7 +129,9 @@ const FarmProductionToolbar = ({
   const tools = Children.toArray(children)
   const canvasWidth = FARM_CANVAS.width * frame.scale
   const narrow = canvasWidth < 640
-  const primaryCount = narrow ? 2 : 4
+  const primaryCount = narrow && tools.length > 3 ? 2 : 4
+  const spaceForHome = narrow ? Math.max(16, 68 - frame.left) : 16
+  const railWidth = Math.min(680, canvasWidth - spaceForHome)
   const name = overlay.panel.name === 'pasture' ? 'workshop' : 'pasture'
   const toolbar = (
     <nav
@@ -137,17 +141,25 @@ const FarmProductionToolbar = ({
       aria-label={t('productionAreas')}
       style={
         {
-          width: Math.min(680, canvasWidth - (narrow ? 68 : 16)),
+          width: railWidth,
           left: narrow ? 8 / frame.scale : '50%',
           maxWidth: 'none',
           bottom: 8 / frame.scale,
           transform: `${narrow ? '' : 'translateX(-50%) '}scale(${1 / frame.scale})`,
           transformOrigin: narrow ? 'bottom left' : 'bottom center',
+          '--farm-popover-width': `${Math.max(1, railWidth - 10)}px`,
           '--farm-popover-height': `${Math.max(80, size.height - 90)}px`,
         } as CSSProperties
       }
     >
-      <FarmSceneTool label={t('backToFarm')} asset="tool-home" onClick={overlay.close} />
+      {(!narrow || !overlay.own) && (
+        <FarmSceneTool
+          label={t('backToFarm')}
+          compactLabel={t('back')}
+          asset="tool-home"
+          onClick={overlay.close}
+        />
+      )}
       <FarmSceneTool
         label={t(name)}
         asset={name === 'pasture' ? 'actor-cow' : 'tool-workshop'}

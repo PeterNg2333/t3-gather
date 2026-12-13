@@ -31,9 +31,12 @@ test('Settings launches Farm without a chat bar and exiting restores the single 
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 })
-  await signInAs(page, 'carol')
+  await signInAs(page, 'grace')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Games' }).click()
+  await page
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('button', { name: 'Games', exact: true })
+    .click()
   await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
   const game = page.getByRole('region', { name: 'Farm', exact: true })
   await expect(game).toBeVisible()

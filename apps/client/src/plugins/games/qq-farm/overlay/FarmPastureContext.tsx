@@ -17,7 +17,6 @@ import { farmCountdown, type FarmTextKey } from '../model/locale.helper.ts'
 import { getProgress } from '../model/progression.helper.ts'
 import type { Enclosure, FarmAction, PastureAnimalSlot } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
-import { FarmPastureShopModal } from './FarmPastureShopModal.tsx'
 import { FarmFodderControls } from './FarmFodderControls.tsx'
 import { useFarmLocale } from './locale.context.ts'
 
@@ -188,30 +187,33 @@ const FarmEnclosureCare = ({
   const { t } = useFarmLocale()
   const current = enclosure === 'nest' ? stock.nestLevel : stock.penLevel
   const upgrade = ENCLOSURE_UPGRADES[enclosure][current]
+  const levelLocked =
+    upgrade &&
+    overlay.viewedFarm &&
+    getProgress(overlay.viewedFarm, 'pasture').level < upgrade.level
   const reason =
     overlay.snapshot.busy || !overlay.viewedFarm
       ? t('actionBusy')
-      : upgrade && getProgress(overlay.viewedFarm, 'pasture').level < upgrade.level
+      : levelLocked
         ? t('requiresPastureLevel', { n: upgrade.level })
         : upgrade && overlay.viewedFarm.coins < upgrade.cost
           ? t('notEnoughCoins')
           : ''
   return (
-    <>
+    <div className="farm-enclosure-upgrade">
       {upgrade ? (
         <>
-          <p>{t('pastureLevelCost', { level: upgrade.level, n: upgrade.cost })}</p>
+          <p>
+            {levelLocked && !overlay.snapshot.busy
+              ? t('rewardCoins', { n: upgrade.cost })
+              : t('pastureLevelCost', { level: upgrade.level, n: upgrade.cost })}
+          </p>
           {overlay.own && (
             <button
               type="button"
               className="farm-production-button"
               title={reason || t('hintUpgrade')}
-              disabled={
-                overlay.snapshot.busy ||
-                !overlay.viewedFarm ||
-                getProgress(overlay.viewedFarm, 'pasture').level < upgrade.level ||
-                overlay.viewedFarm.coins < upgrade.cost
-              }
+              disabled={!!reason}
               onClick={() => overlay.dispatch({ type: 'upgrade-enclosure', enclosure })}
             >
               {t('upgradeEnclosure', { name: t(enclosure) })}
@@ -222,8 +224,7 @@ const FarmEnclosureCare = ({
       ) : (
         <p>{t('maximumTier')}</p>
       )}
-      <FarmPastureShopModal overlay={overlay} stock={stock} initialTab={enclosure} />
-    </>
+    </div>
   )
 }
 const FarmPastureStock = ({

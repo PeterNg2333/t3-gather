@@ -93,6 +93,8 @@ interface LoadManifestOptions {
 type ResolvedAssetRef = { texture: string; frame?: string | number } | { animation: string }
 
 interface PhaserHostOptions {
+  renderer?: 'auto' | 'canvas'
+  resizeOnFrame?: boolean
   scenes: Phaser.Types.Scenes.SceneType[]
   label: string
   fps?: 30 | 60
@@ -209,7 +211,7 @@ interface LobbySceneConfig {
     direction: GridPosition,
     launch?: ProjectileLaunch,
   ): void
-  onPointerDown?(tile: TilePoint): void
+  onPointerDown?(tile: TilePoint, sign?: TilePoint): void
 }
 
 export type {

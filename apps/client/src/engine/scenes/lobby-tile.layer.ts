@@ -3,9 +3,9 @@ import type { AssetLoader } from '@/engine/asset-loader.ts'
 import { PHASER_CONSTANTS } from '@/engine/constants.ts'
 import type { WorldMap } from '@/engine/types.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
-import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
+import type { LobbyTheme, LobbyFloorChunk } from '@/shared/lobby/theme.dto.ts'
 import { DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
-import { LOBBY_LAYOUT, wallPlacement } from './lobby-layout.helper.ts'
+import { LOBBY_LAYOUT, sortDepth, wallPlacement } from './lobby-layout.helper.ts'
 
 const TILE_LAYER_CONFIG = {
   variantHash: { x: 73_856_093, y: 19_349_663 },
@@ -26,6 +26,7 @@ class LobbyTileLayer {
   private readonly assetLoader: AssetLoader
   private readonly renderTexture: Phaser.GameObjects.RenderTexture
   private readonly animatedSprites: Phaser.GameObjects.Sprite[] = []
+  private readonly clipped = new Set<string>()
   private readonly chunkImages: Phaser.GameObjects.GameObject[] = []
   private readonly raisedWalls: Phaser.GameObjects.GameObject[] = []
 
@@ -145,16 +146,74 @@ class LobbyTileLayer {
     this.raisedWalls.push(image)
   }
 
+  private clipChunk(chunk: LobbyFloorChunk, texture: string, frameKey?: string | number): string {
+    if (!chunk.clip) return texture
+    const key = `${texture}:clip:${frameKey ?? ''}:${chunk.w}x${chunk.h}:${JSON.stringify(chunk.clip)}`
+    if (this.clipped.has(key)) return key
+    const frame = this.scene.textures.get(texture).get(frameKey)
+    const surface = this.scene.textures.createCanvas(key, frame.cutWidth, frame.cutHeight)
+    if (!surface) return texture
+    const ctx = surface.getContext()
+    const sx = frame.cutWidth / chunk.w
+    const sy = frame.cutHeight / chunk.h
+    for (const region of chunk.clip) {
+      const { x, y, w, h, radius, source = region } = region
+      const left = Math.round(x * sx)
+      const top = Math.round(y * sy)
+      const width = Math.round((x + w) * sx) - left
+      const height = Math.round((y + h) * sy) - top
+      ctx.save()
+      if (radius) {
+        ctx.beginPath()
+        ctx.roundRect(left, top, width, height, { x: radius * sx, y: radius * sy })
+        ctx.clip()
+      }
+      ctx.drawImage(
+        frame.source.image as CanvasImageSource,
+        frame.cutX + source.x * sx,
+        frame.cutY + source.y * sy,
+        source.w * sx,
+        source.h * sy,
+        left,
+        top,
+        width,
+        height,
+      )
+      ctx.restore()
+    }
+    surface.refresh()
+    this.clipped.add(key)
+    return key
+  }
+
   private renderChunks(theme: LobbyTheme, namespace: string): void {
     for (const chunk of theme.chunks ?? []) {
       const resolved = this.assetLoader.resolveRef(chunk.asset, namespace)
       if (!('texture' in resolved)) continue
+      const key = this.clipChunk(chunk, resolved.texture, resolved.frame)
       const image = this.scene.add
-        .image(chunk.x * this.tileSize, chunk.y * this.tileSize, resolved.texture, resolved.frame)
+        .image(
+          chunk.x * this.tileSize,
+          chunk.y * this.tileSize,
+          key,
+          key === resolved.texture ? resolved.frame : undefined,
+        )
         .setOrigin(0, 0)
         .setDisplaySize(chunk.w * this.tileSize, chunk.h * this.tileSize)
         .setDepth(LOBBY_LAYOUT.depth.floor + 0.5)
       this.chunkImages.push(image)
+      for (const band of chunk.clip ?? []) {
+        if (!band.foreground) continue
+        const sx = image.frame.cutWidth / chunk.w
+        const sy = image.frame.cutHeight / chunk.h
+        const foreground = this.scene.add
+          .image(image.x, image.y, key, image.frame.name)
+          .setOrigin(0, 0)
+          .setScale(image.scaleX, image.scaleY)
+          .setCrop(band.x * sx, band.y * sy, band.w * sx, band.h * sy)
+          .setDepth(sortDepth(chunk.y + band.y + band.h))
+        this.chunkImages.push(foreground)
+      }
     }
   }
 
@@ -163,6 +222,8 @@ class LobbyTileLayer {
       image.destroy()
     }
     this.chunkImages.length = 0
+    for (const key of this.clipped) this.scene.textures.remove(key)
+    this.clipped.clear()
   }
 
   private destroyRaisedWalls(): void {

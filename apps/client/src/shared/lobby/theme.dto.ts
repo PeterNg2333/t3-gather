@@ -8,7 +8,20 @@ import type { CharacterActions } from './actions.catalog.ts'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 
 const TileRefSchema = z.union([AssetRefSchema, z.array(AssetRefSchema).check(z.minLength(1))])
+const chunkRect = {
+  x: z.number(),
+  y: z.number(),
+  w: z.number().check(z.positive()),
+  h: z.number().check(z.positive()),
+}
+const ClipRegionSchema = z.strictObject({
+  ...chunkRect,
+  source: z.optional(z.strictObject(chunkRect)),
+  foreground: z.optional(z.boolean()),
+  radius: z.optional(z.number().check(z.nonnegative())),
+})
 const FloorChunkSchema = z.strictObject({
+  clip: z.optional(z.array(ClipRegionSchema).check(z.minLength(1))),
   asset: AssetRefSchema,
   x: z.number(),
   y: z.number(),
@@ -49,6 +62,7 @@ interface LobbyNameTagStyle {
 }
 
 interface LobbyFloorChunk {
+  clip?: readonly z.infer<typeof ClipRegionSchema>[]
   asset: AssetRef
   x: number
   y: number

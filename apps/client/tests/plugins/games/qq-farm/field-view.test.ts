@@ -72,6 +72,7 @@ const setup = () => {
     statusMessage: '',
     statusTone: 'info',
     ready: true,
+    fieldReady: true,
     entryReady: true,
     entrySummary: null,
   }

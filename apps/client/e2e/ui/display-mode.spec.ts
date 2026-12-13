@@ -112,7 +112,10 @@ for (const viewport of [
         .toBeLessThan(2)
       const mapBounds = (await map.boundingBox())!
       const barBounds = (await bar.boundingBox())!
-      expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(barBounds.y + 1)
+      expect(Math.abs(mapBounds.y + mapBounds.height - frame.y - frame.height)).toBeLessThan(1.5)
+      expect(barBounds.y + barBounds.height).toBeLessThan(mapBounds.y + mapBounds.height)
+      expect(barBounds.x).toBeGreaterThan(mapBounds.x)
+      expect(barBounds.x + barBounds.width).toBeLessThan(mapBounds.x + mapBounds.width)
       const message = page.getByRole('textbox', { name: 'Message', exact: true })
       const send = page.getByRole('button', { name: 'Send message', exact: true })
       const settings = page.getByRole('button', { name: 'Settings', exact: true })
@@ -189,9 +192,16 @@ for (const viewport of [
       await backpack.scrollIntoViewIfNeeded()
       await backpack.click()
       const seeds = farm.getByRole('dialog', { name: 'Choose a seed', exact: true })
-      await expectInside(seeds, frame)
+      await expectInside(seeds, area)
+      if (viewport.width === 320) {
+        await expect
+          .poll(async () => (await seeds.boundingBox())!.height)
+          .toBeGreaterThan(frame.height)
+      }
+      const firstSeed = seeds.locator('.farm-market-select').first()
+      await expectUsable(firstSeed, area)
       const closeSeeds = seeds.getByRole('button', { name: 'Close', exact: true })
-      await expectUsable(closeSeeds, frame)
+      await expectUsable(closeSeeds, area)
       await closeSeeds.click()
       const friends = farm.getByRole('button', { name: 'Show or hide friends', exact: true })
       await expectUsable(friends, hudBounds)
@@ -206,7 +216,10 @@ for (const viewport of [
       await allFriends.click()
       const friendsDialog = farm.getByRole('dialog', { name: 'Friends', exact: true })
       await expect(friendsDialog).toBeVisible()
-      await friendsDialog.getByRole('button', { name: 'Close', exact: true }).click()
+      await expectInside(friendsDialog, area)
+      const closeFriends = friendsDialog.getByRole('button', { name: 'Close', exact: true })
+      await expectUsable(closeFriends, area)
+      await closeFriends.click()
       const exit = farm.getByRole('button', { name: 'Exit game', exact: true })
       await expectUsable(exit, frame)
       await exit.click()
@@ -233,6 +246,37 @@ for (const viewport of [
     })
   }
 }
+
+test('compact Preview keeps Animal market and feeding controls above the reserved strip', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 320 })
+  await page.goto('/?display=preview')
+  await signInAs(page, 'grace')
+  await openFarm(page)
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  const area = { x: 0, y: 0, width: 390, height: 320 * 0.82 }
+  await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+  await farm.getByRole('button', { name: 'Animal market', exact: true }).click()
+  const shop = farm.getByRole('dialog', { name: 'Animal market', exact: true })
+  await expectInside(shop, area)
+  const hen = shop.getByRole('button', { name: 'Hen', exact: true })
+  await expectUsable(hen, area)
+  await hen.click()
+  const cancel = shop.getByRole('button', { name: 'Cancel', exact: true })
+  await expectUsable(shop.getByRole('button', { name: 'Buy', exact: true }), area)
+  await expectUsable(cancel, area)
+  await cancel.click()
+  await page.keyboard.press('Escape')
+  await expect(shop).toBeHidden()
+  await farm.locator('.farm-trough').click()
+  const feed = farm.getByRole('dialog', { name: 'Add fodder', exact: true })
+  await expectInside(feed, area)
+  const close = feed.getByRole('button', { name: 'Close', exact: true })
+  await expectUsable(close, area)
+  await close.click()
+  await expect(feed).toBeHidden()
+})
 
 test('Settings switches display modes and the URL restores each mode after reload', async ({
   page,

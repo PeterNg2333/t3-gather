@@ -12,11 +12,18 @@ import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 const CLASSIC_TOOLS: readonly {
   id: ClassicFarmTool
   label: FarmTextKey
+  compactLabel?: FarmTextKey
   asset: FarmAssetKey
   hint: FarmTextKey
 }[] = [
   { id: 'shovel', label: 'toolbarShovel', asset: 'tool-shovel', hint: 'hintClear' },
-  { id: 'backpack', label: 'toolbarBackpack', asset: 'tool-seeds', hint: 'hintSeeds' },
+  {
+    id: 'backpack',
+    label: 'toolbarBackpack',
+    compactLabel: 'seeds',
+    asset: 'tool-seeds',
+    hint: 'hintSeeds',
+  },
   { id: 'water', label: 'water', asset: 'tool-water', hint: 'hintWater' },
   { id: 'spray', label: 'spray', asset: 'icon-spray', hint: 'hintSpray' },
   { id: 'weed', label: 'weed', asset: 'icon-weed', hint: 'hintWeed' },
@@ -24,10 +31,17 @@ const CLASSIC_TOOLS: readonly {
   {
     id: 'harvest-all',
     label: 'toolbarHarvestAll',
+    compactLabel: 'toolbarPickAll',
     asset: 'tool-harvest-all',
     hint: 'hintHarvestAll',
   },
-  { id: 'warehouse', label: 'toolbarWarehouse', asset: 'basket', hint: 'hintStock' },
+  {
+    id: 'warehouse',
+    label: 'toolbarWarehouse',
+    compactLabel: 'barn',
+    asset: 'basket',
+    hint: 'hintStock',
+  },
   { id: 'toolbox', label: 'toolbarToolbox', asset: 'icon-fertilizer', hint: 'hintTools' },
 ]
 
@@ -79,6 +93,7 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
             <FarmSceneTool
               key={item.id}
               label={t(item.label)}
+              compactLabel={item.compactLabel && t(item.compactLabel)}
               asset={item.asset}
               icon={<FarmClassicToolIcon tool={item.id} />}
               hint={t(item.id === 'harvest' && !overlay.own ? 'hintSteal' : item.hint)}

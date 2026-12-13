@@ -4,7 +4,7 @@
   "ownerPaths": ["apps/client/src/plugins/skins/"],
   "userJourney": {
     "entryPoint": "Sign in to the office lobby and open Settings -> Theme.",
-    "action": "Render the office map and controls across desktop and compact 16:9 viewports.",
+    "action": "Walk through the Office and use Games at desktop and compact sizes. Open Farm, exit and return to chat.",
     "expectedObservation": "Theme floor, office objects, avatar chrome, and chat bar stay aligned inside the 16:9 frame."
   },
   "guardrails": {
@@ -16,8 +16,9 @@
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/lobby-responsive.spec.ts",
     "controlledFailureCase": "Layout assertions fail if lobby controls overflow or clip outside the 16:9 frame on compact viewports.",
-    "snapshotAccounts": ["carol@example.com"],
+    "snapshotAccounts": ["carol@example.com", "grace@example.com"],
     "status": "updated",
-    "changeNote": "Upgraded default skin to Sunlit 777 Campus with empty modular Office 777 & Grand Plaza architectural shells, 30 workstations across 6 desk variants, independent movable Nano Banana 3 plants/rugs/plaza objects/treehouse/picnic blanket, frontend meadow grass rustle & breeze animations, seamless road and creek chunks, walkable river wet effect, removed grey stone statues and legacy dev-night/pokemon skins."
+    "driftReason": "Office chat floats over the map. Check the bottom edge and both exposed sides. The canvas fills the entire frame while Phaser resizes on its next frame. The CSS box must match the exact position and fractional dimensions of the frame. The drawing buffer uses whole pixels. Enter the arena through its gate and open Scene artwork from Settings.",
+    "changeNote": "The continuous 64 by 48 Office has four seasonal regions, connected trails, a mountain ridge, a pier, a creek outlet and a transparent arena with blocked stands. Check floating chat, walking, grass, water and game entrances. Check the Games launcher, direction boards, desk chairs, meeting partitions and compact camera."
   }
 }

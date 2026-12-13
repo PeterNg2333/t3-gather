@@ -107,7 +107,11 @@ const FarmTrainingPanel = ({
   const locked = trainingLocked(overlay, preview)
   const choose = (next: TrainingCrops) => select(trainingOffer(farm, domain, next).used)
   return (
-    <section className="farm-training" aria-label={t('training')}>
+    <section
+      className="farm-training"
+      aria-label={t('training')}
+      data-farm-confirm={review ? true : undefined}
+    >
       <div className="farm-training-progress">
         <strong>
           {t('domainLevel', { name: t(domain), level: progress.level })}
@@ -156,7 +160,12 @@ const FarmTrainingPanel = ({
             {t('trainingCost', { n: offer.xp.toLocaleString() })}
           </strong>
           {review && (
-            <button type="button" className="farm-button secondary" onClick={() => setReview(null)}>
+            <button
+              type="button"
+              data-farm-confirm-cancel
+              className="farm-button secondary"
+              onClick={() => setReview(null)}
+            >
               {t('back')}
             </button>
           )}

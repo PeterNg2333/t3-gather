@@ -1,15 +1,39 @@
 import { describe, expect, test } from 'vitest'
-import { lobbyCameraZoom } from '@/engine/scenes/lobby-camera.helper.ts'
+import { campusSign } from '@/shared/lobby/campus.catalog.ts'
+import {
+  lobbyCameraZoom,
+  lobbyComposerInset,
+  lobbyFocusOffset,
+} from '@/engine/scenes/lobby-camera.helper.ts'
 import { World } from '@/engine/world.ts'
 import { LOBBY_CONFIG } from '@/plugins/lobby/constants.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
 import { aimedAngle, facingAngle, nearbyPortal, spawnFor } from '@/plugins/lobby/lobby.helper.ts'
 
 describe('office map', () => {
+  test('only usable signs and entrances advertise destinations, and only plants take water', () => {
+    const objects = officeMap().objects!
+    const signs = objects.filter((object) => object.interaction?.kind === 'warp')
+    expect(signs).toHaveLength(6)
+    for (const sign of signs) expect(campusSign(sign)).toMatch(/[↑↓←→]/)
+    for (const object of objects) {
+      if (object.interaction?.kind === 'game')
+        expect(campusSign(object)).toBe(object.interaction.label)
+      if (object.asset === 'plant-tall') expect(object.interaction?.label).toBe('Water plant')
+      if (
+        object.asset === 'water-cooler' ||
+        object.asset === 'rug' ||
+        object.id?.startsWith('window-box-')
+      ) {
+        expect(object.interaction).toBeUndefined()
+        expect(campusSign(object)).toBeUndefined()
+      }
+    }
+  })
   test('every walkable big-world tile is reachable from spawn, including Office 777, creek, bridges, and portals', () => {
     const layout = officeMap()
     const world = new World(layout)
-    expect([world.width, world.height]).toEqual([48, 36])
+    expect([world.width, world.height]).toEqual([64, 48])
     expect(world.spawnPoints).toHaveLength(15)
     expect(new Set(world.spawnPoints.map((point) => `${point.x},${point.y}`)).size).toBe(15)
     const visited = new Set<string>()
@@ -28,12 +52,9 @@ describe('office map', () => {
       world.isWalkable(index % world.width, Math.floor(index / world.width)),
     ).filter(Boolean).length
     expect(visited.size).toBe(walkable)
-    expect(world.portals).toHaveLength(3)
-    expect(world.portals.map((portal) => portal.id).sort()).toEqual([
-      'personal-base',
-      'qq-farm',
-      'scene-artwork',
-    ])
+    expect(world.portals).toHaveLength(2)
+    expect(world.portalAt(4, 22)).toBeNull()
+    expect(world.portals.map((portal) => portal.id).sort()).toEqual(['personal-base', 'qq-farm'])
     expect(world.zones.map((zone) => zone.label)).toEqual([
       'Office · 777',
       'Product team',
@@ -42,9 +63,12 @@ describe('office map', () => {
       'CX team',
       'Grand plaza',
       'Game boulevard',
-      'Art workshop',
       'Cottage lane',
       'Shallow creek',
+      'Spring orchard',
+      'Summer cove',
+      'Autumn grove',
+      'Winter ridge',
       'PvP arena',
     ])
     const deskObjects = world.objects.filter(
@@ -137,13 +161,19 @@ describe('office map', () => {
       const frameW = Math.min(width, (height * 16) / 9)
       const frameH = (frameW * 9) / 16
       const canvasW = Math.floor(frameW)
-      const canvasH = Math.floor(frameH - 56)
+      const canvasH = Math.floor(frameH)
       const zoom = lobbyCameraZoom(canvasW, canvasH, preferredZoom)
       for (const spawn of world.spawnPoints) {
         const halfW = canvasW / (2 * zoom)
         const halfH = canvasH / (2 * zoom)
         const camX = Math.max(halfW, Math.min(world.width * tile - halfW, (spawn.x + 0.5) * tile))
-        const camY = Math.max(halfH, Math.min(world.height * tile - halfH, (spawn.y + 0.5) * tile))
+        const camY = Math.max(
+          halfH,
+          Math.min(
+            world.height * tile - halfH,
+            (spawn.y + 1) * tile - lobbyFocusOffset(canvasH, zoom, 0, lobbyComposerInset(canvasW)),
+          ),
+        )
         const tx = Math.floor((camX + (12 - canvasW / 2) / zoom) / tile)
         const ty = Math.floor((camY + (100 - canvasH / 2) / zoom) / tile)
         const hitGame = gameObjects.some(

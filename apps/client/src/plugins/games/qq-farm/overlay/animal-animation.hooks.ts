@@ -38,13 +38,19 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
       const button = nodes.get(animal.id)
       if (!button) continue
       const previous = actors.current.get(animal.id)
-      const elapsedMs = previous?.elapsedMs ?? Math.max(0, -animal.motion.delay * 1000)
+      const elapsedMs = previous
+        ? previous.elapsedMs * (animal.motion.duration / previous.motion.duration)
+        : Math.max(0, -animal.motion.delay * 1000)
+      const sameRoute =
+        previous &&
+        previous.motion.travelX === animal.motion.travelX &&
+        previous.motion.travelY === animal.motion.travelY
       actors.current.set(animal.id, {
         ...animal,
         button,
         elapsedMs,
         restMs: previous?.restMs ?? 0,
-        pose: previous?.pose ?? animalAnimation(animal.motion, elapsedMs),
+        pose: sameRoute ? previous.pose : animalAnimation(animal.motion, elapsedMs),
       })
     }
     refresh.current?.()

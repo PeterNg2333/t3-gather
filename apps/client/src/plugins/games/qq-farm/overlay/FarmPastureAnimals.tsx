@@ -3,20 +3,18 @@ import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts
 import type { ReadyProduction } from '@/plugins/games/qq-farm/model/production.helper.ts'
 import { animalStatus } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
 import { enclosureCapacity } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
+import type { Enclosure, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
 import type {
-  Enclosure,
-  PastureAnimalSlot,
-  PlayerFarm,
-} from '@/plugins/games/qq-farm/model/types.ts'
-import { animalPresentation } from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
-import type { WorldPoint } from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
-import { pastureAnchor } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
+  pastureLayout,
+  PasturePlacement,
+} from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
 import { FarmAnimalSprite } from './FarmAnimalSprite.tsx'
 import { FarmHungryIcon } from './FarmHungryIcon.tsx'
 import { animalSelectionPoint, type PastureSelection } from './pasture-selection.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 interface PastureAnimalsProps {
+  layout: ReturnType<typeof pastureLayout>
   farm: PlayerFarm | undefined
   stock: ReadyProduction
   now: number
@@ -26,14 +24,14 @@ interface PastureAnimalsProps {
 const FarmPastureAnimal = ({
   animal,
   anchor,
+  motion,
   stock,
   now,
   selectedId,
   onSelect,
-}: PastureAnimalsProps & { animal: PastureAnimalSlot; anchor: WorldPoint }) => {
+}: PastureAnimalsProps & PasturePlacement) => {
   const { t } = useFarmLocale()
   const status = animalStatus(animal, stock, now)
-  const motion = animalPresentation(animal.species, animal.id, anchor)
   return (
     <button
       type="button"
@@ -99,24 +97,22 @@ const FarmPastureAnimal = ({
 const FarmPastureEnclosure = (props: PastureAnimalsProps & { enclosure: Enclosure }) => {
   const { t } = useFarmLocale()
   const { enclosure } = props
-  const animals = props.stock.animals.filter((animal) => animal.enclosure === enclosure)
+  const animals = props.layout[enclosure]
   const capacity = enclosureCapacity(props.farm, props.stock, enclosure)
+  const label = t('enclosureCapacity', { name: t(enclosure), used: animals.length, capacity })
   return (
     <section aria-label={t(enclosure)}>
       <button
         className={`farm-enclosure-badge farm-enclosure-${enclosure}`}
+        aria-label={label}
+        data-compact-label={`${t(enclosure)}\n${animals.length}/${capacity}`}
         type="button"
         onClick={() => props.onSelect({ kind: 'enclosure', enclosure })}
       >
-        {t('enclosureCapacity', { name: t(enclosure), used: animals.length, capacity })}
+        {label}
       </button>
-      {animals.map((animal, index) => (
-        <FarmPastureAnimal
-          key={animal.id}
-          {...props}
-          animal={animal}
-          anchor={pastureAnchor(enclosure, index)}
-        />
+      {animals.map((placement) => (
+        <FarmPastureAnimal key={placement.animal.id} {...props} {...placement} />
       ))}
     </section>
   )

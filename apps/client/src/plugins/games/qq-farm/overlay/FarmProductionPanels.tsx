@@ -18,7 +18,15 @@ const FarmProductionPanels = ({ overlay }: { overlay: FarmOverlayModel }) => {
     )
   if (panel.name !== 'entry-summary' || !own || !summary) return null
   return (
-    <FarmModal title={t('whileAway')} onClose={close}>
+    <FarmModal
+      title={t('whileAway')}
+      onClose={close}
+      footer={
+        <button type="button" className="farm-button full" onClick={close}>
+          {t('startFarming')}
+        </button>
+      }
+    >
       <p>{t('visitsSinceLeft', { n: summary.visitors })}</p>
       {summary.entries.length ? (
         <ul className="farm-entry-log">
@@ -30,9 +38,6 @@ const FarmProductionPanels = ({ overlay }: { overlay: FarmOverlayModel }) => {
         <p className="farm-muted">{t('peacefulFarm')}</p>
       )}
       <p className="farm-muted">{t('recentActivityRetention')}</p>
-      <button type="button" className="farm-button full" onClick={close}>
-        {t('startFarming')}
-      </button>
     </FarmModal>
   )
 }

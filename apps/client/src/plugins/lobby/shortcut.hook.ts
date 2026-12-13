@@ -53,6 +53,7 @@ const useShortcuts = (
   const onWheel = useEffectEvent((event: WheelEvent) => {
     if (blocked || !wheel || panel === 'effects' || panel === 'settings') return
     if (event.defaultPrevented || isEditing(document.activeElement)) return
+    if (event.target instanceof Element && event.target.closest('dialog')) return
     const direction = wheelDirection(event)
     if (!direction) return
     event.preventDefault()

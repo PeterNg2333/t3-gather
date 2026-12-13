@@ -43,6 +43,7 @@ const FarmProfile = ({
       <div>
         <span
           className="farm-owner"
+          data-short={isOwnFarm ? name : ownerName}
           title={isOwnFarm ? t('domainLevel', { name, level }) : t('visiting', { name: ownerName })}
         >
           {isOwnFarm ? t('domainLevel', { name, level }) : t('visiting', { name: ownerName })}

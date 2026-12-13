@@ -102,8 +102,9 @@ class LobbyNavigation {
     const request = this.waiting
     this.waiting = null
     if (!request) return
-    const path = request.approach
-      ? findPath(this.world, this.tile, request.approach)
+    const approach = request.approach ?? this.chairAt(request.object)
+    const path = approach
+      ? findPath(this.world, this.tile, approach)
       : request.object
         ? findObjectApproach(this.world, this.tile, request.object)
         : findPath(this.world, this.tile, request.tile)
@@ -111,6 +112,14 @@ class LobbyNavigation {
     this.request = request
     this.route = path
     this.advance()
+  }
+
+  private chairAt(object: MapObject | null): GridPosition | undefined {
+    if (object?.interaction?.kind !== 'seat') return
+    const seat = object.asset.startsWith('desk-')
+      ? this.world.objectAt(object.x, object.y + object.h)
+      : object
+    if (seat?.asset === 'chair' && !seat.solid) return { x: seat.x, y: seat.y }
   }
 
   private reachedTile(): void {

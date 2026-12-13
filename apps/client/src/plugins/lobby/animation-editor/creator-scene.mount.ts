@@ -1,3 +1,4 @@
+import { drawCampusPaths } from '../campus.helper.ts'
 import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/asset-loader.ts'
 import { PhaserHost } from '@/engine/host.ts'
@@ -28,6 +29,7 @@ interface CreatorSceneHandle {
 }
 
 class CreatorOfficeScene extends LobbyScene {
+  private readonly previewSize: number
   private readonly previewWorld: LobbySceneConfig['world']
   private inputState: CreatorSceneInput
   private sprite: Phaser.GameObjects.Sprite | null = null
@@ -44,12 +46,14 @@ class CreatorOfficeScene extends LobbyScene {
     assetLoader = new AssetLoader(),
   ) {
     super(config, assetLoader)
+    this.previewSize = config.fallbackTheme.tileSize
     this.previewWorld = config.world
     this.inputState = input
   }
 
   override create(): void {
     super.create()
+    drawCampusPaths(this, this.previewSize)
     this.active = true
     this.input.enabled = false
     this.scale.on('resize', this.centerCamera)

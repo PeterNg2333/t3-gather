@@ -1,3 +1,4 @@
+import type Phaser from 'phaser'
 import type { AvatarPattern, HexColor } from '@/shared/types.ts'
 
 const drawPattern = (
@@ -23,6 +24,72 @@ const drawPattern = (
   }
 }
 
+interface AvatarMask {
+  image: CanvasImageSource
+  width: number
+  height: number
+  rowHeight: number
+  tint: number | null
+  fill: boolean
+}
+
+const paintAvatarOverlay = (
+  context: CanvasRenderingContext2D,
+  mask: AvatarMask,
+  pattern: HTMLCanvasElement | null,
+): void => {
+  const { image, width, height, tint, fill } = mask
+  context.imageSmoothingEnabled = false
+  if (tint !== null) {
+    if (!fill) {
+      context.drawImage(image, 0, 0, width, height)
+      context.globalCompositeOperation = 'multiply'
+    }
+    context.fillStyle = '#' + tint.toString(16).padStart(6, '0')
+    context.fillRect(0, 0, width, height)
+  }
+  if (pattern) {
+    const repeat = context.createPattern(pattern, 'repeat')
+    if (repeat) {
+      context.globalCompositeOperation = 'source-over'
+      context.fillStyle = repeat
+      const rowHeight = Math.max(1, mask.rowHeight)
+      const start = Math.round(rowHeight * 0.55)
+      const length = Math.max(1, Math.round(rowHeight * 0.31))
+      for (let y = start; y < height; y += rowHeight) context.fillRect(0, y, width, length)
+    }
+  }
+  context.globalCompositeOperation = 'destination-in'
+  context.drawImage(image, 0, 0, width, height)
+}
+
+const canMaskFrame = (frame: Phaser.Textures.Frame) =>
+  Boolean(frame?.source?.image && frame.cutWidth > 0 && frame.cutHeight > 0)
+
+const paintFrameOverlay = (
+  canvas: HTMLCanvasElement,
+  frame: Phaser.Textures.Frame,
+  tile: HTMLCanvasElement | null,
+  tint: number | null,
+  fill: boolean,
+): boolean => {
+  const context = canvas.getContext('2d')
+  if (!context) return false
+  paintAvatarOverlay(
+    context,
+    {
+      image: frame.source.image as CanvasImageSource,
+      width: canvas.width,
+      height: canvas.height,
+      rowHeight: frame.cutHeight,
+      tint,
+      fill,
+    },
+    tile,
+  )
+  return true
+}
+
 const hashAvatarUrl = (value: string): string => {
   let hash = 2166136261
   for (let index = 0; index < value.length; index += 1) {
@@ -32,4 +99,4 @@ const hashAvatarUrl = (value: string): string => {
   return (hash >>> 0).toString(36)
 }
 
-export { drawPattern, hashAvatarUrl }
+export { canMaskFrame, drawPattern, hashAvatarUrl, paintFrameOverlay }
