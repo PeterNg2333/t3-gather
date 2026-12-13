@@ -16,7 +16,15 @@ const OFFICE_INFO =
   'min-w-0 max-w-[clamp(12rem,42%,24rem)] rounded-xl bg-black/65 px-1.5 py-2 text-[11px] wrap-anywhere @[370px]:px-3 @[370px]:text-xs @6xl:max-w-[min(26rem,calc(50%-380px))]'
 const COMPUTER_PANEL =
   'absolute right-3 flex max-w-[min(18rem,calc(100%-140px))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl'
-const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
+const LobbyStage = ({
+  ctx,
+  lobby,
+  inArena,
+}: {
+  ctx: KernelContext
+  lobby: LobbyService
+  inArena: boolean
+}) => {
   const container = useRef<HTMLDivElement>(null)
   const status = useRef<HTMLOutputElement>(null)
   const waypoint = useRef<HTMLParagraphElement>(null)
@@ -96,7 +104,13 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
       <output ref={farmingPlayers} aria-label="Farming players" className="sr-only" />
       <div className={OFFICE_EDGE}>
         <LobbyGames ctx={ctx} />
-        <div className={interfaceId === 'computer' ? 'sr-only' : OFFICE_INFO}>
+        <div
+          className={
+            interfaceId === 'computer'
+              ? 'sr-only'
+              : OFFICE_INFO + (inArena ? ' @max-[620px]:sr-only' : '')
+          }
+        >
           <output ref={status} aria-label="Office status">
             Loading office…
           </output>

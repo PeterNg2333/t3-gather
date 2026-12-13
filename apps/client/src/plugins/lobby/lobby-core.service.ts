@@ -174,7 +174,7 @@ abstract class LobbyCoreService {
   get objects(): readonly StoredDoc<SceneObjectDoc>[] {
     return this.artwork.objects
   }
-  protected get knockedOut(): boolean {
+  get knockedOut(): boolean {
     const { active, hp } = this.get().arena
     return active && hp === 0
   }

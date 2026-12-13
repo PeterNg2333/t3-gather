@@ -99,17 +99,15 @@ class LobbyChromeLayer {
     const row = entity.motion.py
     const nameBottom = headY - CHROME_CONFIG.nameTag.gap * scale
     const camera = this.scene.cameras.main
-    const top =
-      entity.isSelf && (!entity.arena || entity.arenaFrame)
-        ? focusY - (camera.height / 2 - lobbyTopInset(camera.width)) / camera.zoom
-        : -Infinity
+    const top = entity.isSelf
+      ? focusY - (camera.height / 2 - lobbyTopInset(camera.width)) / camera.zoom
+      : -Infinity
     const bubbleHeight = (node.bubble?.height ?? 0) * scale
     const nameHeight = node.nameHeight * scale
     const stackHeight =
       nameHeight + (node.bubble ? CHROME_CONFIG.bubble.gap * scale + bubbleHeight : 0)
     const crowded = nameBottom - stackHeight < top
-    const hideName =
-      !entity.arenaFrame && crowded && (node.bubble !== null || !!entity.motion.mount)
+    const hideName = !entity.arena && crowded && (node.bubble !== null || !!entity.motion.mount)
     node.nameTag
       ?.setVisible(!hideName)
       .setPosition(x, Math.max(nameBottom, top + nameHeight))
@@ -119,7 +117,7 @@ class LobbyChromeLayer {
         ? nameBottom - nameHeight - CHROME_CONFIG.bubble.gap * scale
         : nameBottom
     node.bubble
-      ?.setVisible(!entity.arenaFrame || !crowded)
+      ?.setVisible(!entity.arena || !crowded)
       .setPosition(x, Math.max(bubbleBottom, top + bubbleHeight))
       .setDepth(LOBBY_LAYOUT.depth.bubbles + row)
   }

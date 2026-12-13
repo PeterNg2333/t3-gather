@@ -17,7 +17,7 @@
     "maxBounds": "Three public contributor residents use client-only closed patrols. They create no database listeners or writes.",
     "legacySaveBehavior": "No player save changes. Missing prank preferences default to on. The off switch survives reload.",
     "otherPlayersView": "NPCs remain distinct from real players. Dialogues and jokes are local and do not change balances or rewards.",
-    "viewportCheck": "Keep the badge and conversation actions usable at desktop and compact sizes, including Preview mode."
+    "viewportCheck": "Keep the badge and conversation actions usable at desktop and compact sizes, including Preview mode. All three actions must fit in Simpo's 390x320 dialog without scrolling."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/lobby-residents.spec.ts",

@@ -42,7 +42,7 @@ class ResidentNpcs {
       tag: scene.add
         .text(0, 0, `NPC · ${resident.nickname ?? resident.name}`, {
           fontFamily: 'system-ui, sans-serif',
-          fontSize: '11px',
+          fontSize: '13px',
           color: `#${resident.color.toString(16)}`,
           backgroundColor: '#171e31',
           padding: { x: 7, y: 4 },
@@ -52,7 +52,7 @@ class ResidentNpcs {
       speech: scene.add
         .text(0, 0, '', {
           fontFamily: 'system-ui, sans-serif',
-          fontSize: '12px',
+          fontSize: '13px',
           color: '#ffffff',
           backgroundColor: '#171e31',
           padding: { x: 8, y: 5 },
@@ -121,11 +121,16 @@ class ResidentNpcs {
     frame.setPosition(point.x, point.y).setDepth(point.depth + 0.002)
     frame.lineStyle(2.5, resident.color, 0.95)
     frame.strokeRoundedRect(-width / 2, -height, width, height, 8)
-    tag.setPosition(point.x, point.y - height - 4).setDepth(LOBBY_LAYOUT.depth.nameTags + motion.py)
+    const scale = 1 / tag.scene.cameras.main.zoom
+    tag
+      .setScale(scale)
+      .setPosition(point.x, point.y - height - 5 * scale)
+      .setDepth(LOBBY_LAYOUT.depth.nameTags + motion.py)
     if (speech.visible && view.bubble) {
       speech
         .setText(view.bubble.text)
-        .setPosition(point.x, tag.y - tag.height - 6)
+        .setScale(scale)
+        .setPosition(point.x, tag.y - tag.displayHeight - 6 * scale)
         .setDepth(LOBBY_LAYOUT.depth.bubbles + motion.py)
     }
   }

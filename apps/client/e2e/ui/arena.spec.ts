@@ -13,7 +13,10 @@ const watchKnockout = async (page: Page, view: 'attacker' | 'victim', info: Test
   const waitFor = (text: string) =>
     expect.poll(() => players.textContent(), { intervals: [60, 100] }).toContain(text)
   await waitFor('Bob: 0/20 HP · KO · 3s')
-  await waitFor('Bob: 0/20 HP · KO · 2s')
+  await Promise.all([
+    waitFor('Bob: 0/20 HP · KO · 2s'),
+    page.screenshot({ path: info.outputPath(`arena-fall-${view}.png`) }),
+  ])
   await page.screenshot({ path: info.outputPath(`arena-down-${view}.png`) })
   await waitFor('Bob: 0/20 HP · KO · 1s')
   await waitFor('Bob: 20/20 HP · Revived')
@@ -27,6 +30,11 @@ const tryMovingWhileDown = async (bob: Page, knockedOutAt: number) => {
   await expect(floor).toHaveAttribute('data-hp', '0')
   await expect(floor).toHaveAttribute('data-frozen', 'false')
   await expect(bob.getByLabel('Office status')).toContainText('Knocked out')
+  await expect(bob.getByRole('button', { name: 'Move', exact: true })).toBeDisabled()
+  await expect(bob.getByRole('button', { name: 'Shortcuts', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
   await floor.locator('canvas').focus()
   await bob.keyboard.press('1')
   await bob.keyboard.press('Space')
@@ -75,7 +83,15 @@ test('two players choose HP, duel, respawn and stay protected across arena bound
     await page.keyboard.press('Space')
     await expect(officeFloor(bob)).toHaveAttribute('data-hp', '10')
     await expect(page.getByLabel('Arena players')).toContainText('Bob: 10/20 HP')
+    const badge = bob.getByRole('region', { name: 'Stripe integration easter egg' })
+    await expect(badge).toBeVisible()
     await bob.setViewportSize({ width: 390, height: 320 })
+    await expect(badge).toBeHidden()
+    await expect(bob.getByLabel('Office status')).not.toBeInViewport()
+    const shortcuts = bob.getByRole('button', { name: 'Shortcuts', exact: true })
+    await shortcuts.click()
+    await expect(shortcuts).toHaveAttribute('aria-expanded', 'true')
+    await officeFloor(page).locator('canvas').focus()
     await page.waitForTimeout(400)
     await page.keyboard.press('3')
     await page.keyboard.press('Space')
@@ -87,9 +103,13 @@ test('two players choose HP, duel, respawn and stay protected across arena bound
       tryMovingWhileDown(bob, knockedOutAt),
     ])
     await expect(officeFloor(page)).toHaveAttribute('data-hp', '30')
+    await expect(bob.getByRole('button', { name: 'Move', exact: true })).toBeEnabled()
+    await expect(shortcuts).toBeEnabled()
     await expect(page.getByLabel('Arena players')).toContainText('Bob: 20/20 HP')
     await walkLobbyTo(bob, 'y', 26)
     await expect(officeFloor(bob)).toHaveAttribute('data-arena', 'false')
+    await expect(badge).toBeVisible()
+    await expect(bob.getByLabel('Office status')).toBeInViewport({ ratio: 0.98 })
     await expect(page.getByLabel('Arena players')).not.toContainText('Bob:')
     const before = await officeFloor(bob).getAttribute('data-hit-count')
     await officeFloor(page).locator('canvas').focus()

@@ -180,9 +180,16 @@ test('Simpo talks about skills on the Arena path, pauses and resumes independent
   await expect(dialog).toBeVisible()
   const stopped = await simpoPosition(page)
   await page.setViewportSize({ width: 390, height: 320 })
+  const actions = ['Chat again', 'Share a coffee', 'High five']
+  for (const name of actions) {
+    await expect(dialog.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+  }
   await dialog.getByRole('button', { name: 'Share a coffee' }).click()
   await expect(dialog.getByText(/One imaginary coffee/)).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'High five' })).toBeInViewport({ ratio: 1 })
   await page.screenshot({ path: testInfo.outputPath('simpo-compact.png') })
+  await dialog.getByRole('button', { name: 'High five' }).click()
+  await expect(dialog.getByText(/That shipped better/)).toBeVisible()
   expect(await simpoPosition(page)).toEqual(stopped)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

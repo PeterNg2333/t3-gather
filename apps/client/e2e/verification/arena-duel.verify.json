@@ -17,7 +17,7 @@
     "maxBounds": "The existing 10 to 500 HP limits and three-second respawn stay in place. The countdown adds no writes, timers or subscriptions.",
     "legacySaveBehavior": "Use the existing HP and timestamp samples. An absent Arena sample clears the effect. Rejoining an active duel does not replay an old revival.",
     "otherPlayersView": "Use each player's health. Repeat zero samples do not extend the countdown. Only an actual return to positive HP triggers the recovery.",
-    "viewportCheck": "Capture the attacker on desktop and the downed player at 390x320, including the countdown and recovery."
+    "viewportCheck": "Capture the fall, countdown and recovery on desktop and at 390x320. Compact Arena views make room for the avatar and timer. The corner badge and status return after leaving."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/arena.spec.ts",

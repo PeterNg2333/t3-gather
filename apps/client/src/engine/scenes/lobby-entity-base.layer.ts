@@ -357,7 +357,8 @@ abstract class LobbyEntityBaseLayer {
     if (node.entity.isSelf) {
       const { width, height, zoom } = this.scene.cameras.main
       this.followTarget.x = x
-      this.followTarget.y = y - lobbyFocusOffset(height, zoom, seatLift, lobbyComposerInset(width))
+      const inset = lobbyComposerInset(width) + (node.entity.arena ? this.tileSize / 4 : 0)
+      this.followTarget.y = y - lobbyFocusOffset(height, zoom, seatLift, inset)
     }
     const { tint = node.baseTint, lift = 0, fill = false } = this.reactions.styleOf(id) ?? {}
     const {
