@@ -13,7 +13,7 @@ const OFFICE_EDGE =
   ' [@media(width<=400px),(height<=225px)]:bottom-[max(66px,calc(58px+env(safe-area-inset-bottom)))]' +
   ' @6xl:bottom-[max(18px,calc(6px+env(safe-area-inset-bottom)))]'
 const OFFICE_INFO =
-  'min-w-0 max-w-[calc(50%-24px)] rounded-xl bg-black/65 px-1.5 py-1 text-[10px] wrap-anywhere @[360px]:py-2 @[360px]:text-[11px] @[440px]:px-3 @[440px]:text-xs @[620px]:max-w-[min(42%,24rem)] @6xl:max-w-[min(26rem,calc(50%-380px))]'
+  'min-w-0 max-w-1/2 rounded-xl bg-black/65 px-1.5 py-1 text-[10px] wrap-anywhere @[360px]:py-2 @[360px]:text-[11px] @[440px]:max-w-[calc(50%-24px)] @[440px]:px-3 @[440px]:text-xs @[620px]:max-w-[min(42%,24rem)] @6xl:max-w-[min(26rem,calc(50%-380px))]'
 const COMPUTER_PANEL =
   'absolute right-3 flex max-w-[min(18rem,calc(100%-140px))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl'
 const LobbyStage = ({
