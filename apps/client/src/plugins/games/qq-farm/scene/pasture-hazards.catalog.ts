@@ -1,13 +1,13 @@
 const MOSQUITO_ANCHORS = [
-  { x: 400, y: 360 },
-  { x: 830, y: 400 },
-  { x: 610, y: 460 },
+  { x: 238, y: 240 },
+  { x: 571, y: 232 },
+  { x: 1024, y: 240 },
 ] as const
 
 const POOP_ANCHORS = [
-  { x: 330, y: 490 },
-  { x: 700, y: 435 },
-  { x: 1010, y: 490 },
+  { x: 348, y: 385 },
+  { x: 672, y: 385 },
+  { x: 976, y: 385 },
 ] as const
 
 export { MOSQUITO_ANCHORS, POOP_ANCHORS }

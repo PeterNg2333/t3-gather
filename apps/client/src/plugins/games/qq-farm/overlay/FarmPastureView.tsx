@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import pastureUrl from '@/plugins/games/qq-farm/assets/pasture-shared-scene.webp?url'
 import { pastureHazards } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
@@ -30,11 +30,24 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const animatedAnimals = [...layout.pen, ...layout.nest].map(({ animal, motion }) => ({
     id: animal.id,
     motion,
-    paused: busy || selectedId === animal.id,
+    paused: selectedId === animal.id,
     resting: animalStatus(animal, stock, overlay.now).paused,
   }))
   const animationRoot = useAnimalAnimation(animatedAnimals)
   const effects = usePastureEffects({ overlay, stock, hazards, busy, root: animationRoot })
+  useEffect(
+    () =>
+      overlay.channel.on('farm:feedback', ({ action, result }) => {
+        if (action.type === 'steal-pasture' || !result.pastureRewards) return
+        select((current) =>
+          current?.kind === 'animal' &&
+          result.pastureRewards?.some((reward) => reward.animalId === current.id)
+            ? null
+            : current,
+        )
+      }),
+    [overlay.channel],
+  )
   const dispatch = (action: FarmAction) =>
     effects.dispatch(action, selected ? pastureSelectionPoint(selected) : { x: 640, y: 320 })
   return (
@@ -53,6 +66,9 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         stock={stock}
         now={overlay.now}
         selectedId={selectedId}
+        busy={busy}
+        own={overlay.own}
+        onCollect={(animalId) => dispatch({ type: 'collect-pasture', animalId })}
         onSelect={select}
       />
       <button
@@ -83,8 +99,14 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         <span data-short={t('feed')}>{t('fodderMeter', { n: stock.fodder })}</span>
         <progress max={1000} value={stock.fodder} aria-label={t('addFodder')} />
       </button>
-      <FarmPastureHazards hazards={hazards} busy={busy} poop={stock.poop} effects={effects} />
-      <FarmPastureEffect effect={effects.effect} />
+      <FarmPastureHazards
+        layout={layout}
+        hazards={hazards}
+        busy={busy}
+        poop={stock.poop}
+        effects={effects}
+      />
+      <FarmPastureEffect effect={effects.effect} finish={effects.finish} />
       <FarmPastureToolbar
         overlay={overlay}
         stock={stock}

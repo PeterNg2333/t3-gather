@@ -55,7 +55,7 @@ const pastureLayout = (
       }
     })
   }
-  return { pen: group('pen'), nest: group('nest'), cat }
+  return { pen: group('pen'), nest: group('nest'), cat, lift, span }
 }
 
 type PasturePlacement = ReturnType<typeof pastureLayout>[Enclosure][number]

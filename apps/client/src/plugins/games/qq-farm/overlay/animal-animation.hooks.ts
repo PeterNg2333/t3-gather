@@ -20,6 +20,30 @@ interface AnimationActor extends AnimatedAnimal {
   elapsedMs: number
   restMs: number
   pose: AnimalAnimation
+  painted?: AnimalAnimation
+}
+
+const paintPose = (actor: AnimationActor, pose: AnimalAnimation, state: string) => {
+  const { button, painted } = actor
+  if (painted?.x !== pose.x || painted.y !== pose.y)
+    button.style.translate = `${pose.x.toFixed(2)}px ${pose.y.toFixed(2)}px`
+  const depth = String(Math.round(actor.motion.anchorY + pose.y))
+  if (button.style.zIndex !== depth) button.style.zIndex = depth
+  if (painted?.facing !== pose.facing)
+    button.style.setProperty('--animal-facing', String(pose.facing))
+  if (painted?.frame !== pose.frame) {
+    button.style.setProperty('--animal-frame', String(pose.frame))
+    button.dataset.frame = String(pose.frame)
+  }
+  if (painted?.actionPose !== pose.actionPose)
+    button.style.setProperty('--animal-action-pose', String(pose.actionPose))
+  if (painted?.tilt !== pose.tilt)
+    button.style.setProperty('--animal-tilt', `${pose.tilt.toFixed(2)}deg`)
+  if (painted?.lift !== pose.lift)
+    button.style.setProperty('--animal-lift', `${pose.lift.toFixed(2)}px`)
+  if (painted?.sheet !== pose.sheet) button.dataset.animationSheet = pose.sheet
+  if (button.dataset.animationState !== state) button.dataset.animationState = state
+  actor.painted = pose
 }
 
 const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
@@ -51,6 +75,7 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
         elapsedMs,
         restMs: previous?.restMs ?? 0,
         pose: sameRoute ? previous.pose : animalAnimation(animal.motion, elapsedMs),
+        painted: previous?.button === button ? previous.painted : undefined,
       })
     }
     refresh.current?.()
@@ -61,14 +86,21 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let previousTime = performance.now()
     let frame: number | null = null
+    const world = root.current
+    let hovered: HTMLElement | null = null
+    let holdUntil = 0
+    const point = (event: PointerEvent) => {
+      hovered = event.target instanceof Element ? event.target.closest('[data-animal-id]') : null
+      holdUntil = performance.now() + 900
+    }
+    world?.addEventListener('pointermove', point)
+    world?.addEventListener('pointerdown', point)
     const paint = (deltaMs: number) => {
+      const frozen = reduced.matches || readViewActivity() !== 'active'
+      const hold = performance.now() < holdUntil ? hovered : null
       for (const actor of animalActors.values()) {
         const stopped =
-          reduced.matches ||
-          readViewActivity() !== 'active' ||
-          actor.paused ||
-          actor.button.matches(':hover') ||
-          actor.button.contains(document.activeElement)
+          frozen || actor.paused || actor.button === hold || !!actor.button.dataset.dragging
         const resting = actor.resting === true
         actor.elapsedMs = advanceAnimalTime(actor.elapsedMs, deltaMs, stopped || resting)
         actor.restMs = advanceAnimalTime(actor.restMs, deltaMs, stopped || !resting)
@@ -79,37 +111,32 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
           )
         else if (!stopped) actor.pose = animalAnimation(actor.motion, actor.elapsedMs)
         const pose = reduced.matches ? reducedMotionPose(actor.motion, resting) : actor.pose
-        actor.button.style.translate = `${pose.x.toFixed(3)}px ${pose.y.toFixed(3)}px`
-        actor.button.style.zIndex = String(Math.round(actor.motion.anchorY + pose.y))
-        actor.button.style.setProperty('--animal-facing', String(pose.facing))
-        actor.button.style.setProperty('--animal-frame', String(pose.frame))
-        actor.button.style.setProperty('--animal-action-pose', String(pose.actionPose))
-        actor.button.style.setProperty('--animal-tilt', `${pose.tilt.toFixed(3)}deg`)
-        actor.button.style.setProperty('--animal-lift', `${pose.lift.toFixed(3)}px`)
-        actor.button.dataset.frame = String(pose.frame)
-        actor.button.dataset.animationSheet = pose.sheet
-        actor.button.dataset.animationState = stopped ? 'paused' : resting ? 'resting' : pose.state
+        paintPose(actor, pose, stopped ? 'paused' : resting ? 'resting' : pose.state)
       }
     }
     const tick = (timestamp: number) => {
       frame = null
       paint(timestamp - previousTime)
       previousTime = timestamp
-      if (readViewActivity() === 'active' && !reduced.matches) frame = requestAnimationFrame(tick)
+      if (animalActors.size && readViewActivity() === 'active' && !reduced.matches)
+        frame = requestAnimationFrame(tick)
     }
     const resume = () => {
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
       previousTime = performance.now()
       paint(0)
-      if (readViewActivity() === 'active' && !reduced.matches) frame = requestAnimationFrame(tick)
+      if (animalActors.size && readViewActivity() === 'active' && !reduced.matches)
+        frame = requestAnimationFrame(tick)
     }
-    refresh.current = () => paint(0)
+    refresh.current = () => (frame === null ? resume() : paint(0))
     reduced.addEventListener('change', resume)
     const stopActivity = observeViewActivity(resume)
     return () => {
       if (frame !== null) cancelAnimationFrame(frame)
       reduced.removeEventListener('change', resume)
+      world?.removeEventListener('pointermove', point)
+      world?.removeEventListener('pointerdown', point)
       stopActivity()
       refresh.current = null
       animalActors.clear()

@@ -17,6 +17,7 @@ class FarmFieldView {
   private readonly terrain: Phaser.GameObjects.Image
   private readonly field: Phaser.GameObjects.Container
   private readonly effects: Phaser.GameObjects.Container
+  private effectsExpireAt = 0
   private snapshot: FarmUiSnapshot | null = null
   private readonly plots = new Map<
     number,
@@ -44,7 +45,7 @@ class FarmFieldView {
     if (ownerChanged) {
       this.selected = 0
       this.crops.clear()
-      this.effects.removeAll(true)
+      this.clearEffects()
     }
     this.snapshot = { ...snapshot }
     const farm = snapshot.roomState?.players[snapshot.ownerId]
@@ -55,6 +56,7 @@ class FarmFieldView {
       this.terrain.setDisplaySize(width, height)
     }
     if (!farm) {
+      this.clearEffects()
       this.field.removeAll(true)
       this.plots.clear()
       this.layoutSignature = ''
@@ -124,6 +126,7 @@ class FarmFieldView {
     if (changed) this.field.sort('depth')
   }
   tick(now: number): void {
+    if (this.effectsExpireAt && performance.now() >= this.effectsExpireAt) this.clearEffects()
     if (this.snapshot) this.render(this.snapshot, now)
   }
   moveSelection(index: number, now: number): void {
@@ -135,16 +138,43 @@ class FarmFieldView {
   get columns(): number {
     return this.layout.columns
   }
+  clearEffects(): void {
+    this.effectsExpireAt = 0
+    this.effects.removeAll(true)
+  }
   showFeedback(action: FarmAction, feedback: FarmActionFeedback): void {
-    if (!this.snapshot || !('plotIndex' in action)) return
+    if (!this.snapshot || feedback.tone === 'error') return
     const owner = 'ownerId' in action ? action.ownerId : this.me
     if (owner !== this.snapshot.ownerId) return
-    const pos = plotPosition(action.plotIndex, this.layout)
+    if (feedback.harvests) {
+      feedback.harvests.forEach(({ plotIndex, cropId, quantity }, order) => {
+        this.plotEffect({ type: 'harvest', plotIndex }, feedback, plotIndex, cropId, {
+          order,
+          quantity,
+        })
+      })
+    } else if ('plotIndex' in action) {
+      const crop =
+        action.type === 'plant' ? action.cropId : (this.crops.get(action.plotIndex) ?? null)
+      this.plotEffect(action, feedback, action.plotIndex, crop)
+    }
+  }
+  private plotEffect(
+    action: FarmAction,
+    feedback: FarmActionFeedback,
+    index: number,
+    crop: CropId | null,
+    harvest?: { order: number; quantity: number },
+  ): void {
+    if (!this.snapshot) return
+    const pos = plotPosition(index, this.layout)
+    this.effectsExpireAt = performance.now() + 2300
     playFarmEffect(this.scene, this.effects, action, feedback, {
       x: this.field.x + pos.x * this.field.scaleX,
       y: this.field.y + pos.y * this.field.scaleY,
       scale: this.layout.scale,
-      crop: action.type === 'plant' ? action.cropId : (this.crops.get(action.plotIndex) ?? null),
+      crop,
+      harvest,
       locale: this.snapshot.locale,
       texture: this.texture,
       reducedMotion: this.motion.matches,

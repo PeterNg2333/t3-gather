@@ -9,9 +9,11 @@ const BATCH_HANDLERS: FarmActionHandlers<'harvest-all' | 'plow-all' | 'care-all'
       (plot) => plot.unlocked && evaluatePlot(plot, context.now).stage === 'mature',
     )
     if (!plots.length) throw new Error('No mature crops are ready.')
-    for (const plot of plots)
-      FIELD_HANDLERS.harvest(context, { type: 'harvest', plotIndex: plot.index })
-    return { message: 'Harvested ' + plots.length + ' plots.', tone: 'success' }
+    const harvests = plots.flatMap(
+      (plot) =>
+        FIELD_HANDLERS.harvest(context, { type: 'harvest', plotIndex: plot.index }).harvests ?? [],
+    )
+    return { message: 'Harvested ' + plots.length + ' plots.', tone: 'success', harvests }
   },
   'plow-all': (context) => {
     const plots = context.self.plots.filter((plot) => plot.unlocked && plot.withered)

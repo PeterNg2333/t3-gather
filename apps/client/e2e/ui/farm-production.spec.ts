@@ -152,7 +152,17 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
     const cow = farm.getByRole('dialog', { name: 'Dairy cow', exact: true })
     await cow.getByRole('button', { name: 'Collect produce', exact: true }).click()
     await expect.poll(async () => record((await fixture.read()).production).milk).toBe(102)
-    await cow.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(cow).toBeHidden()
+    await expect(farm.locator('.farm-pasture-action-effect')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const pig = farm.locator('.farm-world-animal[data-species="pig"]')
+    await expect(pig).toHaveAttribute('data-draggable', 'true')
+    await pig.dragTo(farm.locator('.farm-enclosure-nest'))
+    await expect(pig).toHaveAttribute('data-ready', 'true')
+    await expect(farm.getByRole('dialog')).toHaveCount(0)
+    await pig.dragTo(farm.locator('.farm-enclosure-pen'))
+    await expect(pig).toHaveAttribute('data-ready', 'false')
+    await expect(farm.locator('[data-drag-home]')).toHaveCount(0)
     await fixture.update((state) => {
       const stock = record(state.production)
       const cow = objects(stock.animals).find((animal) => animal.species === 'cow')!
