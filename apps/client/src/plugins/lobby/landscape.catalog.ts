@@ -93,7 +93,11 @@ const paintLandscape = (cells: string[][]) => {
     for (let row = y; row < y + CHUNK_SIZE; row++) {
       for (let col = x; col < x + CHUNK_SIZE; col++) {
         const cell = terrainAt(col, row)
-        if (cell === TERRAIN.lawn || cells[row][col] === '#') continue
+        if (cell === TERRAIN.rock || cells[row][col] === '#') continue
+        if (cell === TERRAIN.lawn) {
+          cells[row][col] = 'a'
+          continue
+        }
         if (cell === TERRAIN.bamboo) {
           plants.push({
             id: `bamboo-${col}-${row}`,
@@ -102,7 +106,7 @@ const paintLandscape = (cells: string[][]) => {
             y: row,
             w: 1,
             h: 1,
-            solid: true,
+            layer: 'world',
           })
           continue
         }

@@ -1,4 +1,5 @@
 import { dressOffice } from './office-interior.helper.ts'
+import { drawArenaStage } from './arena-stage.helper.ts'
 import { drawLandscape } from './landscape.helper.ts'
 import type Phaser from 'phaser'
 import { LOBBY_LAYOUT } from '@/engine/scenes/lobby-layout.helper.ts'
@@ -126,6 +127,7 @@ const riverDelta = (scene: Phaser.Scene, size: number) => {
 
 const drawCampusPaths = (scene: Phaser.Scene, tileSize: number) => {
   drawLandscape(scene, tileSize)
+  drawArenaStage(scene, tileSize)
   riverDelta(scene, tileSize)
   deckTrim(scene, tileSize)
   creekMouth(scene, tileSize)

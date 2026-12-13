@@ -9,6 +9,25 @@ import {
 } from './art.manifest.ts'
 import { officeAppearance } from './appearance.catalog.ts'
 import { terraces } from './terraces.catalog.ts'
+import { STAGE } from '@/shared/lobby/arena/arena.helper.ts'
+import type { LobbyFloorChunk } from '@/shared/lobby/theme.dto.ts'
+
+const campusFloor = (chunk: LobbyFloorChunk): LobbyFloorChunk => {
+  if (!('asset' in chunk.asset) || chunk.asset.asset !== 'chunk-arena') return chunk
+  const { x, y, w, h } = STAGE
+  return {
+    ...chunk,
+    clip: [
+      {
+        x: x - chunk.x,
+        y: y - chunk.y,
+        w,
+        h,
+        source: { x: 7.2, y: 4.1, w: 3.6, h: 3.1 },
+      },
+    ],
+  }
+}
 
 const defaultSkin = defineSkin({
   kind: 'skin',
@@ -25,7 +44,7 @@ const defaultSkin = defineSkin({
     manifest: officeManifest,
     floor: { asset: 'tile-meadow' },
     floors: { ...officeFloors, 'floor-deck': { asset: 'floor-hall-hd' } },
-    chunks: [...terraces, ...officeChunks],
+    chunks: [...terraces, ...officeChunks.map(campusFloor)],
     wall: { asset: 'tile-meadow' },
     wallFace: { asset: 'tile-meadow' },
     wallHeight: 0,

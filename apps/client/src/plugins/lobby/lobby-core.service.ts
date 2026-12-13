@@ -224,9 +224,9 @@ abstract class LobbyCoreService {
       delete motion.mount
     }
     const arena = this.combat.step(previous, active, now)
-    if (active !== previous.active) {
-      if (!active) this.combat.reset()
-      this.store.setState({ projectile: active ? 'fire' : null })
+    if (previous.active && !active) {
+      this.combat.reset()
+      this.store.setState({ projectile: null })
     }
     const view = this.combat.view(now)
     session.presence.publishPosition(positionSampleFor(motion, arena, this.action, now))
@@ -372,7 +372,8 @@ abstract class LobbyCoreService {
 
   throwProjectile(target?: TilePoint): void {
     const { session, navigation } = this
-    const kind = this.get().projectile
+    const { projectile, arena } = this.get()
+    const kind = projectile ?? (arena.active && !target ? 'fire' : null)
     if (!session || !navigation || !kind || this.inputBlocked) return
     if (this.combat.isFrozen(session.presence.now())) return
     const origin = { x: navigation.state.px, y: navigation.state.py }

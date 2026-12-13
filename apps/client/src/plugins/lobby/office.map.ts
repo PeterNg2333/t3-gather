@@ -1,5 +1,4 @@
 import { paintLandscape } from './landscape.catalog.ts'
-import { ARENA, ARENA_ROWS } from '@/shared/lobby/arena/arena.helper.ts'
 import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import {
@@ -56,9 +55,6 @@ const officeMap = (): LobbyLayout => {
       cells[row].fill(symbol, x, x + w)
     }
   }
-  ARENA_ROWS.forEach((row, index) => {
-    cells[ARENA.y + index].splice(ARENA.x, row.length, ...row)
-  })
   const desks: LobbyObject[] = OFFICE_DESK_SPECS.flatMap((desk) => [
     {
       id: desk.id,

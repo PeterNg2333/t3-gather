@@ -11,9 +11,9 @@ const foyerMat = (scene: Phaser.Scene) =>
     for (let x = 22; x <= 252; x += 4) {
       g.fillStyle(0xc9dfc2, 0.06).fillRect(x, 17, 2, 56)
     }
-    for (let i = -3; i <= 3; i++) {
+    for (const i of [-3, -2, 2, 3]) {
       const cx = 136 + i * 31
-      const r = i === 0 ? 19 : Math.abs(i) === 1 ? 10 : 5
+      const r = Math.abs(i) === 2 ? 10 : 5
       g.fillStyle(0xf1d9ae, 0.92)
         .fillTriangle(cx - r, 45, cx, 45 - r, cx + r, 45)
         .fillTriangle(cx - r, 45, cx, 45 + r, cx + r, 45)
@@ -43,11 +43,22 @@ const dressOffice = (scene: Phaser.Scene, tile: number) => {
     .image(24 * tile, 9.91 * tile, foyerMat(scene))
     .setDisplaySize(4.38 * tile, 1.35 * tile)
     .setDepth(LOBBY_LAYOUT.depth.decorBase)
-  for (const x of [22.15, 25.85]) {
+  scene.add
+    .text(24 * tile, 9.91 * tile, '777', {
+      fontFamily: 'Georgia, serif',
+      fontSize: '24px',
+      fontStyle: 'bold',
+      resolution: 2,
+      color: '#ffe0a8',
+    })
+    .setOrigin(0.5)
+    .setScale(tile / 48)
+    .setDepth(LOBBY_LAYOUT.depth.decorBase + 0.01)
+  for (const x of [21.55, 26.45]) {
     scene.add
       .image(x * tile, 11.44 * tile, porchLight(scene))
       .setDisplaySize(tile, tile)
-      .setDepth(sortDepth(13))
+      .setDepth(sortDepth(13.44))
   }
 }
 

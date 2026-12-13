@@ -85,11 +85,19 @@ class LobbyDecorLayer {
     }
   }
 
-  fitLabels(): void {
+  fitLabels(player?: { px: number; py: number }): void {
     const { worldView: view, zoom, width } = this.scene.cameras.main
     const top = view.top + (width < 640 ? 39 : 52) / zoom
     const bottom = view.bottom - 72 / zoom
     for (const label of this.labels) {
+      if (player && !this.signs.has(label)) {
+        const gapX = Math.abs(label.x - (player.px + 0.5) * this.tileSize) - label.displayWidth / 2
+        const gapY = Math.abs(label.y - player.py * this.tileSize) - label.displayHeight / 2
+        if (gapX < this.tileSize * 1.5 && gapY < this.tileSize * 1.2) {
+          label.setVisible(false)
+          continue
+        }
+      }
       const dx = Math.min(label.x - view.left, view.right - label.x) - label.displayWidth / 2
       const dy = Math.min(label.y - top, bottom - label.y) - label.displayHeight / 2
       const margin = Math.min(dx, dy) * zoom

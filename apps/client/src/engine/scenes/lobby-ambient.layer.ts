@@ -9,6 +9,7 @@ import { createLandmarks } from './lobby-landmarks.helper.ts'
 
 interface RustleMote {
   sprite: Phaser.GameObjects.Image
+  flattened: Phaser.GameObjects.Image
   vx: number
   vy: number
   ageMs: number
@@ -67,7 +68,7 @@ class LobbyAmbientLayer {
     this.updateFootsteps(entities)
     this.updateRustles(deltaMs)
     this.updateBreeze(deltaMs)
-    this.updateGlowsAndCanopies()
+    this.updateGlowsAndCanopies(entities.find((entity) => entity.isSelf))
   }
 
   destroy(): void {
@@ -75,7 +76,10 @@ class LobbyAmbientLayer {
     this.meadow = undefined
     this.landmarks?.destroy()
     this.landmarks = undefined
-    for (const mote of this.rustles) mote.sprite.destroy()
+    for (const mote of this.rustles) {
+      mote.sprite.destroy()
+      mote.flattened.destroy()
+    }
     for (const petal of this.breeze) petal.sprite.destroy()
     for (const glow of this.glows) glow.sprite.destroy()
     this.rustles.length = 0
@@ -133,12 +137,26 @@ class LobbyAmbientLayer {
 
   private populateRustlePool(): void {
     const { rustlePoolSize, textures } = AMBIENT_CONFIG
+    const key = ensureDrawnTexture(this.scene, 'lobby:pressed-grass', 64, 32, (art) => {
+      art.fillStyle(0x344935, 0.18).fillEllipse(32, 18, 49, 18)
+      for (let i = 0; i < 14; i++) {
+        const x = 16 + ((i * 11) % 32)
+        const y = 12 + ((i * 7) % 13)
+        const dx = x < 32 ? -12 : 12
+        art.fillStyle(i % 3 ? 0x455e2a : 0xfff5be, 0.54).fillTriangle(x, y, x, y + 3, x + dx, y - 4)
+      }
+    })
     for (let index = 0; index < rustlePoolSize; index += 1) {
       const sprite = this.scene.add
         .image(-100, -100, textures.mote)
         .setVisible(false)
         .setDepth(LOBBY_LAYOUT.depth.sortBase + this.world.height + 0.5)
-      this.rustles.push({ sprite, vx: 0, vy: 0, ageMs: 0, lifeMs: 0 })
+      const flattened = this.scene.add
+        .image(-100, -100, key)
+        .setVisible(false)
+        .setScale(this.tileSize / 64)
+        .setDepth(LOBBY_LAYOUT.depth.decorBase - 0.3)
+      this.rustles.push({ sprite, flattened, vx: 0, vy: 0, ageMs: 0, lifeMs: 0 })
     }
   }
 
@@ -148,6 +166,7 @@ class LobbyAmbientLayer {
     this.rustleCursor += 1
     mote.ageMs = 0
     mote.lifeMs = AMBIENT_CONFIG.rustleLifeMs
+    mote.flattened.setPosition(worldX, worldY).setAlpha(1).setVisible(true)
     mote.vx = direction * (0.02 + (this.rustleCursor % 3) * 0.008)
     mote.vy = -(0.028 + (this.rustleCursor % 2) * 0.012)
     mote.sprite
@@ -168,9 +187,10 @@ class LobbyAmbientLayer {
       const previous = this.lastTiles.get(entity.id)
       this.lastTiles.set(entity.id, key)
       if (!previous || previous === key || !entity.motion.moving) continue
-      if (this.world.floorAt(tileX, tileY) !== AMBIENT_CONFIG.meadowFloor) continue
-      const worldX = (entity.motion.px + 0.5) * this.tileSize
-      const worldY = (entity.motion.py + 0.92) * this.tileSize
+      const floor = this.world.floorAt(tileX, tileY)
+      if (floor !== AMBIENT_CONFIG.meadowFloor && floor !== 'floor-lawn') continue
+      const worldX = (tileX + 0.5) * this.tileSize
+      const worldY = (tileY + 0.8) * this.tileSize
       this.emitRustle(
         worldX,
         worldY,
@@ -190,9 +210,11 @@ class LobbyAmbientLayer {
       if (mote.ageMs >= mote.lifeMs) {
         mote.lifeMs = 0
         mote.sprite.setVisible(false)
+        mote.flattened.setVisible(false)
         continue
       }
       const progress = mote.ageMs / mote.lifeMs
+      mote.flattened.setAlpha(1 - progress * progress)
       mote.vy += 0.00009 * deltaMs
       mote.sprite.setPosition(mote.sprite.x + mote.vx * deltaMs, mote.sprite.y + mote.vy * deltaMs)
       mote.sprite.setAlpha(Math.max(0, 1 - progress)).setRotation(progress * 3.2)
@@ -224,12 +246,18 @@ class LobbyAmbientLayer {
     }
   }
 
-  private updateGlowsAndCanopies(): void {
+  private updateGlowsAndCanopies(player?: LobbyEntity): void {
     for (const glow of this.glows) {
       const wave = Math.sin(this.elapsed * AMBIENT_CONFIG.glowSpeed + glow.phase)
       glow.sprite.setAlpha(glow.baseAlpha + wave * 0.11)
     }
+    const feet = player ? (player.motion.py + 1) * this.tileSize : Infinity
+    const center = player ? (player.motion.px + 0.5) * this.tileSize : Infinity
     this.swaying.forEach((sprite, index) => {
+      const dx = sprite.displayWidth / 2 + this.tileSize * 0.35 - Math.abs(center - sprite.x)
+      const dy = Math.min(sprite.y - feet, feet - sprite.y + sprite.displayHeight)
+      const cover = dx > 0 && dy > 0 ? Math.min(1, (Math.min(dx, dy) * 2) / this.tileSize) : 0
+      sprite.setAlpha(1 - 0.72 * cover)
       sprite.setRotation(
         Math.sin(this.elapsed * AMBIENT_CONFIG.canopySpeed + index * 1.7) *
           AMBIENT_CONFIG.canopyAngle,
