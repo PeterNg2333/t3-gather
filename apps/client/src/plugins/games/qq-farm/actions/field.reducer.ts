@@ -142,6 +142,7 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
             : summary,
       tone: 'success',
       floatingText: `+${harvested} ${crop.name}`,
+      harvests: [{ plotIndex: action.plotIndex, cropId, quantity: harvested }],
       plotIndex: action.plotIndex,
     }
   },

@@ -39,7 +39,7 @@ const requireAnimal = (animals: PastureAnimalSlot[], id: string): PastureAnimalS
   if (!animal) throw new Error('This pasture animal is no longer here.')
   return animal
 }
-const collectAnimal = (context: FarmActionContext, animalId: string): number => {
+const collectAnimal = (context: FarmActionContext, animalId: string) => {
   const { farm, stock } = pastureFor(context)
   const animal = requireAnimal(stock.animals, animalId)
   const spec = ANIMAL_CATALOG[animal.species]
@@ -67,7 +67,7 @@ const collectAnimal = (context: FarmActionContext, animalId: string): number => 
     context.player,
     'Collected ' + quantity + ' ' + spec.byproductId + '.',
   )
-  return quantity
+  return { animalId, product: spec.byproductId, quantity }
 }
 type PastureAction =
   | 'buy-animal'
@@ -134,16 +134,21 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     stock.fodder += amount
     return { message: 'Fodder added.', tone: 'success' }
   },
-  'collect-pasture': (context, { animalId }) => ({
-    message: 'Collected ' + collectAnimal(context, animalId) + ' pasture items.',
-    tone: 'success',
-  }),
+  'collect-pasture': (context, { animalId }) => {
+    const reward = collectAnimal(context, animalId)
+    return {
+      message: 'Collected ' + reward.quantity + ' pasture items.',
+      tone: 'success',
+      pastureRewards: [reward],
+    }
+  },
   'collect-all-pasture': (context) => {
     const { stock } = pastureFor(context)
     const ids = stock.animals.filter((animal) => animal.readyBatches > 0).map((animal) => animal.id)
     if (!ids.length) throw new Error('No pasture produce is ready.')
-    const quantity = ids.reduce((total, id) => total + collectAnimal(context, id), 0)
-    return { message: 'Collected ' + quantity + ' pasture items.', tone: 'success' }
+    const pastureRewards = ids.map((id) => collectAnimal(context, id))
+    const quantity = pastureRewards.reduce((total, reward) => total + reward.quantity, 0)
+    return { message: 'Collected ' + quantity + ' pasture items.', tone: 'success', pastureRewards }
   },
   'harvest-animal': (context, { animalId }) => {
     const { farm, stock } = pastureFor(context)
@@ -161,7 +166,11 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     )
     stock.animals = stock.animals.filter((entry) => entry.id !== animalId)
     stock.cow = stock.animals.some((entry) => entry.species === 'cow')
-    return { message: 'Harvested ' + spec.name + '.', tone: 'success' }
+    return {
+      message: 'Harvested ' + spec.name + '.',
+      tone: 'success',
+      pastureRewards: [{ animalId, product: 'coin', quantity: spec.wholeHarvestCoins }],
+    }
   },
   'steal-pasture': (context, { ownerId, animalId }) => {
     if (ownerId === context.player.uid) throw new Error('Collect your own pasture instead.')
@@ -179,7 +188,11 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     animal.stolenCount = (animal.stolenCount ?? 0) + 1
     animal.stolenBySeats = withSeat(animal.stolenBySeats, context.self.seat)
     grantXp(context.self, 2, context.now, context.player, 'pasture')
-    return { message: 'Stole one pasture item.', tone: 'success' }
+    return {
+      message: 'Stole one pasture item.',
+      tone: 'success',
+      pastureRewards: [{ animalId, product: spec.byproductId, quantity: 1 }],
+    }
   },
   'swat-mosquito': (context, { ownerId }) => {
     const { farm, stock } = pastureFor(context, ownerId)

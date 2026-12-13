@@ -309,6 +309,7 @@
 }
 .farm-canvas .farm-animal-sprite > img {
   display: block;
+  will-change: transform;
   width: 800%;
   max-width: none;
   height: 100%;

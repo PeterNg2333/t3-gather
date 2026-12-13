@@ -17,9 +17,17 @@ const useFarmOverlay = (runtime: FarmRuntime) => {
   const own = snapshot.ownerId === runtime.me.uid
   const selectedPlot =
     panel.plotIndex === undefined ? undefined : viewedFarm?.plots[panel.plotIndex]
-  const close = (): void => setPanel({ name: null })
-  const open = (name: FarmPanel): void =>
+  const close = (): void => {
+    if (panel.name === 'pasture' || panel.name === 'workshop') setNotice(null)
+    setPanel({ name: null })
+  }
+  const open = (name: FarmPanel): void => {
+    if (name === 'pasture' || name === 'workshop') {
+      setNotice(null)
+      selectTool(own ? 'smart' : 'steal')
+    }
     setPanel({ name: name === 'log' && !own ? 'friends' : name })
+  }
   const dispatch = (action: FarmAction): void => runtime.channel.emit('farm:dispatch', { action })
   const selectTool = (tool: FarmTool): void => runtime.channel.emit('farm:set-tool', { tool })
   const plant = (cropId: CropId): void => {

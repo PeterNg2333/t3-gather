@@ -56,6 +56,7 @@ test('the gait clock freezes for pause, selection, pointer focus and reduced mot
   const pose = animalAnimation(motion, time)
   expect(animalAnimation(motion, advanceAnimalTime(time, 100, true))).toEqual(pose)
   expect(advanceAnimalTime(time, 16, false)).toBe(time + 16)
+  expect(advanceAnimalTime(time, 550, false)).toBe(time + 550)
   expect(advanceAnimalTime(time, -20, false)).toBe(time)
   expect(advanceAnimalTime(time, Number.NaN, false)).toBe(time)
   expect(advanceAnimalTime(Number.NaN, 16, true)).toBe(0)

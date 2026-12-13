@@ -489,6 +489,8 @@ type FarmAction =
 interface FarmActionFeedback {
   message: string
   tone: FarmTone
+  harvests?: readonly { plotIndex: number; cropId: CropId; quantity: number }[]
+  pastureRewards?: readonly { animalId: string; product: ByproductId | 'coin'; quantity: number }[]
   floatingText?: string
   plotIndex?: number
   bittenByDog?: boolean

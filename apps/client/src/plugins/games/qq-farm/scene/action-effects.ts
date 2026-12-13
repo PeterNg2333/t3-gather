@@ -18,6 +18,7 @@ interface EffectOptions {
   locale: FarmLocale
   texture(asset: FarmAssetKey): string
   reducedMotion: boolean
+  harvest?: { order: number; quantity: number }
 }
 const PRIMARY_ACTION_LABELS: Partial<Record<FarmAction['type'], FarmTextKey>> = {
   plant: 'planted',
@@ -49,6 +50,9 @@ const ACTION_COLORS: Partial<Record<FarmAction['type'], number>> = {
   spray: 0xc7f2be,
 }
 
+const riseAfter = (hold: number) => (progress: number) =>
+  1 - (1 - Math.max(0, (progress - hold) / (1 - hold))) ** 3
+
 class FarmActionEffect {
   private readonly options: EffectOptions
 
@@ -63,12 +67,16 @@ class FarmActionEffect {
   }
 
   private animate(
-    object: Phaser.GameObjects.GameObject,
+    object: Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible,
     config: Omit<Phaser.Types.Tweens.TweenBuilderConfig, 'targets'>,
   ): void {
+    const stagger = this.options.reducedMotion ? 0 : (this.options.harvest?.order ?? 0) * 40
+    if (stagger) object.setVisible(false)
     const tween = this.scene.tweens.add({
       ...config,
+      delay: (typeof config.delay === 'number' ? config.delay : 0) + stagger,
       targets: object,
+      onStart: () => object.setVisible(true),
       onComplete: () => object.destroy(),
     })
     object.once('destroy', () => tween.remove())
@@ -77,7 +85,8 @@ class FarmActionEffect {
   private label(): string {
     const { action, feedback, options } = this
     if (action.type === 'harvest' && options.crop) {
-      const amount = feedback.floatingText?.match(/\d+/)?.[0] ?? ''
+      const amount = options.harvest?.quantity ?? feedback.floatingText?.match(/\d+/)?.[0] ?? ''
+      if ((feedback.harvests?.length ?? 0) > 1) return '+' + amount
       return '+' + amount + ' ' + cropName(options.locale, options.crop)
     }
     const primary = PRIMARY_ACTION_LABELS[action.type]
@@ -104,9 +113,8 @@ class FarmActionEffect {
     this.animate(popup, {
       y: reducedMotion ? popup.y : popup.y - 42,
       alpha: 0,
-      delay: 500,
-      duration: reducedMotion ? 150 : 850,
-      ease: 'Cubic.easeOut',
+      duration: reducedMotion ? 650 : 1350,
+      ease: riseAfter(reducedMotion ? 0.77 : 0.37),
     })
   }
 
@@ -139,12 +147,7 @@ class FarmActionEffect {
   private animateActionSprite(): void {
     const { scene, layer, action, options } = this
     const { x, y, scale, texture } = options
-    const harvesting = action.type === 'harvest' || action.type === 'steal'
-    const asset: FarmAssetKey = harvesting
-      ? options.crop
-        ? (`${options.crop}-${`${options.crop}-harvest` in FARM_ASSET_URLS ? 'harvest' : 'mature'}` as FarmAssetKey)
-        : 'basket'
-      : (ACTION_ASSETS[action.type] ?? 'state-fertilizer')
+    const asset = ACTION_ASSETS[action.type] ?? 'state-fertilizer'
     const sprite =
       action.type === 'plant'
         ? scene.add
@@ -155,11 +158,11 @@ class FarmActionEffect {
             .setDisplaySize(44 * scale, 44 * scale)
             .setAngle(-25)
     layer.add(sprite)
-    const motion = harvesting
-      ? { x: x + 55 * scale, y: y - 110 * scale, angle: 18, ease: 'Back.easeIn' }
-      : { x, y: y - 5, angle: 30, ease: 'Cubic.easeIn' }
     this.animate(sprite, {
-      ...motion,
+      x,
+      y: y - 5,
+      angle: 30,
+      ease: 'Cubic.easeIn',
       alpha: 0,
       delay: 80,
       duration: 750,
@@ -169,33 +172,39 @@ class FarmActionEffect {
   private catchHarvest(): void {
     const { scene, layer, options } = this
     const { x, y, scale, texture } = options
+    const batch = (this.feedback.harvests?.length ?? 0) > 1
+    const offset = (batch ? 32 : 58) * scale
     const basket = scene.add
-      .image(x + 64 * scale, y - 78 * scale, texture('basket'))
-      .setDisplaySize(42 * scale, 42 * scale)
+      .image(x + offset, y - 34 * scale, texture('basket'))
+      .setDisplaySize((batch ? 34 : 48) * scale, (batch ? 34 : 48) * scale)
     layer.add(basket)
     this.animate(basket, {
-      y: y - 91 * scale,
+      y: y - 56 * scale,
       alpha: 0,
-      delay: 500,
-      duration: 600,
-      ease: 'Sine.easeOut',
+      duration: 1070,
+      ease: riseAfter(0.67),
     })
     if (!options.crop) return
     const asset =
       `${options.crop}-${`${options.crop}-harvest` in FARM_ASSET_URLS ? 'harvest' : 'mature'}` as FarmAssetKey
-    for (let index = 0; index < 3; index++) {
+    const count = batch ? 1 : 3
+    for (let index = 0; index < count; index++) {
+      const spread = batch ? 0 : index - 1
       const crop = scene.add
-        .image(x + (index - 1) * 14 * scale, y - 18 * scale, texture(asset))
-        .setDisplaySize(25 * scale, 25 * scale)
+        .image(x + spread * 14 * scale, y - 18 * scale, texture(asset))
+        .setDisplaySize(32 * scale, 32 * scale)
       layer.add(crop)
       this.animate(crop, {
-        x: x + 64 * scale,
-        y: y - 78 * scale,
-        angle: (index - 1) * 25,
-        alpha: 0,
+        x: x + offset,
+        angle: spread * 25,
+        onUpdate: () => {
+          const t = (crop.x - x - spread * 14 * scale) / (offset - spread * 14 * scale)
+          crop.y = y - (18 + 24 * t + 4 * t * (1 - t) * (batch ? 40 : 72)) * scale
+          crop.alpha = Math.min(1, (1 - t) * 6)
+        },
         delay: index * 90,
         duration: 580,
-        ease: 'Back.easeIn',
+        ease: 'Linear',
       })
     }
   }
@@ -221,9 +230,9 @@ class FarmActionEffect {
       duration: 650,
       ease: 'Sine.easeOut',
     })
-    this.scatterParticles(action.type === 'water', color)
-    this.animateActionSprite()
+    if ((feedback.harvests?.length ?? 0) < 2) this.scatterParticles(action.type === 'water', color)
     if (action.type === 'harvest' || action.type === 'steal') this.catchHarvest()
+    else this.animateActionSprite()
   }
 }
 
