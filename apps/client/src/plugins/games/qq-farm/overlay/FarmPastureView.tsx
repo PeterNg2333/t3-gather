@@ -37,8 +37,8 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const effects = usePastureEffects({ overlay, stock, hazards, busy, root: animationRoot })
   useEffect(
     () =>
-      overlay.channel.on('farm:feedback', ({ result }) => {
-        if (!result.pastureRewards) return
+      overlay.channel.on('farm:feedback', ({ action, result }) => {
+        if (action.type === 'steal-pasture' || !result.pastureRewards) return
         select((current) =>
           current?.kind === 'animal' &&
           result.pastureRewards?.some((reward) => reward.animalId === current.id)

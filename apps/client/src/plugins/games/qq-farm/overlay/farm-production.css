@@ -2356,6 +2356,27 @@
   .farm-animal-tools strong {
     font-size: 13px;
   }
+  @media (max-height: 360px) {
+    .farm-animal-offer {
+      min-height: 0;
+    }
+    .farm-animal-offer img {
+      height: 56px;
+    }
+    .farm-animal-offer > span {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px 8px;
+    }
+    .farm-animal-offer b {
+      grid-column: auto;
+      margin-bottom: 0;
+    }
+    .farm-animal-limit {
+      grid-column: 1 / -1;
+    }
+  }
 }
 @media (max-height: 480px) {
   .farm-modal .farm-modal-header {
