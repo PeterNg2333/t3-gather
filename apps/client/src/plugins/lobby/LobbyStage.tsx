@@ -9,10 +9,10 @@ const ABOVE_CHAT = 'bottom-[max(78px,calc(70px+env(safe-area-inset-bottom)))]'
 const OFFICE_EDGE =
   'pointer-events-none absolute inset-x-3 flex items-center justify-between gap-2 text-xs text-white ' +
   ABOVE_CHAT +
-  ' [@container(width<401px)]:bottom-[max(66px,calc(58px+env(safe-area-inset-bottom)))]' +
-  ' @[1056px]:bottom-[max(18px,calc(6px+env(safe-area-inset-bottom)))]'
+  ' [@media(width<=400px),(height<=225px)]:bottom-[max(66px,calc(58px+env(safe-area-inset-bottom)))]' +
+  ' @6xl:bottom-[max(18px,calc(6px+env(safe-area-inset-bottom)))]'
 const OFFICE_INFO =
-  'min-w-0 max-w-[min(42%,24rem)] rounded-xl bg-black/65 px-1.5 py-2 text-[11px] @[370px]:px-3 @[370px]:text-xs @[1056px]:max-w-[min(26rem,calc(50%-380px))]'
+  'min-w-0 max-w-[clamp(12rem,42%,24rem)] rounded-xl bg-black/65 px-1.5 py-2 text-[11px] wrap-anywhere @[370px]:px-3 @[370px]:text-xs @6xl:max-w-[min(26rem,calc(50%-380px))]'
 const COMPUTER_PANEL =
   'absolute right-3 flex max-w-[min(18rem,calc(100%-140px))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl'
 const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
@@ -80,7 +80,7 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
     }
   }, [ctx, lobby, layoutRevision])
   return (
-    <div className="relative h-full w-full">
+    <div className="@container relative h-full w-full">
       <div
         ref={container}
         aria-label="Office floor"

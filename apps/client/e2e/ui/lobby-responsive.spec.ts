@@ -146,6 +146,7 @@ for (const viewport of [
 }
 
 for (const viewport of [
+  { width: 1280, height: 480 },
   { width: 900, height: 500 },
   { width: 640, height: 480 },
   { width: 390, height: 320 },
@@ -153,7 +154,7 @@ for (const viewport of [
 ]) {
   test(`compact controls are enlarged and status clears chat at ${viewport.width}x${viewport.height}`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize(viewport)
     await signInAs(page, 'carol')
     await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
@@ -183,6 +184,17 @@ for (const viewport of [
       overlaps,
       `Office status ${JSON.stringify(status)} overlaps chat ${JSON.stringify(bar)}`,
     ).toBe(false)
+    await page.screenshot({ path: testInfo.outputPath(`office-status-${viewport.width}.png`) })
+    const spaced = await officeStatus.evaluate((element) => {
+      const original = element.style.letterSpacing
+      element.style.letterSpacing = '0.05em'
+      const box = element.getBoundingClientRect()
+      const card = element.parentElement!.getBoundingClientRect()
+      element.style.letterSpacing = original
+      return { height: box.height, fits: box.left >= card.left && box.right <= card.right }
+    })
+    expect(spaced.height, 'wider text still fits on one line').toBeLessThanOrEqual(20)
+    expect(spaced.fits, 'the full coordinates stay inside the status card').toBe(true)
   })
 }
 
