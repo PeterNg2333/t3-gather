@@ -8,6 +8,7 @@ import type { LobbyService } from './lobby.service.ts'
 import { RESIDENT_NPCS, RESIDENT_RULES, type ResidentNpc } from './resident-npcs.catalog.ts'
 import { residentMotion, residentPatrol } from './resident-patrol.helper.ts'
 import { ResidentNpcDialog } from './ResidentNpcDialog.tsx'
+import { ResidentAvatars } from './resident-avatars.layer.ts'
 
 interface ResidentView {
   resident: ResidentNpc
@@ -24,6 +25,7 @@ interface ResidentView {
 class ResidentNpcs {
   private readonly views: ResidentView[]
   private talkingId: string | null = null
+  private readonly avatars: ResidentAvatars
 
   constructor(
     scene: Phaser.Scene,
@@ -32,6 +34,7 @@ class ResidentNpcs {
     private readonly ctx: KernelContext,
     private readonly lobby: LobbyService,
   ) {
+    this.avatars = new ResidentAvatars(scene, tileSize, ctx)
     this.views = RESIDENT_NPCS.map((resident) => ({
       resident,
       path: residentPatrol(world, resident.route),
@@ -66,10 +69,10 @@ class ResidentNpcs {
     }))
   }
 
-  update(now: number): LobbyEntity[] {
+  update(now: number): void {
     const chatting = this.ctx.host.getState().modal?.id === RESIDENT_RULES.modalId
     const team = this.ctx.team.get()
-    return this.views.flatMap((view, index) => {
+    const entities: LobbyEntity[] = this.views.flatMap((view, index) => {
       const paused = chatting && this.talkingId === view.resident.id
       this.move(view, now, index, paused)
       this.draw(view, now)
@@ -84,6 +87,7 @@ class ResidentNpcs {
         },
       ]
     })
+    this.avatars.sync(entities)
   }
 
   private move(view: ResidentView, now: number, index: number, paused: boolean): void {
@@ -192,6 +196,7 @@ class ResidentNpcs {
 
   destroy(): void {
     if (this.ctx.host.getState().modal?.id === RESIDENT_RULES.modalId) this.ctx.host.closeModal()
+    this.avatars.destroy()
     for (const view of this.views) {
       view.frame.destroy()
       view.tag.destroy()

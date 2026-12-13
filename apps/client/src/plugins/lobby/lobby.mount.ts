@@ -60,7 +60,8 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     onFrame: (delta) => {
       lobby.update(delta, input?.direction() ?? null)
       const now = ctx.session.get()?.presence.now() ?? 0
-      scene.setEntities([...lobby.get().entities, ...(residents?.update(now) ?? [])])
+      scene.setEntities(lobby.get().entities)
+      residents?.update(now)
       container.dataset.npcs = residents?.positions() ?? '[]'
       container.dataset.sceneReady = 'true'
     },
