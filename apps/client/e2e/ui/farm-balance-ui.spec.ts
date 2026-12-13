@@ -50,6 +50,7 @@ test('market confirms purchases, seeds plant repeatedly, and real pond fish swim
     confirm = market.getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
     await confirm.getByRole('spinbutton', { name: 'Quantity', exact: true }).fill('2')
     await confirm.getByRole('button', { name: 'Buy', exact: true }).click()
+    await expect(market.locator('.farm-toast')).toBeInViewport({ ratio: 1 })
     await expect.poll(async () => record((await fixture.read()).seeds).radish).toBe(held + 2)
     await page.screenshot({ path: 'output/playwright/farm-balance-market.png' })
     await market.getByRole('button', { name: 'Close', exact: true }).click()

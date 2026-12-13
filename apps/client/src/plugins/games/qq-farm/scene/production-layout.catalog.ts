@@ -9,23 +9,23 @@ const FARM_CHROME = {
   compact: { hudWidth: 580, hudHeight: 60, toolsWidth: 1100, toolsHeight: 88 },
 } as const
 const PASTURE_FLOOR = { left: 135, right: 1150, top: 280, bottom: 540 } as const
-const PASTURE_CAT = { x: 905, y: 340, size: 56 } as const
+const PASTURE_CAT = { x: 914, y: 340, size: 56 } as const
 const PASTURE_ANCHORS: Record<Enclosure, readonly WorldPoint[]> = {
   pen: [
-    { x: 260, y: 405 },
-    { x: 620, y: 420 },
-    { x: 1000, y: 410 },
-    { x: 400, y: 515 },
-    { x: 750, y: 480 },
-    { x: 1040, y: 520 },
+    { x: 584, y: 514 },
+    { x: 911, y: 518 },
+    { x: 285, y: 500 },
+    { x: 410, y: 526 },
+    { x: 760, y: 502 },
+    { x: 1040, y: 508 },
   ],
   nest: [
-    { x: 430, y: 380 },
-    { x: 820, y: 390 },
-    { x: 550, y: 430 },
-    { x: 230, y: 490 },
-    { x: 580, y: 520 },
-    { x: 900, y: 510 },
+    { x: 503, y: 382 },
+    { x: 777, y: 390 },
+    { x: 1051, y: 378 },
+    { x: 229, y: 392 },
+    { x: 640, y: 397 },
+    { x: 366, y: 378 },
   ],
 }
 const MACHINE_ANCHORS: readonly WorldPoint[] = [

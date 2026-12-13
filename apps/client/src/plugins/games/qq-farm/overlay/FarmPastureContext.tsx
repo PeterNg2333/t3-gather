@@ -187,10 +187,14 @@ const FarmEnclosureCare = ({
   const { t } = useFarmLocale()
   const current = enclosure === 'nest' ? stock.nestLevel : stock.penLevel
   const upgrade = ENCLOSURE_UPGRADES[enclosure][current]
+  const levelLocked =
+    upgrade &&
+    overlay.viewedFarm &&
+    getProgress(overlay.viewedFarm, 'pasture').level < upgrade.level
   const reason =
     overlay.snapshot.busy || !overlay.viewedFarm
       ? t('actionBusy')
-      : upgrade && getProgress(overlay.viewedFarm, 'pasture').level < upgrade.level
+      : levelLocked
         ? t('requiresPastureLevel', { n: upgrade.level })
         : upgrade && overlay.viewedFarm.coins < upgrade.cost
           ? t('notEnoughCoins')
@@ -199,7 +203,11 @@ const FarmEnclosureCare = ({
     <div className="farm-enclosure-upgrade">
       {upgrade ? (
         <>
-          <p>{t('pastureLevelCost', { level: upgrade.level, n: upgrade.cost })}</p>
+          <p>
+            {levelLocked && !overlay.snapshot.busy
+              ? t('rewardCoins', { n: upgrade.cost })
+              : t('pastureLevelCost', { level: upgrade.level, n: upgrade.cost })}
+          </p>
           {overlay.own && (
             <button
               type="button"

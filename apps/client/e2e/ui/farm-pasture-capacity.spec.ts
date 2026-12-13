@@ -3,6 +3,38 @@ import { openFarm } from '#e2e/support/farm.ts'
 import { farmFixture, populateFarm, record, objects } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
+test('a full pasture keeps each animal and the cat clickable between the mobile controls', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  try {
+    await fixture.update((state) => populateFarm(state))
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    const animals = farm.locator('.farm-world-animal')
+    await expect(animals).toHaveCount(13)
+    for (const animal of await animals.all()) {
+      await animal.click()
+      const selected = (await animal.getAttribute('data-species'))
+        ? 'data-selected'
+        : 'aria-pressed'
+      await expect(animal).toHaveAttribute(selected, 'true')
+      await expect(farm.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(farm.getByRole('dialog')).toHaveCount(0)
+    }
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
+
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 390, height: 320 },
@@ -37,10 +69,21 @@ for (const viewport of [
       await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
       const badge = farm.locator('.farm-enclosure-nest')
       await expect(badge).toHaveText('Nest · 4/2')
+      if (viewport.width < 500) {
+        const penButton = (await farm.locator('.farm-enclosure-pen').boundingBox())!
+        const nestButton = (await badge.boundingBox())!
+        const profile = (await farm.locator('.farm-profile-card').boundingBox())!
+        const wallet = (await farm.locator('.farm-wallet').boundingBox())!
+        expect(penButton.x + penButton.width).toBeLessThanOrEqual(profile.x)
+        expect(wallet.x + wallet.width).toBeLessThanOrEqual(nestButton.x)
+      }
       for (const used of [4, 3, 2]) {
         await badge.click()
         const shop = farm.getByRole('dialog', { name: 'Nest', exact: true })
         await expect(shop.locator('[data-species="chicken"] button')).toBeDisabled()
+        await expect(shop.locator('[data-species="chicken"] button')).toBeInViewport({
+          ratio: 0.98,
+        })
         await page.keyboard.press('Escape')
         await farm.locator('.farm-world-animal[data-species="chicken"]').first().click()
         await farm
@@ -56,6 +99,12 @@ for (const viewport of [
       await openFarm(page)
       await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
       await expect(badge).toHaveText('Nest · 1/2')
+      if (viewport.width < 500) {
+        await page.addStyleTag({
+          content:
+            '.farm-enclosure-upgrade { font-family: Arial, sans-serif; letter-spacing: 1px }',
+        })
+      }
       await badge.click()
       const shop = farm.getByRole('dialog', { name: 'Nest', exact: true })
       await expect(shop).toBeVisible()
@@ -66,13 +115,14 @@ for (const viewport of [
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width)
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
       expect(await shop.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      const hen = shop.locator('[data-species="chicken"] button')
+      await expect(hen).toBeInViewport({ ratio: 0.98 })
       await shop.getByRole('button', { name: 'Pen', exact: true }).click()
       const pen = farm.getByRole('dialog', { name: 'Pen', exact: true })
       await expect(pen).toBeVisible()
       await expect(pen.locator('[data-species="chicken"]')).toHaveCount(0)
       await expect(pen.getByRole('button', { name: /Upgrade Nest/i })).toHaveCount(0)
       await pen.getByRole('button', { name: 'Nest', exact: true }).click()
-      const hen = shop.locator('[data-species="chicken"] button')
       await expect(hen).toBeInViewport({ ratio: 0.98 })
       await page.screenshot({ path: testInfo.outputPath('animal-shop-' + viewport.width + '.png') })
       const before = (await fixture.read()).coins

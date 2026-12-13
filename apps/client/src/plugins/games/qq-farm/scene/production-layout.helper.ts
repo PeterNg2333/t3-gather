@@ -1,9 +1,65 @@
 import { FARM_CANVAS, farmCanvasLayout } from './canvas-layout.helper.ts'
-import type { Enclosure } from '../model/types.ts'
-import { FARM_CHROME, PASTURE_ANCHORS, type WorldPoint } from './production-layout.catalog.ts'
+import type { Enclosure, PastureAnimalSlot } from '../model/types.ts'
+import { animalPresentation } from './farm-world.helper.ts'
+import {
+  FARM_CHROME,
+  PASTURE_ANCHORS,
+  PASTURE_CAT,
+  type WorldPoint,
+} from './production-layout.catalog.ts'
 
 const pastureAnchor = (enclosure: Enclosure, index: number): WorldPoint =>
   PASTURE_ANCHORS[enclosure][Math.max(0, Math.floor(index)) % PASTURE_ANCHORS[enclosure].length]
+
+const pastureLayout = (
+  stock: readonly PastureAnimalSlot[],
+  size: { width: number; height: number } = FARM_CANVAS,
+) => {
+  const { scale } = farmCanvasLayout(size.width, size.height)
+  const middle = FARM_CANVAS.width / 2
+  const sideClearance = Math.min(328, 53 / scale)
+  const span = Math.min(1, (middle - sideClearance) / 480)
+  const frontFeet = Math.max(...PASTURE_ANCHORS.pen.map((point) => point.y))
+  const lift = Math.min(115, Math.max(0, 56 / scale - (FARM_CANVAS.height - frontFeet)))
+  const position = (point: WorldPoint) => ({
+    x: middle + (point.x - middle) * span,
+    y: point.y - lift * (point.y < 400 ? 0.7 : 1),
+  })
+  const cat = position(PASTURE_CAT)
+  const group = (enclosure: Enclosure) => {
+    const animals = stock.filter((animal) => animal.enclosure === enclosure)
+    const homes = animals.map((_, index) => pastureAnchor(enclosure, index))
+    const anchors = homes.map(position)
+    const row = enclosure === 'nest' ? [...anchors, cat] : anchors
+    return animals.map((animal, index) => {
+      const motion = animalPresentation(animal.species, animal.id, homes[index])
+      const anchor = anchors[index]
+      let room = middle - sideClearance - Math.abs(anchor.x - middle)
+      for (const other of row) {
+        if (other !== anchor) room = Math.min(room, (Math.abs(other.x - anchor.x) - 52) / 2)
+      }
+      const distance = Math.abs(motion.travelX)
+      const travel = Math.min(distance, Math.max(0, room))
+      const durationScale = distance > 0 ? Math.max(0.65, Math.sqrt(travel / distance)) : 1
+      return {
+        animal,
+        anchor,
+        motion: {
+          ...motion,
+          anchorX: anchor.x,
+          anchorY: anchor.y,
+          duration: motion.duration * durationScale,
+          travelX: Math.sign(motion.travelX) * travel,
+          travelY: Math.max(motion.travelY, -24, lift * 0.3 - 46),
+        },
+      }
+    })
+  }
+  return { pen: group('pen'), nest: group('nest'), cat }
+}
+
+type PasturePlacement = ReturnType<typeof pastureLayout>[Enclosure][number]
+
 const productionContextLayout = (
   size: { width: number; height: number },
   point: WorldPoint,
@@ -86,6 +142,8 @@ const friendRailLayout = (
 }
 export {
   pastureAnchor,
+  pastureLayout,
+  type PasturePlacement,
   productionContextLayout,
   friendRailLayout,
   homeButtonLayout,

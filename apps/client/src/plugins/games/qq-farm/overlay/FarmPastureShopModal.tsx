@@ -109,7 +109,6 @@ const FarmPastureShopModal = ({
   )
   return (
     <FarmModal
-      viewport
       className="farm-animal-market"
       title={t(initialTab ? tab : 'animalShop')}
       onClose={onClose}

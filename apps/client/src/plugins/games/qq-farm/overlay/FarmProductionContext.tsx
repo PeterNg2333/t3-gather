@@ -3,6 +3,7 @@ import { productionContextLayout } from '../scene/production-layout.helper.ts'
 import { cancelFarmDialog, handleFarmDialogKey } from './farm-modal.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
+import { FarmDialogNotices } from './FarmNotices.tsx'
 
 const FarmProductionContext = ({
   overlay,
@@ -87,6 +88,7 @@ const FarmProductionContext = ({
         </button>
       </header>
       <div className="farm-production-context-body">{children}</div>
+      {compactDialog && <FarmDialogNotices />}
     </dialog>
   )
 }

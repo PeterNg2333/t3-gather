@@ -55,97 +55,96 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
         }
         lang={snapshot.locale === 'tc' ? 'zh-Hant' : 'en'}
       >
-        {!loading && (
-          <>
-            <div
-              className="farm-canvas"
-              inert={panel.name !== null && !production}
-              style={{
-                width: FARM_CANVAS.width,
-                height: FARM_CANVAS.height,
-                left: canvas.left,
-                top: canvas.top,
-                transform: `scale(${canvas.scale})`,
-              }}
-            >
-              {production ? (
-                <FarmProductionScene key={`${snapshot.ownerId}-${panel.name}`} overlay={overlay} />
-              ) : (
-                <>
-                  <FarmFieldControls
-                    key={snapshot.ownerId}
-                    snapshot={snapshot}
-                    own={own}
-                    now={now}
-                    {...FARM_CANVAS}
-                    displayScale={canvas.scale}
-                    onInteract={(plotIndex) => runtime.channel.emit('farm:interact', { plotIndex })}
+        <FarmNotices snapshot={snapshot} notice={notice} viewedFarm={viewedFarm} loading={loading}>
+          {!loading && (
+            <>
+              <div
+                className="farm-canvas"
+                style={{
+                  width: FARM_CANVAS.width,
+                  height: FARM_CANVAS.height,
+                  left: canvas.left,
+                  top: canvas.top,
+                  transform: `scale(${canvas.scale})`,
+                }}
+              >
+                {production ? (
+                  <FarmProductionScene
+                    key={`${snapshot.ownerId}-${panel.name}`}
+                    overlay={overlay}
                   />
-                  <FarmBuildings
-                    farm={viewedFarm}
-                    own={own}
-                    now={now}
-                    scale={canvas.scale}
-                    onMarket={() => open('shop')}
-                    onBarn={() => open('barn')}
-                    onDog={() => open('dog')}
-                    onPasture={() => open('pasture')}
-                    onWorkshop={() => open('workshop')}
-                    onPond={() => open('pond')}
-                    onDecorations={() => open('decorations')}
-                    onDispatch={overlay.dispatch}
-                  />
-                </>
-              )}
-            </div>
-            <div
-              className="farm-chrome"
-              inert={panel.name !== null && !production}
-              style={{
-                left: canvas.left,
-                top: canvas.top,
-                right: 'auto',
-                bottom: 'auto',
-                width: FARM_CANVAS.width * canvas.scale,
-                height: FARM_CANVAS.height * canvas.scale,
-              }}
-            >
-              <FarmHudBar
-                myFarm={myFarm}
-                viewedFarm={viewedFarm}
-                domain={
-                  panel.name === 'pasture'
-                    ? 'pasture'
-                    : panel.name === 'workshop'
-                      ? 'workshop'
-                      : 'farm'
-                }
-                ownerName={farmOwnerName(snapshot, teammates, runtime.me)}
-                isOwnFarm={own}
-                viewHasFarm={
-                  snapshot.farmSeats === null
-                    ? null
-                    : Object.hasOwn(snapshot.farmSeats, snapshot.ownerId)
-                }
-                onOpenMenu={() => open('menu')}
-                onOpenRewards={() => open('rewards')}
-              />
-              {!production && <FarmToolDock overlay={overlay} />}
-            </div>
-            <FarmFriendRail overlay={overlay} me={runtime.me.uid} />
-            <FarmHomeButton overlay={overlay} me={runtime.me.uid} />
-            <FarmActivityPanels runtime={runtime} overlay={overlay} />
-            <FarmSocialPanels runtime={runtime} overlay={overlay} />
-            <FarmUtilityPanels runtime={runtime} overlay={overlay} />
-            <FarmProductionPanels overlay={overlay} />
-          </>
-        )}
-        <FarmNotices
-          snapshot={snapshot}
-          notice={notice}
-          viewedFarm={viewedFarm}
-          loading={loading}
-        />
+                ) : (
+                  <>
+                    <FarmFieldControls
+                      key={snapshot.ownerId}
+                      snapshot={snapshot}
+                      own={own}
+                      now={now}
+                      {...FARM_CANVAS}
+                      displayScale={canvas.scale}
+                      onInteract={(plotIndex) =>
+                        runtime.channel.emit('farm:interact', { plotIndex })
+                      }
+                    />
+                    <FarmBuildings
+                      farm={viewedFarm}
+                      own={own}
+                      now={now}
+                      scale={canvas.scale}
+                      onMarket={() => open('shop')}
+                      onBarn={() => open('barn')}
+                      onDog={() => open('dog')}
+                      onPasture={() => open('pasture')}
+                      onWorkshop={() => open('workshop')}
+                      onPond={() => open('pond')}
+                      onDecorations={() => open('decorations')}
+                      onDispatch={overlay.dispatch}
+                    />
+                  </>
+                )}
+              </div>
+              <div
+                className="farm-chrome"
+                style={{
+                  left: canvas.left,
+                  top: canvas.top,
+                  right: 'auto',
+                  bottom: 'auto',
+                  width: FARM_CANVAS.width * canvas.scale,
+                  height: FARM_CANVAS.height * canvas.scale,
+                }}
+              >
+                <FarmHudBar
+                  myFarm={myFarm}
+                  viewedFarm={viewedFarm}
+                  domain={
+                    panel.name === 'pasture'
+                      ? 'pasture'
+                      : panel.name === 'workshop'
+                        ? 'workshop'
+                        : 'farm'
+                  }
+                  ownerName={farmOwnerName(snapshot, teammates, runtime.me)}
+                  isOwnFarm={own}
+                  viewHasFarm={
+                    snapshot.farmSeats === null
+                      ? null
+                      : Object.hasOwn(snapshot.farmSeats, snapshot.ownerId)
+                  }
+                  onOpenMenu={() => open('menu')}
+                  onOpenRewards={() => open('rewards')}
+                />
+                {!production && <FarmToolDock overlay={overlay} />}
+              </div>
+              <FarmFriendRail overlay={overlay} me={runtime.me.uid} />
+              <FarmHomeButton overlay={overlay} me={runtime.me.uid} />
+              <FarmActivityPanels runtime={runtime} overlay={overlay} />
+              <FarmSocialPanels runtime={runtime} overlay={overlay} />
+              <FarmUtilityPanels runtime={runtime} overlay={overlay} />
+              <FarmProductionPanels overlay={overlay} />
+            </>
+          )}
+        </FarmNotices>
       </div>
     </FarmLocaleContext.Provider>
   )

@@ -66,11 +66,6 @@ const FarmFriendRail = ({ overlay, me }: { overlay: FarmOverlayModel; me: Uid })
     <aside
       className="farm-friend-rail"
       aria-label={t('friendsQuickBar')}
-      inert={
-        overlay.panel.name !== null &&
-        overlay.panel.name !== 'pasture' &&
-        overlay.panel.name !== 'workshop'
-      }
       style={{
         left: layout.left,
         top: layout.top,

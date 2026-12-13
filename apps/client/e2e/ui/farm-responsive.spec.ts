@@ -5,6 +5,36 @@ import { expect, test } from '#e2e/support/fixtures.ts'
 import { officeFloor } from '#e2e/support/lobby.ts'
 import { captureVerificationViews } from '#e2e/support/verification.ts'
 
+test.describe('Farm on a short touch screen', () => {
+  test.use({ viewport: { width: 390, height: 320 }, hasTouch: true, isMobile: true })
+
+  test('seed details and Plant fit together before scrolling', async ({ page, request }) => {
+    await signInAs(page, 'grace')
+    await openFarm(page)
+    const fixture = await farmFixture(request, 'Grace')
+    try {
+      await fixture.update((state) => {
+        record(state.seeds).radish = 4
+      })
+      const farm = page.getByRole('region', { name: 'Farm', exact: true })
+      await farm.getByRole('button', { name: 'Market', exact: true }).first().tap()
+      const market = farm.getByRole('dialog', { name: 'Market', exact: true })
+      const card = market
+        .getByRole('article')
+        .filter({ has: page.getByRole('button', { name: 'White Radish', exact: true }) })
+      const plant = card.getByRole('button', { name: 'Plant', exact: true })
+      await expect(card.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
+      await expect(plant).toBeInViewport({ ratio: 1 })
+      await plant.tap()
+      await expect(market).toBeHidden()
+      await expect(farm.getByRole('group', { name: 'Choose a plot' })).toBeVisible()
+    } finally {
+      await page.close()
+      await fixture.restore()
+    }
+  })
+})
+
 test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes', async ({
   page,
   request,
@@ -15,6 +45,7 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
   try {
     await fixture.update((state) => {
       state.coins = 500
+      record(state.seeds).radish = 4
       record(state.seeds).daisy = 2
       Object.assign(objects(state.plots)[0], { cropId: null, plantedAt: 0, withered: false })
     })
@@ -22,6 +53,7 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
     await expect(farm.getByRole('group', { name: 'Choose a plot', exact: true })).toBeVisible()
     for (const viewport of [
       { width: 320, height: 568 },
+      { width: 390, height: 320 },
       { width: 360, height: 800 },
       { width: 844, height: 390 },
       { width: 1366, height: 768 },
@@ -49,10 +81,20 @@ test('farm controls, flowers and dialogs fit phone, landscape and desktop sizes'
       }
       await farm.getByRole('button', { name: 'Market', exact: true }).first().click()
       const market = farm.getByRole('dialog', { name: 'Market', exact: true })
+      await expect(
+        market.getByRole('button', { name: 'Plant', exact: true }).first(),
+      ).toBeInViewport({
+        ratio: 1,
+      })
       await market.getByRole('button', { name: 'Daisy', exact: true }).click()
       await expect(market.getByRole('alertdialog')).toHaveAccessibleName('Confirm purchase')
       const buy = market.getByRole('alertdialog').getByRole('button', { name: 'Buy', exact: true })
       await expect(buy).toBeEnabled()
+      await expect(buy).toBeInViewport({ ratio: 1 })
+      await expect(market.getByRole('heading', { name: 'Confirm purchase' })).toBeInViewport({
+        ratio: 1,
+      })
+      await expect(market.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
       await buy.click({ trial: true })
       const bounds = await market.boundingBox()
       expect(bounds!.x).toBeGreaterThanOrEqual(8)
