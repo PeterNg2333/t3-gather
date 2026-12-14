@@ -31,6 +31,7 @@ test('large Creator images keep their source while exports fit 256 KiB and show 
   await page.getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByRole('button', { name: 'Open Creator wizard' }).click()
   const wizard = page.getByRole('dialog', { name: 'Creator wizard' })
+  await expect(wizard.getByRole('button', { name: 'Add source images' })).toBeEnabled()
   await wizard.getByLabel('Choose source images').setInputFiles({
     name: 'large-original.png',
     mimeType: 'image/png',
