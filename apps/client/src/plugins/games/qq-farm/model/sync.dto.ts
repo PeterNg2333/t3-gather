@@ -1,6 +1,7 @@
 import * as z from 'zod/mini'
 import { isPartKey, type Uid } from '@/kernel/sdk.ts'
 import { ROOM_LIMITS } from './constants.ts'
+import { clampStoredFeeding } from './feeding-migration.helper.ts'
 import { PlayerFarmSchema } from './state.dto.ts'
 import type { PlayerFarm } from './types.ts'
 
@@ -26,13 +27,16 @@ const FarmBoardSchema = z
     }),
   )
 
-const FarmPartSchema = z.custom<FarmPart>((input) => {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return false
-  if ('coins' in input || 'vouchers' in input) return false
-  const candidate = { ...input, coins: 0, vouchers: 0 }
-  const parsed = PlayerFarmSchema.safeParse(candidate)
-  return parsed.success && isPartKey(parsed.data.uid)
-})
+const FarmPartSchema = z.pipe(
+  z.transform(clampStoredFeeding),
+  z.custom<FarmPart>((input) => {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) return false
+    if ('coins' in input || 'vouchers' in input) return false
+    const candidate = { ...input, coins: 0, vouchers: 0 }
+    const parsed = PlayerFarmSchema.safeParse(candidate)
+    return parsed.success && isPartKey(parsed.data.uid)
+  }),
+)
 
 export { FarmBoardSchema, FarmPartSchema }
 export type { FarmBoard, FarmPart }
