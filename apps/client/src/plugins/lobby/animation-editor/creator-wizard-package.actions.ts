@@ -6,6 +6,14 @@ import {
 
 import type { WizardState } from './creator-wizard.state.ts'
 
+const finishExport = (state: WizardState, controller: AbortController, personal = false) => {
+  state.exportBusy.current = false
+  if (state.exportProcessing.current === controller) state.exportProcessing.current = null
+  if (controller.signal.aborted) return
+  state.setExporting(false)
+  if (personal) state.setPersonalBusy(false)
+}
+
 const createNextStep = (state: WizardState) => {
   const { step, setStep } = state
   const nextStep = () => {
@@ -28,22 +36,25 @@ const createPreviousStep = (state: WizardState) => {
 }
 
 const createCheckPackage = (state: WizardState) => {
-  const { editor, exportBusy, setPrepared, setExporting, blockers } = state
+  const { editor, exportBusy, exportProcessing, setPrepared, setExporting, blockers } = state
   const checkPackage = async () => {
     if (blockers.length || exportBusy.current || editor.importing || editor.saving) return
     exportBusy.current = true
+    const controller = new AbortController()
+    exportProcessing.current = controller
     setExporting(true)
     editor.setError('')
     try {
       const draft = editor.draft
-      const result = await buildCreatorPackage(draft)
+      const result = await buildCreatorPackage(draft, controller.signal)
+      if (controller.signal.aborted) return
       setPrepared({ draft, result })
     } catch (cause) {
+      if (controller.signal.aborted) return
       setPrepared(null)
       editor.setError(cause instanceof Error ? cause.message : 'Could not prepare the package.')
     } finally {
-      exportBusy.current = false
-      setExporting(false)
+      finishExport(state, controller)
     }
   }
 
@@ -76,6 +87,7 @@ const createApplyPrivateAppearance = (state: WizardState) => {
     setPersonalStatus,
     verified,
     exportBusy,
+    exportProcessing,
     setExporting,
     setPrepared,
     blockers,
@@ -87,13 +99,16 @@ const createApplyPrivateAppearance = (state: WizardState) => {
       editor.importing || editor.saving || editor.loading || Boolean(state.confirmation)
     if (!service || personalBusy || exportBusy.current || blockers.length || editorBusy) return
     exportBusy.current = true
+    const controller = new AbortController()
+    exportProcessing.current = controller
     setExporting(true)
     setPersonalBusy(true)
     setPersonalStatus('')
     editor.setError('')
     try {
       const draft = editor.draft
-      const result = verified ?? (await buildCreatorPackage(draft))
+      const result = verified ?? (await buildCreatorPackage(draft, controller.signal))
+      if (controller.signal.aborted) return
       setPrepared({ draft, result })
       await service.publish(
         { ...result.manifest, versionId: `v-${crypto.randomUUID()}` },
@@ -104,14 +119,14 @@ const createApplyPrivateAppearance = (state: WizardState) => {
         }),
       )
       await editor.save()
+      if (controller.signal.aborted) return
       setAppliedDraft(draft)
       setPersonalStatus('Personal appearance applied.')
     } catch (cause) {
+      if (controller.signal.aborted) return
       editor.setError(cause instanceof Error ? cause.message : 'Could not apply this appearance.')
     } finally {
-      exportBusy.current = false
-      setExporting(false)
-      setPersonalBusy(false)
+      finishExport(state, controller, true)
     }
   }
 

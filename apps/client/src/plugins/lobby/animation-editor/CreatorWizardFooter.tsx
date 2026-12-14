@@ -22,11 +22,19 @@ const confirmationMessage = (confirmation: NonNullable<WizardModel['confirmation
 }
 
 const WizardStatus = ({ model }: { model: WizardModel }) => {
-  const { editor, dialogRef, confirmation, setConfirmation, source, setDraftGrid, confirmChange } =
-    model
+  const {
+    editor,
+    dialogRef,
+    confirmation,
+    setConfirmation,
+    source,
+    setDraftGrid,
+    confirmChange,
+    verified,
+  } = model
   return (
     <>
-      {(editor.error || editor.status || confirmation) && (
+      {(editor.error || editor.status || verified?.warnings.length || confirmation) && (
         <div className="max-h-32 shrink-0 overflow-y-auto border-t border-white/10 bg-slate-900 px-3 py-2 text-sm">
           {editor.error && (
             <p role="alert" className="text-rose-300">
@@ -38,6 +46,11 @@ const WizardStatus = ({ model }: { model: WizardModel }) => {
               {editor.status}
             </p>
           )}
+          {verified?.warnings.map((warning) => (
+            <p key={warning} role="status" className="text-amber-200">
+              Warning: {warning}
+            </p>
+          ))}
           {confirmation && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="flex-1">{confirmationMessage(confirmation)}</span>

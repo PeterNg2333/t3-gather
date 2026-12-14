@@ -51,6 +51,15 @@ const WizardMainReview = ({ model }: { model: WizardModel }) => {
               Use appearance checks and applies your draft. Missing views reuse your artwork.
             </p>
           </div>
+          <p role="note" className="text-xs text-amber-200">
+            Up to two saved appearance versions are kept. Saving a third replaces the oldest.
+          </p>
+          {verified && (
+            <p className="text-xs text-slate-300" aria-label="Export frame size">
+              Export frames: {verified.manifest.canvasSize.w} × {verified.manifest.canvasSize.h} px.
+              Original source images are kept in the draft and ZIP.
+            </p>
+          )}
           {blockers.length > 0 && (
             <div className="space-y-1 rounded-lg border border-rose-400/30 bg-rose-400/5 p-3">
               <h4 className="text-sm font-medium text-rose-200">Fix before use</h4>
