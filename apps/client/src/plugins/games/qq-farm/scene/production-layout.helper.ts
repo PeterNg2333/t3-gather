@@ -5,11 +5,34 @@ import {
   FARM_CHROME,
   PASTURE_ANCHORS,
   PASTURE_CAT,
+  PASTURE_FLOOR,
+  PASTURE_FLOOR_CURVE,
   type WorldPoint,
 } from './production-layout.catalog.ts'
 
 const pastureAnchor = (enclosure: Enclosure, index: number): WorldPoint =>
   PASTURE_ANCHORS[enclosure][Math.max(0, Math.floor(index)) % PASTURE_ANCHORS[enclosure].length]
+
+const pastureFloorBounds = (y: number) => {
+  const {
+    troughStartY,
+    troughSpanY,
+    troughInset,
+    rightCurveStartY,
+    rightCurveSpanY,
+    rightCurveInset,
+    topRightEndY,
+    topRightSpanY,
+    topRightInset,
+  } = PASTURE_FLOOR_CURVE
+  const leftInset = Math.max(0, Math.min(1, (y - troughStartY) / troughSpanY)) * troughInset
+  const bottomRight = Math.max(0, (y - rightCurveStartY) / rightCurveSpanY) * rightCurveInset
+  const topRight = Math.max(0, (topRightEndY - y) / topRightSpanY) * topRightInset
+  return {
+    left: PASTURE_FLOOR.left + leftInset,
+    right: PASTURE_FLOOR.right - Math.max(bottomRight, topRight),
+  }
+}
 
 const pastureLayout = (
   stock: readonly PastureAnimalSlot[],
@@ -21,25 +44,35 @@ const pastureLayout = (
   const span = Math.min(1, (middle - sideClearance) / 480)
   const frontFeet = Math.max(...PASTURE_ANCHORS.pen.map((point) => point.y))
   const lift = Math.min(115, Math.max(0, 56 / scale - (FARM_CANVAS.height - frontFeet)))
-  const position = (point: WorldPoint) => ({
-    x: middle + (point.x - middle) * span,
-    y: point.y - lift * (point.y < 400 ? 0.7 : 1),
-  })
+  const position = (point: WorldPoint) => {
+    const liftRatio = 0.7 + 0.3 * Math.max(0, Math.min(1, (point.y - PASTURE_CAT.y) / 190))
+    return {
+      x: middle + (point.x - middle) * span,
+      y: point.y - lift * liftRatio,
+    }
+  }
   const cat = position(PASTURE_CAT)
+  const topClearance = Math.min(330, Math.max(PASTURE_FLOOR.top, 40 / scale + 50))
   const group = (enclosure: Enclosure) => {
     const animals = stock.filter((animal) => animal.enclosure === enclosure)
     const homes = animals.map((_, index) => pastureAnchor(enclosure, index))
     const anchors = homes.map(position)
-    const row = enclosure === 'nest' ? [...anchors, cat] : anchors
     return animals.map((animal, index) => {
       const motion = animalPresentation(animal.species, animal.id, homes[index])
       const anchor = anchors[index]
-      let room = middle - sideClearance - Math.abs(anchor.x - middle)
-      for (const other of row) {
-        if (other !== anchor) room = Math.min(room, (Math.abs(other.x - anchor.x) - 52) / 2)
-      }
+      const maxUp = Math.max(0, anchor.y - Math.max(PASTURE_FLOOR.top + motion.size, topClearance))
+      const travelY = -Math.min(Math.abs(motion.travelY), maxUp)
+      const lowBounds = pastureFloorBounds(anchor.y)
+      const highBounds = pastureFloorBounds(anchor.y + travelY)
+      const floorLeft = Math.max(lowBounds.left, highBounds.left)
+      const floorRight = Math.min(lowBounds.right, highBounds.right)
+      const room = Math.max(0, middle - sideClearance - Math.abs(anchor.x - middle))
+      const fenceRoom = Math.max(
+        0,
+        Math.min(anchor.x - motion.size / 2 - floorLeft, floorRight - anchor.x - motion.size / 2),
+      )
       const distance = Math.abs(motion.travelX)
-      const travel = Math.min(distance, Math.max(0, room))
+      const travel = Math.min(distance, room, fenceRoom)
       const durationScale = distance > 0 ? Math.max(0.65, Math.sqrt(travel / distance)) : 1
       return {
         animal,
@@ -50,7 +83,7 @@ const pastureLayout = (
           anchorY: anchor.y,
           duration: motion.duration * durationScale,
           travelX: Math.sign(motion.travelX) * travel,
-          travelY: Math.max(motion.travelY, -24, lift * 0.3 - 46),
+          travelY,
         },
       }
     })
@@ -142,6 +175,7 @@ const friendRailLayout = (
 }
 export {
   pastureAnchor,
+  pastureFloorBounds,
   pastureLayout,
   type PasturePlacement,
   productionContextLayout,

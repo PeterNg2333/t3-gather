@@ -60,4 +60,32 @@ const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
   elephant: 128,
 }
 
-export { ANIMAL_WALK_SHEETS, ANIMAL_VISUAL_SIZES }
+interface AnimalGrounding {
+  walkFoot: number
+  actionFeet: readonly [number, number, number, number]
+  shadowWidth: number
+}
+
+const ANIMAL_GROUNDING: Readonly<Record<AnimalId, AnimalGrounding>> = {
+  chicken: { walkFoot: 0.078, actionFeet: [0.113, 0.129, 0.121, 0.109], shadowWidth: 0.52 },
+  rabbit: { walkFoot: 0.078, actionFeet: [0.129, 0.129, 0.129, 0.125], shadowWidth: 0.62 },
+  duck: { walkFoot: 0.078, actionFeet: [0.172, 0.191, 0.168, 0.156], shadowWidth: 0.56 },
+  goose: { walkFoot: 0.078, actionFeet: [0.148, 0.176, 0.172, 0.148], shadowWidth: 0.52 },
+  peacock: { walkFoot: 0.078, actionFeet: [0.219, 0.234, 0.207, 0.191], shadowWidth: 0.66 },
+  swan: { walkFoot: 0.078, actionFeet: [0.199, 0.23, 0.191, 0.16], shadowWidth: 0.58 },
+  cow: { walkFoot: 0.078, actionFeet: [0.113, 0.129, 0.117, 0.113], shadowWidth: 0.72 },
+  sheep: { walkFoot: 0.078, actionFeet: [0.148, 0.176, 0.148, 0.141], shadowWidth: 0.72 },
+  pig: { walkFoot: 0.078, actionFeet: [0.18, 0.195, 0.184, 0.184], shadowWidth: 0.74 },
+  goat: { walkFoot: 0.078, actionFeet: [0.164, 0.176, 0.164, 0.152], shadowWidth: 0.7 },
+  alpaca: { walkFoot: 0.078, actionFeet: [0.172, 0.188, 0.168, 0.156], shadowWidth: 0.64 },
+  deer: { walkFoot: 0.078, actionFeet: [0.18, 0.195, 0.184, 0.168], shadowWidth: 0.62 },
+  penguin: { walkFoot: 0.137, actionFeet: [0.113, 0.09, 0.098, 0.098], shadowWidth: 0.5 },
+  turkey: { walkFoot: 0.172, actionFeet: [0.102, 0.129, 0.094, 0.09], shadowWidth: 0.62 },
+  squirrel: { walkFoot: 0.199, actionFeet: [0.137, 0.133, 0.141, 0.137], shadowWidth: 0.6 },
+  flamingo: { walkFoot: 0.188, actionFeet: [0.121, 0.121, 0.113, 0.109], shadowWidth: 0.46 },
+  horse: { walkFoot: 0.227, actionFeet: [0.145, 0.16, 0.148, 0.148], shadowWidth: 0.64 },
+  elephant: { walkFoot: 0.27, actionFeet: [0.184, 0.195, 0.168, 0.191], shadowWidth: 0.76 },
+}
+
+export { ANIMAL_WALK_SHEETS, ANIMAL_VISUAL_SIZES, ANIMAL_GROUNDING }
+export type { AnimalGrounding }

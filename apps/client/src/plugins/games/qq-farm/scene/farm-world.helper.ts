@@ -21,14 +21,14 @@ const animalPresentation = (species: AnimalId, id: string, point: WorldPoint) =>
       Math.max(
         0,
         Math.min(
-          90 + (seed % 41),
+          120 + (seed % 65),
           point.x - size / 2 - PASTURE_FLOOR.left,
           PASTURE_FLOOR.right - point.x - size / 2,
         ),
       ),
-    travelY: -Math.min(32 + (seed % 19), Math.max(0, point.y - size - PASTURE_FLOOR.top)),
+    travelY: -Math.min(48 + (seed % 29), Math.max(0, point.y - size - PASTURE_FLOOR.top)),
     direction: seed % 2 === 0 ? 1 : -1,
-    duration: 15 + (seed % 6),
+    duration: 14 + (seed % 7),
     delay: -((seed * 53) % 150) / 10,
   }
 }

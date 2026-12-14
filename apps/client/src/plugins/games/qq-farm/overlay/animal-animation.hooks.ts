@@ -3,11 +3,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import {
   advanceAnimalTime,
   animalAnimation,
-  reducedMotionPose,
   restingAnimalPose,
   type AnimalAnimation,
   type AnimalMotion,
 } from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
+import { ANIMAL_GROUNDING } from '@/plugins/games/qq-farm/scene/animal-sprites.catalog.ts'
 
 interface AnimatedAnimal {
   id: string
@@ -35,8 +35,11 @@ const paintPose = (actor: AnimationActor, pose: AnimalAnimation, state: string) 
     button.style.setProperty('--animal-frame', String(pose.frame))
     button.dataset.frame = String(pose.frame)
   }
-  if (painted?.actionPose !== pose.actionPose)
+  if (painted?.actionPose !== pose.actionPose) {
     button.style.setProperty('--animal-action-pose', String(pose.actionPose))
+    const foot = ANIMAL_GROUNDING[actor.motion.species].actionFeet[pose.actionPose] ?? 0
+    button.style.setProperty('--animal-action-foot', `${(foot * 100).toFixed(1)}%`)
+  }
   if (painted?.tilt !== pose.tilt)
     button.style.setProperty('--animal-tilt', `${pose.tilt.toFixed(2)}deg`)
   if (painted?.lift !== pose.lift)
@@ -83,7 +86,6 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
 
   useEffect(() => {
     const animalActors = actors.current
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let previousTime = performance.now()
     let frame: number | null = null
     const world = root.current
@@ -96,7 +98,7 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
     world?.addEventListener('pointermove', point)
     world?.addEventListener('pointerdown', point)
     const paint = (deltaMs: number) => {
-      const frozen = reduced.matches || readViewActivity() !== 'active'
+      const frozen = readViewActivity() !== 'active'
       const hold = performance.now() < holdUntil ? hovered : null
       for (const actor of animalActors.values()) {
         const stopped =
@@ -110,7 +112,7 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
             actor.restMs,
           )
         else if (!stopped) actor.pose = animalAnimation(actor.motion, actor.elapsedMs)
-        const pose = reduced.matches ? reducedMotionPose(actor.motion, resting) : actor.pose
+        const pose = actor.pose
         paintPose(actor, pose, stopped ? 'paused' : resting ? 'resting' : pose.state)
       }
     }
@@ -118,23 +120,19 @@ const useAnimalAnimation = (animals: readonly AnimatedAnimal[]) => {
       frame = null
       paint(timestamp - previousTime)
       previousTime = timestamp
-      if (animalActors.size && readViewActivity() === 'active' && !reduced.matches)
-        frame = requestAnimationFrame(tick)
+      if (animalActors.size && readViewActivity() === 'active') frame = requestAnimationFrame(tick)
     }
     const resume = () => {
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
       previousTime = performance.now()
       paint(0)
-      if (animalActors.size && readViewActivity() === 'active' && !reduced.matches)
-        frame = requestAnimationFrame(tick)
+      if (animalActors.size && readViewActivity() === 'active') frame = requestAnimationFrame(tick)
     }
     refresh.current = () => (frame === null ? resume() : paint(0))
-    reduced.addEventListener('change', resume)
     const stopActivity = observeViewActivity(resume)
     return () => {
       if (frame !== null) cancelAnimationFrame(frame)
-      reduced.removeEventListener('change', resume)
       world?.removeEventListener('pointermove', point)
       world?.removeEventListener('pointerdown', point)
       stopActivity()

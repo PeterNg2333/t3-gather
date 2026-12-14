@@ -282,18 +282,40 @@
 }
 .farm-canvas .farm-world-animal[data-species] {
   animation: none;
+  --animal-stage-scale: 1;
+}
+.farm-canvas .farm-world-animal[data-stage='cub'] {
+  --animal-stage-scale: 0.65;
+}
+.farm-canvas .farm-world-animal[data-stage='growing'] {
+  --animal-stage-scale: 0.85;
 }
 .farm-canvas .farm-world-animal[data-species]::before {
   position: absolute;
-  bottom: 6px;
+  bottom: 8px;
   left: 50%;
-  width: calc(var(--animal-size) * 0.65);
-  height: 8px;
+  width: calc(var(--animal-size) * var(--animal-shadow-width, 0.6) * var(--animal-stage-scale, 1));
+  height: calc(10px * var(--animal-stage-scale, 1));
   border-radius: 50%;
-  background: #51482b2c;
-  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, #3b341c4d 0%, #3b341c24 58%, #3b341c00 100%);
+  transform: translate(-50%, 50%);
   content: '';
   pointer-events: none;
+}
+.farm-canvas .farm-pasture-cat::before {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 72%;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #3b341c45 0%, #3b341c20 58%, #3b341c00 100%);
+  transform: translate(-50%, 50%);
+  content: '';
+  pointer-events: none;
+}
+.farm-canvas .farm-pasture-cat > img {
+  position: relative;
 }
 .farm-canvas .farm-world-animal[data-species] > .farm-animal-sprite {
   position: absolute;
@@ -303,6 +325,7 @@
   height: var(--animal-size);
   display: block;
   overflow: hidden;
+  scale: var(--animal-stage-scale, 1);
   transform: translateX(-50%) scaleX(var(--animal-facing, 1));
   transform-origin: 50% 100%;
   pointer-events: none;
@@ -317,18 +340,14 @@
   transform: translateX(calc(var(--animal-frame, 0) * -12.5%));
   pointer-events: none;
 }
-.farm-canvas .farm-world-animal[data-stage='cub'] > .farm-animal-sprite {
-  scale: 0.65;
-}
-.farm-canvas .farm-world-animal[data-stage='growing'] > .farm-animal-sprite {
-  scale: 0.85;
-}
 .farm-canvas .farm-world-animal:is(:hover, :focus-visible) > .farm-animal-sprite {
   filter: drop-shadow(0 0 4px #fff7c9);
 }
 .farm-canvas .farm-world-animal[data-species] > .farm-small-bubble {
   top: auto;
-  bottom: calc(var(--animal-size) - 2px);
+  bottom: calc(
+    var(--animal-size) * var(--animal-stage-scale, 1) * (1 - var(--animal-foot-trim, 0.08)) + 10px
+  );
   font-size: 15px;
   transform: translateX(-50%);
   pointer-events: none;
@@ -431,12 +450,5 @@
   }
   50% {
     transform: translate(-50%, -50%) scaleY(1.05) rotate(7deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .farm-canvas .farm-pasture-mosquito,
-  .farm-canvas .farm-pasture-mosquito > .farm-mosquito-wings,
-  .farm-canvas .farm-pasture-poop::after {
-    animation: none;
   }
 }

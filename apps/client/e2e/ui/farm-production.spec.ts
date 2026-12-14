@@ -154,7 +154,6 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
     await expect.poll(async () => record((await fixture.read()).production).milk).toBe(102)
     await expect(cow).toBeHidden()
     await expect(farm.locator('.farm-pasture-action-effect')).toHaveCount(0)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
     const pig = farm.locator('.farm-world-animal[data-species="pig"]')
     await expect(pig).toHaveAttribute('data-draggable', 'true')
     await pig.dragTo(farm.locator('.farm-enclosure-nest'))

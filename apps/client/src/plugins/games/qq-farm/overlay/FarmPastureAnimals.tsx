@@ -8,6 +8,7 @@ import {
 } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
 import { byproductCount } from '../model/production.helper.ts'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
+import { ANIMAL_GROUNDING } from '@/plugins/games/qq-farm/scene/animal-sprites.catalog.ts'
 import { useProduceDrag } from './produce-drag.hooks.ts'
 import type { Enclosure, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
 import type {
@@ -45,6 +46,7 @@ const FarmPastureAnimal = ({
   const { t } = useFarmLocale()
   const status = animalStatus(animal, stock, now)
   const spec = ANIMAL_CATALOG[animal.species]
+  const grounding = ANIMAL_GROUNDING[animal.species]
   const quantity = animal.readyBatches * spec.batchQty - (animal.stolenCount ?? 0)
   const canDrag = own && quantity > 0 && byproductCount(stock, spec.byproductId) + quantity <= 999
   const drag = useProduceDrag(animal.enclosure, canDrag && !busy, () => onCollect(animal.id))
@@ -59,6 +61,11 @@ const FarmPastureAnimal = ({
           top: anchor.y,
           zIndex: Math.round(anchor.y),
           '--animal-size': `${motion.size}px`,
+          '--animal-walk-foot': `${(grounding.walkFoot * 100).toFixed(1)}%`,
+          '--animal-action-foot': `${(grounding.actionFeet[0] * 100).toFixed(1)}%`,
+          '--animal-alert-foot': `${(grounding.actionFeet[3] * 100).toFixed(1)}%`,
+          '--animal-foot-trim': grounding.walkFoot,
+          '--animal-shadow-width': grounding.shadowWidth,
           '--animal-frame': 0,
           '--animal-facing': 1,
         } as CSSProperties
