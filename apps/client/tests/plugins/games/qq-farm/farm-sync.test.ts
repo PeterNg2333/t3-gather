@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import { FarmBoardSchema, FarmPartSchema } from '@/plugins/games/qq-farm/model/sync.dto.ts'
 import {
   emptyFarmBoard,

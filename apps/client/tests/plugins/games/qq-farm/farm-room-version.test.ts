@@ -3,7 +3,7 @@ import { PartitionedRoomService } from '@/kernel/firebase/partitioned-room.servi
 import { toPartKey } from '@/shared/data/part-key.dto.ts'
 import { farmSync } from '@/plugins/games/qq-farm/farm.sync.ts'
 import { partitionFarmTransition } from '@/plugins/games/qq-farm/model/partition-transition.helper.ts'
-import { createNewPlayerFarm } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { createNewPlayerFarm } from '@/plugins/games/qq-farm/model/state.helper.ts'
 import { splitFarmPart } from '@/plugins/games/qq-farm/model/sync.helper.ts'
 import type { FarmBoard, FarmPart } from '@/plugins/games/qq-farm/model/sync.dto.ts'
 import type { FarmAction } from '@/plugins/games/qq-farm/model/types.ts'

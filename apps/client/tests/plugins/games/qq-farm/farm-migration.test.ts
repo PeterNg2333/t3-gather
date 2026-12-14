@@ -2,8 +2,11 @@ import legacyJson from './legacy-v1.fixture.json?raw'
 import { describe, expect, test } from 'vitest'
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { CROP_IDS, LEGACY_CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
-import { FarmRoomStateSchema, normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
-import { migrateProduction } from '@/plugins/games/qq-farm/model/production-migration.helper.ts'
+import {
+  migrateProduction,
+  normalizeRoomState,
+} from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
+import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 import { maxedPlayer, maxedRoom } from './farm-capacity.fixture.ts'

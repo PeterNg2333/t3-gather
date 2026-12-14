@@ -1,5 +1,5 @@
 import { T3_TIME_CONFIG } from './constants.ts'
-import { utcDateKey } from './state.dto.ts'
+import { utcDateKey } from './state.helper.ts'
 import type { PlayerFarm, T3ActivityInterval, T3TimeTracker } from './types.ts'
 
 interface T3Settlement {

@@ -11,7 +11,7 @@ import {
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { POND_CATALOG } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
-import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import type { CropId, FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { alice, bob, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
-import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import { FARM_ASSET_URLS, cropAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 

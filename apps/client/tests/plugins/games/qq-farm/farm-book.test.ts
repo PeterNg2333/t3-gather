@@ -5,7 +5,8 @@ import {
   BOOK_MILESTONES,
   bookComplete,
 } from '@/plugins/games/qq-farm/model/book.catalog.ts'
-import { FarmRoomStateSchema, normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
+import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { BASE_TIME } from './farm.fixture.ts'
 import { FarmBookContents } from '@/plugins/games/qq-farm/overlay/FarmBookModal.tsx'
 import { act, stockOf } from './farm-overhaul.fixture.ts'

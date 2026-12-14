@@ -10,7 +10,7 @@ import { animalTimings, settlePasture } from '@/plugins/games/qq-farm/model/past
 import { POND_CATALOG, fishGrowMs } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { createProduction } from '@/plugins/games/qq-farm/model/production.catalog.ts'
 import { productionFor } from '@/plugins/games/qq-farm/model/production.helper.ts'
-import { migrateProduction } from '@/plugins/games/qq-farm/model/production-migration.helper.ts'
+import { migrateProduction } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { act, establishedRoom, stockOf } from './farm-overhaul.fixture.ts'
 import { BASE_TIME } from './farm.fixture.ts'

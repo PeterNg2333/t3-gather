@@ -1,7 +1,7 @@
 import type { User } from '@/kernel/sdk.ts'
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { createProduction } from '@/plugins/games/qq-farm/model/production.catalog.ts'
-import { migrateProduction } from '@/plugins/games/qq-farm/model/production-migration.helper.ts'
+import { migrateProduction } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import { productionFor } from '@/plugins/games/qq-farm/model/production.helper.ts'
 import type { FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { alice, bob, carol, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'

@@ -1,0 +1,272 @@
+{
+  "board": {
+    "seats": {
+      "v2-pre24h-player": 3
+    },
+    "nextSeat": 4
+  },
+  "balances": {
+    "qq-farm.coins": 48200,
+    "qq-farm.t3-vouchers": 320
+  },
+  "part": {
+    "uid": "v2-pre24h-player",
+    "seat": 3,
+    "displayName": "Pre-24h Farmer",
+    "xp": 1240,
+    "level": 55,
+    "trainingCredit": 564,
+    "pastureProgress": {
+      "xp": 4100,
+      "level": 55,
+      "training": {
+        "dayKey": 20060,
+        "count": 2,
+        "lastAt": 1765400000000,
+        "sessionXp": 1200
+      }
+    },
+    "workshopProgress": {
+      "xp": 2900,
+      "level": 50
+    },
+    "seeds": {
+      "fodder": 20,
+      "radish": 5,
+      "dragonfruit": 2,
+      "golden-lotus": 1
+    },
+    "barn": {
+      "fodder": 40,
+      "dragonfruit": 6,
+      "ginseng": 4
+    },
+    "items": {
+      "fertilizerNormal": 8,
+      "fertilizerFast": 2,
+      "fertilizerInstant": 1,
+      "dogFood": 3
+    },
+    "dog": {
+      "breed": "husky",
+      "fedUntil": 1765500000000
+    },
+    "dailyHelps": {
+      "dayKey": 20060,
+      "count": 4
+    },
+    "t3Time": {
+      "lastHeartbeatAt": 1765400000000,
+      "accruedMs": 15000,
+      "dailyEarned": 120,
+      "dailyDayKey": "2025-12-10"
+    },
+    "plots": [
+      {
+        "id": "plot-0",
+        "index": 0,
+        "unlocked": true,
+        "soil": "gold",
+        "cropId": "dragonfruit",
+        "season": 1,
+        "plantedAt": 1765350000000,
+        "timingVersion": 2,
+        "withered": false,
+        "reducedMs": 0,
+        "normalFertUsed": true,
+        "wateredAt": 1765360000000,
+        "naturalWeedCleared": true,
+        "naturalPestCleared": false,
+        "sabotageWeeds": 0,
+        "sabotagePests": 0,
+        "sabotagedBySeats": 0,
+        "stolenCount": 0,
+        "stolenBySeats": 0
+      },
+      {
+        "id": "plot-1",
+        "index": 1,
+        "unlocked": true,
+        "soil": "gold",
+        "cropId": "golden-lotus",
+        "season": 2,
+        "plantedAt": 1765360000000,
+        "timingVersion": 2,
+        "withered": false,
+        "reducedMs": 3600000,
+        "normalFertUsed": false,
+        "wateredAt": 1765360000000,
+        "naturalWeedCleared": false,
+        "naturalPestCleared": false,
+        "sabotageWeeds": 0,
+        "sabotagePests": 0,
+        "sabotagedBySeats": 0,
+        "stolenCount": 0,
+        "stolenBySeats": 0
+      },
+      {
+        "id": "plot-2",
+        "index": 2,
+        "unlocked": true,
+        "soil": "black",
+        "cropId": null,
+        "season": 0,
+        "plantedAt": 0,
+        "withered": false,
+        "reducedMs": 0,
+        "normalFertUsed": false,
+        "wateredAt": 0,
+        "naturalWeedCleared": false,
+        "naturalPestCleared": false,
+        "sabotageWeeds": 0,
+        "sabotagePests": 0,
+        "sabotagedBySeats": 0,
+        "stolenCount": 0,
+        "stolenBySeats": 0
+      }
+    ],
+    "log": [
+      {
+        "id": "log-v2-1",
+        "at": 1765400000000,
+        "kind": "harvest",
+        "actorUid": "v2-pre24h-player",
+        "actorName": "Pre-24h Farmer",
+        "message": "Harvested Dragonfruit."
+      }
+    ],
+    "production": {
+      "cow": true,
+      "cat": true,
+      "fedUntil": 1765400000000,
+      "milkReadyAt": 1765400000000,
+      "milk": 6,
+      "catPettedAt": 1765390000000,
+      "workshop": 4,
+      "job": null,
+      "products": {
+        "cream": 3,
+        "jam": 2,
+        "bouquet": 1,
+        "royal-feast": 1
+      },
+      "fish": {
+        "carp": 5,
+        "trout": 3,
+        "koi": 2,
+        "arowana": 1
+      },
+      "fishBook": 511,
+      "casts": 42,
+      "nextFishingAt": 1765400000000,
+      "decorations": ["windmill", "golden-fountain"],
+      "nestLevel": 3,
+      "penLevel": 3,
+      "fodder": 25,
+      "fodderUsed": 120000000,
+      "fodderScale": 144,
+      "troughUpdatedAt": 1765400000000,
+      "poop": 1,
+      "poopClearedAt": 1765390000000,
+      "mosquitoClearedAt": 1765390000000,
+      "animals": [
+        {
+          "id": "a-1",
+          "species": "duck",
+          "enclosure": "nest",
+          "placedAt": 1765300000000,
+          "timingVersion": 2,
+          "lastProducedAt": 1765380000000,
+          "cyclesDone": 1,
+          "readyBatches": 0,
+          "stolenBySeats": 0,
+          "fedMs": 13145457
+        },
+        {
+          "id": "a-2",
+          "species": "sheep",
+          "enclosure": "pen",
+          "placedAt": 1765300000000,
+          "timingVersion": 2,
+          "lastProducedAt": 1765380000000,
+          "cyclesDone": 2,
+          "readyBatches": 1,
+          "stolenBySeats": 0,
+          "fedMs": 14399999
+        },
+        {
+          "id": "a-3",
+          "species": "elephant",
+          "enclosure": "pen",
+          "placedAt": 1765100000000,
+          "timingVersion": 2,
+          "lastProducedAt": 1765227200000,
+          "cyclesDone": 0,
+          "readyBatches": 0,
+          "stolenBySeats": 0,
+          "fedMs": 172799999
+        },
+        {
+          "id": "a-4",
+          "species": "cow",
+          "enclosure": "pen",
+          "placedAt": 1765300000000,
+          "timingVersion": 2,
+          "lastProducedAt": 1765396400000,
+          "cyclesDone": 1,
+          "readyBatches": 0,
+          "stolenBySeats": 0,
+          "fedMs": 3600000
+        }
+      ],
+      "animalSeq": 5,
+      "byproducts": {
+        "milk": 6,
+        "duck-egg": 4,
+        "wool": 3
+      },
+      "machines": [
+        {
+          "slot": 0,
+          "recipeId": "seed-golden-lotus",
+          "readyAt": 1765480000000
+        }
+      ],
+      "orderGenerations": [12, 13, 14],
+      "ordersDayKey": 20060,
+      "ordersCompletedToday": 3,
+      "orderRefreshAt": 1765401800000,
+      "pondLevel": 3,
+      "pondSlots": [
+        {
+          "slot": 0,
+          "fishId": "arowana",
+          "placedAt": 1765350000000,
+          "timingVersion": 2,
+          "stolenCount": 0,
+          "stolenBySeats": 0
+        }
+      ],
+      "cropBook": 16777215,
+      "animalBook": 262143,
+      "recipeBook": 2097151,
+      "bookRewards": 7,
+      "checkIn": {
+        "lastDayKey": 20060,
+        "streak": 5
+      },
+      "dailyQuests": {
+        "dayKey": 20060,
+        "harvested": 4,
+        "cared": 2,
+        "crafted": 1,
+        "claimedMask": 3
+      }
+    },
+    "social": {
+      "visits": 12,
+      "seenVisits": 10,
+      "lastSeenAt": 1765400000000
+    }
+  }
+}

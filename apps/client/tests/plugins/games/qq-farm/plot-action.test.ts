@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createPlotState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { createPlotState } from '@/plugins/games/qq-farm/model/state.helper.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import {
   careAction,

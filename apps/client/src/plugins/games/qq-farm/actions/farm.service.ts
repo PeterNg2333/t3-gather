@@ -1,9 +1,7 @@
 import { ROOM_LIMITS } from '@/plugins/games/qq-farm/model/constants.ts'
-import {
-  FarmRoomStateSchema,
-  admitPlayer,
-  normalizeRoomState,
-} from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
+import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { admitPlayer } from '@/plugins/games/qq-farm/model/state.helper.ts'
 import type { FarmAction, FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { CARE_HANDLERS } from './care.reducer.ts'
 import { FIELD_HANDLERS } from './field.reducer.ts'

@@ -1,5 +1,6 @@
 import { isPartKey, type Uid } from '@/kernel/sdk.ts'
-import { normalizeRoomState, PlayerFarmSchema } from './state.dto.ts'
+import { normalizeRoomState } from './save-migration.helper.ts'
+import { PlayerFarmSchema } from './state.dto.ts'
 import { FarmBoardSchema, FarmPartSchema, type FarmBoard, type FarmPart } from './sync.dto.ts'
 import { FARM_TOKEN_IDS } from './tokens.catalog.ts'
 import type { FarmRoomState, PlayerFarm } from './types.ts'
@@ -29,11 +30,12 @@ const hydrateFarmPart = (
   part: FarmPart,
   balances: Readonly<Record<string, number>>,
 ): PlayerFarm => {
-  if (!FarmPartSchema.safeParse(part).success) {
+  const parsed = FarmPartSchema.safeParse(part)
+  if (!parsed.success) {
     throw new Error('This farm requires a compatible Farm version.')
   }
   return {
-    ...structuredClone(part),
+    ...structuredClone(parsed.data),
     coins: balanceOf(balances, FARM_TOKEN_IDS.coins),
     vouchers: balanceOf(balances, FARM_TOKEN_IDS.vouchers),
   }

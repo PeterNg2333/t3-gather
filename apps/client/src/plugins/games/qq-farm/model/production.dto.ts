@@ -1,4 +1,5 @@
 import * as z from 'zod/mini'
+import { CROP_IDS } from './crops.catalog.ts'
 import { DECORATION_IDS } from './decorations.catalog.ts'
 import {
   ANIMAL_BALANCE_V2,
@@ -10,159 +11,176 @@ import {
   LEGACY_ANIMAL_TIMES,
 } from './pasture.catalog.ts'
 import { FISH_IDS } from './pond.catalog.ts'
-import { RECIPE_IDS } from './workshop.catalog.ts'
+import {
+  HOUR_MS,
+  MAX_STORED_FED_MS,
+  bitmaskInt,
+  nonNegInt,
+  seatMaskInt,
+  stockInt,
+  timestampInt,
+} from './schema-primitives.dto.ts'
+import type { AnimalId, FarmProduction } from './types.ts'
+import { PRODUCT_IDS, RECIPE_IDS } from './workshop.catalog.ts'
 
-const integer = (max: number = Number.MAX_SAFE_INTEGER) => z.int().check(z.gte(0), z.lte(max))
-const stock = integer(999)
-const timestamp = integer()
-const seatMask = integer(2 ** 50 - 1)
-const animal = z
-  .object({
-    id: z.string().check(z.minLength(1), z.maxLength(80)),
-    species: z.enum(ANIMAL_IDS),
-    enclosure: z.enum(['nest', 'pen']),
-    placedAt: timestamp,
-    timingVersion: z.optional(z.literal(2)),
-    lastProducedAt: timestamp,
-    cyclesDone: integer(6),
-    readyBatches: integer(6),
-    stolenBySeats: seatMask,
-    fedMs: z.optional(integer(172_800_000)),
-    stolenCount: z.optional(integer(6)),
-  })
-  .check(
-    z.refine((value) => {
-      const spec = ANIMAL_CATALOG[value.species]
-      return (
-        value.enclosure === spec.enclosure &&
-        value.cyclesDone <= spec.maxCycles &&
-        value.readyBatches <= value.cyclesDone &&
-        (value.fedMs ?? 0) <
-          (value.timingVersion === 2
-            ? ANIMAL_BALANCE_V2[value.species].cycleHours * 3_600_000
-            : LEGACY_ANIMAL_TIMES[value.species].cycleMs) &&
-        (value.stolenCount ?? 0) <= value.readyBatches
-      )
-    }),
-  )
-const machine = z.object({ slot: integer(5), recipeId: z.enum(RECIPE_IDS), readyAt: timestamp })
-const fishSlot = z.object({
-  slot: integer(5),
-  fishId: z.enum(FISH_IDS),
-  placedAt: timestamp,
+const optionalStocks = <T extends string>(ids: readonly T[]) =>
+  Object.fromEntries(ids.map((id) => [id, z.optional(stockInt)])) as Record<
+    T,
+    z.ZodMiniOptional<typeof stockInt>
+  >
+
+const animalCycleLimit = (animal: { species: AnimalId; timingVersion?: 2 }): number =>
+  animal.timingVersion === 2
+    ? ANIMAL_BALANCE_V2[animal.species].cycleHours * HOUR_MS
+    : LEGACY_ANIMAL_TIMES[animal.species].cycleMs
+
+const AnimalSlotFieldsSchema = z.object({
+  id: z.string().check(z.minLength(1), z.maxLength(80)),
+  species: z.enum(ANIMAL_IDS),
+  enclosure: z.enum(['nest', 'pen']),
+  placedAt: timestampInt,
   timingVersion: z.optional(z.literal(2)),
-  stolenCount: integer(2),
-  stolenBySeats: seatMask,
+  lastProducedAt: timestampInt,
+  cyclesDone: nonNegInt(6),
+  readyBatches: nonNegInt(6),
+  stolenBySeats: seatMaskInt,
+  fedMs: z.optional(nonNegInt(MAX_STORED_FED_MS)),
+  stolenCount: z.optional(nonNegInt(6)),
 })
+
+const isValidAnimalSlot = (value: z.infer<typeof AnimalSlotFieldsSchema>): boolean => {
+  const spec = ANIMAL_CATALOG[value.species]
+  const validCycles = value.cyclesDone <= spec.maxCycles && value.readyBatches <= value.cyclesDone
+  const validFeeding = (value.fedMs ?? 0) < animalCycleLimit(value)
+  const validTheft = (value.stolenCount ?? 0) <= value.readyBatches
+  return value.enclosure === spec.enclosure && validCycles && validFeeding && validTheft
+}
+
+const AnimalSlotSchema = AnimalSlotFieldsSchema.check(z.refine(isValidAnimalSlot))
+
+const MachineSlotSchema = z.object({
+  slot: nonNegInt(5),
+  recipeId: z.enum(RECIPE_IDS),
+  readyAt: timestampInt,
+})
+
+const PondFishSlotSchema = z.object({
+  slot: nonNegInt(5),
+  fishId: z.enum(FISH_IDS),
+  placedAt: timestampInt,
+  timingVersion: z.optional(z.literal(2)),
+  stolenCount: nonNegInt(2),
+  stolenBySeats: seatMaskInt,
+})
+
+const CheckInSchema = z.object({
+  lastDayKey: timestampInt,
+  streak: nonNegInt(7).check(z.gte(1)),
+})
+
+const DailyQuestsSchema = z.object({
+  dayKey: timestampInt,
+  harvested: timestampInt,
+  cared: timestampInt,
+  crafted: timestampInt,
+  claimedMask: nonNegInt(7),
+  pastureCollected: z.optional(timestampInt),
+  hazardsCleared: z.optional(timestampInt),
+  ordersCompleted: z.optional(timestampInt),
+  helped: z.optional(timestampInt),
+  helpedBySeats: z.optional(seatMaskInt),
+})
+
+const LEGACY_PRODUCTION_SHAPE = {
+  cow: z.boolean(),
+  cat: z.boolean(),
+  fedUntil: timestampInt,
+  milkReadyAt: timestampInt,
+  milk: stockInt,
+  catPettedAt: timestampInt,
+  workshop: nonNegInt(6),
+  job: z.nullable(
+    z.object({ recipeId: z.enum(['cream', 'jam', 'bouquet']), readyAt: timestampInt }),
+  ),
+  products: z.object({
+    ...optionalStocks(PRODUCT_IDS),
+    cream: stockInt,
+    jam: stockInt,
+    bouquet: stockInt,
+  }),
+  fish: z.object({
+    ...optionalStocks(FISH_IDS),
+    carp: stockInt,
+    trout: stockInt,
+    koi: stockInt,
+  }),
+  fishBook: bitmaskInt(FISH_IDS.length),
+  casts: nonNegInt(1_000_000),
+  nextFishingAt: timestampInt,
+  decorations: z.array(z.enum(DECORATION_IDS)).check(
+    z.maxLength(6),
+    z.refine((values) => new Set(values).size === values.length),
+  ),
+}
+
+const OVERHAUL_PRODUCTION_SHAPE = {
+  nestLevel: z.optional(nonNegInt(3).check(z.gte(1))),
+  penLevel: z.optional(nonNegInt(3).check(z.gte(1))),
+  fodder: z.optional(nonNegInt(1000)),
+  fodderUsed: z.optional(nonNegInt(FODDER_UNIT - 1)),
+  fodderScale: z.optional(z.literal(FODDER_SCALE)),
+  troughUpdatedAt: z.optional(timestampInt),
+  poop: z.optional(stockInt),
+  poopClearedAt: z.optional(timestampInt),
+  mosquitoClearedAt: z.optional(timestampInt),
+  animals: z.optional(z.array(AnimalSlotSchema).check(z.maxLength(12))),
+  animalSeq: z.optional(timestampInt),
+  byproducts: z.optional(z.partialRecord(z.enum(BYPRODUCT_IDS), stockInt)),
+  machines: z.optional(z.array(MachineSlotSchema).check(z.maxLength(6))),
+  orderGenerations: z.optional(z.array(nonNegInt(1_000_000)).check(z.length(3))),
+  ordersDayKey: z.optional(timestampInt),
+  ordersCompletedToday: z.optional(nonNegInt(10)),
+  orderRefreshAt: z.optional(timestampInt),
+  pondLevel: z.optional(nonNegInt(3).check(z.gte(1))),
+  pondSlots: z.optional(z.array(PondFishSlotSchema).check(z.maxLength(6))),
+  cropBook: z.optional(bitmaskInt(CROP_IDS.length)),
+  animalBook: z.optional(bitmaskInt(ANIMAL_IDS.length)),
+  recipeBook: z.optional(bitmaskInt(RECIPE_IDS.length)),
+  bookRewards: z.optional(nonNegInt(15)),
+  checkIn: z.optional(CheckInSchema),
+  dailyQuests: z.optional(DailyQuestsSchema),
+}
+
+const FarmProductionFieldsSchema = z.object({
+  ...LEGACY_PRODUCTION_SHAPE,
+  ...OVERHAUL_PRODUCTION_SHAPE,
+})
+
 const validFodderUse = (value: { fodder?: number; fodderUsed?: number; fodderScale?: number }) => {
   const used = value.fodderUsed ?? 0
   const unit = value.fodderScale === FODDER_SCALE ? FODDER_UNIT : FODDER_UNIT / FODDER_SCALE
   return used < unit && (value.fodder !== 0 || used === 0)
 }
-const FarmProductionSchema = z
-  .object({
-    cow: z.boolean(),
-    cat: z.boolean(),
-    fedUntil: timestamp,
-    milkReadyAt: timestamp,
-    milk: stock,
-    catPettedAt: timestamp,
-    workshop: integer(6),
-    job: z.nullable(
-      z.object({ recipeId: z.enum(['cream', 'jam', 'bouquet']), readyAt: timestamp }),
-    ),
-    products: z.object({
-      cream: stock,
-      jam: stock,
-      bouquet: stock,
-      'cheese-cake': z.optional(stock),
-      'knit-scarf': z.optional(stock),
-      'truffle-pasta': z.optional(stock),
-      'carp-soup': z.optional(stock),
-      'koi-bowl': z.optional(stock),
-      'grilled-trout': z.optional(stock),
-      'smoked-catfish': z.optional(stock),
-      'reef-tank': z.optional(stock),
-      'seafood-rice': z.optional(stock),
-      'dragon-tank': z.optional(stock),
-      'royal-feast': z.optional(stock),
-    }),
-    fish: z.object({
-      carp: stock,
-      trout: stock,
-      koi: stock,
-      crab: z.optional(stock),
-      salmon: z.optional(stock),
-      goldfish: z.optional(stock),
-      discus: z.optional(stock),
-      catfish: z.optional(stock),
-      clownfish: z.optional(stock),
-      arowana: z.optional(stock),
-    }),
-    fishBook: integer(2 ** FISH_IDS.length - 1),
-    casts: integer(1_000_000),
-    nextFishingAt: timestamp,
-    decorations: z.array(z.enum(DECORATION_IDS)).check(
-      z.maxLength(6),
-      z.refine((values) => new Set(values).size === values.length),
-    ),
-    nestLevel: z.optional(integer(3).check(z.gte(1))),
-    penLevel: z.optional(integer(3).check(z.gte(1))),
-    fodder: z.optional(integer(1000)),
-    fodderUsed: z.optional(integer(FODDER_UNIT - 1)),
-    fodderScale: z.optional(z.literal(FODDER_SCALE)),
-    troughUpdatedAt: z.optional(timestamp),
-    poop: z.optional(stock),
-    poopClearedAt: z.optional(timestamp),
-    mosquitoClearedAt: z.optional(timestamp),
-    animals: z.optional(z.array(animal).check(z.maxLength(12))),
-    animalSeq: z.optional(integer()),
-    byproducts: z.optional(z.partialRecord(z.enum(BYPRODUCT_IDS), stock)),
-    machines: z.optional(z.array(machine).check(z.maxLength(6))),
-    orderGenerations: z.optional(z.array(integer(1_000_000)).check(z.length(3))),
-    ordersDayKey: z.optional(integer()),
-    ordersCompletedToday: z.optional(integer(10)),
-    orderRefreshAt: z.optional(timestamp),
-    pondLevel: z.optional(integer(3).check(z.gte(1))),
-    pondSlots: z.optional(z.array(fishSlot).check(z.maxLength(6))),
-    cropBook: z.optional(integer(2 ** 24 - 1)),
-    animalBook: z.optional(integer(2 ** ANIMAL_IDS.length - 1)),
-    recipeBook: z.optional(integer(2 ** RECIPE_IDS.length - 1)),
-    bookRewards: z.optional(integer(15)),
-    checkIn: z.optional(z.object({ lastDayKey: integer(), streak: integer(7).check(z.gte(1)) })),
-    dailyQuests: z.optional(
-      z.object({
-        dayKey: integer(),
-        harvested: integer(),
-        cared: integer(),
-        crafted: integer(),
-        claimedMask: integer(7),
-        pastureCollected: z.optional(integer()),
-        hazardsCleared: z.optional(integer()),
-        ordersCompleted: z.optional(integer()),
-        helped: z.optional(integer()),
-        helpedBySeats: z.optional(seatMask),
-      }),
-    ),
-  })
-  .check(
-    z.refine((value) => {
-      const animals = value.animals ?? []
-      const machines = value.machines ?? []
-      const pond = value.pondSlots ?? []
-      const validFodder = validFodderUse(value)
-      const validAnimals =
-        new Set(animals.map((entry) => entry.id)).size === animals.length &&
-        animals.filter((entry) => entry.enclosure === 'nest').length <=
-          (value.nestLevel ?? 1) * 2 &&
-        animals.filter((entry) => entry.enclosure === 'pen').length <= (value.penLevel ?? 1) * 2
-      const validMachines =
-        new Set(machines.map((entry) => entry.slot)).size === machines.length &&
-        machines.every((entry) => entry.slot < value.workshop)
-      const validPond =
-        new Set(pond.map((entry) => entry.slot)).size === pond.length &&
-        pond.every((entry) => entry.slot < (value.pondLevel ?? 1) * 2)
-      return validFodder && validAnimals && validMachines && validPond
-    }),
-  )
+
+const isValidProduction = (value: z.infer<typeof FarmProductionFieldsSchema>): boolean => {
+  const animals = value.animals ?? []
+  const machines = value.machines ?? []
+  const pond = value.pondSlots ?? []
+  const validAnimals =
+    new Set(animals.map((entry) => entry.id)).size === animals.length &&
+    animals.filter((entry) => entry.enclosure === 'nest').length <= (value.nestLevel ?? 1) * 2 &&
+    animals.filter((entry) => entry.enclosure === 'pen').length <= (value.penLevel ?? 1) * 2
+  const validMachines =
+    new Set(machines.map((entry) => entry.slot)).size === machines.length &&
+    machines.every((entry) => entry.slot < value.workshop)
+  const validPond =
+    new Set(pond.map((entry) => entry.slot)).size === pond.length &&
+    pond.every((entry) => entry.slot < (value.pondLevel ?? 1) * 2)
+  return validFodderUse(value) && validAnimals && validMachines && validPond
+}
+
+const FarmProductionSchema: z.ZodMiniType<FarmProduction> = FarmProductionFieldsSchema.check(
+  z.refine(isValidProduction),
+)
+
 export { FarmProductionSchema }

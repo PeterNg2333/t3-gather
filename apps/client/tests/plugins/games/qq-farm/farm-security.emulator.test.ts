@@ -13,7 +13,7 @@ import { createTestClient, signInTestUser } from '@tests/kernel/firebase/emulato
 
 import { seedRoom } from './farm-security.fixture.ts'
 import legacyJson from './legacy-v1.fixture.json?raw'
-import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import { maxedRoom } from './farm-capacity.fixture.ts'
 
 type TestClient = ReturnType<typeof createTestClient>
