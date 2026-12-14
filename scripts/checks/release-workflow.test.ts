@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -18,8 +18,12 @@ const bash =
       )
     : 'bash'
 
-const stepScript = (marker: string): string => {
-  const section = workflow.split(marker)[1]
+const stepScript = (...markers: string[]): string => {
+  const section = markers.reduce<string | undefined>(
+    (text, marker) => text?.split(marker).slice(1).join(marker),
+    workflow,
+  )
+  const marker = markers.join(' > ')
   assert.ok(section, `Missing workflow step: ${marker}`)
   const lines = section.split('\n')
   const start = lines.indexOf('        run: |') + 1
@@ -245,3 +249,37 @@ test('evidence planning and every producer use the same pinned runner family', (
     )
   }
 })
+
+for (const job of ['feature_e2e', 'e2e'])
+  test(`${job} installs OS packages without the Microsoft apt source`, () => {
+    const prepare = stepScript(`\n  ${job}:\n`, '      - name: Prepare Ubuntu apt sources')
+    const runWith = (sources: Record<string, string>, policy: string) => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), 'gather-apt-sources-'))
+      try {
+        for (const [name, content] of Object.entries(sources))
+          writeFileSync(path.join(dir, name), content)
+        const stubs = [
+          'sudo() {',
+          '  if [ "$1" = find ]; then shift 2; find . "$@"; return; fi',
+          '  [ "$*" = "apt-get update" ] && ! grep -rqF packages.microsoft.com .',
+          '}',
+          'apt-cache() { echo "$APT_POLICY"; }',
+        ].join('\n')
+        const result = runScript(`${stubs}\n${prepare}`, { APT_POLICY: policy }, dir)
+        return { status: result.status, left: readdirSync(dir).sort() }
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+    const ubuntu = { 'ubuntu.sources': 'URIs: mirror+file:/etc/apt/apt-mirrors.txt\n' }
+    const microsoft = 'https://packages.microsoft.com/ubuntu/24.04/prod noble main\n'
+    const universe = 'release o=Ubuntu,a=noble,n=noble,l=Ubuntu,c=universe,b=amd64'
+
+    for (const name of ['microsoft-prod.list', 'microsoft-prod.sources'])
+      assert.deepEqual(runWith({ ...ubuntu, [name]: microsoft }, universe), {
+        status: 0,
+        left: ['ubuntu.sources'],
+      })
+    assert.deepEqual(runWith(ubuntu, universe), { status: 0, left: ['ubuntu.sources'] })
+    assert.equal(runWith(ubuntu, 'release o=Docker,c=stable').status, 1)
+  })

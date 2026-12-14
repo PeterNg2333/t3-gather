@@ -346,8 +346,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.VERSION }}
-      - name: Check Ubuntu apt sources
+      - name: Prepare Ubuntu apt sources
         run: |
+          sudo find /etc/apt/sources.list.d -type f -exec grep -qF packages.microsoft.com {} \; -delete
           sudo apt-get update
           if ! apt-cache policy | grep -q 'o=Ubuntu,.*c=universe'; then
             echo "::error title=Runner has no Ubuntu apt sources::apt-get update did not load the Ubuntu universe archive, so Playwright cannot install its OS packages. Re-run the failed job to get a new runner."
@@ -492,8 +493,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.VERSION }}
-      - name: Check Ubuntu apt sources
+      - name: Prepare Ubuntu apt sources
         run: |
+          sudo find /etc/apt/sources.list.d -type f -exec grep -qF packages.microsoft.com {} \; -delete
           sudo apt-get update
           if ! apt-cache policy | grep -q 'o=Ubuntu,.*c=universe'; then
             echo "::error title=Runner has no Ubuntu apt sources::apt-get update did not load the Ubuntu universe archive, so Playwright cannot install its OS packages. Re-run the failed job to get a new runner."

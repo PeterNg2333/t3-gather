@@ -26,6 +26,8 @@ const CONSTANT_FILE_REGEX =
   /(?:^|\/)(?:constants|.*\.constants|.*\.catalog|.*\.manifest|types|.*\.types|.*\.dto)\.tsx?$/
 const DATA_ONLY_FILE_REGEX = /(?:^|\/)(?:constants|.*\.constants|.*\.catalog)\.ts$/
 const DTO_FILE_REGEX = /\.dto\.ts$/
+const CATALOG_IMPORT_REGEX = /\.catalog(?:\.ts)?$/
+const SAVED_ID_LIST_REGEX = /_IDS$/
 
 const normalizePosix = (filePath) => filePath.replace(/\\/g, '/').replace(/^\.\//, '')
 
@@ -90,6 +92,16 @@ const staticCollectionSize = (node) => {
     return node.properties.length
   }
   return 0
+}
+
+const listTunableImports = (node) => {
+  const bindings = node.importClause?.namedBindings
+  if (!bindings || node.importClause.isTypeOnly) return []
+  if (ts.isNamespaceImport(bindings)) return [bindings.name.text]
+  return bindings.elements
+    .filter((element) => !element.isTypeOnly)
+    .map((element) => (element.propertyName ?? element.name).text)
+    .filter((name) => !SAVED_ID_LIST_REGEX.test(name))
 }
 
 const unwrapParens = (node) => {
@@ -274,6 +286,16 @@ const inspectSourceFile = (rawFilePath, content, limits = LIMITS) => {
         line,
         `DTO module (${file}) must stay pure data/schema and must not import UI or engine runtime "${spec}".`,
       )
+    }
+    if (isDtoFile && CATALOG_IMPORT_REGEX.test(spec)) {
+      const tunable = listTunableImports(node)
+      if (tunable.length > 0) {
+        pushViolation(
+          'maintainable/save-limit-tracks-balance',
+          line,
+          `Schema module (${file}) reads game data that can change: ${tunable.join(', ')}. Use a fixed stored limit and lower old values in the save migration.`,
+        )
+      }
     }
     if (isDataOnlyFile && /^(?:react|phaser|firebase)\b/.test(spec)) {
       pushViolation(
