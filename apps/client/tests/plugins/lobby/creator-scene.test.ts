@@ -78,6 +78,7 @@ describe('Creator Phaser scene placement', () => {
       mirrored: false,
       pixelated: true,
       heightTiles: 1.5,
+      body: null,
       behindObject: true,
     }
     const images: { onload: (() => void) | null; onerror: (() => void) | null; src: string }[] = []
@@ -118,6 +119,9 @@ describe('Creator Phaser scene placement', () => {
     scene.updateInput({ ...input, frame: { ...input.frame, cellIndex: 1 }, mirrored: true })
     expect(fn(sprite, 'setFlipX')).toHaveBeenLastCalledWith(true)
     expect(fn(runtime.textureOf('creator-source-source-1')!, 'add')).toHaveBeenCalledTimes(2)
+    scene.updateInput({ ...input, body: { head: 48, foot: 16, widest: 16, tallest: 32 } })
+    expect(fn(sprite, 'setDisplaySize')).toHaveBeenLastCalledWith(96, 96)
+    expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 0.75)
     scene.disposePreview()
     expect(sprite.destroyed).toBe(true)
     expect(scene.textures.remove).toHaveBeenCalledWith('creator-source-source-1')
@@ -161,6 +165,7 @@ describe('Creator Phaser scene placement', () => {
         mirrored: false,
         pixelated: true,
         heightTiles: 1.5,
+        body: null,
         behindObject: true,
       },
       vi.fn(),

@@ -1,74 +1,34 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Layers2 } from 'lucide-react'
 import type { KernelContext } from '@/kernel/sdk.ts'
+import { APPEARANCE_SIZE } from '@/shared/assets/appearance-size.helper.ts'
 import type { LobbyService } from '../lobby.service.ts'
-import { creatorScenePlacement } from './creator-scene.helper.ts'
-import type { CreatorSceneHandle, CreatorSceneInput } from './creator-scene.mount.ts'
+import type { CreatorSceneInput } from './creator-scene.mount.ts'
+import { useCreatorScene } from './creator-scene.hook.ts'
+import type { LiveDraft } from './creator-draft.hook.ts'
 
 const CreatorScenePreview = ({
   ctx,
   lobby,
   input,
+  draft,
   onHeightTiles,
   onBehindObject,
   status,
 }: {
   ctx: KernelContext
   lobby: LobbyService
-  input: CreatorSceneInput
+  input: Omit<CreatorSceneInput, 'body'>
+  draft: LiveDraft
   onHeightTiles(value: number): void
   onBehindObject(value: boolean): void
   status: string
 }) => {
-  const container = useRef<HTMLDivElement>(null)
-  const mounted = useRef<CreatorSceneHandle | null>(null)
-  const latestInput = useRef(input)
-  const skinId = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().skinId)
-  const layoutRevision = useSyncExternalStore(lobby.subscribe, () => lobby.get().layoutRevision)
-  const [retry, setRetry] = useState(0)
-  const [ready, setReady] = useState(false)
-  const [error, setError] = useState('')
-  const target = creatorScenePlacement(lobby.world, input.behindObject).targetAsset
-
-  useEffect(() => {
-    let active = true
-    let handle: CreatorSceneHandle | null = null
-    const element = container.current
-    if (!element) return
-    setReady(false)
-    setError('')
-    void import('./creator-scene.mount.ts')
-      .then(({ mountCreatorScene }) => {
-        if (!active) return
-        handle = mountCreatorScene(
-          element,
-          ctx,
-          lobby,
-          latestInput.current,
-          () => {
-            if (active) setReady(true)
-          },
-          (message) => {
-            if (active) setError(message)
-          },
-        )
-        mounted.current = handle
-      })
-      .catch((cause: unknown) => {
-        if (active)
-          setError(cause instanceof Error ? cause.message : 'Could not start the office preview.')
-      })
-    return () => {
-      active = false
-      mounted.current = null
-      handle?.destroy()
-    }
-  }, [ctx, lobby, skinId, layoutRevision, retry])
-
-  useEffect(() => {
-    latestInput.current = input
-    mounted.current?.update(input)
-  }, [input])
+  const { container, skinId, target, ready, error, retry } = useCreatorScene(
+    ctx,
+    lobby,
+    input,
+    draft,
+  )
 
   return (
     <section
@@ -111,9 +71,9 @@ const CreatorScenePreview = ({
         <input
           id="creator-preview-height"
           type="range"
-          min={0.5}
-          max={2}
-          step={0.1}
+          min={APPEARANCE_SIZE.min}
+          max={APPEARANCE_SIZE.max}
+          step={APPEARANCE_SIZE.step}
           value={input.heightTiles}
           onChange={(event) => onHeightTiles(Number(event.target.value))}
           className="min-w-0 flex-1 accent-sky-400"
@@ -125,11 +85,7 @@ const CreatorScenePreview = ({
       {error && (
         <div role="alert" className="flex items-center justify-between gap-2 text-xs text-rose-300">
           <span>{error}</span>
-          <button
-            type="button"
-            className="rounded bg-white/10 px-2 py-1"
-            onClick={() => setRetry((value) => value + 1)}
-          >
+          <button type="button" className="rounded bg-white/10 px-2 py-1" onClick={retry}>
             Retry
           </button>
         </div>

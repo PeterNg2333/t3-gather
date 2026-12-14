@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('phaser', () => {
   class FakePhaserScene {
@@ -32,6 +32,8 @@ import {
   createEntity,
   type FakeObject,
 } from './lobby-scene.fixture.ts'
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('LobbyScene', () => {
   test('rapid A-B-A avatar changes and removal release every stale load', async () => {
@@ -536,6 +538,84 @@ describe('LobbyScene', () => {
       runtime.triggerShutdown()
     },
   )
+
+  const sizedScene = () => {
+    const theme = createTheme('default', '#101820')
+    theme.appearancePackages = { [officeAppearance.packageId]: { ...officeAppearance } }
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    for (const facing of ['down', 'up', 'right'])
+      runtime.registerTexture(`theme:1:appearance-avatar-one-${facing}`)
+    scene.create()
+    return { scene, runtime }
+  }
+  const official = { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' } as const
+
+  test('resizes a character as soon as its saved height changes and stops at two tiles', () => {
+    const { scene, runtime } = sizedScene()
+    const entity = createEntity('player', 1, 1, { appearanceRef: official })
+    scene.setEntities([entity])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    const displayed = () => fn(sprite, 'setDisplaySize').mock.lastCall!
+    expect(displayed()[1]).toBeCloseTo(48)
+    for (const [heightTiles, height] of [
+      [2, 64],
+      [0.5, 16],
+      [9, 64],
+    ]) {
+      scene.setEntities([{ ...entity, heightTiles }])
+      expect(displayed()[1]).toBeCloseTo(height)
+    }
+  })
+
+  test('resizes older avatars and keeps their size when no height is saved', () => {
+    const { scene, runtime } = sizedScene()
+    const entity = createEntity('legacy', 1, 1, {
+      spec: { presetId: 'walker' },
+      motion: { px: 1, py: 1, facing: 'down', moving: true, frame: 0 },
+    })
+    scene.setEntities([entity])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    expect(sprite.scaleX).toBeCloseTo(1)
+    scene.setEntities([{ ...entity, heightTiles: 2 }])
+    expect(sprite.scaleX).toBeCloseTo(2 / 1.5)
+    scene.setEntities([{ ...entity, heightTiles: 2 }])
+    expect(sprite.scaleX).toBeCloseTo(2 / 1.5)
+  })
+
+  test('ignores transparent edges and keeps the feet and the head label on the visible body', () => {
+    const alpha = (width: number, height: number) => {
+      const data = new Uint8ClampedArray(width * height * 4)
+      for (let y = height / 4; y < (height * 3) / 4; y += 1)
+        for (let x = 0; x < width; x += 1) data[(y * width + x) * 4 + 3] = 255
+      return { data }
+    }
+    vi.stubGlobal('document', {
+      visibilityState: 'visible',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      createElement: () => ({
+        getContext: () => ({
+          drawImage: vi.fn(),
+          getImageData: (_x: number, _y: number, width: number, height: number) =>
+            alpha(width, height),
+        }),
+      }),
+    })
+    const { scene, runtime } = sizedScene()
+    scene.setEntities([createEntity('padded', 1, 1, { appearanceRef: official })])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    expect(fn(sprite, 'setDisplaySize').mock.lastCall![1]).toBeCloseTo(96)
+    expect(fn(sprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 36 / 48)
+    const layers = scene as unknown as {
+      layers: { entities: { headOf(id: string): { x: number; y: number } | null } }
+    }
+    expect(sprite.y - layers.layers.entities.headOf('padded')!.y).toBeCloseTo(48)
+    expect(layers.layers.entities.headOf('absent')).toBeNull()
+  })
 
   test('keeps a hidden older official version available to existing players', () => {
     const theme = createTheme('default', '#101820')

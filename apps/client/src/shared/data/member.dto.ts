@@ -20,6 +20,7 @@ const MemberDocSchema = z.object({
   statusText: z.optional(z.string().check(z.maxLength(DATA_VALUES.statusTextMaxLength))),
   avatar: AvatarSpecSchema,
   appearanceRef: z.optional(AppearanceRefSchema),
+  appearanceHeightTiles: z.optional(z.number()),
   createdAt: EpochMsSchema,
   updatedAt: EpochMsSchema,
 })

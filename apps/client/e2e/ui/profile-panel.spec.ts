@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { captureVerificationViews } from '#e2e/support/verification.ts'
 
 test('Profile owns personal settings and appearance tools while People lists teammates', async ({
   page,
@@ -47,6 +49,46 @@ test('Profile owns personal settings and appearance tools while People lists tea
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   await page.screenshot({ path: '../../output/playwright/profile-compact.png' })
+})
+
+test('character size starts at 1.5 tiles, stops at 2 tiles and survives reload', async ({
+  page,
+}) => {
+  const account = `size-${randomUUID().slice(0, 8)}`
+  await signInAs(page, account, { email: `${account}@team.example.com` })
+  const openProfile = async () => {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('button', { name: 'Profile', exact: true }).click()
+  }
+  const size = page.getByRole('slider', { name: 'Character size' })
+  const change = async (key: string, tiles: string) => {
+    await size.press(key)
+    await expect(size).toHaveAttribute('aria-busy', 'false')
+    await expect(size).toHaveValue(tiles)
+  }
+
+  await openProfile()
+  await expect(size).toHaveValue('1.5')
+  await expect(size).toHaveAttribute('aria-valuetext', '1.5 tiles')
+  await change('ArrowRight', '1.6')
+  await change('Home', '0.5')
+  await change('ArrowLeft', '0.5')
+  await change('End', '2')
+  await change('ArrowRight', '2')
+  await captureVerificationViews(page, 'Profile character size')
+
+  await page.reload()
+  await openProfile()
+  await expect(size).toHaveValue('2')
+  for (const viewport of [
+    { width: 640, height: 480 },
+    { width: 390, height: 320 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await size.scrollIntoViewIfNeeded()
+    await expect(size).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })
 
 test('keeps one Profile editor when an edit finishes behind Gallery', async ({ page }) => {

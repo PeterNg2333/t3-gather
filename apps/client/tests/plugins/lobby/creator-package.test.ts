@@ -4,6 +4,7 @@ import {
   compareCreatorVersion,
   exportProblems,
 } from '@/plugins/lobby/animation-editor/creator-package.helper.ts'
+import { draftFrames } from '@/plugins/lobby/animation-editor/creator-body.hook.ts'
 import type { LiveDraft } from '@/plugins/lobby/animation-editor/creator-draft.hook.ts'
 import { zipEntries } from '@/plugins/lobby/animation-editor/creator-zip.helper.ts'
 import { validateAppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
@@ -104,6 +105,19 @@ describe('Creator package export', () => {
     expect((await archiveEntries(archive)).get('source.txt')).toEqual(
       new TextEncoder().encode('123456789'),
     )
+  })
+
+  test('measures assigned draft cells and marks only Stand as the body height', () => {
+    const image = {} as CanvasImageSource
+    const frames = draftFrames(draft(), new Map([['source-1', image]]))
+    expect(frames.map(({ standing }) => standing)).toEqual([true, true, true, false, false, false])
+    expect(frames[0]).toEqual({
+      image,
+      crop: expect.objectContaining({ x: 0, y: 0, w: 64, h: 64 }),
+      lift: 0,
+      standing: true,
+    })
+    expect(draftFrames(draft(), new Map())).toEqual([])
   })
 
   test('allows reused directions but still rejects an invalid mirror and missing Stand', () => {

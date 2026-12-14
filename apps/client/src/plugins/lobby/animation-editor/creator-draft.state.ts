@@ -35,7 +35,7 @@ interface LiveDraft {
   promptNotes: string
   versionId: string
   style: CreatorStyle
-  displayHeightTiles: number
+  displayHeightTiles?: number
   sources: LiveSource[]
   clips: CreatorClips
 }
@@ -59,7 +59,6 @@ const newLiveDraft = (): LiveDraft => {
     promptNotes: draft.promptNotes ?? '',
     versionId: draft.versionId,
     style: draft.style,
-    displayHeightTiles: draft.displayHeightTiles ?? 1.5,
     sources: [],
     clips: {},
   }

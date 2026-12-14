@@ -51,6 +51,7 @@ export interface EntityNode {
   appearanceFrameKey: string | null
   appearanceIdentity: string | null
   appearanceReady: boolean
+  headHeight: number | null
   culled: boolean
 }
 
@@ -311,6 +312,7 @@ abstract class LobbyEntityBaseLayer {
         appearanceFrameKey: null,
         appearanceIdentity: null,
         appearanceReady: false,
+        headHeight: null,
         culled: false,
       }
       this.nodes.set(entity.id, node)
@@ -410,7 +412,7 @@ abstract class LobbyEntityBaseLayer {
       x,
       node.entity.arenaFrame
         ? y - this.tileSize * 1.42
-        : node.sprite.y - node.sprite.displayHeight * head,
+        : node.sprite.y - (node.headHeight ?? node.sprite.displayHeight * head),
       this.followTarget.y,
     )
   }

@@ -13,8 +13,8 @@
     "expectedObservation": "My appearance appears in Gallery with a thumbnail and remains available after reload."
   },
   "guardrails": {
-    "maxBounds": "At least one Stand frame is required. Missing views reuse assigned artwork; side views mirror. Source, payload, and decoded-image limits remain enforced.",
-    "legacySaveBehavior": "Older single images and action sheets appear as personal packages in Gallery. Existing Studio selections stay active.",
+    "maxBounds": "A character is 0.5 to 2 tiles high, and no pose is wider or taller than 2 tiles. At least one Stand frame is required. Missing views reuse assigned artwork; side views mirror. Source, payload, and decoded-image limits remain enforced.",
+    "legacySaveBehavior": "Older single images and action sheets appear as personal packages in Gallery. Existing Studio selections stay active. Members without a saved size use 1.5 tiles of visible height.",
     "otherPlayersView": "Personal publication updates only the owner's appearance reference; other accounts keep their own Gallery selection.",
     "viewportCheck": "Creator rename, apply, and Gallery remain usable in the centered 16:9 frame at desktop and compact sizes."
   },
@@ -23,7 +23,7 @@
     "controlledFailureCase": "Use appearance and package checking stay disabled when the name or Stand frame is missing. Editing after checking invalidates the prepared package.",
     "snapshotAccounts": ["dave@example.com"],
     "status": "updated",
-    "changeNote": "Show Gallery cards before thumbnails finish. Preserve concurrent Gallery and map downloads, reload, and sign-out cancellation.",
-    "driftReason": "Device caching adds concurrent appearance loads. Card metadata must remain available while thumbnails load. Existing Creator validation and publication checks remain required."
+    "changeNote": "Add a character size slider to Profile. Measure visible pixels, not transparent edges, and limit every pose to 2 tiles.",
+    "driftReason": "Creator and Profile now set one saved size. The Creator office preview uses the same visible-size measurement as the office. Existing Creator validation and publication checks remain required."
   }
 }

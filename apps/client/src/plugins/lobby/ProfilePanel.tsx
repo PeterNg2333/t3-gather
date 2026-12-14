@@ -4,6 +4,7 @@ import type { KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { ProfileForm } from './ProfileForm.tsx'
 import { AppearanceGallery } from './AppearanceGallery.tsx'
+import { AppearanceSize } from './AppearanceSize.tsx'
 import { CreatorWizard } from './animation-editor/CreatorWizard.tsx'
 
 const ProfilePanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
@@ -62,6 +63,7 @@ const ProfilePanel = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService 
             Gallery
           </button>
         </div>
+        <AppearanceSize key={`size:${session.me.uid}`} session={session} />
       </section>
       {dialog === 'creator' && (
         <CreatorWizard

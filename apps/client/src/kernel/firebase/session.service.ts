@@ -115,7 +115,8 @@ class SessionService implements Readable<SessionPort | null> {
             member.displayName === me.displayName &&
             (member.statusText ?? '') === (me.statusText ?? '') &&
             JSON.stringify(member.avatar) === JSON.stringify(me.avatar) &&
-            JSON.stringify(member.appearanceRef) === JSON.stringify(me.appearanceRef)
+            JSON.stringify(member.appearanceRef) === JSON.stringify(me.appearanceRef) &&
+            member.appearanceHeightTiles === me.appearanceHeightTiles
           )
             return
           me = {
@@ -124,6 +125,7 @@ class SessionService implements Readable<SessionPort | null> {
             statusText: member.statusText ?? '',
             avatar: member.avatar,
             appearanceRef: member.appearanceRef,
+            appearanceHeightTiles: member.appearanceHeightTiles,
           }
           this.store.setState(
             {
@@ -170,6 +172,7 @@ class SessionService implements Readable<SessionPort | null> {
           statusText: existing.statusText ?? '',
           avatar: existing.avatar,
           appearanceRef: existing.appearanceRef,
+          appearanceHeightTiles: existing.appearanceHeightTiles,
         }
       }
       transaction.set(ref, {

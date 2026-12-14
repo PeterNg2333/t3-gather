@@ -160,7 +160,7 @@ Each piece of shared state belongs to one sync tier: `durable`, `live`, `peer`, 
 
 ### Cloud Firestore Collections
 
-- `members/{uid}`: `{ displayName, avatar, createdAt, updatedAt }` (no plaintext emails or client-writable roles).
+- `members/{uid}`: `{ displayName, avatar, createdAt, updatedAt }` (no plaintext emails or client-writable roles). Optional fields: `statusText`, `appearanceRef`, and `appearanceHeightTiles` (a number from 0.5 to 2).
 - `assetLibraries/{uid}`: Shared 8-slot account image library (rasterized PNG data URLs capped at 32,768 chars each).
 - `sceneObjects/{skinId}__{objectId}`: Collaborative per-skin lobby artwork overrides and added decorations (up to 64 active overrides per skin).
 - `conversations/{conversationId}` (`team-general` or canonical `dm_{minUid}_{maxUid}`) + `messages/{messageId}`: Group and private teammate chat with atomic batch updates verified by `getAfter`.

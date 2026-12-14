@@ -1,9 +1,11 @@
+import { SERVER_TIME, type SessionPort } from '@/kernel/sdk.ts'
 import { buildCreatorPackage } from './creator-package.helper.ts'
 import {
   AppearanceManifestSchema,
   validateAppearanceManifest,
 } from '@/shared/assets/appearance-package.dto.ts'
 
+import type { LiveDraft } from './creator-draft.hook.ts'
 import type { WizardState } from './creator-wizard.state.ts'
 
 const finishExport = (state: WizardState, controller: AbortController, personal = false) => {
@@ -78,6 +80,14 @@ const createDownloadPackage = (state: WizardState) => {
   return downloadPackage
 }
 
+const saveMovedHeight = async (session: SessionPort, draft: LiveDraft): Promise<void> => {
+  if (draft.displayHeightTiles === undefined) return
+  await session.data.update(
+    { collection: 'members', id: session.me.uid },
+    { appearanceHeightTiles: draft.displayHeightTiles, updatedAt: SERVER_TIME },
+  )
+}
+
 const createApplyPrivateAppearance = (state: WizardState) => {
   const {
     ctx,
@@ -94,10 +104,12 @@ const createApplyPrivateAppearance = (state: WizardState) => {
     setAppliedDraft,
   } = state
   const applyPrivateAppearance = async () => {
-    const service = ctx.session.get()?.personalAppearance
+    const session = ctx.session.get()
+    const service = session?.personalAppearance
     const editorBusy =
       editor.importing || editor.saving || editor.loading || Boolean(state.confirmation)
-    if (!service || personalBusy || exportBusy.current || blockers.length || editorBusy) return
+    const busy = personalBusy || exportBusy.current || editorBusy
+    if (!session || !service || busy || blockers.length) return
     exportBusy.current = true
     const controller = new AbortController()
     exportProcessing.current = controller
@@ -118,6 +130,7 @@ const createApplyPrivateAppearance = (state: WizardState) => {
           return { id: payload.id, blob }
         }),
       )
+      await saveMovedHeight(session, draft)
       await editor.save()
       if (controller.signal.aborted) return
       setAppliedDraft(draft)

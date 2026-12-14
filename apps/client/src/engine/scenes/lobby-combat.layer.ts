@@ -3,6 +3,7 @@ import { COMBAT_TEXT, type CombatLabel } from '@/shared/lobby/skill/combat-text.
 import type { FxMotif, FxSprite } from '@/shared/lobby/fx/fx.types.ts'
 import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
 import { ensureGlyphTexture, GLYPH_SIZE } from '@/engine/fx/fx-glyph.helper.ts'
+import type { TilePoint } from '@/engine/types.ts'
 import { artScale, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 
 const COMBAT_LAYER = {
@@ -56,12 +57,8 @@ class LobbyCombatLayer {
     private readonly tileSize: number,
   ) {}
 
-  damage(
-    anchor: Phaser.GameObjects.Sprite | null,
-    label: CombatLabel,
-    options: { reduced?: boolean } = {},
-  ): void {
-    if (!anchor) return
+  damage(head: TilePoint | null, label: CombatLabel, options: { reduced?: boolean } = {}): void {
+    if (!head) return
     const scale = artScale(this.tileSize)
     while (this.texts.size >= COMBAT_TEXT.maxOnScreen) {
       const oldest = this.texts.values().next().value
@@ -71,9 +68,9 @@ class LobbyCombatLayer {
       oldest.destroy()
     }
     const slot = this.texts.size % 3
-    const startY = anchor.y - anchor.displayHeight - COMBAT_LAYER.badge.liftPx * scale
+    const startY = head.y - COMBAT_LAYER.badge.liftPx * scale
     const text = this.scene.add
-      .text(anchor.x + (slot - 1) * COMBAT_LAYER.spreadPx * scale, startY, label.text, {
+      .text(head.x + (slot - 1) * COMBAT_LAYER.spreadPx * scale, startY, label.text, {
         fontFamily: COMBAT_LAYER.fontFamily,
         fontSize: `${COMBAT_LAYER.fontPx}px`,
         fontStyle: 'bold',
@@ -126,16 +123,16 @@ class LobbyCombatLayer {
     if (shown.length > 0) this.rows.set(entityId, this.buildRow(key, shown, now))
   }
 
-  update(anchorOf: (entityId: string) => Phaser.GameObjects.Sprite | null): void {
+  update(headOf: (entityId: string) => TilePoint | null): void {
     const now = this.scene.time.now
     const scale = artScale(this.tileSize)
     for (const [entityId, row] of this.rows) {
-      const anchor = anchorOf(entityId)
-      row.container.setVisible(anchor !== null)
-      if (!anchor) continue
+      const head = headOf(entityId)
+      row.container.setVisible(head !== null)
+      if (!head) continue
       row.container
         .setScale(scale)
-        .setPosition(anchor.x, anchor.y - anchor.displayHeight - COMBAT_LAYER.badge.liftPx * scale)
+        .setPosition(head.x, head.y - COMBAT_LAYER.badge.liftPx * scale)
         .setDepth(LOBBY_LAYOUT.depth.nameTags + COMBAT_LAYER.depthBoost)
       for (const ring of row.rings) this.drawRing(ring, now)
     }

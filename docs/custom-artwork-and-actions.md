@@ -10,6 +10,16 @@ Personal appearances live in `personalAppearances/{uid}`. The member profile sel
 
 Deploy the updated Firestore and RTDB rules with the client. Older rules reject the new image and action payloads. Internal game IDs and existing saves stay compatible.
 
+## Character size
+
+Open Settings → Profile and move **Character size** to set your character height. The range is 0.5 to 2 tiles. A member without a saved size uses 1.5 tiles.
+
+The office measures the visible pixels of the Stand frames. Transparent edges do not count. No pose can be wider or taller than 2 tiles. Thus a character with a wide pose can be shorter than the selected size.
+
+The value lives in `members/{uid}.appearanceHeightTiles`. The client ignores `displayHeightTiles` in a stored package, because that value also counted transparent edges. The Creator height slider changes the saved size only if you move it and apply the appearance.
+
+Keep `appearanceHeightTiles` in the Firestore rules, also if you remove the slider. Rules that do not accept the field reject each profile update of a member who saved a size. This includes the update at sign-in.
+
 ## Declare interactions in code
 
 Objects use the existing `LobbyObject.interaction` declaration. For example:

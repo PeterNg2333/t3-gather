@@ -182,7 +182,7 @@ const createResume = (ctx: DraftContext, uid: string) => {
         promptNotes: record.data.promptNotes ?? '',
         versionId: record.data.versionId,
         style: record.data.style,
-        displayHeightTiles: record.data.displayHeightTiles ?? 1.5,
+        displayHeightTiles: record.data.displayHeightTiles,
         sources: loaded,
         clips: record.data.clips,
       })

@@ -317,7 +317,9 @@ describe('lobby service', () => {
       packageId: 'studio-avatar-one',
       versionId: 'v1',
     }
-    fake.setMembers([{ id: 'bob', data: { ...member('Bob'), appearanceRef } }])
+    fake.setMembers([
+      { id: 'bob', data: { ...member('Bob'), appearanceRef, appearanceHeightTiles: 0.8 } },
+    ])
     fake.setRoster({
       bob: {
         uid: 'bob',
@@ -334,9 +336,10 @@ describe('lobby service', () => {
       expect.objectContaining({ action: 'seated', m: false }),
     )
     expect(lobby.get().entities.find((entity) => entity.id === 'bob')?.action).toBe('working')
-    expect(lobby.get().entities.find((entity) => entity.id === 'bob')?.appearanceRef).toEqual(
+    expect(lobby.get().entities.find((entity) => entity.id === 'bob')).toMatchObject({
       appearanceRef,
-    )
+      heightTiles: 0.8,
+    })
     position('bob', { x: 3, y: 2, f: 'right', m: true, t: 1100 })
     lobby.update(150, 'left')
     expect(publishPosition.mock.lastCall?.[0].action).toBeUndefined()
