@@ -1,5 +1,5 @@
 import { signInAs } from '#e2e/support/auth.ts'
-import { openFarm } from '#e2e/support/farm.ts'
+import { clickRoamingAnimal, openFarm, pointAtRoamingAnimal } from '#e2e/support/farm.ts'
 import {
   farmFixture,
   establishFarm,
@@ -148,7 +148,7 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
       .getByRole('button', { name: 'Sweep poop', exact: true })
       .click()
     await expect.poll(async () => record((await fixture.read()).production).poop).toBe(101)
-    await farm.locator('.farm-world-animal[data-species="cow"]').click()
+    await clickRoamingAnimal(farm.locator('.farm-world-animal[data-species="cow"]'))
     const cow = farm.getByRole('dialog', { name: 'Dairy cow', exact: true })
     await cow.getByRole('button', { name: 'Collect produce', exact: true }).click()
     await expect.poll(async () => record((await fixture.read()).production).milk).toBe(102)
@@ -156,9 +156,11 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
     await expect(farm.locator('.farm-pasture-action-effect')).toHaveCount(0)
     const pig = farm.locator('.farm-world-animal[data-species="pig"]')
     await expect(pig).toHaveAttribute('data-draggable', 'true')
+    await pointAtRoamingAnimal(pig)
     await pig.dragTo(farm.locator('.farm-enclosure-nest'))
     await expect(pig).toHaveAttribute('data-ready', 'true')
     await expect(farm.getByRole('dialog')).toHaveCount(0)
+    await pointAtRoamingAnimal(pig)
     await pig.dragTo(farm.locator('.farm-enclosure-pen'))
     await expect(pig).toHaveAttribute('data-ready', 'false')
     await expect(farm.locator('[data-drag-home]')).toHaveCount(0)
@@ -168,7 +170,7 @@ test('pasture adopts all twelve species, upgrades both enclosures, uses farm fod
       cow.cyclesDone = 5
       cow.readyBatches = 0
     })
-    await farm.locator('.farm-world-animal[data-species="cow"]').click()
+    await clickRoamingAnimal(farm.locator('.farm-world-animal[data-species="cow"]'))
     await cow.getByRole('button', { name: 'Whole harvest', exact: true }).click()
     await expect(farm.locator('.farm-world-animal[data-species="cow"]')).toHaveCount(0)
     await page.reload()

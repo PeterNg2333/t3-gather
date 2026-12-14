@@ -1,10 +1,13 @@
-import type { FarmAssetKey } from '../assets.manifest.ts'
-import type { pastureHazards } from '../model/pasture.helper.ts'
-import type { ReadyProduction } from '../model/production.helper.ts'
-import type { FarmAction } from '../model/types.ts'
-import { FARM_CANVAS } from '../scene/canvas-layout.helper.ts'
-import { mosquitoPresentation, poopPresentation } from '../scene/farm-world.helper.ts'
-import type { WorldPoint } from '../scene/production-layout.catalog.ts'
+import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import type { pastureHazards } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
+import type { ReadyProduction } from '@/plugins/games/qq-farm/model/production.helper.ts'
+import type { FarmAction } from '@/plugins/games/qq-farm/model/types.ts'
+import { FARM_CANVAS } from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
+import {
+  mosquitoPresentation,
+  poopPresentation,
+} from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
+import type { WorldPoint } from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
 
 type HazardAction = 'swat-mosquito' | 'sweep-poop'
 type CollectAction = Extract<

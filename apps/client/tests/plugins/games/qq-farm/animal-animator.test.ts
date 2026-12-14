@@ -106,7 +106,7 @@ describe('AnimalAnimator', () => {
     const world = {} as HTMLDivElement
     const animal = sampleAnimal()
 
-    harness.animator.sync([animal])
+    harness.animator.syncAnimal(animal)
     const unbind = harness.animator.bindElement(animal.id, button)
     const detach = harness.animator.attach(world)
 
@@ -114,7 +114,7 @@ describe('AnimalAnimator', () => {
     expect(harness.pendingFrames()).toBe(1)
 
     const writesAfterAttach = button.setPropertyCalls
-    harness.animator.sync([sampleAnimal()])
+    harness.animator.syncAnimal(sampleAnimal())
     expect(button.setPropertyCalls).toBe(writesAfterAttach)
 
     harness.stepFrame(120)
@@ -155,6 +155,36 @@ describe('AnimalAnimator', () => {
     unbind2()
   })
 
+  test('keeps animating when React remounts refs and then renders again', () => {
+    const harness = createAnimatorHarness()
+    const button = createFakeButton()
+    const node = button as unknown as HTMLButtonElement
+    const world = {} as HTMLDivElement
+    const animal = sampleAnimal()
+
+    const firstRender = harness.animator.elementRef(animal.id)
+    const mount = (): (() => void) => {
+      harness.animator.syncAnimal(animal)
+      const unbind = firstRender(node)
+      const detach = harness.animator.attach(world)
+      return () => {
+        unbind?.()
+        detach()
+      }
+    }
+    mount()()
+    const unmount = mount()
+
+    expect(harness.animator.elementRef(animal.id)).toBe(firstRender)
+    const frames = new Set<string | undefined>()
+    for (let step = 0; step < 60; step += 1) {
+      harness.stepFrame(200)
+      frames.add(button.dataset.frame)
+    }
+    expect(frames.size).toBeGreaterThan(2)
+    unmount()
+  })
+
   test('pauses under hover hold, dragging, and hidden view activity', () => {
     const harness = createAnimatorHarness()
     const button = createFakeButton()
@@ -163,7 +193,7 @@ describe('AnimalAnimator', () => {
 
     const unbind = harness.animator.bindElement(animal.id, button)
     const detach = harness.animator.attach(world)
-    harness.animator.sync([animal])
+    harness.animator.syncAnimal(animal)
 
     harness.animator.setDragging(animal.id, true)
     expect(button.dataset.animationState).toBe('paused')
@@ -192,7 +222,7 @@ describe('AnimalAnimator', () => {
     const button = createFakeButton()
     const unbind = harness.animator.bindElement('a-0', button)
     const detach = harness.animator.attach({} as HTMLDivElement)
-    harness.animator.sync([sampleAnimal()])
+    harness.animator.syncAnimal(sampleAnimal())
 
     const positions = new Set<string>()
     const frames = new Set<string | undefined>()
@@ -217,7 +247,7 @@ describe('AnimalAnimator', () => {
 
     const unbind = harness.animator.bindElement('a-0', button)
     const detach = harness.animator.attach(world)
-    harness.animator.sync([sampleAnimal({ resting: true })])
+    harness.animator.syncAnimal(sampleAnimal({ resting: true }))
 
     expect(button.dataset.animationState).toBe('resting')
     expect(button.dataset.animationSheet).toBe('action')

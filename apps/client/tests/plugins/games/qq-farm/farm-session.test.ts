@@ -290,6 +290,28 @@ test('late callbacks from a previous owner cannot publish stale farm state', asy
   fake.session.dispose()
 })
 
+test.each([
+  ['the overlay announces the same farm', 'alice'],
+  ['the player switches to another farm', 'bob'],
+])('keeps the opening error visible after %s', async (_label, ownerId) => {
+  const fake = setupSession()
+  vi.mocked(fake.room.transact).mockRejectedValueOnce(new Error('alice does not match its schema'))
+  fake.session.start()
+  await vi.waitFor(() => expect(fake.session.snapshot.statusTone).toBe('error'))
+  const published = vi.fn()
+  fake.channel.on('farm:state', published)
+  fake.channel.emit('farm:set-owner', { ownerId })
+  expect(published).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      ownerId,
+      ready: false,
+      statusTone: 'error',
+      statusMessage: 'alice does not match its schema',
+    }),
+  )
+  fake.session.dispose()
+})
+
 test('a delayed cloud snapshot still records the initial visit exactly once', async () => {
   const fake = setupSession({
     deferUpdates: true,

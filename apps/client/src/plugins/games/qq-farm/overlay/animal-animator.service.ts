@@ -10,7 +10,7 @@ import {
   restingAnimalPose,
   type AnimalAnimation,
   type AnimalMotion,
-} from '../scene/animal-animation.helper.ts'
+} from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
 import { createHoverHoldTracker, type HoverHoldTracker } from './animal-hover-hold.helper.ts'
 import {
   paintAnimalPose,
@@ -166,7 +166,6 @@ class AnimalAnimator {
       this.elements.delete(id)
       this.actors.delete(id)
       this.specs.delete(id)
-      this.refCache.delete(id)
       this.dragging.delete(id)
       if (this.actors.size === 0) this.cancelPendingFrame()
     }
@@ -184,38 +183,6 @@ class AnimalAnimator {
       this.actors.set(animal.id, buildActor(animal, button, existingActor))
       if (this.world) this.refresh()
     }
-  }
-
-  sync(animals: readonly AnimatedAnimal[]): void {
-    let changed = false
-    const visible = new Set<string>()
-    for (const animal of animals) {
-      visible.add(animal.id)
-      const previousSpec = this.specs.get(animal.id)
-      const button = this.elements.get(animal.id)
-      const existingActor = this.actors.get(animal.id)
-      if (
-        previousSpec &&
-        sameAnimalSpec(previousSpec, animal) &&
-        existingActor?.button === button
-      ) {
-        continue
-      }
-      this.specs.set(animal.id, animal)
-      if (button) {
-        this.actors.set(animal.id, buildActor(animal, button, existingActor))
-      }
-      changed = true
-    }
-    for (const id of Array.from(this.specs.keys())) {
-      if (visible.has(id)) continue
-      this.specs.delete(id)
-      this.actors.delete(id)
-      this.refCache.delete(id)
-      this.dragging.delete(id)
-      changed = true
-    }
-    if (changed && this.world) this.refresh()
   }
 
   setDragging(id: string, active: boolean): void {

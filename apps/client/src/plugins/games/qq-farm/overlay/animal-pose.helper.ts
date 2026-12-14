@@ -1,5 +1,8 @@
-import type { AnimalAnimation, AnimalMotion } from '../scene/animal-animation.helper.ts'
-import { ANIMAL_GROUNDING } from '../scene/animal-sprites.catalog.ts'
+import type {
+  AnimalAnimation,
+  AnimalMotion,
+} from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
+import { ANIMAL_GROUNDING } from '@/plugins/games/qq-farm/scene/animal-sprites.catalog.ts'
 
 interface AnimalPoseTarget {
   style: Pick<CSSStyleDeclaration, 'translate' | 'zIndex' | 'setProperty'>

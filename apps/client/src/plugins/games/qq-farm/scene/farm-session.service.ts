@@ -258,7 +258,9 @@ class FarmSession {
         if (ownerId !== this.runtime.me.uid) this.snapshot.entrySummary = null
         const own = ownerId === this.runtime.me.uid
         this.snapshot.selectedTool = own ? 'smart' : 'steal'
-        this.setStatus(own ? 'Back on your home farm.' : 'Visiting a teammate’s farm.')
+        if (changed && this.snapshot.ready)
+          this.setStatus(own ? 'Back on your home farm.' : 'Visiting a teammate’s farm.')
+        else this.publish()
         if (changed) this.pendingVisit = own ? null : ownerId
         this.flushVisit()
       }),

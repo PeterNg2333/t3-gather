@@ -1,8 +1,8 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { Dispose } from '@/shared/types.ts'
-import type { FarmAssetKey } from '../assets.manifest.ts'
-import type { FarmRuntime } from '../farm.sync.ts'
-import type { WorldPoint } from '../scene/production-layout.catalog.ts'
+import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import type { FarmRuntime } from '@/plugins/games/qq-farm/farm.sync.ts'
+import type { WorldPoint } from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
 import type { CollectAction, HazardAction } from './pasture-effect.helper.ts'
 import type { PastureSelection } from './pasture-selection.helper.ts'
 

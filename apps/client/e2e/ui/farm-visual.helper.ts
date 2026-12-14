@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { clickRoamingAnimal } from '#e2e/support/farm.ts'
 
 const contained = async (child: Locator, parent: Locator): Promise<void> => {
   const a = await child.boundingBox()
@@ -77,7 +78,7 @@ const captureFarmScenes = async (
     '.farm-world-animal, .farm-enclosure-badge, .farm-trough, .farm-scene-rail button',
   )
   await screenshot('pasture')
-  await farm.locator('.farm-world-animal[data-species="cow"]').click()
+  await clickRoamingAnimal(farm.locator('.farm-world-animal[data-species="cow"]'))
   const cow = farm.getByRole('dialog', { name: name('Dairy cow', '乳牛'), exact: true })
   await contextLayout(cow, farm)
   const collect = cow.getByRole('button', {

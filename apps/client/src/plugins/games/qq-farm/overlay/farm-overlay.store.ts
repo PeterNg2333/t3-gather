@@ -3,11 +3,16 @@ import type { Uid, User } from '@/kernel/sdk.ts'
 import type { Dispose } from '@/shared/types.ts'
 import { readViewActivity, type ViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 import { startVisibleInterval } from '@/shared/helpers/visible-interval.helper.ts'
-import type { FarmPanel, FarmUiSnapshot } from '../channel.types.ts'
-import { createFarmSnapshot } from '../farm-snapshot.helper.ts'
-import type { FarmRuntime } from '../farm.sync.ts'
-import { farmText } from '../model/locale.helper.ts'
-import type { CropId, FarmAction, FarmActionFeedback, FarmTool } from '../model/types.ts'
+import type { FarmPanel, FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
+import { createFarmSnapshot } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
+import type { FarmRuntime } from '@/plugins/games/qq-farm/farm.sync.ts'
+import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
+import type {
+  CropId,
+  FarmAction,
+  FarmActionFeedback,
+  FarmTool,
+} from '@/plugins/games/qq-farm/model/types.ts'
 import { readVisitScene, rememberVisitScene } from './visit-scene.helper.ts'
 
 interface Notice {
