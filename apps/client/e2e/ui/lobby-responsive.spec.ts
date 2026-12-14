@@ -1,7 +1,7 @@
 import { captureVerificationViews } from '#e2e/support/verification.ts'
 import type { Locator } from '@playwright/test'
 import { dismissFarmSummary } from '#e2e/support/farm.ts'
-import { officeFloor } from '#e2e/support/lobby.ts'
+import { lobbyPosition, officeFloor, walkLobbyTo } from '#e2e/support/lobby.ts'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -197,6 +197,28 @@ for (const viewport of [
     expect(spaced.fits, 'the full coordinates stay inside the status card').toBe(true)
   })
 }
+
+test('walk under the Office sign, along the inside windows and back out through the doors', async ({
+  page,
+}) => {
+  await signInAs(page, 'carol')
+  await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
+  await walkLobbyTo(page, 'x', 23)
+  await walkLobbyTo(page, 'y', 11)
+  await captureVerificationViews(page, 'office-lintel')
+  await walkLobbyTo(page, 'x', 26)
+  await page.keyboard.down('ArrowDown')
+  try {
+    await walkLobbyTo(page, 'x', 28)
+    expect(await lobbyPosition(page, 'y')).toBe(11)
+  } finally {
+    await page.keyboard.up('ArrowDown')
+  }
+  await captureVerificationViews(page, 'office-window')
+  await walkLobbyTo(page, 'x', 25)
+  await walkLobbyTo(page, 'y', 13)
+  expect(await lobbyPosition(page, 'x')).toBe(25)
+})
 
 test('the viewport check rejects a visible but clipped composer', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 480 })

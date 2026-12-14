@@ -6,6 +6,7 @@ import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { officeRenderer } from './office-renderer.helper.ts'
 import { drawCampusPaths } from './campus.helper.ts'
+import { installOfficeGlass } from './office-interior.helper.ts'
 import { SAVED_EFFECTS, hotkeyOf } from '@/plugins/lobby/fx/saved-effects.service.ts'
 import { ResidentNpcs } from './resident-npcs.layer.ts'
 import { RESIDENT_RULES } from './resident-npcs.catalog.ts'
@@ -42,6 +43,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
   let arenaLife: ArenaLifeLayer | null = null
   class OfficeScene extends LobbyScene {
     override create(): void {
+      installOfficeGlass(this)
       super.create()
       drawCampusPaths(this, fallback.tileSize)
       residents = new ResidentNpcs(this, lobby.world, fallback.tileSize, ctx, lobby)

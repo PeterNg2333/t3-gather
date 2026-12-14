@@ -1,9 +1,15 @@
 import { beforeEach, expect, test, vi } from 'vitest'
+import { entityPlacement, sortDepth } from '@/engine/scenes/lobby-layout.helper.ts'
 import type { LobbyEntity, LobbySceneConfig } from '@/engine/types.ts'
 import type { KernelContext } from '@/kernel/sdk.ts'
 
 const harness = vi.hoisted(() => ({
   config: null as LobbySceneConfig | null,
+  events: {
+    on: vi.fn<(name: string, handler: (image: unknown) => void) => void>(),
+    once: vi.fn<(name: string, handler: () => void) => void>(),
+    off: vi.fn(),
+  },
   setEntities: vi.fn(),
   updateResidents: vi.fn(),
   talkAt: vi.fn(() => false),
@@ -11,6 +17,7 @@ const harness = vi.hoisted(() => ({
 
 vi.mock('@/engine/scenes/LobbyScene.ts', () => ({
   LobbyScene: class {
+    readonly events = harness.events
     constructor(config: LobbySceneConfig) {
       harness.config = config
     }
@@ -82,6 +89,57 @@ beforeEach(() => {
   vi.clearAllMocks()
   harness.config = null
   harness.talkAt.mockReturnValue(false)
+})
+
+test('only the front panels show players through the glass, including after a redraw', () => {
+  const fixture = setup()
+  const { kernel, lobby } = fixture
+  const stop = mountLobby({ dataset: {} } as HTMLElement, context(fixture), lobby)
+  const { events } = harness
+  const added = events.on.mock.calls.find(([name]) => name === 'addedtoscene')![1]
+  const run = (event: string) => events.once.mock.calls.findLast(([name]) => name === event)![1]()
+  const panel = (bottom: number, cropped = true, asset = 'chunk-office-center') => {
+    const image = {
+      type: 'Image',
+      texture: { key: 'theme:1:' + asset },
+      active: true,
+      isCropped: false,
+      depth: 0,
+      setAlpha: vi.fn(),
+      setDepth: vi.fn<(depth: number) => void>(),
+    }
+    added(image)
+    image.isCropped = cropped
+    image.depth = sortDepth(bottom)
+    return image
+  }
+  try {
+    const wall = panel(12.97, true, 'chunk-office-bay-right')
+    const lintel = panel(11.65)
+    const leaf = panel(13.43)
+    const untouched = [panel(9.04), panel(12.97, false), panel(12.97, true, 'chunk-arena')]
+    run('postupdate')
+    for (const image of untouched) expect(image.setAlpha).not.toHaveBeenCalled()
+    for (const image of [wall, leaf]) expect(image.setAlpha).toHaveBeenCalledWith(0.5)
+    expect(lintel.setAlpha).toHaveBeenCalledWith(0.72)
+    const depth = lintel.setDepth.mock.calls[0][0]
+    expect(depth).toBeGreaterThan(entityPlacement({ x: 23, y: 12 }, 32).depth)
+    expect(depth).toBeLessThan(entityPlacement({ x: 23, y: 13 }, 32).depth)
+    const replacement = panel(12.97)
+    run('postupdate')
+    expect(replacement.setAlpha).toHaveBeenCalledWith(0.5)
+    expect(wall.setAlpha).toHaveBeenCalledOnce()
+    const pending = panel(12.97)
+    run('shutdown')
+    run('postupdate')
+    expect(pending.setAlpha).not.toHaveBeenCalled()
+    expect(events.off).toHaveBeenCalledWith('addedtoscene', added)
+    expect(events.off).toHaveBeenCalledWith('postupdate', expect.any(Function))
+  } finally {
+    stop()
+    lobby.dispose()
+    kernel.dispose()
+  }
 })
 
 test('NPC rendering cannot add targets to player projectiles', async () => {
