@@ -204,6 +204,43 @@ test('code-smells flags nested ternaries, component effects, oversized effects, 
   assert.ok(hookFindings.some((item) => item.rule === 'maintainable/effect-too-large'))
 })
 
+test('code-smells flags save schemas that read game data from a catalog', () => {
+  const rule = 'maintainable/save-limit-tracks-balance'
+  const schemaFile = 'apps/client/src/plugins/games/demo/save.dto.ts'
+  const findings = (file, lines) =>
+    inspectSourceFile(file, lines.join('\n')).filter((item) => item.rule === rule)
+
+  const tunable = findings(schemaFile, [
+    "import { ANIMAL_IDS, ANIMAL_BALANCE, PASTURE_LIMITS as limits } from './pasture.catalog.ts'",
+    'export const maxAnimals = limits.animals',
+  ])
+  assert.equal(tunable.length, 1)
+  assert.match(tunable[0].message, /: ANIMAL_BALANCE, PASTURE_LIMITS\./)
+  assert.equal(findings(schemaFile, ["import * as pasture from './pasture.catalog.ts'"]).length, 1)
+
+  assert.deepEqual(
+    findings(schemaFile, [
+      "import { ANIMAL_IDS, type AnimalSpec } from './pasture.catalog.ts'",
+      "import type { PondSpec } from './pond.catalog.ts'",
+      "import { MAX_STORED_ANIMALS } from './schema-primitives.dto.ts'",
+    ]),
+    [],
+  )
+  assert.deepEqual(
+    findings('apps/client/src/plugins/games/demo/pasture.helper.ts', [
+      "import { PASTURE_LIMITS } from './pasture.catalog.ts'",
+    ]),
+    [],
+  )
+  assert.deepEqual(
+    findings(schemaFile, [
+      `/* @bypass ${rule} -- These legacy times describe old saves and never change. */`,
+      "import { LEGACY_ANIMAL_TIMES } from './pasture.catalog.ts'",
+    ]),
+    [],
+  )
+})
+
 test('verification-gate rejects uncovered Tier 1 plugins and accepts valid contract + matching proof', () => {
   const dir = makeTempGitRepo()
   try {
