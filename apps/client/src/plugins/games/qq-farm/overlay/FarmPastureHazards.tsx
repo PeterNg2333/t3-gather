@@ -6,26 +6,20 @@ import type { PastureEffect, PastureEffects } from './pasture-effect.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 
 interface FarmPastureHazardsProps {
+  layout: { lift: number; span: number }
   hazards: ReturnType<typeof pastureHazards>
   busy: boolean
   poop: number
   effects: PastureEffects
 }
-const EFFECT_TOOL = {
-  'sweep-poop': 'tool-broom',
-  'swat-mosquito': 'tool-swatter',
-  'collect-pasture': 'basket',
-  'collect-all-pasture': 'basket',
-  'harvest-animal': 'basket',
-} as const satisfies Record<PastureEffect['type'], keyof typeof FARM_ASSET_URLS>
 
-const FarmPastureHazards = ({ hazards, busy, poop, effects }: FarmPastureHazardsProps) => {
+const FarmPastureHazards = ({ layout, hazards, busy, poop, effects }: FarmPastureHazardsProps) => {
   const { t } = useFarmLocale()
   const blocked = busy || effects.pending
   return (
     <>
       {effects.slots('swat-mosquito', hazards.mosquitoes).map((index) => {
-        const flight = mosquitoPresentation(index)
+        const flight = mosquitoPresentation(index, layout.lift, layout.span)
         return (
           <button
             key={`m-${index}`}
@@ -56,7 +50,7 @@ const FarmPastureHazards = ({ hazards, busy, poop, effects }: FarmPastureHazards
         )
       })}
       {effects.slots('sweep-poop', hazards.poop).map((index) => {
-        const spot = poopPresentation(index)
+        const spot = poopPresentation(index, layout.lift, layout.span)
         return (
           <button
             key={`p-${index}`}
@@ -78,16 +72,28 @@ const FarmPastureHazards = ({ hazards, busy, poop, effects }: FarmPastureHazards
   )
 }
 
-const FarmPastureEffect = ({ effect }: { effect: PastureEffect | null }) =>
+const FarmPastureEffect = ({
+  effect,
+  finish,
+}: {
+  effect: PastureEffect | null
+  finish(key: number): void
+}) =>
   effect?.points.map((position, index) => (
     <span
       key={`${effect.key}-${index}`}
       className="farm-pasture-action-effect"
       data-effect={effect.type}
-      style={{ left: position.x, top: position.y }}
+      data-reward={position.quantity !== undefined || undefined}
+      style={{ left: position.x, top: position.y, animationDelay: `${index * 32}ms` }}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && index === effect.points.length - 1)
+          finish(effect.key)
+      }}
       aria-hidden="true"
     >
-      <img src={FARM_ASSET_URLS[EFFECT_TOOL[effect.type]]} alt="" />
+      <img src={FARM_ASSET_URLS[position.asset]} alt="" />
+      {position.quantity !== undefined && <strong>+{position.quantity}</strong>}
       <i>✦</i>
       <i>✦</i>
       <i>✦</i>

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { LobbyNavigation } from '@/plugins/lobby/navigation.service.ts'
 import { World } from '@/engine/world.ts'
 import { findPath } from '@/engine/pathfinding.helper.ts'
 import {
@@ -16,13 +17,7 @@ describe('Continuous Office terrain', () => {
   const world = new World(officeMap())
   test('each road tile belongs to one chunk and landscape collision follows the visible layer', () => {
     const seen = new Set<number>()
-    const blocked = new Set<string>([
-      TERRAIN.sea,
-      TERRAIN.fence,
-      TERRAIN.bamboo,
-      TERRAIN.rock,
-      TERRAIN.ridge,
-    ])
+    const blocked = new Set<string>([TERRAIN.sea, TERRAIN.fence, TERRAIN.ridge])
     const errors: string[] = []
     for (const chunk of CHUNKS) {
       for (let n = 0; n < CHUNK_SIZE ** 2; n++) {
@@ -31,13 +26,44 @@ describe('Continuous Office terrain', () => {
         seen.add(y * LANDSCAPE.width + x)
         const kind = terrainAt(x, y)
         if (blocked.has(kind) && world.isWalkable(x, y)) errors.push('open ' + x + ',' + y)
-        if ((kind === TERRAIN.trail || kind === TERRAIN.pier) && !world.isWalkable(x, y))
+        if (
+          (kind === TERRAIN.trail ||
+            kind === TERRAIN.pier ||
+            kind === TERRAIN.rock ||
+            kind === TERRAIN.bamboo) &&
+          !world.isWalkable(x, y)
+        )
           errors.push('blocked ' + x + ',' + y)
       }
     }
     expect(CHUNKS).toHaveLength(48)
     expect(seen.size).toBe(world.width * world.height)
     expect(errors).toEqual([])
+  })
+  test('every tree and bamboo tile can be crossed or selected as a destination', () => {
+    const plants = world.objects.filter(({ asset }) =>
+      ['tree', 'cherry-tree', 'bamboo'].includes(asset),
+    )
+    expect(plants.length).toBeGreaterThan(40)
+    for (const plant of plants) {
+      expect(plant.solid).toBe(false)
+      expect(plant.layer).toBe('world')
+      for (let y = plant.y; y < plant.y + plant.h; y++) {
+        for (let x = plant.x; x < plant.x + plant.w; x++) {
+          expect(world.isWalkable(x, y), plant.id).toBe(true)
+        }
+      }
+    }
+    const start = { x: 17, y: 37 }
+    const target = { x: 19, y: 37 }
+    const visited: string[] = []
+    const navigation = new LobbyNavigation(world, start, (object) => visited.push(object.asset))
+    navigation.walkTo(target, world.objectAt(target.x, target.y))
+    navigation.update(400, null)
+    expect(navigation.tile).toEqual(target)
+    expect(visited).toEqual(['bamboo'])
+    navigation.update(150, 'right')
+    expect(navigation.tile).toEqual({ x: 20, y: 37 })
   })
   test('the pier connects to the mountain trail and the creek reaches salt water', () => {
     const pier = { x: 61, y: 19 }

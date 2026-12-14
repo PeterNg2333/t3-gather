@@ -10,21 +10,21 @@
   ],
   "userJourney": {
     "entryPoint": "Sign in and explore the Grand plaza.",
-    "action": "Talk to a colorful contributor NPC with E, share a coffee, and use the Stripe prank and its settings switch.",
-    "expectedObservation": "NPCs stroll with colored frames and NPC labels. Conversations pause the resident. The prank opens a YouTube music link."
+    "action": "Meet the three contributors, talk to Simpo on the path south of the fountain, share a coffee, and use the Stripe prank and its settings switch.",
+    "expectedObservation": "Simpo (SChiu-project) has a violet NPC label and skill dialogue. Talking pauses only that resident. The prank opens a YouTube music link."
   },
   "guardrails": {
-    "maxBounds": "Two public contributor residents use client-only closed patrols. They create no database listeners or writes.",
+    "maxBounds": "Three public contributor residents use client-only closed patrols. They create no database listeners or writes.",
     "legacySaveBehavior": "No player save changes. Missing prank preferences default to on. The off switch survives reload.",
     "otherPlayersView": "NPCs remain distinct from real players. Dialogues and jokes are local and do not change balances or rewards.",
-    "viewportCheck": "Keep the badge and conversation actions usable at desktop and compact sizes, including Preview mode."
+    "viewportCheck": "Keep the badge and conversation actions usable at desktop and compact sizes, including Preview mode. All three actions must fit in Simpo's 390x320 dialog without scrolling."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/lobby-residents.spec.ts",
     "controlledFailureCase": "Reject preference storage and verify the prank still switches off for the session. Disabled pranks remain absent after reload when storage works.",
     "snapshotAccounts": ["alice@example.com", "bob@example.com", "carol@example.com"],
     "status": "updated",
-    "driftReason": "The floating payment prank is a named region. Existing feature panels remain dialogs. The compact badge now has a bounded width across platform fonts.",
-    "changeNote": "Add independent prank controls and interactive resident patrols without payment or database state."
+    "driftReason": "The previous count of two excluded SChiu-project from the original contributor roster. Check all three public names explicitly, including after reload.",
+    "changeNote": "Restore Simpo as a strolling contributor with a conversation at desktop and compact sizes. Capture the approach from both sides so the label stays clear of the player. Keep residents out of player presence and combat."
   }
 }

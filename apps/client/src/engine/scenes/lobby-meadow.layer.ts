@@ -13,6 +13,7 @@ interface GrassStrip {
   phase: number
   frame: number
   pressure: number
+  pressedUntil: number
   lean: number
 }
 
@@ -70,6 +71,7 @@ class LobbyMeadowLayer {
           phase: px * 0.62 + py * 0.27 + Math.sin(py * 0.81) * 0.68,
           frame: 7,
           pressure: 0,
+          pressedUntil: 0,
           lean: 0,
         })
       }
@@ -81,19 +83,20 @@ class LobbyMeadowLayer {
     const { px, py, facing, moving } = actor.motion
     const x = Math.round(px)
     const y = Math.round(py)
-    if (!this.world.isInside(x, y) || !grassAt(this.world, x, y)) return
-    const response = 1 - Math.exp(-delta / 46)
-    for (let row = y - 1; row <= y + 1; row++) {
-      for (let col = x - 1; col <= x + 1; col++) {
+    if (!this.world.isInside(x, y)) return
+    const response = 1 - Math.exp(-delta / 22)
+    for (let row = Math.max(0, y - 1); row <= Math.min(y + 1, this.world.height - 1); row++) {
+      for (let col = Math.max(0, x - 1); col <= Math.min(x + 1, this.world.width - 1); col++) {
         const strips = this.cells.get(row * this.world.width + col)
         if (!strips) continue
         for (const strip of strips) {
           const dx = strip.x - px - 0.5
-          const dy = strip.y - py - 1
-          const weight = Math.max(0, 1 - dx * dx * 1.32 - dy * dy * 2.85)
+          const dy = strip.y - py - 0.94
+          const weight = Math.min(1, Math.max(0, 1.38 - dx * dx * 1.52 - dy * dy * 1.75))
           if (!weight) continue
           const side = Math.abs(dx) > 0.12 ? Math.sign(dx) : facing === 'left' ? -1 : 1
-          const contact = weight * (moving ? 1 : 0.72) * Math.max(0.08, 1 - Math.max(0, dy) * 2.6)
+          const contact = weight * (moving ? 1 : 0.84)
+          if (contact > 0.55) strip.pressedUntil = this.elapsed + 220
           strip.pressure += Math.max(0, contact - strip.pressure) * response
           strip.lean += (side * weight - strip.lean) * response
         }
@@ -107,7 +110,7 @@ class LobbyMeadowLayer {
     const time = this.elapsed * 0.00165
     const view = this.scene.cameras.main.worldView
     const pad = this.size
-    const release = Math.exp(-delta / 455)
+    const release = Math.exp(-delta / 470)
     for (const strips of this.cells.values()) {
       const { x, y } = strips[0].sprite
       const visible =
@@ -117,8 +120,10 @@ class LobbyMeadowLayer {
         y <= view.y + view.height + 2 * pad
       for (const strip of strips) {
         if (visible) this.sway(strip, time)
-        strip.pressure *= release
-        strip.lean *= release
+        if (this.elapsed > strip.pressedUntil) {
+          strip.pressure *= release
+          strip.lean *= release
+        }
       }
     }
   }
@@ -134,8 +139,11 @@ class LobbyMeadowLayer {
       strip.frame = frame
     }
     const scale = this.size / 64
-    sprite.setScale(scale, scale * height * (1 - 0.75 * pressure) * (1 - 0.12 * crest))
-    sprite.setAlpha(Math.min(1, height + 0.12) * (0.84 + 0.16 * crest - pressure * 0.16))
+    sprite.setScale(
+      scale * (1 + 0.14 * pressure),
+      scale * height * (1 - 0.9 * pressure) * (1 - 0.12 * crest),
+    )
+    sprite.setAlpha(Math.min(1, height + 0.12) * (0.84 + 0.16 * crest - pressure * 0.32))
   }
 
   destroy(): void {

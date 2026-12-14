@@ -115,7 +115,6 @@ const FarmPastureShopModal = ({
     >
       {confirmation ?? (
         <>
-          {initialTab && <FarmEnclosureCare overlay={overlay} stock={stock} enclosure={tab} />}
           <div className="farm-animal-tools">
             <div className="farm-tabs" role="group" aria-label={t('animalShop')}>
               {(['nest', 'pen'] as const).map((name) => {
@@ -136,6 +135,7 @@ const FarmPastureShopModal = ({
             </div>
             <strong>{(farm?.coins ?? 0).toLocaleString()} 🪙</strong>
           </div>
+          {overlay.own && <FarmEnclosureCare overlay={overlay} stock={stock} enclosure={tab} />}
           <div className="farm-animal-grid" data-market="animals">
             {ANIMAL_IDS.filter((id) => ANIMAL_CATALOG[id].enclosure === tab).map((id) => (
               <AnimalOffer

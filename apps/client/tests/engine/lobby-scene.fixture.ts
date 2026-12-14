@@ -39,6 +39,7 @@ const createFake = (kind: string, props: Record<string, unknown> = {}): FakeObje
       target[key] = vi.fn((...args: unknown[]) => {
         if (key === 'setZoom') target.zoom = args[0]
         if (key === 'setDepth') target.depth = args[0] as number
+        if (key === 'setAngle') target.angle = args[0]
         if (key === 'setPosition') Object.assign(target, { x: args[0], y: args[1] })
         if (key === 'setTexture' && kind === 'sprite') target.texture = { key: args[0] }
         if (key === 'setScale')

@@ -39,7 +39,7 @@ interface FarmChannel {
   'farm:open-panel': { panel: FarmPanel; plotIndex?: number }
   'farm:set-locale': { locale: FarmLocale }
   'farm:interact': { plotIndex: number }
-  'farm:panel-state': { open: boolean }
+  'farm:panel-state': { open: boolean; fieldCovered?: boolean }
   'farm:request-panel-state': Record<string, never>
   'farm:feedback': { action: FarmAction; result: FarmActionFeedback }
   'farm:notice': { message: string; tone: FarmUiSnapshot['statusTone'] }

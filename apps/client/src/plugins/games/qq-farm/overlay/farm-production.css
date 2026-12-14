@@ -305,6 +305,22 @@
 .farm-ui .farm-world-animal[data-species] {
   width: 88px;
   height: 100px;
+  will-change: translate;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .farm-pasture-cat[data-owned='true']:not([aria-pressed='true']) > img {
+    transform-origin: 50% 95%;
+    animation: farm-cat-rest 4s ease-in-out infinite;
+  }
+}
+@keyframes farm-cat-rest {
+  30%,
+  80% {
+    transform: translateY(-1px) scaleY(1.025);
+  }
+  55% {
+    transform: rotate(3deg);
+  }
 }
 .farm-world-animal > img {
   width: 100%;
@@ -355,13 +371,43 @@
   font-size: 19px !important;
   font-weight: 800 !important;
 }
+.farm-enclosure-badge[data-upgrade]::before {
+  content: '+';
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  display: grid;
+  place-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #fff6cc;
+  border-radius: 50%;
+  background: #85673c;
+  color: white;
+  font:
+    bold 22px/1 'Segoe UI',
+    sans-serif;
+  box-shadow: 0 2px 3px #4b331e55;
+}
+.farm-enclosure-badge[data-upgrade='ready']::before {
+  background: #4f802d;
+}
+.farm-ui[data-small='true'] .farm-enclosure-badge::before {
+  top: auto;
+  right: 0;
+  bottom: -10px;
+  width: 14px;
+  height: 14px;
+  font-size: 13px;
+  border-width: 1px;
+}
 .farm-enclosure-pen {
-  left: 370px;
-  top: 225px;
+  left: 330px;
+  top: 155px;
 }
 .farm-enclosure-nest {
-  left: 865px;
-  top: 220px;
+  left: 790px;
+  top: 155px;
 }
 .farm-ui .farm-trough {
   position: absolute;
@@ -406,8 +452,8 @@
 }
 .farm-ui[data-compact='true'] .farm-pasture-hazard {
   width: 86px;
-  height: 86px;
-  padding: 13px;
+  height: 48px;
+  padding: 2px 13px;
 }
 .farm-shared-pasture {
   display: contents;
@@ -416,7 +462,6 @@
   position: absolute;
   top: 0;
   left: 0;
-  transition: opacity 180ms ease-out;
 }
 .farm-canvas .farm-animal-sprite > img[data-animal-sheet='action'] {
   width: 400%;
@@ -449,11 +494,6 @@
   > img[data-animal-sheet='action'] {
   transform: translateX(-75%);
 }
-@media (prefers-reduced-motion: reduce) {
-  .farm-canvas .farm-animal-sprite > img[data-animal-sheet] {
-    transition: none;
-  }
-}
 .farm-canvas .farm-world-animal[data-species] > .farm-animal-sprite {
   transform: translate(-50%, var(--animal-lift, 0px)) scaleX(var(--animal-facing, 1))
     rotate(var(--animal-tilt, 0deg));
@@ -473,8 +513,62 @@
   text-shadow: 0 1px 0 #926414;
   animation: farm-pasture-ready 2.6s ease-in-out infinite;
 }
-.farm-ready-star {
-  display: block;
+.farm-world-animal .farm-small-bubble > img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.farm-canvas
+  .farm-world-animal:is([data-ready='true'], [data-stage='harvestable'])
+  > .farm-small-bubble {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  background: #fffae1;
+}
+.farm-ui .farm-world-animal[data-draggable] {
+  cursor: grab;
+  touch-action: none;
+}
+.farm-ui .farm-world-animal[data-dragging] {
+  cursor: grabbing;
+  transform: translate(calc(-50% + var(--carry-x)), calc(-100% + var(--carry-y)));
+  pointer-events: none;
+  z-index: 890 !important;
+}
+.farm-world-animal[data-dragging]::before {
+  visibility: hidden;
+}
+.farm-enclosure-target {
+  display: none;
+  position: absolute;
+  z-index: 680;
+  top: 11%;
+  width: 29%;
+  height: 32%;
+  pointer-events: auto;
+  border: 4px dashed #fff7c3;
+  border-radius: 30px;
+  background: #53792359;
+}
+.farm-enclosure-target[data-home='pen'] {
+  left: 6%;
+}
+.farm-enclosure-target[data-home='nest'] {
+  right: 8%;
+}
+.farm-enclosure-target span {
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-size: 22px;
+  font-weight: bold;
+  color: white;
+  background: #446b25;
+}
+[data-drag-home='pen'] .farm-enclosure-target[data-home='pen'],
+[data-drag-home='nest'] .farm-enclosure-target[data-home='nest'] {
+  display: grid;
+  place-items: center;
 }
 .farm-canvas .farm-world-animal[data-paused='true'][data-ready='false'] > .farm-small-bubble {
   bottom: calc(var(--animal-size) * 0.72);
@@ -532,13 +626,25 @@
 .farm-pasture-action-effect[data-effect='swat-mosquito'] > img {
   animation-name: farm-pasture-swat;
 }
-.farm-pasture-action-effect:is(
-    [data-effect='collect-pasture'],
-    [data-effect='collect-all-pasture'],
-    [data-effect='harvest-animal']
-  )
-  > img {
-  animation-name: farm-pasture-collect;
+.farm-pasture-action-effect[data-reward] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: max-content;
+  height: 50px;
+  padding: 2px 12px 2px 4px;
+  border: 2px solid #ffefad;
+  border-radius: 28px;
+  background: #395023eb;
+  color: #fff9ce;
+  box-shadow: 0 3px 8px #3a301846;
+  font-size: 23px;
+  animation: farm-pasture-collect 1s ease-out both;
+}
+.farm-pasture-action-effect[data-reward] > img {
+  width: 42px;
+  animation: none;
 }
 .farm-pasture-action-effect > i {
   position: absolute;
@@ -550,11 +656,16 @@
   text-shadow: 0 1px 3px #8b6724;
   animation: farm-pasture-spark 800ms ease-out both;
 }
-.farm-pasture-action-effect > i:nth-child(3) {
+.farm-pasture-action-effect[data-reward] > i {
+  top: 4%;
+  left: 42%;
+  animation-delay: inherit;
+}
+.farm-pasture-action-effect > i:nth-of-type(2) {
   --spark-x: 45px;
   --spark-y: -30px;
 }
-.farm-pasture-action-effect > i:nth-child(4) {
+.farm-pasture-action-effect > i:nth-of-type(3) {
   --spark-x: 12px;
   --spark-y: -65px;
 }
@@ -612,14 +723,20 @@
 }
 @keyframes farm-pasture-collect {
   0% {
-    scale: 0.65;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.65);
   }
-  35% {
-    scale: 1.12;
+  24% {
+    opacity: 1;
+    transform: translate(-50%, -130%) scale(1.1);
+  }
+  74% {
+    opacity: 1;
+    transform: translate(-50%, -175%);
   }
   100% {
-    scale: 0.9;
-    translate: 0 -70px;
+    opacity: 0;
+    transform: translate(-50%, -230%) scale(0.9);
   }
 }
 @keyframes farm-pasture-spark {
@@ -638,6 +755,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .farm-pasture-action-effect[data-reward] {
+    animation: farm-pasture-effect 700ms linear both;
+  }
   .farm-canvas .farm-world-animal[data-ready='true'] > .farm-small-bubble,
   .farm-canvas .farm-world-animal[data-stage='harvestable'] > .farm-small-bubble {
     animation: none;
@@ -1623,8 +1743,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.farm-ui .farm-plot-hit:not(:disabled) {
+.farm-field-controls[data-tool] {
+  pointer-events: auto;
+  cursor: var(--farm-cursor, default);
+}
+.farm-ui .farm-field-controls[data-tool] .farm-plot-hit {
   cursor: var(--farm-cursor, pointer);
+}
+.farm-ui .farm-plot-hit:not(:disabled):hover {
+  background: #fff7b92e;
 }
 .farm-ui .farm-plot-hit[data-planting='true']:active {
   background: #f6e4a54d;
@@ -2086,14 +2213,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  padding-top: 12px;
+  padding: 6px 10px;
+  margin: 0 0 10px;
+  background: #edf1d8;
+  border-radius: 10px;
+  color: #45642a;
+  font-size: 15px;
 }
 .farm-enclosure-upgrade small {
   color: #854520;
 }
 .farm-enclosure-upgrade .farm-production-button {
   width: auto;
-  margin: 0;
+  margin: 0 0 0 auto;
+  order: 1;
 }
 .farm-enclosure-upgrade p {
   margin: 0;
@@ -2223,6 +2356,27 @@
   .farm-animal-tools strong {
     font-size: 13px;
   }
+  @media (max-height: 360px) {
+    .farm-animal-offer {
+      min-height: 0;
+    }
+    .farm-animal-offer img {
+      height: 56px;
+    }
+    .farm-animal-offer > span {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px 8px;
+    }
+    .farm-animal-offer b {
+      grid-column: auto;
+      margin-bottom: 0;
+    }
+    .farm-animal-limit {
+      grid-column: 1 / -1;
+    }
+  }
 }
 @media (max-height: 480px) {
   .farm-modal .farm-modal-header {
@@ -2253,7 +2407,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 8px;
-    padding-top: 6px;
+    padding: 3px 5px;
+    margin-bottom: 6px;
     font-size: 13px;
     line-height: 1.2;
   }

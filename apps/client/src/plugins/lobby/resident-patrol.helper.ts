@@ -1,5 +1,5 @@
 import { findPath } from '@/engine/pathfinding.helper.ts'
-import type { MotionState, WorldMap } from '@/engine/types.ts'
+import type { MotionState, TilePoint, WorldMap } from '@/engine/types.ts'
 import type { GridPosition } from '@/kernel/sdk.ts'
 import { RESIDENT_RULES } from './resident-npcs.catalog.ts'
 
@@ -49,4 +49,20 @@ const residentMotion = (path: readonly GridPosition[], now: number): MotionState
   }
 }
 
-export { residentMotion, residentPatrol }
+const residentLabelX = (
+  label: TilePoint & { width: number; height: number },
+  player: TilePoint | null,
+  tileSize: number,
+  previousX: number,
+): number => {
+  if (!player || label.y <= player.y - 2 * tileSize || label.y - label.height >= player.y)
+    return label.x
+  const dx = label.x - player.x
+  const padding = tileSize * 0.6
+  const clearance = label.width / 2 + padding
+  if (Math.abs(dx) >= clearance) return label.x
+  const side = Math.abs(dx) < padding ? previousX - player.x : dx
+  return player.x + (side < 0 ? -clearance : clearance)
+}
+
+export { residentLabelX, residentMotion, residentPatrol }

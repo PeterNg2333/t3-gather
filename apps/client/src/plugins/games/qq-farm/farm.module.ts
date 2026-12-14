@@ -23,7 +23,6 @@ const farmModule: GameModule<FarmChannel, typeof farmSync> = {
     const mountScene = mountPhaser<FarmRuntime>({
       label: 'Farm game. Arrow keys move between plots, Enter interacts with the selected plot.',
       background: '#7ab855',
-      fps: 30,
       fixedSize: FARM_CANVAS,
       scenes: (runtime) => {
         canvas.style.visibility = 'hidden'

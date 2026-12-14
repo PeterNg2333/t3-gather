@@ -22,7 +22,7 @@ interface AnimalAnimation {
 }
 const advanceAnimalTime = (elapsedMs: number, deltaMs: number, paused: boolean): number =>
   Math.max(0, Number.isFinite(elapsedMs) ? elapsedMs : 0) +
-  (paused || !Number.isFinite(deltaMs) ? 0 : Math.max(0, Math.min(100, deltaMs)))
+  (paused || !Number.isFinite(deltaMs) ? 0 : deltaMs > 1200 ? 100 : Math.max(0, deltaMs))
 
 const animalAnimation = (motion: AnimalMotion, elapsedMs: number): AnimalAnimation => {
   const duration = Math.max(1000, motion.duration * 1000)
@@ -56,7 +56,8 @@ const animalAnimation = (motion: AnimalMotion, elapsedMs: number): AnimalAnimati
         motion.seed + Math.floor(time / duration) * 3 + segment / 2,
       )
   const feeding = behavior === speciesBehavior.feeding
-  const rhythm = Math.sin(progress * Math.PI * speciesBehavior.cadence)
+  const rhythm =
+    Math.sin(progress * Math.PI * speciesBehavior.cadence) * Math.sin(progress * Math.PI)
   const stride = Math.max(14, motion.size * 0.24)
   const steps = Math.max(1, Math.round(distance / stride))
   return {
@@ -73,9 +74,9 @@ const animalAnimation = (motion: AnimalMotion, elapsedMs: number): AnimalAnimati
         ? -Math.abs(Math.sin(eased * steps * Math.PI)) * speciesBehavior.hopHeight
         : feeding
           ? -Math.abs(rhythm)
-          : behavior === 'look'
-            ? -Math.sin(progress * Math.PI) * 2
-            : 0,
+          : walking
+            ? -(Math.sin(eased * steps * Math.PI * 2) ** 2) * 1.6
+            : -Math.sin(progress * Math.PI) * (behavior === 'look' ? 2 : 1.25),
   }
 }
 

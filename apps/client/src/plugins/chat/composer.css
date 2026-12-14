@@ -100,9 +100,18 @@
 .gather-message-input:focus {
   box-shadow: inset 0 0 0 1px #38bdf8a0;
 }
+.gather-message-input:placeholder-shown {
+  overflow-x: hidden;
+}
 .gather-message-input::placeholder {
+  text-overflow: ellipsis;
   white-space: nowrap;
   color: #ffffff94;
+}
+@media (max-width: 360px), (max-height: 203px) {
+  .gather-message-input::placeholder {
+    font-size: 14px;
+  }
 }
 .gather-send-button {
   display: grid;

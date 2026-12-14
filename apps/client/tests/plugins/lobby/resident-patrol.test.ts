@@ -2,11 +2,49 @@ import { describe, expect, test } from 'vitest'
 import { World } from '@/engine/world.ts'
 import { officeMap } from '@/plugins/lobby/office.map.ts'
 import { RESIDENT_NPCS, RESIDENT_RULES } from '@/plugins/lobby/resident-npcs.catalog.ts'
-import { residentMotion, residentPatrol } from '@/plugins/lobby/resident-patrol.helper.ts'
+import {
+  residentLabelX,
+  residentMotion,
+  residentPatrol,
+} from '@/plugins/lobby/resident-patrol.helper.ts'
 import { ResidentNpcs } from '@/plugins/lobby/resident-npcs.layer.ts'
 
 describe('resident contributor patrols', () => {
   const world = new World(officeMap())
+
+  test.each([1.16, 1.5, 2])('labels leave the approaching player clear at zoom %s', (zoom) => {
+    const self = { x: 720, y: 704 }
+    const tag = { x: self.x - 32, y: self.y - 24, width: 140 / zoom, height: 24 / zoom }
+    const left = residentLabelX(tag, self, 32, tag.x)
+    expect(left + tag.width / 2).toBeLessThan(self.x - 16)
+    const right = residentLabelX({ ...tag, x: self.x + 32 }, self, 32, tag.x)
+    expect(right - tag.width / 2).toBeGreaterThan(self.x + 16)
+    expect(residentLabelX({ ...tag, x: self.x + 1 }, self, 32, left)).toBe(left)
+    expect(residentLabelX({ ...tag, x: self.x - 1 }, self, 32, right)).toBe(right)
+    expect(residentLabelX({ ...tag, y: self.y - 65 }, self, 32, left)).toBe(tag.x)
+    expect(residentLabelX({ ...tag, y: self.y + 25 }, self, 32, left)).toBe(tag.x)
+    expect(residentLabelX({ ...tag, x: self.x + 96 }, self, 32, left)).toBe(self.x + 96)
+    expect(residentLabelX(tag, null, 32, left)).toBe(tag.x)
+  })
+
+  test('all three contributors still patrol the plaza, with Simpo on the Arena approach', () => {
+    expect(RESIDENT_NPCS.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['PeterNg2333', 'mongzy0223', 'SChiu-project']),
+    )
+    const simpo = RESIDENT_NPCS.find(({ id }) => id === 'resident-npc:simpo')!
+    expect(simpo).toMatchObject({
+      name: 'SChiu-project',
+      nickname: 'Simpo',
+      role: 'Contributor',
+      avatar: { presetId: 'avatar-3' },
+    })
+    const others = RESIDENT_NPCS.filter((resident) => resident !== simpo)
+    const occupied = others.flatMap(({ route }) => residentPatrol(world, route))
+    for (const stop of residentPatrol(world, simpo.route)) {
+      expect(occupied).not.toContainEqual(stop)
+      expect(Math.hypot(stop.x - 23, stop.y - 24)).toBeLessThan(RESIDENT_RULES.talkRadius)
+    }
+  })
 
   test('every patrol is closed, moves, and stays on walkable tiles without crossing objects', () => {
     for (const resident of RESIDENT_NPCS) {
@@ -69,6 +107,7 @@ describe('resident contributor patrols', () => {
         'id',
         'lines',
         'name',
+        ...(resident.nickname ? ['nickname'] : []),
         'role',
         'route',
       ])
@@ -78,11 +117,11 @@ describe('resident contributor patrols', () => {
   })
 
   test('NPCs cannot enter player presence subscriptions during viewport entry or cleanup', () => {
-    const npc = RESIDENT_NPCS[0].id
+    const residents = RESIDENT_NPCS.map(({ id }) => id)
     const filtered = ResidentNpcs.playerInterest({
-      inView: new Set(['alice', npc]),
-      entered: [npc, 'alice'],
-      left: [RESIDENT_NPCS[1].id, 'bob'],
+      inView: new Set(['alice', ...residents]),
+      entered: [...residents, 'alice'],
+      left: [...residents, 'bob'],
     })
     expect([...filtered.inView]).toEqual(['alice'])
     expect(filtered.entered).toEqual(['alice'])

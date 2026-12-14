@@ -21,6 +21,11 @@ const nearbyPortal = (world: WorldMap, tile: GridPosition) =>
   ) ?? null
 
 const describeLobby = (state: LobbySnapshot): string => {
+  if (state.arena.active && state.arena.hp === 0) {
+    const frame = state.entities.find((entity) => entity.isSelf)?.arenaFrame
+    const seconds = frame?.phase === 'down' ? frame.seconds : ARENA.respawnMs / 1000
+    return seconds ? `Knocked out · Respawn in ${seconds}s` : 'Knocked out · Respawning…'
+  }
   if (state.frozen) return 'Frozen for a moment!'
   if (state.interaction) return state.interaction
   if (state.portal)
@@ -30,9 +35,7 @@ const describeLobby = (state: LobbySnapshot): string => {
         ? 'Press E to enter My base'
         : 'Press E to enter Farm'
   if (state.arena.active)
-    return state.arena.hp === 0
-      ? 'Knocked out · respawning…'
-      : `Arena · ${state.arena.hp}/${state.arena.maxHp} HP · 1/2/3 to aim · Space to shoot`
+    return `Arena · ${state.arena.hp}/${state.arena.maxHp} HP · 1/2/3 to aim · Space to shoot`
   if (!state.motion) return 'Loading office…'
   return `Office · ${state.entities.length} here · ${Math.round(state.motion.px)}, ${Math.round(state.motion.py)}`
 }

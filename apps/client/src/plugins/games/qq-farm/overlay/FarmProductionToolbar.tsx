@@ -124,7 +124,7 @@ const FarmProductionToolbar = ({
   const frame = farmCanvasLayout(size.width, size.height)
   const nav = useRef<HTMLElement>(null)
   useEffect(() => {
-    nav.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    nav.current?.focus({ preventScroll: true })
   }, [])
   const tools = Children.toArray(children)
   const canvasWidth = FARM_CANVAS.width * frame.scale
@@ -136,6 +136,7 @@ const FarmProductionToolbar = ({
   const toolbar = (
     <nav
       ref={nav}
+      tabIndex={-1}
       className="farm-scene-rail"
       data-narrow={narrow}
       aria-label={t('productionAreas')}

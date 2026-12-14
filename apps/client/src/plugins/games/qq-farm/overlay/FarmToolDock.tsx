@@ -61,13 +61,16 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
     } else if (id === 'warehouse') overlay.open('barn')
     else if (id === 'toolbox') overlay.open('tools')
     else if (id === 'harvest-all') overlay.dispatch({ type: 'harvest-all' })
-    else overlay.selectTool(id === 'harvest' ? harvestTool : id)
+    else {
+      const tool = id === 'harvest' ? harvestTool : id
+      overlay.selectTool(overlay.snapshot.selectedTool === tool ? 'smart' : tool)
+    }
   }
   return (
     <nav className="farm-bottom-tools" data-style="classic" aria-label={t('tools')}>
       {overlay.own && overlay.snapshot.selectedTool === 'plant' && (
         <span className="farm-seed-in-hand" role="status" aria-label={t('marketSeedHeld')}>
-          <span aria-hidden="true">✋</span>
+          <FarmClassicToolIcon tool="backpack" />
           <img src={matureCropUrl(seed)} alt="" />
           <span>
             {cropName(locale, seed)} ×{seedCount}

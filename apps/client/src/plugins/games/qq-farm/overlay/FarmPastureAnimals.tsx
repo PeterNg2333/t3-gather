@@ -2,7 +2,13 @@ import type { CSSProperties } from 'react'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import type { ReadyProduction } from '@/plugins/games/qq-farm/model/production.helper.ts'
 import { animalStatus } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
-import { enclosureCapacity } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
+import {
+  enclosureCapacity,
+  nextEnclosureUpgrade,
+} from '@/plugins/games/qq-farm/model/pasture.helper.ts'
+import { byproductCount } from '../model/production.helper.ts'
+import { FARM_ASSET_URLS } from '../assets.manifest.ts'
+import { useProduceDrag } from './produce-drag.hooks.ts'
 import type { Enclosure, PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
 import type {
   pastureLayout,
@@ -19,6 +25,9 @@ interface PastureAnimalsProps {
   stock: ReadyProduction
   now: number
   selectedId: string | undefined
+  own: boolean
+  busy: boolean
+  onCollect: (id: string) => void
   onSelect: (selection: PastureSelection) => void
 }
 const FarmPastureAnimal = ({
@@ -28,10 +37,18 @@ const FarmPastureAnimal = ({
   stock,
   now,
   selectedId,
+  own,
+  busy,
+  onCollect,
   onSelect,
 }: PastureAnimalsProps & PasturePlacement) => {
   const { t } = useFarmLocale()
   const status = animalStatus(animal, stock, now)
+  const spec = ANIMAL_CATALOG[animal.species]
+  const quantity = animal.readyBatches * spec.batchQty - (animal.stolenCount ?? 0)
+  const canDrag = own && quantity > 0 && byproductCount(stock, spec.byproductId) + quantity <= 999
+  const drag = useProduceDrag(animal.enclosure, canDrag && !busy, () => onCollect(animal.id))
+  const hint = canDrag ? t('dragProduce', { name: t(animal.enclosure) }) : t(status.stage)
   return (
     <button
       type="button"
@@ -53,40 +70,37 @@ const FarmPastureAnimal = ({
       data-stage={status.stage}
       data-paused={status.paused}
       data-ready={animal.readyBatches > 0}
+      data-draggable={canDrag || undefined}
       data-selected={selectedId === animal.id}
       aria-label={t(animal.species)}
-      title={`${t(animal.species)} · ${t(status.stage)}`}
-      onClick={(event) =>
+      title={`${t(animal.species)} · ${hint}`}
+      {...drag.handlers}
+      onClick={(event) => {
+        if (event.detail && drag.didDrag()) return
         onSelect({
           kind: 'animal',
           id: animal.id,
           point: animalSelectionPoint(event.currentTarget, anchor),
         })
-      }
+      }}
     >
       <FarmAnimalSprite species={animal.species} />
       <span
         className="farm-small-bubble"
         aria-label={
           animal.readyBatches
-            ? t('pastureReady', {
-                n:
-                  animal.readyBatches * ANIMAL_CATALOG[animal.species].batchQty -
-                  (animal.stolenCount ?? 0),
-              })
+            ? t('pastureReady', { n: quantity })
             : status.paused
               ? t('animalPaused')
               : t(status.stage)
         }
       >
         {animal.readyBatches ? (
-          <span className="farm-ready-star" aria-hidden="true">
-            ★
-          </span>
+          <img src={FARM_ASSET_URLS[`byproduct-${spec.byproductId}`]} alt="" />
         ) : status.paused ? (
           <FarmHungryIcon />
         ) : status.stage === 'harvestable' ? (
-          '★'
+          <img src={FARM_ASSET_URLS.coin} alt="" />
         ) : (
           t(status.stage)
         )}
@@ -99,12 +113,21 @@ const FarmPastureEnclosure = (props: PastureAnimalsProps & { enclosure: Enclosur
   const { enclosure } = props
   const animals = props.layout[enclosure]
   const capacity = enclosureCapacity(props.farm, props.stock, enclosure)
+  const upgrade = props.own && nextEnclosureUpgrade(props.farm, props.stock, enclosure)
   const label = t('enclosureCapacity', { name: t(enclosure), used: animals.length, capacity })
   return (
     <section aria-label={t(enclosure)}>
+      <div className="farm-enclosure-target" data-home={enclosure} aria-hidden="true">
+        <span>{t('collectPasture')}</span>
+      </div>
       <button
         className={`farm-enclosure-badge farm-enclosure-${enclosure}`}
         aria-label={label}
+        title={upgrade ? t('upgradeEnclosure', { name: t(enclosure) }) : label}
+        data-upgrade={
+          upgrade ? (upgrade.locked || !upgrade.affordable ? 'locked' : 'ready') : undefined
+        }
+        data-home={enclosure}
         data-compact-label={`${t(enclosure)}\n${animals.length}/${capacity}`}
         type="button"
         onClick={() => props.onSelect({ kind: 'enclosure', enclosure })}

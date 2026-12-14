@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { farmCanvasLayout } from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import {
   PASTURE_ANCHORS,
@@ -27,6 +28,23 @@ test('full pasture routes leave each animal centre reachable even at opposite wa
     const layout = pastureLayout(stock, size)
     const actors = [...layout.pen, ...layout.nest]
     expect(actors).toHaveLength(12)
+    const halfHeight = farmCanvasLayout(size.width, size.height).compact ? 24 : 30
+    for (let index = 0; index < 3; index++) {
+      const flight = mosquitoPresentation(index, layout.lift, layout.span)
+      expect(((flight.y - flight.travelY) * width) / 1280).toBeGreaterThan(36)
+      expect(
+        ((Math.min(flight.x, 1280 - flight.x) - flight.travelX) * width) / 1280,
+      ).toBeGreaterThan(52)
+      const pile = poopPresentation(index, layout.lift, layout.span)
+      const lowestFlight = flight.y + flight.travelY + halfHeight
+      expect(lowestFlight).toBeLessThan(layout.cat.y - PASTURE_CAT.size / 2)
+      for (const { anchor, motion } of layout.nest) {
+        expect(lowestFlight).toBeLessThan(anchor.y + motion.travelY - 50)
+        expect(pile.y - halfHeight).toBeGreaterThan(anchor.y - 50)
+      }
+      for (const { anchor, motion } of layout.pen)
+        expect(pile.y + halfHeight).toBeLessThan(anchor.y + motion.travelY - 50)
+    }
     for (const { animal, anchor, motion } of actors) {
       const left = anchor.x - Math.abs(motion.travelX)
       const right = anchor.x + Math.abs(motion.travelX)
@@ -147,8 +165,13 @@ test('flying insects have visible routes clear of enclosure headers and the trou
     expect(flight.duration).toBeLessThanOrEqual(5.5)
     expect(flight.x - flight.travelX - 43).toBeGreaterThan(PASTURE_FLOOR.left)
     expect(flight.x + flight.travelX + 43).toBeLessThan(PASTURE_FLOOR.right)
-    expect(flight.y - flight.travelY - 43).toBeGreaterThan(PASTURE_FLOOR.top)
-    expect(flight.y + flight.travelY + 43).toBeLessThan(PASTURE_FLOOR.bottom)
+    expect(flight.y - flight.travelY - 43).toBeGreaterThan(88)
+    expect(flight.y + flight.travelY).toBeLessThan(PASTURE_FLOOR.top)
+    for (const left of [330, 790]) {
+      expect(
+        flight.x + flight.travelX + 43 < left || flight.x - flight.travelX - 43 > left + 144,
+      ).toBe(true)
+    }
     const poop = poopPresentation(index)
     expect(poop.x - 43).toBeGreaterThan(PASTURE_FLOOR.left)
     expect(poop.x + 43).toBeLessThan(PASTURE_FLOOR.right)
