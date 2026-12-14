@@ -40,8 +40,16 @@ const WORLD_PORTALS = {
   B: { id: 'personal-base', label: 'My base' },
 } as const
 
+const OFFICE_FRONT = {
+  aisleY: 11,
+  wallY: 12,
+  doorBottom: 13.43,
+  glassOpacity: 0.5,
+  lintelOpacity: 0.72,
+} as const
+
 const OFFICE_FILLS: readonly TileFillSpec[] = [
-  { x: 5, y: 4, w: 39, h: 7, symbol: 'c' },
+  { x: 5, y: 4, w: 39, h: OFFICE_FRONT.wallY - 4, symbol: 'c' },
   { x: 20, y: 4, w: 5, h: 4, symbol: 'm' },
   { x: 26, y: 4, w: 3, h: 5, symbol: 'l' },
   { x: 4, y: 1, w: 41, h: 3, symbol: '#' },
@@ -54,8 +62,8 @@ const OFFICE_FILLS: readonly TileFillSpec[] = [
   { x: 26, y: 7, w: 1, h: 2, symbol: '#' },
   { x: 28, y: 7, w: 1, h: 2, symbol: '#' },
   { x: 29, y: 4, w: 1, h: 5, symbol: '#' },
-  { x: 4, y: 11, w: 41, h: 2, symbol: '#' },
-  { x: 22, y: 11, w: 4, h: 2, symbol: 'v' },
+  { x: 4, y: OFFICE_FRONT.wallY, w: 41, h: 1, symbol: '#' },
+  { x: 22, y: OFFICE_FRONT.aisleY, w: 4, h: 2, symbol: 'v' },
 ]
 
 const CAMPUS_FILLS: readonly TileFillSpec[] = [
@@ -517,6 +525,7 @@ export {
   CAMPUS_ZONES,
   OFFICE_DESK_SPECS,
   OFFICE_FILLS,
+  OFFICE_FRONT,
   OFFICE_INTERIOR_OBJECTS,
   PERIMETER_NATURE_OBJECTS,
   PLAZA_AND_WING_OBJECTS,

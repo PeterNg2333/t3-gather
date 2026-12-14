@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { officeWall } from '@/plugins/skins/default/office-wall.helper.ts'
 
-test('glass panels occlude only the walls while the Office, meeting and pantry doors stay open', () => {
+test('the front wall spans the lintel but leaves all four lanes open below it', () => {
   const chunk = officeWall('center', 19, 10)
   const bands = chunk.clip!
   const covered = (x: number, y: number) =>
@@ -17,7 +17,8 @@ test('glass panels occlude only the walls while the Office, meeting and pantry d
     expect(covered(x, 8)).toBe(![21, 22, 27].includes(x))
     expect(covered(x, 9)).toBe(false)
     expect(covered(x, 10)).toBe(false)
-    for (const y of [11, 12]) expect(covered(x, y)).toBe(x < 22 || x > 25)
+    expect(covered(x, 11)).toBe(true)
+    expect(covered(x, 12)).toBe(x < 22 || x > 25)
   }
   for (const band of bands) {
     expect(band.source).toBeDefined()
@@ -30,14 +31,28 @@ test('glass panels occlude only the walls while the Office, meeting and pantry d
   }
 })
 
-test('the full entrance uses the open threshold with the door leaves on either side', () => {
+test('the original 777 plaque stays centered above a continuous lintel and an open threshold', () => {
   const { clip } = officeWall('center', 19, 10)
-  const threshold = clip!.find((band) => band.x === 3 && band.w === 4)
+  const threshold = clip!.find((band) => !band.foreground && band.x === 3 && band.w === 4)
   expect(threshold).toMatchObject({ foreground: false, source: { x: 4.04, y: 10.88 } })
-  const doors = clip!.filter((band) => band.foreground && band.y === threshold!.y)
-  for (const door of doors) expect(door.x + door.w <= 3 || door.x >= 7).toBe(true)
-  expect(doors.some((door) => door.x + door.w === 3)).toBe(true)
-  expect(doors.some((door) => door.x === 7)).toBe(true)
+  const lintel = clip!.filter((band) => band.foreground && band.y > 10 && band.x >= 3 && band.x < 7)
+  let edge = 3
+  for (const band of lintel) {
+    expect(band.x).toBeCloseTo(edge)
+    expect(band.y + band.h).toBeCloseTo(threshold!.y)
+    edge += band.w
+  }
+  expect(edge).toBeCloseTo(7)
+  const plaque = lintel.find((band) => band.x < 5 && band.x + band.w > 5)!
+  expect(plaque.source).toMatchObject({ y: 9.8 })
+  expect(plaque.source!.x).toBeLessThan(4.25)
+  expect(plaque.source!.x + plaque.source!.w).toBeGreaterThan(5.75)
+  expect(plaque.source!.w).toBeCloseTo(plaque.w)
+  expect(plaque.x + plaque.w / 2).toBeCloseTo(5)
+  const leaves = clip!.filter((band) => band.foreground && band.y + band.h > 13)
+  expect(leaves).toHaveLength(2)
+  expect(leaves[0].x + leaves[0].w).toBe(3)
+  expect(leaves[1].x).toBe(7)
 })
 
 test('the east wall covers the aisle up to the outside of the last desk', () => {
