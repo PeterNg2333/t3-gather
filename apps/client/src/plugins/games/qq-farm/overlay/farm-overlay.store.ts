@@ -7,20 +7,9 @@ import type { FarmPanel, FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.
 import { createFarmSnapshot } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
 import type { FarmRuntime } from '@/plugins/games/qq-farm/farm.sync.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import type {
-  CropId,
-  FarmAction,
-  FarmActionFeedback,
-  FarmTool,
-} from '@/plugins/games/qq-farm/model/types.ts'
+import type { CropId, FarmAction, FarmTool } from '@/plugins/games/qq-farm/model/types.ts'
+import { createNoticeController, type Notice } from './farm-notice-timer.service.ts'
 import { readVisitScene, rememberVisitScene } from './visit-scene.helper.ts'
-
-interface Notice {
-  message: string
-  tone: FarmActionFeedback['tone']
-  action?: FarmAction
-  result?: FarmActionFeedback
-}
 
 interface OverlayPanelState {
   name: FarmPanel
@@ -62,11 +51,6 @@ interface FarmOverlayController {
   invite(uid: Uid): void
 }
 
-const NOTICE_DURATION_MS = {
-  error: 5500,
-  default: 3000,
-} as const
-
 const CLOCK_INTERVAL_MS = 1000
 
 const isProductionPanel = (name: FarmPanel): boolean => name === 'pasture' || name === 'workshop'
@@ -75,29 +59,6 @@ const defaultOverlayDeps = (): FarmOverlayStoreDeps => ({
   readActivity: () => readViewActivity(),
   startInterval: (tick, intervalMs) => startVisibleInterval(tick, intervalMs),
 })
-
-const createNoticeController = (store: StoreApi<FarmOverlayStoreState>) => {
-  let timer: ReturnType<typeof setTimeout> | null = null
-
-  const clearTimer = (): void => {
-    if (timer === null) return
-    clearTimeout(timer)
-    timer = null
-  }
-
-  const setNotice = (notice: Notice | null): void => {
-    clearTimer()
-    store.setState({ notice })
-    if (!notice) return
-    const delay = notice.tone === 'error' ? NOTICE_DURATION_MS.error : NOTICE_DURATION_MS.default
-    timer = setTimeout(() => {
-      timer = null
-      store.setState((current) => (current.notice === notice ? { notice: null } : current))
-    }, delay)
-  }
-
-  return { setNotice, clearTimer }
-}
 
 const createRootSizeObserver =
   (store: StoreApi<FarmOverlayStoreState>) =>

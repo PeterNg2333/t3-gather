@@ -1,7 +1,36 @@
+import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { clickRoamingAnimal, openFarm } from '#e2e/support/farm.ts'
 import { farmFixture, populateFarm, record, objects } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+
+const fillEnclosure = async (
+  page: Page,
+  { name, species }: { name: 'Nest' | 'Pen'; species: string },
+): Promise<void> => {
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  const badge = farm.locator(`.farm-enclosure-${name.toLowerCase()}`)
+  await expect(badge).toHaveText(`${name} · 6/6`)
+  await badge.click()
+  const panel = farm.getByRole('dialog', { name, exact: true })
+  for (const slots of [7, 8, 9, 10]) {
+    await panel.getByRole('button', { name: `Upgrade ${name}`, exact: true }).click()
+    await expect(badge).toHaveText(`${name} · 6/${slots}`)
+  }
+  await expect(panel.getByText('Fully upgraded', { exact: true })).toBeVisible()
+  const buy = panel.locator(`[data-species="${species}"] .farm-market-select`)
+  for (const used of [7, 8, 9, 10]) {
+    await buy.click()
+    await panel
+      .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+      .getByRole('button', { name: 'Buy', exact: true })
+      .click()
+    await expect(badge).toHaveText(`${name} · ${used}/10`)
+  }
+  await expect(buy).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+}
 
 test('a full pasture keeps each animal and the cat clickable between the mobile controls', async ({
   page,
@@ -57,32 +86,9 @@ test('both enclosures upgrade to ten slots, hold twenty animals and keep them af
     await fixture.update((state) => populateFarm(state))
     await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
-    for (const { name, species, level } of [
-      { name: 'Nest', species: 'chicken', level: 'nestLevel' },
-      { name: 'Pen', species: 'cow', level: 'penLevel' },
-    ]) {
-      const badge = farm.locator(`.farm-enclosure-${name.toLowerCase()}`)
-      await expect(badge).toHaveText(`${name} · 6/6`)
-      await badge.click()
-      const panel = farm.getByRole('dialog', { name, exact: true })
-      for (const slots of [7, 8, 9, 10]) {
-        await panel.getByRole('button', { name: `Upgrade ${name}`, exact: true }).click()
-        await expect(badge).toHaveText(`${name} · 6/${slots}`)
-      }
-      await expect(panel.getByText('Fully upgraded', { exact: true })).toBeVisible()
-      for (const used of [7, 8, 9, 10]) {
-        await panel.locator(`[data-species="${species}"] .farm-market-select`).click()
-        await panel
-          .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
-          .getByRole('button', { name: 'Buy', exact: true })
-          .click()
-        await expect(badge).toHaveText(`${name} · ${used}/10`)
-      }
-      await expect(panel.locator(`[data-species="${species}"] .farm-market-select`)).toBeDisabled()
-      expect(record((await fixture.read()).production)[level]).toBe(7)
-      await page.keyboard.press('Escape')
-      await expect(panel).toBeHidden()
-    }
+    await fillEnclosure(page, { name: 'Nest', species: 'chicken' })
+    await fillEnclosure(page, { name: 'Pen', species: 'cow' })
+    expect((await fixture.read()).production).toMatchObject({ nestLevel: 7, penLevel: 7 })
     await page.reload()
     await openFarm(page)
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
