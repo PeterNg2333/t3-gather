@@ -1,7 +1,6 @@
 import { canMaskFrame } from '@/engine/avatar-pattern.helper.ts'
 import { chairAction } from './lobby-avatar.helper.ts'
-import type Phaser from 'phaser'
-import type { LobbyEntity, ResolvedAvatarVisual } from '@/engine/types.ts'
+import type { LobbyEntity, ResolvedAvatarVisual, TilePoint } from '@/engine/types.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
 import { DEFAULT_CHARACTER_ACTIONS, type CharacterAction } from '@/shared/lobby/actions.catalog.ts'
 import { DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
@@ -11,6 +10,13 @@ import { LobbyEntityPersonalLayer } from './lobby-entity-personal.layer.ts'
 import { ENTITY_LAYER_CONFIG, type EntityNode } from './lobby-entity-base.layer.ts'
 
 class LobbyEntityLayer extends LobbyEntityPersonalLayer {
+  headOf(entityId: string): TilePoint | null {
+    const node = this.nodes.get(entityId)
+    if (!node) return null
+    const { x, y, displayHeight } = node.sprite
+    return { x, y: y - (node.headHeight ?? displayHeight) }
+  }
+
   protected isWalkSheet(
     visual: ResolvedAvatarVisual['visual'],
   ): visual is Extract<ResolvedAvatarVisual['visual'], { texture: string }> {
@@ -41,7 +47,7 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
         ('texture' in resolved.visual && this.scene.textures.exists(resolved.visual.texture))
       ) {
         this.avatarService.applyToSprite(node.sprite, resolved, true)
-        node.sprite.setDisplaySize(this.tileSize, this.tileSize)
+        node.sprite.setDisplaySize(this.legacyTile(node), this.legacyTile(node))
         this.syncOverlay(node, spec, true)
         return true
       }
@@ -54,18 +60,18 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
     node.sprite.setFlipX(node.entity.motion.facing === 'left')
     if (node.customUrl === customImageUrl && node.customTextureKey !== null) {
       node.sprite.setTexture(node.customTextureKey)
-      this.fitCustomImage(node.sprite)
+      this.fitCustomImage(node)
       return
     }
     if (node.customUrl === customImageUrl) {
-      this.fitCustomImage(node.sprite)
+      this.fitCustomImage(node)
       return
     }
 
     node.customUrl = customImageUrl
     const request = ++node.customRequest
     node.customTextureKey = null
-    node.sprite.setDisplaySize(this.tileSize, this.tileSize)
+    node.sprite.setDisplaySize(this.legacyTile(node), this.legacyTile(node))
 
     this.avatarService
       .loadCustomImage(this.scene, customImageUrl)
@@ -83,7 +89,7 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
         }
         node.customTextureKey = textureKey
         node.sprite.setTexture(textureKey)
-        this.fitCustomImage(node.sprite)
+        this.fitCustomImage(node)
       })
       .catch(() => {})
   }
@@ -121,7 +127,7 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
         ),
       )
       .setFlipX(node.entity.motion.facing === 'left')
-      .setDisplaySize(this.tileSize * 2, this.tileSize * 2)
+      .setDisplaySize(this.legacyTile(node) * 2, this.legacyTile(node) * 2)
       .setOrigin(0.5, 58 / 64)
     return true
   }
@@ -140,8 +146,10 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
     node.actionUrl = null
   }
 
-  protected fitCustomImage(sprite: Phaser.GameObjects.Sprite): void {
-    sprite.setScale(Math.min(this.tileSize / sprite.width, (this.tileSize * 1.5) / sprite.height))
+  protected fitCustomImage(node: EntityNode): void {
+    const { sprite } = node
+    const tile = this.legacyTile(node)
+    sprite.setScale(Math.min(tile / sprite.width, (tile * 1.5) / sprite.height))
   }
 
   protected actionOf(entity: LobbyEntity): CharacterAction | undefined {

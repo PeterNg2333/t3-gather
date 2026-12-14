@@ -159,6 +159,7 @@ interface LobbyEntity {
   id: string
   spec: AvatarSpec
   appearanceRef?: AppearanceRef
+  heightTiles?: number
   motion: MotionState
   label?: string
   isSelf?: boolean

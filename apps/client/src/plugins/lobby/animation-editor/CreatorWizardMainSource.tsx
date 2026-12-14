@@ -1,4 +1,5 @@
 import { ImagePlus } from 'lucide-react'
+import { appearanceHeight } from '@/shared/assets/appearance-size.helper.ts'
 import { CreatorTimeline } from './CreatorTimeline.tsx'
 import { CreatorScenePreview } from './CreatorScenePreview.tsx'
 import { CreatorCutoutPreview } from './CreatorCutoutPreview.tsx'
@@ -170,17 +171,21 @@ const WizardSourceCanvas = ({ model }: { model: WizardModel }) => {
   )
 }
 
+const previewStatus = ({ clip, action, facing, mirrored }: WizardModel): string => {
+  if (!clip) return 'Assign a Stand frame to preview your appearance.'
+  if ('fallback' in clip && clip.fallback) return 'Reusing your assigned artwork for this view.'
+  return `${action} · ${facing}${mirrored ? ' · mirrored' : ''}`
+}
+
 const WizardCharacterPreview = ({ model }: { model: WizardModel }) => {
   const {
     ctx,
     lobby,
     editor,
     step,
-    action,
     facing,
     behindDesk,
     setBehindDesk,
-    clip,
     mirrored,
     activeFrame,
     currentFrame,
@@ -208,18 +213,15 @@ const WizardCharacterPreview = ({ model }: { model: WizardModel }) => {
             facing,
             mirrored,
             pixelated: editor.draft.style === 'pixel',
-            heightTiles: editor.draft.displayHeightTiles,
+            heightTiles: appearanceHeight(
+              editor.draft.displayHeightTiles ?? ctx.session.get()?.me.appearanceHeightTiles,
+            ),
             behindObject: behindDesk,
           }}
+          draft={editor.draft}
           onHeightTiles={editor.setDisplayHeightTiles}
           onBehindObject={setBehindDesk}
-          status={
-            clip
-              ? 'fallback' in clip && clip.fallback
-                ? 'Reusing your assigned artwork for this view.'
-                : `${action} · ${facing}${mirrored ? ' · mirrored' : ''}`
-              : 'Assign a Stand frame to preview your appearance.'
-          }
+          status={previewStatus(model)}
         />
       )}
     </>

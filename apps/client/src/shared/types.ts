@@ -61,6 +61,7 @@ interface User {
   statusText?: string
   avatar: AvatarSpec
   appearanceRef?: AppearanceRef
+  appearanceHeightTiles?: number
 }
 
 interface ToastRequest {

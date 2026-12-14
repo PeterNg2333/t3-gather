@@ -9,6 +9,16 @@ import { artScale, entityPlacement } from './lobby-layout.helper.ts'
 import { actionFrame, actionName } from '@/shared/assets/action-pattern.helper.ts'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 import { selectAppearanceFrame } from '@/shared/assets/appearance-timeline.helper.ts'
+import {
+  APPEARANCE_SIZE,
+  appearanceHeight,
+  appearanceScale,
+  creatorHeight,
+  manifestFrames,
+  measureBody,
+  wholeBody,
+  type AppearanceBody,
+} from '@/shared/assets/appearance-size.helper.ts'
 import { findOfficialAppearance } from '@/shared/assets/official-appearance.catalog.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 
@@ -24,6 +34,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     leave: ENTITY_LAYER_CONFIG.interestTiles.leave * this.tileSize,
   })
   private interestView: ReadonlySet<string> = new Set<string>()
+  private readonly bodies = new WeakMap<AppearanceManifest, AppearanceBody>()
 
   protected applyAppearance(node: EntityNode, activeNamespace: string): void {
     const ref = node.entity.appearanceRef
@@ -48,6 +59,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     }
     node.sprite.setOrigin(0.5, 1)
     node.appearanceFrameKey = null
+    node.headHeight = null
     if (this.applyLegacyVisual(node, spec, activeNamespace, facing)) return
     this.applyPresetVisual(node, spec, activeNamespace, facing, moving && !mount, frame)
   }
@@ -105,7 +117,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     }
     if (this.presets[spec.presetId] || this.presets.default) return false
     node.sprite.setTexture(this.ensurePlaceholder()).setFlipX(facing === 'left')
-    node.sprite.setScale(artScale(this.tileSize))
+    node.sprite.setScale(artScale(this.legacyTile(node)))
     this.syncOverlay(node, spec, false)
     return true
   }
@@ -118,6 +130,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     walking: boolean,
     frame: number,
   ): void {
+    const tile = this.legacyTile(node)
     const resolved = this.avatarService.resolveVisual(spec, this.presets, namespace, facing)
     const visual = resolved.visual
     const isWalkSheet = this.isWalkSheet(visual)
@@ -138,7 +151,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
             actionFrame(actionName(chairAction(node.entity.action)), this.scene.time.now),
           )
           .setFlipX(isWalkSheet ? false : resolved.flipX)
-        node.sprite.setDisplaySize(this.tileSize * 2, this.tileSize * 2).setOrigin(0.5, 58 / 64)
+        node.sprite.setDisplaySize(tile * 2, tile * 2).setOrigin(0.5, 58 / 64)
         this.syncOverlay(node, spec, true)
         return
       }
@@ -149,12 +162,16 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       node.sprite
         .setTexture(visual.texture, rows[facing] * columns + (walking ? frame : 0))
         .setFlipX(false)
-      node.sprite.setScale(artScale(this.tileSize))
+      node.sprite.setScale(artScale(tile))
     } else {
       this.avatarService.applyToSprite(node.sprite, resolved, walking)
-      node.sprite.setDisplaySize(this.tileSize, this.tileSize)
+      node.sprite.setDisplaySize(tile, tile)
     }
     this.syncOverlay(node, spec, true)
+  }
+
+  protected legacyTile(node: EntityNode): number {
+    return (this.tileSize * appearanceHeight(node.entity.heightTiles)) / APPEARANCE_SIZE.initial
   }
 
   protected applyManifestAppearance(
@@ -192,10 +209,36 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       namespace,
     )
     if (!textureKey) return false
-    this.renderAppearanceFrame(node, manifest, selected, textureKey)
+    this.renderAppearanceFrame(
+      node,
+      manifest,
+      selected,
+      textureKey,
+      this.bodyOf(manifest, ref, namespace),
+    )
     node.appearanceReady = true
     node.sprite.setVisible(true)
     return true
+  }
+
+  private bodyOf(
+    manifest: AppearanceManifest,
+    ref: AppearanceRef,
+    namespace: string,
+  ): AppearanceBody {
+    const known = this.bodies.get(manifest)
+    if (known) return known
+    const frames = manifestFrames(manifest, (payloadId) => {
+      const assetKey =
+        ref.source === 'personal'
+          ? personalAssetKey(ref, payloadId)
+          : (manifest.payloads.find((payload) => payload.id === payloadId)?.assetKey ?? '')
+      const key = this.avatarService.textureForAsset(assetKey, namespace)
+      return this.scene.textures.get(key).getSourceImage() as CanvasImageSource
+    })
+    const body = measureBody(frames) ?? wholeBody(manifest.canvasSize)
+    this.bodies.set(manifest, body)
+    return body
   }
 
   private appearanceTexture(
@@ -236,17 +279,21 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     manifest: AppearanceManifest,
     selected: NonNullable<ReturnType<typeof selectAppearanceFrame>>,
     textureKey: string,
+    body: AppearanceBody,
   ): void {
     const { cropRect, sourceOffset, footAnchor } = selected.frame
     const frameKey = `appearance-${manifest.packageId}-${manifest.versionId}-${cropRect.x}-${cropRect.y}-${cropRect.w}-${cropRect.h}`
     const texture = this.scene.textures.get(textureKey)
     if (!texture.has(frameKey))
       texture.add(frameKey, 0, cropRect.x, cropRect.y, cropRect.w, cropRect.h)
-    const appearanceFrameKey = `${textureKey}:${frameKey}:${selected.mirrored}`
+    const heightTiles = node.entity.heightTiles ?? creatorHeight(manifest)
+    const appearanceFrameKey = `${textureKey}:${frameKey}:${selected.mirrored}:${heightTiles}`
     if (node.appearanceFrameKey !== appearanceFrameKey) {
-      const scale = (this.tileSize * manifest.displayHeightTiles) / manifest.canvasSize.h
+      const scale = this.tileSize * appearanceScale(body, heightTiles)
+      const ground = Math.max(manifest.canvasSize.h - footAnchor.y, body.foot)
       const originX = (footAnchor.x - sourceOffset.x) / cropRect.w
-      const originY = (footAnchor.y - sourceOffset.y) / cropRect.h
+      const originY = (manifest.canvasSize.h - ground - sourceOffset.y) / cropRect.h
+      node.headHeight = (body.head - ground) * scale
       if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
       node.sprite
         .setTexture(textureKey, frameKey)

@@ -155,7 +155,7 @@ class LobbyScene extends Phaser.Scene {
     layers.reactions.update()
     layers.ambient.update(clampedDelta, this.latestEntities)
     layers.entities.layout(this.activeNamespace)
-    layers.combat.update((entityId) => layers.entities.spriteOf(entityId))
+    layers.combat.update((entityId) => layers.entities.headOf(entityId))
   }
 
   setEntities(entities: readonly LobbyEntity[]): void {
@@ -179,7 +179,7 @@ class LobbyScene extends Phaser.Scene {
 
   showDamage(entityId: string, label: CombatLabel, reduced: boolean): void {
     const layers = this.layers
-    layers?.combat.damage(layers.entities.spriteOf(entityId), label, { reduced })
+    layers?.combat.damage(layers.entities.headOf(entityId), label, { reduced })
   }
 
   showBadges(entityId: string, badges: readonly StatusBadge[]): void {

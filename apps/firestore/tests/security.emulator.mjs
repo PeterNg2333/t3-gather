@@ -91,10 +91,32 @@ describe('verified Google allowlist and profile boundaries', () => {
     ['invalid tint', { avatar: { presetId: 'avatar-1', tint: 'red' } }],
     ['unknown avatar field', { avatar: { presetId: 'avatar-1', admin: true } }],
     ['oversized avatar preset', { avatar: { presetId: 'a'.repeat(65) } }],
+    ['character below half a tile', { appearanceHeightTiles: 0.4 }],
+    ['character above two tiles', { appearanceHeightTiles: 2.1 }],
+    ['non-number character height', { appearanceHeightTiles: '2' }],
   ]) {
     it(`rejects a profile with ${label}`, () =>
       denied(updateDoc(memberRef(clients.alice), { ...changes, updatedAt: serverTimestamp() })))
   }
+
+  it('stores an owner-only character height within the allowed range', async () => {
+    for (const appearanceHeightTiles of [0.5, 1.5, 2]) {
+      await updateDoc(memberRef(clients.alice), {
+        appearanceHeightTiles,
+        updatedAt: serverTimestamp(),
+      })
+      assert.equal(
+        (await getDoc(memberRef(clients.bob, clients.alice.uid))).data().appearanceHeightTiles,
+        appearanceHeightTiles,
+      )
+    }
+    await denied(
+      updateDoc(memberRef(clients.bob, clients.alice.uid), {
+        appearanceHeightTiles: 1,
+        updatedAt: serverTimestamp(),
+      }),
+    )
+  })
 
   it('preserves createdAt on profile updates and isolates read cursors', async () => {
     await denied(

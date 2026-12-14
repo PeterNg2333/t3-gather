@@ -6,6 +6,11 @@ import { mountBackgroundScene } from '@/engine/background-scene.helper.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import { entityPlacement } from '@/engine/scenes/lobby-layout.helper.ts'
 import type { LobbySceneConfig } from '@/engine/types.ts'
+import {
+  appearanceScale,
+  wholeBody,
+  type AppearanceBody,
+} from '@/shared/assets/appearance-size.helper.ts'
 import type { KernelContext } from '@/kernel/sdk.ts'
 import type { LobbyService } from '../lobby.service.ts'
 import { gridCell } from './sprite-sheet.helper.ts'
@@ -20,6 +25,7 @@ interface CreatorSceneInput {
   mirrored: boolean
   pixelated: boolean
   heightTiles: number
+  body: AppearanceBody | null
   behindObject: boolean
 }
 
@@ -107,13 +113,14 @@ class CreatorOfficeScene extends LobbyScene {
     texture.setFilter(
       state.pixelated ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR,
     )
-    const scale = (state.heightTiles * 32) / crop.h
+    const body = state.body ?? wholeBody(crop)
+    const scale = 32 * appearanceScale(body, state.heightTiles)
     if (!this.sprite) this.sprite = this.add.sprite(point.x, point.y, key, frameKey)
     else this.sprite.setTexture(key, frameKey)
     this.sprite
       .setPosition(point.x, point.y)
       .setDepth(point.depth)
-      .setOrigin(0.5, 1)
+      .setOrigin(0.5, (crop.h - body.foot) / crop.h)
       .setDisplaySize(crop.w * scale, crop.h * scale)
       .setFlipX(state.mirrored)
       .setVisible(true)

@@ -43,6 +43,7 @@ const buildTeam = (
           : {}),
       },
       appearanceRef: data.appearanceRef,
+      appearanceHeightTiles: data.appearanceHeightTiles,
       online: roster[id]?.online ?? false,
       location: roster[id]?.location ?? null,
       t3Active: roster[id]?.online === true && roster[id]?.t3Active === true,

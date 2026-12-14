@@ -5,6 +5,7 @@ import {
   validateAppearanceManifest,
   type AppearanceManifest,
 } from '@/shared/assets/appearance-package.dto.ts'
+import { appearanceHeight } from '@/shared/assets/appearance-size.helper.ts'
 import {
   directClip,
   resolvedClip,
@@ -81,8 +82,12 @@ const validMirrorClip = (
   facing: CreatorFacing,
   mirrorOf: 'left' | 'right',
 ): boolean => {
-  const opposite = facing === 'left' ? 'right' : facing === 'right' ? 'left' : null
-  return mirrorOf === opposite && Boolean(directClip(draft.clips, action, mirrorOf)?.frames.length)
+  const isSide = facing === 'left' || facing === 'right'
+  return (
+    isSide &&
+    mirrorOf !== facing &&
+    Boolean(directClip(draft.clips, action, mirrorOf)?.frames.length)
+  )
 }
 
 const clipProblems = (draft: LiveDraft): string[] => {
@@ -213,7 +218,7 @@ const buildCreatorPackage = async (
     style: draft.style,
     renderer: 'sprite',
     canvasSize: atlas.canvasSize,
-    displayHeightTiles: draft.displayHeightTiles,
+    displayHeightTiles: appearanceHeight(draft.displayHeightTiles),
     thumbnailId: 'thumbnail',
     payloads: atlas.payloads,
     clips: completeAppearanceDirections(atlas.clips),

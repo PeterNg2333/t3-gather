@@ -157,6 +157,7 @@ class LobbyEntities {
         id: self.uid,
         spec: self.avatar,
         appearanceRef: self.appearanceRef,
+        heightTiles: self.appearanceHeightTiles,
         motion,
         label: self.displayName,
         isSelf: true,
@@ -184,6 +185,7 @@ class LobbyEntities {
             id: member.uid,
             spec: member.avatar,
             appearanceRef: member.appearanceRef,
+            heightTiles: member.appearanceHeightTiles,
             label: member.displayName,
             motion: {
               px: LOBBY_CONFIG.farmPresenceOrigin.x + (slot % 3),
@@ -206,6 +208,7 @@ class LobbyEntities {
         id: member.uid,
         spec: member.avatar,
         appearanceRef: member.appearanceRef,
+        heightTiles: member.appearanceHeightTiles,
         label: member.displayName,
         motion: remote.motion.update(deltaMs),
         online: true,

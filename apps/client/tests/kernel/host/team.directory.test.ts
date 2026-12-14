@@ -37,6 +37,19 @@ describe('TeamDirectory', () => {
     expect(walker?.avatar).not.toHaveProperty('customMountImageUrl')
   })
 
+  test('passes a saved character height and leaves it empty for older members', () => {
+    const [bob, carol] = buildTeam(
+      [
+        { id: 'bob', data: { ...member('Bob'), appearanceHeightTiles: 0.8 } },
+        { id: 'carol', data: member('Carol') },
+      ],
+      {},
+      'alice',
+    )
+    expect(bob?.appearanceHeightTiles).toBe(0.8)
+    expect(carol?.appearanceHeightTiles).toBeUndefined()
+  })
+
   test('merges members with presence and sorts self, online, then by name', () => {
     const fake = createFakeSession('alice')
     const team = new TeamDirectory(fake.readable)
