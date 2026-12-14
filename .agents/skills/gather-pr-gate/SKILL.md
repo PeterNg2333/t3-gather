@@ -81,7 +81,7 @@ Complete all four audits and record the results in `.github/PULL_REQUEST_TEMPLAT
 
 1. **Code boundary protection:** Confirm zero static import violations (`dependency-cruiser`), zero undeclared directories (`checkignore.json`), zero Tier 3 edits for scoped contributors (`--strict-contributor`), and zero runtime workarounds (such as `window.*` globals, DOM scraping across plugins, or duplicating kernel/Firebase state inside a plugin).
 2. **Dangerous behaviors:** Confirm zero XSS/DOM injection, zero dynamic `eval`, zero secret/PII exposure, zero Firebase rule or quota regressions, and full compatibility with older live player saves.
-3. **Edge cases:** Confirm tests cover zero/negative/max bounds, empty or legacy saves, double-click/retry/reload races, listener cleanup on unmount/sign-out, compact viewports, and rejected permissions.
+3. **Edge cases:** Confirm tests cover zero/negative/max bounds, empty or legacy saves, double-click/retry/reload races, listener cleanup on unmount/sign-out, ref callbacks that attach again after a detach, compact viewports, and rejected permissions.
 4. **Original requirement vs. implementation gap (plain language):**
    - Before coding, ask the user short, jargon-free questions to confirm real-world expectations (save/reload behavior, limits, small screens, other players' views) and save the agreed list in gitignored `.docs/` if helpful.
    - Before opening a PR, compare every original user requirement against actual tested behavior.
