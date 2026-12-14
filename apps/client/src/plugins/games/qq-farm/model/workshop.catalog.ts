@@ -356,20 +356,24 @@ const RECIPE_BALANCE: Readonly<
   'truffle-pasta': { level: 35, hours: 12 },
   'royal-feast': { level: 50, hours: 24 },
 }
-const ingredientValue = (ingredient: WorkshopIngredient): number => {
-  const price =
-    ingredient.kind === 'poop'
-      ? PASTURE_LIMITS.poopPrice
-      : ingredient.kind === 'crop'
-        ? CROP_CATALOG[ingredient.id].sellPrice
-        : ingredient.kind === 'fish'
-          ? POND_CATALOG[ingredient.id].sellPrice
-          : ingredient.kind === 'byproduct'
-            ? Object.values(ANIMAL_CATALOG).find((animal) => animal.byproductId === ingredient.id)!
-                .byproductPrice
-            : BASE_WORKSHOP_RECIPES[ingredient.id].value
-  return ingredient.quantity * price
+const ingredientUnitPrice = (ingredient: WorkshopIngredient): number => {
+  switch (ingredient.kind) {
+    case 'poop':
+      return PASTURE_LIMITS.poopPrice
+    case 'crop':
+      return CROP_CATALOG[ingredient.id].sellPrice
+    case 'fish':
+      return POND_CATALOG[ingredient.id].sellPrice
+    case 'byproduct':
+      return Object.values(ANIMAL_CATALOG).find((animal) => animal.byproductId === ingredient.id)!
+        .byproductPrice
+    case 'product':
+      return BASE_WORKSHOP_RECIPES[ingredient.id].value
+  }
 }
+
+const ingredientValue = (ingredient: WorkshopIngredient): number =>
+  ingredient.quantity * ingredientUnitPrice(ingredient)
 const WORKSHOP_RECIPES = Object.fromEntries(
   RECIPE_IDS.map((id) => {
     const base = BASE_WORKSHOP_RECIPES[id]

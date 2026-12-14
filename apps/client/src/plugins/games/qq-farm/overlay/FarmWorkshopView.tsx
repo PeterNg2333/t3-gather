@@ -13,23 +13,66 @@ import { useFarmLocale } from './locale.context.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { FarmTrainingPanel } from './FarmTrainingPanel.tsx'
 
+type WorkshopSelection = number | 'orders' | 'stock' | 'upgrade' | 'training'
+type MachineState = 'ready' | 'running' | 'idle' | 'locked'
+
+const MACHINE_STATUS_KEY = {
+  ready: 'machineReady',
+  running: 'machineRunning',
+  idle: 'machineIdle',
+  locked: 'locked',
+} as const
+
+const WORKSHOP_SELECTION_TITLE = {
+  orders: 'hotOrders',
+  stock: 'workshopStock',
+  training: 'training',
+  upgrade: 'upgradeMachine',
+} as const
+
+const resolveWorkshopTitle = (
+  selected: WorkshopSelection | null,
+  t: ReturnType<typeof useFarmLocale>['t'],
+): string => {
+  if (typeof selected === 'number') return t('machineNumber', { n: selected + 1 })
+  if (selected === null) return t('upgradeMachine')
+  return t(WORKSHOP_SELECTION_TITLE[selected])
+}
+
+const resolveMachineState = (
+  job: { readyAt: number } | undefined,
+  slot: number,
+  workshopLevel: number,
+  now: number,
+): MachineState => {
+  if (job) return job.readyAt <= now ? 'ready' : 'running'
+  return slot < workshopLevel ? 'idle' : 'locked'
+}
+
+const resolveMachineBubble = ({
+  job,
+  status,
+  now,
+  locale,
+  t,
+}: {
+  job: { readyAt: number } | undefined
+  status: string
+  now: number
+  locale: ReturnType<typeof useFarmLocale>['locale']
+  t: ReturnType<typeof useFarmLocale>['t']
+}): string => {
+  if (!job) return status
+  if (job.readyAt <= now) return t('machineReady')
+  return farmCountdown(locale, job.readyAt - now)
+}
+
 const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { locale, t } = useFarmLocale()
-  const [selected, select] = useState<number | 'orders' | 'stock' | 'upgrade' | 'training' | null>(
-    null,
-  )
+  const [selected, select] = useState<WorkshopSelection | null>(null)
   const stock = projectProduction(overlay.viewedFarm, overlay.now)
   const point = typeof selected === 'number' ? MACHINE_ANCHORS[selected] : { x: 930, y: 260 }
-  const title =
-    typeof selected === 'number'
-      ? t('machineNumber', { n: selected + 1 })
-      : selected === 'orders'
-        ? t('hotOrders')
-        : selected === 'stock'
-          ? t('workshopStock')
-          : selected === 'training'
-            ? t('training')
-            : t('upgradeMachine')
+  const title = resolveWorkshopTitle(selected, t)
   return (
     <div
       className="farm-production-world"
@@ -44,22 +87,8 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
       />
       {MACHINE_ANCHORS.map((anchor, slot) => {
         const job = stock.machines.find((machine) => machine.slot === slot)
-        const state = job
-          ? job.readyAt <= overlay.now
-            ? 'ready'
-            : 'running'
-          : slot < stock.workshop
-            ? 'idle'
-            : 'locked'
-        const status = t(
-          state === 'ready'
-            ? 'machineReady'
-            : state === 'running'
-              ? 'machineRunning'
-              : state === 'idle'
-                ? 'machineIdle'
-                : 'locked',
-        )
+        const state = resolveMachineState(job, slot, stock.workshop, overlay.now)
+        const status = t(MACHINE_STATUS_KEY[state])
         return (
           <Fragment key={slot}>
             <button
@@ -82,11 +111,7 @@ const FarmWorkshopView = ({ overlay }: { overlay: FarmOverlayModel }) => {
               style={{ left: anchor.x, top: anchor.y }}
               role="status"
             >
-              {job
-                ? job.readyAt <= overlay.now
-                  ? t('machineReady')
-                  : farmCountdown(locale, job.readyAt - overlay.now)
-                : status}
+              {resolveMachineBubble({ job, status, now: overlay.now, locale, t })}
             </span>
           </Fragment>
         )

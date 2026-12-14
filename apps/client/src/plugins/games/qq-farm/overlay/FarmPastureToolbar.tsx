@@ -18,6 +18,18 @@ interface FarmPastureToolbarProps {
   onDispatch: (action: FarmAction) => void
   onClear: (type: HazardAction) => void
 }
+const collectDisabledKey = (busy: boolean, collectFull: boolean) => {
+  if (busy) return 'actionBusy' as const
+  if (collectFull) return 'inventoryFull' as const
+  return 'noPastureReady' as const
+}
+
+const sweepDisabledKey = (busy: boolean, poop: number) => {
+  if (busy) return 'actionBusy' as const
+  if (poop >= 999) return 'inventoryFull' as const
+  return 'noPoop' as const
+}
+
 const FarmPastureToolbar = ({
   overlay,
   stock,
@@ -40,7 +52,7 @@ const FarmPastureToolbar = ({
           compactLabel={t('toolbarHarvest')}
           hint={t('hintCollect')}
           disabled={busy || !ready || collectFull}
-          disabledReason={t(busy ? 'actionBusy' : collectFull ? 'inventoryFull' : 'noPastureReady')}
+          disabledReason={t(collectDisabledKey(busy, collectFull))}
           onClick={() => onDispatch({ type: 'collect-all-pasture' })}
         />
       )}
@@ -83,7 +95,7 @@ const FarmPastureToolbar = ({
         asset="tool-broom"
         label={t('sweepPoop')}
         disabled={busy || pending || hazards.poop === 0 || stock.poop >= 999}
-        disabledReason={t(busy ? 'actionBusy' : stock.poop >= 999 ? 'inventoryFull' : 'noPoop')}
+        disabledReason={t(sweepDisabledKey(busy, stock.poop))}
         onClick={() => onClear('sweep-poop')}
       />
     </FarmProductionToolbar>

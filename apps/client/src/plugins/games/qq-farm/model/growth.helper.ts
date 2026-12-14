@@ -107,18 +107,20 @@ const xpForNextLevel = (level: number, ratio: number = FARM_TUNING.difficultyRat
 
 const utcDayKey = (now: number): number => Math.floor(Math.max(0, now) / CARE_REWARDS.dayMs)
 
+const baseGrowthSeconds = (plot: PlotState, cropId: NonNullable<PlotState['cropId']>): number => {
+  if (plot.timingVersion === 2) {
+    return CROP_BALANCE_V2[cropId].hours * 3600
+  }
+  const legacy = LEGACY_CROP_TIMES[cropId]
+  return plot.season > 1 ? legacy.regrow || legacy.grow : legacy.grow
+}
+
 const computeGrowthDurationMs = (plot: PlotState): number => {
   if (!plot.cropId) {
     return 0
   }
   const soil = SOIL_CATALOG[plot.soil]
-  const legacy = LEGACY_CROP_TIMES[plot.cropId]
-  const baseSeconds =
-    plot.timingVersion === 2
-      ? CROP_BALANCE_V2[plot.cropId].hours * 3600
-      : plot.season > 1
-        ? legacy.regrow || legacy.grow
-        : legacy.grow
+  const baseSeconds = baseGrowthSeconds(plot, plot.cropId)
   return Math.max(5_000, Math.round(baseSeconds * 1000 * soil.growthTimeMultiplier))
 }
 

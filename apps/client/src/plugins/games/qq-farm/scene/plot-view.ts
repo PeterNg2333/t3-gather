@@ -39,7 +39,9 @@ const addCrop = (
   const asset = cropAssetKey(plot.cropId, conditions.stage)
   if (!asset) return
   const cluster = scene.add.container(0, 0)
-  const height = conditions.stage === 'sprout' ? 24 : conditions.stage === 'growing' ? 34 : 44
+  let height = 44
+  if (conditions.stage === 'sprout') height = 24
+  else if (conditions.stage === 'growing') height = 34
   const plants =
     conditions.stage === 'withered'
       ? [{ x: 0, y: 6 }]

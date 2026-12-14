@@ -22,6 +22,20 @@ const ITEM_ICONS = {
   'dog-food': 'icon-dog-food',
 } as const
 
+const shopItemHelp = (
+  id: (typeof SHOP_ITEM_IDS)[number],
+  locale: ReturnType<typeof useFarmLocale>['locale'],
+  t: ReturnType<typeof useFarmLocale>['t'],
+): string => {
+  if (id === 'fertilizer-normal') {
+    return t('normalHelp', { time: farmDuration(locale, FERTILIZER_CONFIG.normalReductionMs) })
+  }
+  if (id === 'fertilizer-fast') {
+    return t('fastHelp', { time: farmDuration(locale, FERTILIZER_CONFIG.fastReductionMs) })
+  }
+  return t(id === 'dog-food' ? 'foodHelp' : 'instantHelp')
+}
+
 const FarmShopItems = ({
   myFarm,
   busy,
@@ -67,12 +81,7 @@ const FarmShopItems = ({
   return (
     <div className="farm-market-grid" data-market="tools">
       {SHOP_ITEM_IDS.map((id) => {
-        const help =
-          id === 'fertilizer-normal'
-            ? t('normalHelp', { time: farmDuration(locale, FERTILIZER_CONFIG.normalReductionMs) })
-            : id === 'fertilizer-fast'
-              ? t('fastHelp', { time: farmDuration(locale, FERTILIZER_CONFIG.fastReductionMs) })
-              : t(id === 'dog-food' ? 'foodHelp' : 'instantHelp')
+        const help = shopItemHelp(id, locale, t)
         const offers = offersFor(id)
         const reason = reasonFor(id)
         return (

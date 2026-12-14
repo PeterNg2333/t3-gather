@@ -14,19 +14,29 @@ const projectProduction = (farm: PlayerFarm | undefined, now: number): ReadyProd
   settlePasture(stock, now)
   return stock
 }
+const animalRemainingMs = (
+  animal: PastureAnimalSlot,
+  stage: ReturnType<typeof pastureStage>,
+  timing: ReturnType<typeof animalTimings>,
+  maxCycles: number,
+  now: number,
+): number => {
+  if (stage === 'cub' || stage === 'growing') {
+    return Math.max(0, animal.placedAt + timing.growMs - now)
+  }
+  if (animal.cyclesDone < maxCycles) {
+    return timing.cycleMs - (animal.fedMs ?? 0)
+  }
+  return 0
+}
+
 const animalStatus = (animal: PastureAnimalSlot, stock: ReadyProduction, now: number) => {
   const spec = ANIMAL_CATALOG[animal.species]
   const timing = animalTimings(animal)
   const stage = pastureStage(animal, now)
-  const remaining =
-    stage === 'cub' || stage === 'growing'
-      ? Math.max(0, animal.placedAt + timing.growMs - now)
-      : animal.cyclesDone < spec.maxCycles
-        ? timing.cycleMs - (animal.fedMs ?? 0)
-        : 0
   return {
     stage,
-    remaining,
+    remaining: animalRemainingMs(animal, stage, timing, spec.maxCycles, now),
     paused: stage === 'producing' && animal.cyclesDone < spec.maxCycles && stock.fodder === 0,
   }
 }
@@ -70,11 +80,9 @@ const outputHeld = (
   recipe: WorkshopRecipe,
 ): number => {
   const output = recipe.output
-  return output.kind === 'item'
-    ? (farm?.items[output.id] ?? 0)
-    : output.kind === 'seed'
-      ? (farm?.seeds[output.id] ?? 0)
-      : (stock.products[output.id] ?? 0)
+  if (output.kind === 'item') return farm?.items[output.id] ?? 0
+  if (output.kind === 'seed') return farm?.seeds[output.id] ?? 0
+  return stock.products[output.id] ?? 0
 }
 const farmBatchCounts = (farm: PlayerFarm | undefined, now: number) => {
   const plots = farm?.plots.filter((plot) => plot.unlocked) ?? []

@@ -3,14 +3,16 @@ import { utcDayKey } from './growth.helper.ts'
 import type { ReadyProduction } from './production.helper.ts'
 import type { PlayerFarm } from './types.ts'
 
+const resolveCheckInStreak = (stock: ReadyProduction, day: number, claimed: boolean): number => {
+  if (claimed) return stock.checkIn!.streak
+  if (stock.checkIn?.lastDayKey === day - 1) return (stock.checkIn.streak % 7) + 1
+  return 1
+}
+
 const checkInView = (stock: ReadyProduction, now: number) => {
   const day = utcDayKey(now)
   const claimed = Boolean(stock.checkIn && stock.checkIn.lastDayKey >= day)
-  const streak = claimed
-    ? stock.checkIn!.streak
-    : stock.checkIn?.lastDayKey === day - 1
-      ? (stock.checkIn.streak % 7) + 1
-      : 1
+  const streak = resolveCheckInStreak(stock, day, claimed)
   return {
     day,
     claimed,

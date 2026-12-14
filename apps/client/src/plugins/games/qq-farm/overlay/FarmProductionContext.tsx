@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { productionContextLayout } from '../scene/production-layout.helper.ts'
-import { cancelFarmDialog, handleFarmDialogKey } from './farm-modal.helper.ts'
+import { useProductionDialog } from './farm-dialog.hooks.ts'
+import { cancelFarmDialog } from './farm-modal.helper.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 import { FarmDialogNotices } from './FarmNotices.tsx'
@@ -21,43 +22,15 @@ const FarmProductionContext = ({
   children: ReactNode
 }) => {
   const { t } = useFarmLocale()
-  const close = useRef<HTMLButtonElement>(null)
-  const panel = useRef<HTMLDialogElement>(null)
-  const trigger = useRef<HTMLElement | null>(null)
-  const closeAction = useRef(onClose)
   const { frame, width, height, left, top } = productionContextLayout(overlay.size, point, expanded)
-  useEffect(() => {
-    closeAction.current = onClose
-  }, [onClose])
   const compactDialog = frame.scale < 0.5
-  useLayoutEffect(() => {
-    const dialog = panel.current
-    if (!dialog) return
-    if (!trigger.current && document.activeElement instanceof HTMLElement)
-      trigger.current = document.activeElement
-    if (compactDialog) dialog.showModal()
-    else dialog.show()
-    close.current?.focus({ preventScroll: true })
-    return () => dialog.close()
-  }, [compactDialog])
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && event.target.closest('details[open]')) return
-      if (panel.current) handleFarmDialogKey(event, panel.current, closeAction.current)
-    }
-    document.addEventListener('keydown', keydown, true)
-    return () => {
-      document.removeEventListener('keydown', keydown, true)
-      if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true })
-    }
-  }, [])
-  useEffect(() => {
-    if (panel.current && !panel.current.contains(document.activeElement))
-      close.current?.focus({ preventScroll: true })
-  }, [overlay.snapshot.busy])
+  const { dialogRef, bodyRef, closeButtonRef } = useProductionDialog({
+    compactDialog,
+    busy: overlay.snapshot.busy,
+  })
   return (
     <dialog
-      ref={panel}
+      ref={dialogRef}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -83,11 +56,19 @@ const FarmProductionContext = ({
     >
       <header>
         <h3>{title}</h3>
-        <button ref={close} type="button" aria-label={t('close')} onClick={onClose}>
+        <button
+          ref={closeButtonRef}
+          type="button"
+          data-farm-dialog-close=""
+          aria-label={t('close')}
+          onClick={onClose}
+        >
           ×
         </button>
       </header>
-      <div className="farm-production-context-body">{children}</div>
+      <div ref={bodyRef} className="farm-production-context-body">
+        {children}
+      </div>
       {compactDialog && <FarmDialogNotices />}
     </dialog>
   )

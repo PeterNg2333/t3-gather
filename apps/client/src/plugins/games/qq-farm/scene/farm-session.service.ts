@@ -218,12 +218,9 @@ class FarmSession {
       this.runtime.entryCount.get() === 1
     )
       this.snapshot.entrySummary = result.entrySummary
-    const appliedTool =
-      action.type === 'fertilize'
-        ? `fertilize-${action.kind}`
-        : action.type === 'plow'
-          ? 'shovel'
-          : null
+    let appliedTool: string | null = null
+    if (action.type === 'fertilize') appliedTool = `fertilize-${action.kind}`
+    else if (action.type === 'plow') appliedTool = 'shovel'
     if (appliedTool && this.snapshot.selectedTool === appliedTool)
       this.snapshot.selectedTool = 'smart'
     if (!result.silent) {

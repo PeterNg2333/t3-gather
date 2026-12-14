@@ -40,6 +40,12 @@ const isFarmOverlayBusy = (
   return loading || !snapshot.entryReady || snapshot.busy
 }
 
+const resolveHudDomain = (name: string | null): 'farm' | 'pasture' | 'workshop' => {
+  if (name === 'pasture') return 'pasture'
+  if (name === 'workshop') return 'workshop'
+  return 'farm'
+}
+
 const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
   const overlay = useFarmOverlay(runtime)
   const { snapshot, teammates, panel, now, size, notice, root, myFarm, viewedFarm, own, open } =
@@ -132,13 +138,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
                 <FarmHudBar
                   myFarm={myFarm}
                   viewedFarm={viewedFarm}
-                  domain={
-                    panel.name === 'pasture'
-                      ? 'pasture'
-                      : panel.name === 'workshop'
-                        ? 'workshop'
-                        : 'farm'
-                  }
+                  domain={resolveHudDomain(panel.name)}
                   ownerName={farmOwnerName(snapshot, teammates, runtime.me)}
                   isOwnFarm={own}
                   viewHasFarm={

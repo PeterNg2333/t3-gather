@@ -175,6 +175,17 @@ const FarmCatCare = ({ overlay, stock }: { overlay: FarmOverlayModel; stock: Rea
     </>
   )
 }
+const enclosureUpgradeReason = (
+  overlay: FarmOverlayModel,
+  upgrade: NonNullable<ReturnType<typeof nextEnclosureUpgrade>>,
+  t: ReturnType<typeof useFarmLocale>['t'],
+): string => {
+  if (overlay.snapshot.busy || !overlay.viewedFarm) return t('actionBusy')
+  if (upgrade.locked) return t('requiresPastureLevel', { n: upgrade.level })
+  if (!upgrade.affordable) return t('notEnoughCoins')
+  return ''
+}
+
 const FarmEnclosureCare = ({
   overlay,
   stock,
@@ -195,14 +206,7 @@ const FarmEnclosureCare = ({
         <small>{t('enclosurePaid', { n: upgrade.level })}</small>
       </div>
     )
-  const reason =
-    overlay.snapshot.busy || !overlay.viewedFarm
-      ? t('actionBusy')
-      : upgrade.locked
-        ? t('requiresPastureLevel', { n: upgrade.level })
-        : !upgrade.affordable
-          ? t('notEnoughCoins')
-          : ''
+  const reason = enclosureUpgradeReason(overlay, upgrade, t)
   return (
     <div className="farm-enclosure-upgrade">
       <p>
