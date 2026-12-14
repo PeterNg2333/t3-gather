@@ -79,6 +79,7 @@ test('large Creator images keep their source while exports fit 256 KiB and show 
   await expect(
     wizard.getByRole('button', { name: 'large-original.png', exact: true }),
   ).toBeVisible()
+  await wizard.getByRole('button', { name: 'large-original.png', exact: true }).click()
   await expect
     .poll(() =>
       wizard
