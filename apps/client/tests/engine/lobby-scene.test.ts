@@ -554,7 +554,7 @@ describe('LobbyScene', () => {
   }
   const official = { source: 'official', packageId: 'studio-avatar-one', versionId: 'v1' } as const
 
-  test('resizes a character as soon as its saved height changes and stops at two tiles', () => {
+  test('resizes a character as soon as its saved height changes and stops at three tiles', () => {
     const { scene, runtime } = sizedScene()
     const entity = createEntity('player', 1, 1, { appearanceRef: official })
     scene.setEntities([entity])
@@ -564,7 +564,8 @@ describe('LobbyScene', () => {
     for (const [heightTiles, height] of [
       [2, 64],
       [0.5, 16],
-      [9, 64],
+      [3, 96],
+      [9, 96],
     ]) {
       scene.setEntities([{ ...entity, heightTiles }])
       expect(displayed()[1]).toBeCloseTo(height)

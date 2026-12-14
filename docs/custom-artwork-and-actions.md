@@ -12,15 +12,17 @@ Deploy the updated Firestore and RTDB rules with the client. Older rules reject 
 
 ## Character size
 
-Open Settings → Profile and move **Character size** to set your character height. The range is 0.5 to 2 tiles. The client reads the size in this order:
+Open Settings → Profile and move **Character size** to set your character height. The range is 0.5 to 3 tiles. The client reads the size in this order:
 
 1. The saved Profile size.
 2. The height that the member set in Creator for the current personal package.
 3. 1.5 tiles.
 
-The office measures the visible pixels of the Stand frames. Transparent edges do not count. No pose can be wider or taller than 2 tiles. Thus a character with a wide pose can be shorter than the selected size.
+The office measures the visible pixels of the Stand frames. Transparent edges do not count. No pose can be wider or taller than 3 tiles. Thus a character with a wide pose can be shorter than the selected size.
 
 The Profile size lives in `members/{uid}.appearanceHeightTiles`. The Creator height lives in `displayHeightTiles` of the stored package. If a member has no Profile size, the client saves the Creator height as the Profile size. This occurs at sign-in and after a change of appearance. The client does not save a Creator height of 1.5, because that is the Creator default. It also ignores the height of converted images and uploads from **Replace appearance**, because no member set it. The Creator height slider changes the saved size only if you move it and apply the appearance.
+
+To decrease the maximum, change only `APPEARANCE_SIZE`. The client limits larger saved values before it draws. Do not decrease the maximum in the Firestore rules, the package schema, or the Creator draft check, because saved data can contain a larger value.
 
 Keep `appearanceHeightTiles` in the Firestore rules, also if you remove the slider. Rules that do not accept the field reject each profile update of a member who saved a size. This includes the update at sign-in.
 

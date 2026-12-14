@@ -137,7 +137,7 @@ test('Profile owns personal settings and appearance tools while People lists tea
   await page.screenshot({ path: '../../output/playwright/profile-compact.png' })
 })
 
-test('character size starts at 1.5 tiles, stops at 2 tiles and survives reload', async ({
+test('character size starts at 1.5 tiles, stops at 3 tiles and survives reload', async ({
   page,
 }) => {
   const account = `size-${randomUUID().slice(0, 8)}`
@@ -155,13 +155,13 @@ test('character size starts at 1.5 tiles, stops at 2 tiles and survives reload',
   await change('ArrowRight', '1.6')
   await change('Home', '0.5')
   await change('ArrowLeft', '0.5')
-  await change('End', '2')
-  await change('ArrowRight', '2')
+  await change('End', '3')
+  await change('ArrowRight', '3')
   await captureVerificationViews(page, 'Profile character size')
 
   await page.reload()
   await openProfile(page)
-  await expect(size).toHaveValue('2')
+  await expect(size).toHaveValue('3')
   for (const viewport of [
     { width: 640, height: 480 },
     { width: 390, height: 320 },
@@ -184,7 +184,7 @@ test('the office sizes a padded upload by its visible pixels and limits its widt
 
   for (const { key, wide, high } of [
     { key: null, wide: 1.8, high: 1.5 },
-    { key: 'End', wide: 2, high: 2 / 1.2 },
+    { key: 'End', wide: 3, high: 3 / 1.2 },
     { key: 'Home', wide: 0.6, high: 0.5 },
   ]) {
     if (key) {
@@ -233,7 +233,7 @@ test('a size from Creator becomes the Profile size, and a Profile size stays fir
   await expect(size).toHaveAttribute('aria-busy', 'false')
   await page.reload()
   await openProfile(page)
-  await expect(size).toHaveValue('2')
+  await expect(size).toHaveValue('3')
 })
 
 test('keeps one Profile editor when an edit finishes behind Gallery', async ({ page }) => {

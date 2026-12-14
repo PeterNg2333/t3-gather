@@ -27,7 +27,7 @@ import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 export const ENTITY_LAYER_CONFIG = {
   walkSheet: { columns: 3, frames: 12, rows: { down: 0, left: 1, right: 2, up: 3 } },
   placeholder: { width: 32, height: 48, body: 0xe2e8f0, outline: 0x334155, eyes: 0x1e293b },
-  interestTiles: { enter: 2, leave: 3 },
+  interestTiles: { enter: 3, leave: 4 },
 } as const
 
 export interface EntityNode {

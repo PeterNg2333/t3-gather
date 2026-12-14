@@ -157,24 +157,34 @@ describe('LobbyScene interest culling', () => {
   test('does not reveal or hide an entity that hovers between the enter and leave margins', () => {
     const { scene, runtime } = createScene()
     const me = createEntity('me', 1, 1, { isSelf: true })
-    scene.setEntities([me, createEntity('edge', 5, 1)])
+    scene.setEntities([me, createEntity('edge', 6, 1)])
     const edgeSprite = runtime.ofKind('sprite')[1]
     const hides = () =>
       fn(edgeSprite, 'setVisible').mock.calls.filter(([visible]) => visible === false).length
     expect(fn(edgeSprite, 'setVisible')).toHaveBeenLastCalledWith(true)
     for (let frame = 0; frame < 20; frame += 1) {
-      scene.setEntities([me, createEntity('edge', frame % 2 === 0 ? 5 : 6, 1)])
+      scene.setEntities([me, createEntity('edge', frame % 2 === 0 ? 6 : 7, 1)])
       scene.update(frame * 16, 16)
     }
     expect(hides()).toBe(0)
-    scene.setEntities([me, createEntity('edge', 7, 1)])
+    scene.setEntities([me, createEntity('edge', 8, 1)])
     expect(hides()).toBe(1)
     for (let frame = 0; frame < 20; frame += 1) {
-      scene.setEntities([me, createEntity('edge', frame % 2 === 0 ? 6 : 7, 1)])
+      scene.setEntities([me, createEntity('edge', frame % 2 === 0 ? 7 : 8, 1)])
       scene.update(frame * 16, 16)
     }
     expect(fn(edgeSprite, 'setVisible')).toHaveBeenLastCalledWith(false)
     expect(hides()).toBe(1)
+  })
+
+  test('shows a three-tile teammate whose feet are below the view', () => {
+    const { scene, runtime } = createScene()
+    runtime.camera.worldView = { ...NEAR_VIEW, y: -3.9 * TILE }
+    scene.setEntities([
+      createEntity('me', 1, 1, { isSelf: true }),
+      createEntity('tall', 2, 1, { heightTiles: 3 }),
+    ])
+    expect(fn(runtime.ofKind('sprite')[1], 'setVisible')).toHaveBeenLastCalledWith(true)
   })
 
   test('releases a personal appearance after it leaves and loads it again when it returns', async () => {

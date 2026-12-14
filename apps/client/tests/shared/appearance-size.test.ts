@@ -21,9 +21,9 @@ const cell = (standing: boolean, lift = 0): BodyFrame => ({
 })
 
 describe('character size', () => {
-  test('uses 1.5 tiles for old members and keeps saved values between 0.5 and 2 tiles', () => {
+  test('uses 1.5 tiles for old members and keeps saved values between 0.5 and 3 tiles', () => {
     expect(appearanceHeight(undefined)).toBe(1.5)
-    expect([-1, 0.5, 1.2, 2, 99].map(appearanceHeight)).toEqual([0.5, 0.5, 1.2, 2, 2])
+    expect([-1, 0.5, 1.2, 3, 99].map(appearanceHeight)).toEqual([0.5, 0.5, 1.2, 3, 3])
   })
 
   test('reads only a size that the member set in Creator', () => {
@@ -57,19 +57,19 @@ describe('character size', () => {
     expect(appearanceScale(padded, 1.5) * 50).toBeCloseTo(1.5)
   })
 
-  test('keeps every pose within two tiles, also when only an action pose is large', () => {
+  test('keeps every pose within three tiles, also when only an action pose is large', () => {
     const wide = measureBody([cell(true), cell(false)], (_image, crop) =>
       crop.w ? { x: 0, y: 60, w: 100, h: 40 } : null,
     )!
-    expect(appearanceScale(wide, 2) * wide.widest).toBeCloseTo(2)
-    expect(appearanceScale(wide, 2) * 40).toBeCloseTo(0.8)
+    expect(appearanceScale(wide, 3) * wide.widest).toBeCloseTo(3)
+    expect(appearanceScale(wide, 3) * 40).toBeCloseTo(1.2)
     const heights = [50, 100]
     const tall = measureBody([cell(true), cell(false)], () => {
       const h = heights.shift()!
       return { x: 0, y: 100 - h, w: 20, h }
     })!
-    expect(appearanceScale(tall, 2) * tall.tallest).toBeCloseTo(2)
-    expect(appearanceScale(tall, 2) * 50).toBeCloseTo(1)
+    expect(appearanceScale(tall, 3) * tall.tallest).toBeCloseTo(3)
+    expect(appearanceScale(tall, 3) * 50).toBeCloseTo(1.5)
   })
 
   test('falls back to the whole canvas when no standing pose has visible pixels', () => {
