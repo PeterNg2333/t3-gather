@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { clickRoamingAnimal } from '#e2e/support/farm.ts'
 
 const contained = async (child: Locator, parent: Locator): Promise<void> => {
   const a = await child.boundingBox()
@@ -15,7 +16,8 @@ const productionLayout = async (farm: Locator, selector: string): Promise<void> 
   for (const button of await farm.locator(selector).all()) {
     if (await button.evaluate((element) => element.closest('.farm-more-content') !== null)) continue
     await contained(button, canvas)
-    if (await button.isEnabled()) await button.click({ trial: true })
+    const movingAnimal = (await button.getAttribute('data-species')) !== null
+    if (!movingAnimal && (await button.isEnabled())) await button.click({ trial: true })
   }
   const more = farm.locator('.farm-scene-rail .farm-more-tools')
   if (await more.count()) {
@@ -76,7 +78,7 @@ const captureFarmScenes = async (
     '.farm-world-animal, .farm-enclosure-badge, .farm-trough, .farm-scene-rail button',
   )
   await screenshot('pasture')
-  await farm.locator('.farm-world-animal[data-species="cow"]').click()
+  await clickRoamingAnimal(farm.locator('.farm-world-animal[data-species="cow"]'))
   const cow = farm.getByRole('dialog', { name: name('Dairy cow', '乳牛'), exact: true })
   await contextLayout(cow, farm)
   const collect = cow.getByRole('button', {

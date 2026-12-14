@@ -2,7 +2,8 @@ import { createElement } from 'react'
 import { describe, expect, test } from 'vitest'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { enclosureCapacity } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
-import { FarmRoomStateSchema, normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
+import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { FarmPastureView } from '@/plugins/games/qq-farm/overlay/FarmPastureView.tsx'
 import { FarmPastureShopModal } from '@/plugins/games/qq-farm/overlay/FarmPastureShopModal.tsx'
 import { establishedRoom, act, stockOf } from './farm-overhaul.fixture.ts'
@@ -25,6 +26,15 @@ describe('pasture capacity follows its own level while preserving legacy animals
         [3, 13, 4],
         [3, 14, 6],
         [3, 30, 6],
+        [4, 17, 6],
+        [4, 18, 7],
+        [5, 23, 7],
+        [5, 24, 8],
+        [6, 31, 8],
+        [6, 32, 9],
+        [7, 41, 9],
+        [7, 42, 10],
+        [7, 55, 10],
       ]) {
         stock[enclosure === 'nest' ? 'nestLevel' : 'penLevel'] = tier
         farm.pastureProgress = { xp: 0, level }
@@ -99,6 +109,26 @@ describe('pasture capacity follows its own level while preserving legacy animals
       expect(room.players.bob).toEqual(original.players.bob)
       expect(stockOf(original).animals).toHaveLength(4)
       expect(stockOf(room)[enclosure === 'nest' ? 'nestLevel' : 'penLevel']).toBe(2)
+    },
+  )
+
+  test.each(['nest', 'pen'] as const)(
+    '%s upgrades all seven tiers up to ten slots and rejects an eleventh animal or eighth upgrade',
+    (enclosure) => {
+      const species = enclosure === 'nest' ? 'chicken' : 'cow'
+      let room = establishedRoom()
+      room.players.alice.pastureProgress = { xp: 0, level: 55 }
+      room.players.alice.coins = 500_000
+      for (let tier = 2; tier <= 7; tier++) {
+        room = act(room, { type: 'upgrade-enclosure', enclosure })
+        expect(stockOf(room)[enclosure === 'nest' ? 'nestLevel' : 'penLevel']).toBe(tier)
+      }
+      expect(() => act(room, { type: 'upgrade-enclosure', enclosure })).toThrow(/fully upgraded/)
+      expect(enclosureCapacity(room.players.alice, stockOf(room), enclosure)).toBe(10)
+      for (let count = 0; count < 10; count++) room = act(room, { type: 'buy-animal', species })
+      expect(stockOf(room).animals).toHaveLength(10)
+      expect(() => act(room, { type: 'buy-animal', species })).toThrow(/full/)
+      expect(FarmRoomStateSchema.safeParse(room).success).toBe(true)
     },
   )
 })

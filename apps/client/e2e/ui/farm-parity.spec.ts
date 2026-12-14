@@ -354,17 +354,18 @@ test.describe('pasture animation', () => {
         await expect(care).toBeHidden()
         await expect(cow).toBeFocused()
         await page.emulateMedia({ reducedMotion: 'reduce' })
-        await expect(cow).toHaveAttribute('data-animation-state', 'paused')
-        await expect(cow).toHaveAttribute('data-frame', '0')
+        await page.mouse.move(1, 1)
+        await page.clock.runFor(250)
+        await expect(cow).not.toHaveAttribute('data-animation-state', 'paused')
         await expect(farm.locator('.farm-pasture-mosquito[data-fly]').first()).toHaveCSS(
           'animation-name',
-          'none',
+          'farm-mosquito-flight',
         )
         expect(
           await poop
             .first()
             .evaluate((button) => getComputedStyle(button, '::after').animationName),
-        ).toBe('none')
+        ).toBe('farm-poop-odor')
       } finally {
         await page.close()
         await fixture.restore()

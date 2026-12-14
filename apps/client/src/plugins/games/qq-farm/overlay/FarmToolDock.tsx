@@ -45,6 +45,21 @@ const CLASSIC_TOOLS: readonly {
   { id: 'toolbox', label: 'toolbarToolbox', asset: 'icon-fertilizer', hint: 'hintTools' },
 ]
 
+const resolveSelectedTool = (
+  id: (typeof CLASSIC_TOOLS)[number]['id'],
+  harvestTool: 'harvest' | 'steal',
+) => {
+  if (id === 'harvest') return harvestTool
+  if (id === 'backpack') return 'plant'
+  return id
+}
+
+const resolveToolDisabledKey = (busy: boolean, ownOnly: boolean) => {
+  if (busy) return 'actionBusy' as const
+  if (ownOnly) return 'ownFarmOnly' as const
+  return 'noHarvest' as const
+}
+
 const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { locale, t } = useFarmLocale()
   const [hint, setHint] = useState<string | null>(null)
@@ -90,8 +105,7 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
         {CLASSIC_TOOLS.map((item) => {
           const ownOnly = !overlay.own && (item.id === 'shovel' || item.id === 'harvest-all')
           const noHarvest = item.id === 'harvest-all' && counts.harvest === 0
-          const selected =
-            item.id === 'harvest' ? harvestTool : item.id === 'backpack' ? 'plant' : item.id
+          const selected = resolveSelectedTool(item.id, harvestTool)
           return (
             <FarmSceneTool
               key={item.id}
@@ -104,7 +118,7 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
               onHintChange={setHint}
               pressed={overlay.snapshot.selectedTool === selected}
               disabled={busy || ownOnly || noHarvest}
-              disabledReason={t(busy ? 'actionBusy' : ownOnly ? 'ownFarmOnly' : 'noHarvest')}
+              disabledReason={t(resolveToolDisabledKey(busy, ownOnly))}
               onClick={() => activate(item.id)}
             />
           )

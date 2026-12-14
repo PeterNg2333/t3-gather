@@ -88,6 +88,12 @@ const TrainingGrid = ({
     </div>
   )
 }
+const trainingStatusKey = (earnedLevel: boolean, hasReview: boolean) => {
+  if (earnedLevel) return 'trainingBanked' as const
+  if (hasReview) return 'trainingReview' as const
+  return 'trainingIntro' as const
+}
+
 const FarmTrainingPanel = ({
   overlay,
   domain,
@@ -128,7 +134,7 @@ const FarmTrainingPanel = ({
         </span>
         <span>{t('trainingCoinsOption', { n: (farm?.coins ?? 0).toLocaleString() })}</span>
       </div>
-      <p>{t(offer.earnedLevel ? 'trainingBanked' : review ? 'trainingReview' : 'trainingIntro')}</p>
+      <p>{t(trainingStatusKey(Boolean(offer.earnedLevel), Boolean(review)))}</p>
       {Boolean(farm?.trainingCredit) && (
         <span>{t('trainingSaved', { n: farm?.trainingCredit ?? 0 })}</span>
       )}

@@ -1,4 +1,4 @@
-import { Children, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Children, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { FARM_ASSET_URLS, type FarmAssetKey } from '../assets.manifest.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { FARM_CANVAS, farmCanvasLayout } from '../scene/canvas-layout.helper.ts'
@@ -112,6 +112,10 @@ const FarmMoreTools = ({ children }: { children: ReactNode }) => {
   )
 }
 
+const focusOnMount = (node: HTMLElement | null): void => {
+  node?.focus({ preventScroll: true })
+}
+
 const FarmProductionToolbar = ({
   overlay,
   children,
@@ -122,10 +126,6 @@ const FarmProductionToolbar = ({
   const { t } = useFarmLocale()
   const size = overlay.size ?? { width: 1280, height: 720 }
   const frame = farmCanvasLayout(size.width, size.height)
-  const nav = useRef<HTMLElement>(null)
-  useEffect(() => {
-    nav.current?.focus({ preventScroll: true })
-  }, [])
   const tools = Children.toArray(children)
   const canvasWidth = FARM_CANVAS.width * frame.scale
   const narrow = canvasWidth < 640
@@ -135,7 +135,7 @@ const FarmProductionToolbar = ({
   const name = overlay.panel.name === 'pasture' ? 'workshop' : 'pasture'
   const toolbar = (
     <nav
-      ref={nav}
+      ref={focusOnMount}
       tabIndex={-1}
       className="farm-scene-rail"
       data-narrow={narrow}

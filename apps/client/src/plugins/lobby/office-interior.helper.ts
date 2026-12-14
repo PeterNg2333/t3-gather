@@ -1,6 +1,43 @@
 import type Phaser from 'phaser'
 import { ensureDrawnTexture } from '@/engine/scenes/lobby-art.helper.ts'
 import { LOBBY_LAYOUT, sortDepth } from '@/engine/scenes/lobby-layout.helper.ts'
+import { OFFICE_FRONT } from './office-layout.catalog.ts'
+
+const doorDepth = sortDepth(OFFICE_FRONT.doorBottom)
+
+const isImage = (object: Phaser.GameObjects.GameObject): object is Phaser.GameObjects.Image =>
+  object.type === 'Image'
+
+const installOfficeGlass = (scene: Phaser.Scene) => {
+  const pending: Phaser.GameObjects.Image[] = []
+  const styleForeground = () => {
+    for (const image of pending) {
+      if (!image.active || !image.isCropped || image.depth < sortDepth(OFFICE_FRONT.aisleY))
+        continue
+      const lintel = image.depth < sortDepth(OFFICE_FRONT.wallY)
+      if (lintel) image.setDepth(doorDepth)
+      image.setAlpha(lintel ? OFFICE_FRONT.lintelOpacity : OFFICE_FRONT.glassOpacity)
+    }
+    pending.length = 0
+  }
+  const onAdded = (object: Phaser.GameObjects.GameObject) => {
+    if (!isImage(object) || !object.texture.key.includes(':chunk-office-')) return
+    if (!pending.length) scene.events.once('postupdate', styleForeground)
+    pending.push(object)
+  }
+  scene.events.on('addedtoscene', onAdded)
+  scene.events.once('shutdown', () => {
+    scene.events.off('addedtoscene', onAdded)
+    scene.events.off('postupdate', styleForeground)
+    pending.length = 0
+  })
+}
+
+const matDiamondRadius = (stepsFromCenter: number): number => {
+  if (stepsFromCenter === 0) return 19
+  if (stepsFromCenter === 1) return 10
+  return 5
+}
 
 const foyerMat = (scene: Phaser.Scene) =>
   ensureDrawnTexture(scene, 'office:foyer-mat', 272, 92, (g) => {
@@ -11,9 +48,9 @@ const foyerMat = (scene: Phaser.Scene) =>
     for (let x = 22; x <= 252; x += 4) {
       g.fillStyle(0xc9dfc2, 0.06).fillRect(x, 17, 2, 56)
     }
-    for (const i of [-3, -2, 2, 3]) {
+    for (let i = -3; i <= 3; i++) {
       const cx = 136 + i * 31
-      const r = Math.abs(i) === 2 ? 10 : 5
+      const r = matDiamondRadius(Math.abs(i))
       g.fillStyle(0xf1d9ae, 0.92)
         .fillTriangle(cx - r, 45, cx, 45 - r, cx + r, 45)
         .fillTriangle(cx - r, 45, cx, 45 + r, cx + r, 45)
@@ -43,23 +80,12 @@ const dressOffice = (scene: Phaser.Scene, tile: number) => {
     .image(24 * tile, 9.91 * tile, foyerMat(scene))
     .setDisplaySize(4.38 * tile, 1.35 * tile)
     .setDepth(LOBBY_LAYOUT.depth.decorBase)
-  scene.add
-    .text(24 * tile, 9.91 * tile, '777', {
-      fontFamily: 'Georgia, serif',
-      fontSize: '24px',
-      fontStyle: 'bold',
-      resolution: 2,
-      color: '#ffe0a8',
-    })
-    .setOrigin(0.5)
-    .setScale(tile / 48)
-    .setDepth(LOBBY_LAYOUT.depth.decorBase + 0.01)
   for (const x of [21.55, 26.45]) {
     scene.add
       .image(x * tile, 11.44 * tile, porchLight(scene))
       .setDisplaySize(tile, tile)
-      .setDepth(sortDepth(13.44))
+      .setDepth(doorDepth + 0.01)
   }
 }
 
-export { dressOffice }
+export { dressOffice, installOfficeGlass }

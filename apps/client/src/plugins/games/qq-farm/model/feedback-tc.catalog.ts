@@ -125,6 +125,14 @@ const CROP_MESSAGE_RULES: readonly CropMessageRule[] = [
   },
 ]
 
+const DOMAIN_LABEL_TC: Readonly<Record<string, string>> = {
+  Farm: '農場',
+  Pasture: '牧場',
+  Workshop: '加工坊',
+}
+
+const domainLabelTc = (domain: string): string => DOMAIN_LABEL_TC[domain] ?? '加工坊'
+
 const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
   {
     pattern: /^A (cow|cat) joined your pasture!$/,
@@ -136,23 +144,20 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
   },
   {
     pattern: /^Unlocks at (Farm|Pasture|Workshop) Lv\.(\d+)\.$/,
-    format: (match) =>
-      `需要${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}等級 ${match[2]}。`,
+    format: (match) => `需要${domainLabelTc(match[1])}等級 ${match[2]}。`,
   },
   {
     pattern: /^Reached (Farm|Pasture|Workshop) Lv\.(\d+)!$/,
-    format: (match) =>
-      `${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}升至等級 ${match[2]}！`,
+    format: (match) => `${domainLabelTc(match[1])}升至等級 ${match[2]}！`,
   },
   {
     pattern: /^Reached (Farm|Pasture|Workshop) Lv\.(\d+)! Earned \+(\d+) bonus coins\.$/,
     format: (match) =>
-      `${match[1] === 'Farm' ? '農場' : match[1] === 'Pasture' ? '牧場' : '加工坊'}升至等級 ${match[2]}！獲得 ${match[3]} 金幣獎勵。`,
+      `${domainLabelTc(match[1])}升至等級 ${match[2]}！獲得 ${match[3]} 金幣獎勵。`,
   },
   {
     pattern: /^Training complete: \+(\d+) (Farm|Pasture|Workshop) XP\.$/,
-    format: (match) =>
-      `訓練完成！${match[2] === 'Farm' ? '農場' : match[2] === 'Pasture' ? '牧場' : '加工坊'}經驗 +${match[1]}。`,
+    format: (match) => `訓練完成！${domainLabelTc(match[2])}經驗 +${match[1]}。`,
   },
   {
     pattern: /^Sold (produce|fish) for (\d+) coins\.$/,

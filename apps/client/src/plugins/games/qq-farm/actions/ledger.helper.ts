@@ -75,12 +75,16 @@ const grantXp = (
     const coinBonus =
       source === 'training' ? 0 : progress.level * PROGRESSION_CONFIG.levelUpCoinPerLevel
     farm.coins += coinBonus
+    const domainLabel = ({ farm: 'Farm', pasture: 'Pasture', workshop: 'Workshop' } as const)[
+      domain
+    ]
+    const bonusSuffix = coinBonus ? ` Earned +${coinBonus} bonus coins.` : ''
     appendLog(
       farm,
       now,
       'level-up',
       actor,
-      `Reached ${domain === 'farm' ? 'Farm' : domain === 'pasture' ? 'Pasture' : 'Workshop'} Lv.${progress.level}!${coinBonus ? ` Earned +${coinBonus} bonus coins.` : ''}`,
+      `Reached ${domainLabel} Lv.${progress.level}!${bonusSuffix}`,
     )
   }
   if (progress.level === levelCap)

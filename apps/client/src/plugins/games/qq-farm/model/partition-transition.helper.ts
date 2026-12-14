@@ -7,7 +7,7 @@ import {
 } from '@/kernel/sdk.ts'
 import { applyFarmTransition } from '../actions/farm.service.ts'
 import { FARM_SCHEMA_VERSION, ROOM_LIMITS } from './constants.ts'
-import { createNewPlayerFarm } from './state.dto.ts'
+import { createNewPlayerFarm } from './state.helper.ts'
 import { hydrateFarmPart, splitFarmPart } from './sync.helper.ts'
 import type { FarmBoard, FarmPart } from './sync.dto.ts'
 import { FARM_TOKEN_IDS } from './tokens.catalog.ts'

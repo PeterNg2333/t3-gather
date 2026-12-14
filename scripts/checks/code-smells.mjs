@@ -15,6 +15,7 @@ const LIMITS = {
   maxComplexity: 16,
   maxFunctionLines: 100,
   maxComponentLines: 140,
+  maxEffectLines: 40,
   maxFileLines: 400,
   maxBooleanOps: 6,
   maxJsxClassNameChars: 180,
@@ -89,6 +90,24 @@ const staticCollectionSize = (node) => {
     return node.properties.length
   }
   return 0
+}
+
+const unwrapParens = (node) => {
+  let current = node
+  while (current && ts.isParenthesizedExpression(current)) {
+    current = current.expression
+  }
+  return current
+}
+
+const isEffectCallName = (node) => {
+  if (ts.isIdentifier(node)) {
+    return node.text === 'useEffect' || node.text === 'useLayoutEffect'
+  }
+  if (ts.isPropertyAccessExpression(node)) {
+    return node.name.text === 'useEffect' || node.name.text === 'useLayoutEffect'
+  }
+  return false
 }
 
 const isFunctionLike = (node) =>
@@ -344,7 +363,47 @@ const inspectSourceFile = (rawFilePath, content, limits = LIMITS) => {
       )
     }
 
-    if (isFunctionLike(node) && node.body && ts.isBlock(node.body)) {
+    if (ts.isConditionalExpression(node)) {
+      const whenTrue = unwrapParens(node.whenTrue)
+      const whenFalse = unwrapParens(node.whenFalse)
+      if (
+        (whenTrue && ts.isConditionalExpression(whenTrue)) ||
+        (whenFalse && ts.isConditionalExpression(whenFalse))
+      ) {
+        const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1
+        pushViolation(
+          'maintainable/no-nested-ternary',
+          line,
+          'Nested ternary expression reduces readability. Use early-return if/switch statements or a small named helper.',
+        )
+      }
+    }
+
+    if (ts.isCallExpression(node) && isEffectCallName(node.expression)) {
+      const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1
+      if (file.endsWith('.tsx')) {
+        pushViolation(
+          'maintainable/no-effect-in-component',
+          line,
+          'Avoid raw useEffect/useLayoutEffect inside React component (*.tsx) files. Use Zustand + useSyncExternalStore, React 19 ref cleanups, or a dedicated *.hooks.ts module.',
+        )
+      }
+      const callback = node.arguments[0]
+      if (callback && isFunctionLike(callback)) {
+        const start = sourceFile.getLineAndCharacterOfPosition(callback.getStart(sourceFile)).line
+        const end = sourceFile.getLineAndCharacterOfPosition(callback.getEnd()).line
+        const effectLines = end - start + 1
+        if (effectLines > (limits.maxEffectLines ?? LIMITS.maxEffectLines)) {
+          pushViolation(
+            'maintainable/effect-too-large',
+            line,
+            `Effect callback spans ${effectLines} lines (limit ${limits.maxEffectLines ?? LIMITS.maxEffectLines}). Split responsibilities into a pure controller/store or smaller hooks.`,
+          )
+        }
+      }
+    }
+
+    if (isFunctionLike(node) && node.body) {
       const label = getFunctionLabel(node)
       const metrics = measureFunctionMetrics(node, sourceFile)
       if (metrics.maxDepth > limits.maxDepth) {

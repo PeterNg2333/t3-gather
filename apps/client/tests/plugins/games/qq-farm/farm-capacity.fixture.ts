@@ -6,8 +6,8 @@ import {
 } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { FISH_IDS } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { createProduction } from '@/plugins/games/qq-farm/model/production.catalog.ts'
-import { migrateProduction } from '@/plugins/games/qq-farm/model/production-migration.helper.ts'
-import { createNewPlayerFarm } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { migrateProduction } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
+import { createNewPlayerFarm } from '@/plugins/games/qq-farm/model/state.helper.ts'
 import { DECORATION_IDS } from '@/plugins/games/qq-farm/model/decorations.catalog.ts'
 import { PRODUCT_IDS, RECIPE_IDS } from '@/plugins/games/qq-farm/model/workshop.catalog.ts'
 import { CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
@@ -59,8 +59,8 @@ const maxedPlayer = (seat: number): PlayerFarm => {
   Object.assign(stock, {
     cow: true,
     cat: true,
-    nestLevel: 3,
-    penLevel: 3,
+    nestLevel: 7,
+    penLevel: 7,
     fodder: 1000,
     poop: 999,
     animalSeq: 999999,
@@ -77,7 +77,7 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     casts: 1_000_000,
   })
   stock.decorations = [...DECORATION_IDS]
-  stock.animals = ANIMAL_IDS.slice(0, 12).map((species, index) => ({
+  stock.animals = [...ANIMAL_IDS, 'chicken' as const, 'cow' as const].map((species, index) => ({
     id: 'a-' + (999980 + index),
     species,
     enclosure: ANIMAL_CATALOG[species].enclosure,

@@ -25,6 +25,27 @@ import './farm.css'
 import './farm-canvas.css'
 import './farm-production.css'
 
+const isFarmOverlayBusy = (
+  snapshot: {
+    ready: boolean
+    fieldReady: boolean
+    entryReady: boolean
+    busy: boolean
+    statusTone: string
+    statusMessage: string
+  },
+  loading: boolean,
+): boolean => {
+  if (loading && snapshot.statusTone === 'error' && snapshot.statusMessage.length > 0) return false
+  return loading || !snapshot.entryReady || snapshot.busy
+}
+
+const resolveHudDomain = (name: string | null): 'farm' | 'pasture' | 'workshop' => {
+  if (name === 'pasture') return 'pasture'
+  if (name === 'workshop') return 'workshop'
+  return 'farm'
+}
+
 const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
   const overlay = useFarmOverlay(runtime)
   const { snapshot, teammates, panel, now, size, notice, root, myFarm, viewedFarm, own, open } =
@@ -40,7 +61,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
         className="farm-ui"
         role="group"
         aria-label={farmText(snapshot.locale, 'farmInterface')}
-        aria-busy={loading || !snapshot.entryReady || snapshot.busy}
+        aria-busy={isFarmOverlayBusy(snapshot, loading)}
         data-layout="landscape"
         data-compact={canvas.compact}
         data-small={FARM_CANVAS.width * canvas.scale < 520}
@@ -117,13 +138,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
                 <FarmHudBar
                   myFarm={myFarm}
                   viewedFarm={viewedFarm}
-                  domain={
-                    panel.name === 'pasture'
-                      ? 'pasture'
-                      : panel.name === 'workshop'
-                        ? 'workshop'
-                        : 'farm'
-                  }
+                  domain={resolveHudDomain(panel.name)}
                   ownerName={farmOwnerName(snapshot, teammates, runtime.me)}
                   isOwnFarm={own}
                   viewHasFarm={

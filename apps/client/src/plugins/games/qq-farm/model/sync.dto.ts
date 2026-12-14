@@ -1,8 +1,8 @@
 import * as z from 'zod/mini'
 import { isPartKey, type Uid } from '@/kernel/sdk.ts'
 import { ROOM_LIMITS } from './constants.ts'
-import { clampStoredFeeding } from './feeding-migration.helper.ts'
-import { PlayerFarmSchema } from './state.dto.ts'
+import { migrateStoredFarmPart } from './save-migration.helper.ts'
+import { PLAYER_FARM_PART_SHAPE } from './state.dto.ts'
 import type { PlayerFarm } from './types.ts'
 
 interface FarmBoard {
@@ -27,15 +27,18 @@ const FarmBoardSchema = z
     }),
   )
 
-const FarmPartSchema = z.pipe(
-  z.transform(clampStoredFeeding),
-  z.custom<FarmPart>((input) => {
-    if (typeof input !== 'object' || input === null || Array.isArray(input)) return false
-    if ('coins' in input || 'vouchers' in input) return false
-    const candidate = { ...input, coins: 0, vouchers: 0 }
-    const parsed = PlayerFarmSchema.safeParse(candidate)
-    return parsed.success && isPartKey(parsed.data.uid)
-  }),
+const FarmPartRecordSchema: z.ZodMiniType<FarmPart> = z
+  .looseObject(PLAYER_FARM_PART_SHAPE)
+  .check(
+    z.refine(
+      (part) =>
+        isPartKey(part.uid) && !Object.hasOwn(part, 'coins') && !Object.hasOwn(part, 'vouchers'),
+    ),
+  )
+
+const FarmPartSchema: z.ZodMiniType<FarmPart> = z.pipe(
+  z.transform(migrateStoredFarmPart),
+  FarmPartRecordSchema,
 )
 
 export { FarmBoardSchema, FarmPartSchema }

@@ -1,6 +1,6 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
-import { openFarm, dismissFarmSummary } from '#e2e/support/farm.ts'
+import { clickRoamingAnimal, dismissFarmSummary, openFarm } from '#e2e/support/farm.ts'
 import {
   establishFarm,
   farmFixture,
@@ -136,7 +136,7 @@ test('friends quick bar supports pasture help, protected stealing and pond scoop
     await dismissFarmSummary(visitor)
     await expect(farm.getByRole('region', { name: 'Pasture', exact: true })).toBeVisible()
     await expect(farm.getByRole('button', { name: 'Animal market', exact: true })).toHaveCount(0)
-    await farm.locator('.farm-world-animal[data-species="cow"]').click()
+    await clickRoamingAnimal(farm.locator('.farm-world-animal[data-species="cow"]'))
     const cow = farm.getByRole('dialog', { name: 'Dairy cow', exact: true })
     await expect(cow.getByRole('button', { name: 'Whole harvest', exact: true })).toHaveCount(0)
     await cow.getByRole('button', { name: 'Collect produce', exact: true }).click()

@@ -13,7 +13,7 @@ import { createTestClient, signInTestUser } from '@tests/kernel/firebase/emulato
 
 import { seedRoom } from './farm-security.fixture.ts'
 import legacyJson from './legacy-v1.fixture.json?raw'
-import { normalizeRoomState } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import { maxedRoom } from './farm-capacity.fixture.ts'
 
 type TestClient = ReturnType<typeof createTestClient>
@@ -104,7 +104,7 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     await room.turn('alice', { type: 'join' })
     const saved = await room.read()
     expect(Object.keys(saved.players)).toHaveLength(50)
-    expect(saved.players[first.uid].production!.animals).toHaveLength(12)
+    expect(saved.players[first.uid].production!.animals).toHaveLength(20)
     expect(saved.players[first.uid].production!.machines).toHaveLength(6)
     expect(saved.players[first.uid].production!.pondSlots).toHaveLength(6)
     expect(saved.players[siblingKey]).toEqual(sibling)

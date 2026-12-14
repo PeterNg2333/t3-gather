@@ -19,7 +19,8 @@ const passage = band([8.74, 9.8], [8.64, 10.36])
 const wing = band([0.89, 9.8], [0.89, 10.36])
 const front = band([9.8, 12.57], [10.36, 12.57])
 const door = band([9.8, 13.03], [10.36, 13.03])
-const threshold = band([10.88, 13.03], [10.36, 13.03])
+const lintel = band([9.8, 10.88], [10.36, 11.25])
+const threshold = band([10.88, 13.03], [11.25, 13.03])
 
 const hall = [
   room([0, 5.62], [0, 6.25]),
@@ -33,6 +34,9 @@ const hall = [
   passage([0, 10]),
   front([0, 3.04], [0, 2.15], true),
   door([3.04, 4.04], [2.15, 3], true),
+  lintel([4.04, 4.2], [3, 4], true),
+  lintel([4, 6], undefined, true),
+  lintel([5.8, 5.96], [6, 7], true),
   threshold([4.04, 5.96], [3, 7]),
   door([5.96, 6.96], [7, 7.85], true),
   front([6.96, 10], [7.85, 10], true),
@@ -45,18 +49,19 @@ const rightWing = [
   front([0.51, 0.89], [1.24, 1.62], true),
 ]
 
+const panelClip = (panel: string, left: number, right: number): LobbyFloorChunk['clip'] => {
+  if (panel === 'center') return hall
+  if (panel === 'cap-right') return rightWing
+  return [wing([left, right]), front([left, right], undefined, true)]
+}
+
 const officeWall = (panel: string, x: number, w: number, left = 0, right = w): LobbyFloorChunk => ({
   asset: { asset: 'chunk-office-' + panel },
   x,
   y: 0.4,
   w,
   h: 13.4,
-  clip:
-    panel === 'center'
-      ? hall
-      : panel === 'cap-right'
-        ? rightWing
-        : [wing([left, right]), front([left, right], undefined, true)],
+  clip: panelClip(panel, left, right),
 })
 
 export { officeWall }

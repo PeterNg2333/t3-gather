@@ -1,6 +1,6 @@
 import { fishHarvestBlock } from './pond-trade.helper.ts'
-import { useEffect, useState, type CSSProperties } from 'react'
-import { observeViewActivity } from '@/shared/helpers/view-activity.helper.ts'
+import { useSyncExternalStore, type CSSProperties } from 'react'
+import { observeViewActivity, readViewActivity } from '@/shared/helpers/view-activity.helper.ts'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import { FISH_IDS, POND_CATALOG, fishGrowMs } from '../model/pond.catalog.ts'
 import { canScoopFish, projectProduction } from '../model/production-view.helper.ts'
@@ -9,9 +9,22 @@ import type { PondFishSlot } from '../model/types.ts'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { useFarmLocale } from './locale.context.ts'
 
+const subscribeViewActivity = (onStoreChange: () => void): (() => void) => {
+  let initialized = false
+  return observeViewActivity(() => {
+    if (!initialized) {
+      initialized = true
+      return
+    }
+    onStoreChange()
+  })
+}
+
+const isViewActive = (): boolean => readViewActivity() === 'active'
+const serverViewActive = (): boolean => true
+
 const PondSwimmers = ({ fish, now }: { fish: readonly PondFishSlot[]; now: number }) => {
-  const [active, setActive] = useState(true)
-  useEffect(() => observeViewActivity((activity) => setActive(activity === 'active')), [])
+  const active = useSyncExternalStore(subscribeViewActivity, isViewActive, serverViewActive)
   return (
     <i aria-hidden="true" className="farm-pond-school" data-moving={active}>
       {fish.map((item, index) => {

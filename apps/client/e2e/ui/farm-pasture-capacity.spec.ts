@@ -1,14 +1,43 @@
+import type { Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
-import { openFarm } from '#e2e/support/farm.ts'
+import { clickRoamingAnimal, openFarm } from '#e2e/support/farm.ts'
 import { farmFixture, populateFarm, record, objects } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+
+const fillEnclosure = async (
+  page: Page,
+  { name, species }: { name: 'Nest' | 'Pen'; species: string },
+): Promise<void> => {
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  const badge = farm.locator(`.farm-enclosure-${name.toLowerCase()}`)
+  await expect(badge).toHaveText(`${name} · 6/6`)
+  await badge.click()
+  const panel = farm.getByRole('dialog', { name, exact: true })
+  for (const slots of [7, 8, 9, 10]) {
+    await panel.getByRole('button', { name: `Upgrade ${name}`, exact: true }).click()
+    await expect(badge).toHaveText(`${name} · 6/${slots}`)
+  }
+  await expect(panel.getByText('Fully upgraded', { exact: true })).toBeVisible()
+  const buy = panel.locator(`[data-species="${species}"] .farm-market-select`)
+  for (const used of [7, 8, 9, 10]) {
+    await buy.click()
+    await panel
+      .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
+      .getByRole('button', { name: 'Buy', exact: true })
+      .click()
+    await expect(badge).toHaveText(`${name} · ${used}/10`)
+  }
+  await expect(buy).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+}
 
 test('a full pasture keeps each animal and the cat clickable between the mobile controls', async ({
   page,
   request,
 }) => {
+  test.setTimeout(120_000)
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.emulateMedia({ reducedMotion: 'reduce' })
   await signInAs(page, 'heidi')
   await openFarm(page)
   const fixture = await farmFixture(request, 'Heidi')
@@ -19,8 +48,17 @@ test('a full pasture keeps each animal and the cat clickable between the mobile 
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
     const animals = farm.locator('.farm-world-animal')
     await expect(animals).toHaveCount(13)
+    const nestBadge = farm.locator('.farm-enclosure-nest')
+    await expect(nestBadge).toHaveText('Nest · 6/6')
+    await expect(nestBadge).toHaveAttribute('data-upgrade', 'ready')
+    await nestBadge.click()
+    const nestShop = farm.getByRole('dialog', { name: 'Nest', exact: true })
+    await nestShop.getByRole('button', { name: 'Upgrade Nest', exact: true }).click()
+    await expect(nestBadge).toHaveText('Nest · 6/7')
+    await page.keyboard.press('Escape')
+    await expect(nestShop).toBeHidden()
     for (const animal of await animals.all()) {
-      await animal.click()
+      await clickRoamingAnimal(animal)
       const selected = (await animal.getAttribute('data-species'))
         ? 'data-selected'
         : 'aria-pressed'
@@ -29,6 +67,36 @@ test('a full pasture keeps each animal and the cat clickable between the mobile 
       await page.keyboard.press('Escape')
       await expect(farm.getByRole('dialog')).toHaveCount(0)
     }
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
+
+test('both enclosures upgrade to ten slots, hold twenty animals and keep them after a reload', async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(180_000)
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  const farm = page.getByRole('region', { name: 'Farm', exact: true })
+  try {
+    await fixture.update((state) => populateFarm(state))
+    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    await fillEnclosure(page, { name: 'Nest', species: 'chicken' })
+    await fillEnclosure(page, { name: 'Pen', species: 'cow' })
+    expect((await fixture.read()).production).toMatchObject({ nestLevel: 7, penLevel: 7 })
+    await page.reload()
+    await openFarm(page)
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    await expect(farm.locator('.farm-enclosure-nest')).toHaveText('Nest · 10/10')
+    await expect(farm.locator('.farm-enclosure-pen')).toHaveText('Pen · 10/10')
+    await expect(farm.locator('.farm-world-animal[data-species]')).toHaveCount(20)
+    expect(objects(record((await fixture.read()).production).animals)).toHaveLength(20)
+    await page.screenshot({ path: testInfo.outputPath('pasture-twenty-animals.png') })
   } finally {
     await page.close()
     await fixture.restore()
@@ -85,7 +153,7 @@ for (const viewport of [
           ratio: 0.98,
         })
         await page.keyboard.press('Escape')
-        await farm.locator('.farm-world-animal[data-species="chicken"]').first().click()
+        await clickRoamingAnimal(farm.locator('.farm-world-animal[data-species="chicken"]').first())
         await farm
           .getByRole('dialog', { name: 'Hen', exact: true })
           .getByRole('button', {

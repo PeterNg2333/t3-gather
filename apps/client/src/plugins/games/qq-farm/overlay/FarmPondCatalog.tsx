@@ -72,6 +72,25 @@ const FarmFishNursery = ({
   )
 }
 
+const sellFishTitleKey = (busy: boolean, held: number) => {
+  if (busy) return 'actionBusy' as const
+  if (held === 0) return 'noFishStock' as const
+  return 'sellFishStock' as const
+}
+
+const pondUpgradeReason = (
+  upgrade: (typeof POND_UPGRADES)[number] | undefined,
+  busy: boolean,
+  farm: FarmOverlayModel['viewedFarm'],
+  t: ReturnType<typeof useFarmLocale>['t'],
+): string => {
+  if (!upgrade) return ''
+  if (busy) return t('actionBusy')
+  if ((farm?.level ?? 1) < upgrade.level) return t('requiresFarmLevel', { n: upgrade.level })
+  if ((farm?.coins ?? 0) < upgrade.cost) return t('notEnoughCoins')
+  return ''
+}
+
 const FarmFishStorage = ({
   overlay,
   stock,
@@ -104,7 +123,7 @@ const FarmFishStorage = ({
                 className="farm-button secondary"
                 type="button"
                 disabled={busy || held === 0}
-                title={t(busy ? 'actionBusy' : held === 0 ? 'noFishStock' : 'sellFishStock')}
+                title={t(sellFishTitleKey(busy, held))}
                 onClick={() => onTrade({ kind: 'sell', id })}
               >
                 {t('sell')}
@@ -121,15 +140,7 @@ const FarmPondUpgrade = ({ overlay, stock, busy }: PondPanelProps & { busy: bool
   const { t } = useFarmLocale()
   const farm = overlay.viewedFarm
   const upgrade = POND_UPGRADES[stock.pondLevel]
-  const reason = !upgrade
-    ? ''
-    : busy
-      ? t('actionBusy')
-      : (farm?.level ?? 1) < upgrade.level
-        ? t('requiresFarmLevel', { n: upgrade.level })
-        : (farm?.coins ?? 0) < upgrade.cost
-          ? t('notEnoughCoins')
-          : ''
+  const reason = pondUpgradeReason(upgrade, busy, farm, t)
   return (
     <section className="farm-pond-upgrade">
       <h3>

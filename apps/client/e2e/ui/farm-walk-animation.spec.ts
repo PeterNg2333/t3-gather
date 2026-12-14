@@ -182,10 +182,28 @@ test('all twelve animals have eight distinct bitmap leg poses and play them whil
     await expect(cow).not.toHaveAttribute('data-animation-state', 'paused')
     await expect(cow).toBeFocused()
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    for (const animal of await animals.all()) {
-      await expect(animal).toHaveAttribute('data-frame', '0')
-      await expect(animal).toHaveAttribute('data-animation-state', 'paused')
-    }
+    await expect(cow).not.toHaveAttribute('data-animation-state', 'paused')
+    const reducedFrames = await cow.evaluate(
+      (element) =>
+        new Promise<number>((resolve) => {
+          const seen = new Set<string>()
+          const sample = () => {
+            const frame = element.getAttribute('data-frame')
+            if (frame !== null) seen.add(frame)
+            if (seen.size >= 3) finish()
+          }
+          const finish = () => {
+            observer.disconnect()
+            clearTimeout(timeout)
+            resolve(seen.size)
+          }
+          const observer = new MutationObserver(sample)
+          const timeout = setTimeout(finish, 12_000)
+          observer.observe(element, { attributes: true, attributeFilter: ['data-frame'] })
+          sample()
+        }),
+    )
+    expect(reducedFrames).toBeGreaterThanOrEqual(3)
   } finally {
     await page.close()
     if (video) await video.saveAs(resolve(process.cwd(), '../../output/playwright/farm-walk.webm'))

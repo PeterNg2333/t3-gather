@@ -1,5 +1,5 @@
 import { createProduction, REQUIRED_PRODUCTION_FIELDS } from './production.catalog.ts'
-import { migrateProduction } from './production-migration.helper.ts'
+import { migrateProduction } from './save-migration.helper.ts'
 import type { ByproductId, FarmProduction, PlayerFarm } from './types.ts'
 
 type ReadyProduction = FarmProduction &

@@ -153,6 +153,57 @@ test('code-smells flags deep nesting, long conditions, and long JSX className', 
   assert.ok(rules.has('maintainable/long-jsx-class-name'))
 })
 
+test('code-smells flags nested ternaries, component effects, oversized effects, and expression-bodied long conditions', () => {
+  const nestedTernary = [
+    'export const label = (a: boolean, b: boolean) => (a ? "one" : b ? "two" : "three")',
+    'export const single = (a: boolean) => (a ? "yes" : "no")',
+    'export const chain = (a: boolean, b: boolean, c: boolean, d: boolean, e: boolean, f: boolean, g: boolean) => a && b && c && d && e && f && g',
+  ].join('\n')
+  const ternaryFindings = inspectSourceFile(
+    'apps/client/src/plugins/games/demo/demo.helper.ts',
+    nestedTernary,
+  )
+  assert.equal(
+    ternaryFindings.filter((item) => item.rule === 'maintainable/no-nested-ternary').length,
+    1,
+  )
+  assert.ok(ternaryFindings.some((item) => item.rule === 'maintainable/long-condition'))
+
+  const componentEffect = [
+    "import { useEffect } from 'react'",
+    'export const View = () => {',
+    '  useEffect(() => {',
+    '    return () => {}',
+    '  }, [])',
+    '  return <div />',
+    '}',
+  ].join('\n')
+  const componentFindings = inspectSourceFile(
+    'apps/client/src/plugins/games/demo/View.tsx',
+    componentEffect,
+  )
+  assert.ok(componentFindings.some((item) => item.rule === 'maintainable/no-effect-in-component'))
+
+  const hugeEffectBody = Array.from({ length: 42 }, (_, index) => `  const v${index} = ${index}`).join('\n')
+  const hookEffect = [
+    "import { useEffect } from 'react'",
+    'export const useBig = () => {',
+    '  useEffect(() => {',
+    hugeEffectBody,
+    '  }, [])',
+    '}',
+  ].join('\n')
+  const hookFindings = inspectSourceFile(
+    'apps/client/src/plugins/games/demo/demo.hooks.ts',
+    hookEffect,
+  )
+  assert.equal(
+    hookFindings.some((item) => item.rule === 'maintainable/no-effect-in-component'),
+    false,
+  )
+  assert.ok(hookFindings.some((item) => item.rule === 'maintainable/effect-too-large'))
+})
+
 test('verification-gate rejects uncovered Tier 1 plugins and accepts valid contract + matching proof', () => {
   const dir = makeTempGitRepo()
   try {

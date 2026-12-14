@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react'
 import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import pastureUrl from '@/plugins/games/qq-farm/assets/pasture-shared-scene.webp?url'
 import { pastureHazards } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
-import {
-  animalStatus,
-  projectProduction,
-} from '@/plugins/games/qq-farm/model/production-view.helper.ts'
+import { projectProduction } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
 import type { FarmAction } from '@/plugins/games/qq-farm/model/types.ts'
 import { PASTURE_CAT } from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
 import { pastureLayout } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
@@ -15,44 +11,31 @@ import { FarmPastureSelection } from './FarmPastureSelection.tsx'
 import { FarmPastureToolbar } from './FarmPastureToolbar.tsx'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { usePastureEffects } from './pasture-effect.hooks.ts'
-import { pastureSelectionPoint, type PastureSelection } from './pasture-selection.helper.ts'
+import { pastureSelectionPoint } from './pasture-selection.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import { useAnimalAnimation } from './animal-animation.hooks.ts'
 
 const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
   const { t } = useFarmLocale()
-  const [selected, select] = useState<PastureSelection | null>(null)
   const stock = projectProduction(overlay.viewedFarm, overlay.now)
   const hazards = pastureHazards(stock, overlay.now)
   const busy = overlay.snapshot.busy || !overlay.myFarm || !overlay.viewedFarm
-  const selectedId = selected?.kind === 'animal' ? selected.id : undefined
   const layout = pastureLayout(stock.animals, overlay.size)
-  const animatedAnimals = [...layout.pen, ...layout.nest].map(({ animal, motion }) => ({
-    id: animal.id,
-    motion,
-    paused: selectedId === animal.id,
-    resting: animalStatus(animal, stock, overlay.now).paused,
-  }))
-  const animationRoot = useAnimalAnimation(animatedAnimals)
-  const effects = usePastureEffects({ overlay, stock, hazards, busy, root: animationRoot })
-  useEffect(
-    () =>
-      overlay.channel.on('farm:feedback', ({ action, result }) => {
-        if (action.type === 'steal-pasture' || !result.pastureRewards) return
-        select((current) =>
-          current?.kind === 'animal' &&
-          result.pastureRewards?.some((reward) => reward.animalId === current.id)
-            ? null
-            : current,
-        )
-      }),
-    [overlay.channel],
-  )
+  const { attachWorld, worldElement, bindAnimal, syncAnimal, setDragging } = useAnimalAnimation()
+  const effects = usePastureEffects({
+    overlay,
+    stock,
+    hazards,
+    busy,
+    getWorld: worldElement,
+  })
+  const { selected, select } = effects
+  const selectedId = selected?.kind === 'animal' ? selected.id : undefined
   const dispatch = (action: FarmAction) =>
     effects.dispatch(action, selected ? pastureSelectionPoint(selected) : { x: 640, y: 320 })
   return (
     <div
-      ref={animationRoot}
+      ref={attachWorld}
       className="farm-production-world"
       aria-label={t('pastureAnimalArea')}
       onPointerDown={(event) => {
@@ -68,6 +51,9 @@ const FarmPastureView = ({ overlay }: { overlay: FarmOverlayModel }) => {
         selectedId={selectedId}
         busy={busy}
         own={overlay.own}
+        bindAnimal={bindAnimal}
+        syncAnimal={syncAnimal}
+        onDragChange={setDragging}
         onCollect={(animalId) => dispatch({ type: 'collect-pasture', animalId })}
         onSelect={select}
       />

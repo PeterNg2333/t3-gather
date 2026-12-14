@@ -24,7 +24,7 @@ import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 
 describe('office-paced economy through level 55', () => {
-  test('preserves existing IDs and extends alternatives without increasing live animal capacity', () => {
+  test('preserves existing IDs and extends enclosure capacity for late-game herds', () => {
     expect(FARM_TUNING.difficultyRatio).toBe(1)
     expect(CROP_IDS).toHaveLength(24)
     expect(LEGACY_CROP_IDS).toHaveLength(15)
@@ -44,7 +44,8 @@ describe('office-paced economy through level 55', () => {
     ])
     expect(ANIMAL_IDS).toHaveLength(18)
     expect(BYPRODUCT_IDS).toHaveLength(16)
-    expect(PASTURE_LIMITS.animals).toBe(12)
+    expect(PASTURE_LIMITS.enclosureSlots).toBe(10)
+    expect(PASTURE_LIMITS.animals).toBe(20)
     for (const ids of [CROP_IDS, ANIMAL_IDS, BYPRODUCT_IDS])
       expect(new Set(ids).size).toBe(ids.length)
   })

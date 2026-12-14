@@ -433,11 +433,19 @@ const ENCLOSURE_UPGRADES = {
     { level: 1, cost: 0, slots: 2 },
     { level: 6, cost: 1200, slots: 4 },
     { level: 14, cost: 6000, slots: 6 },
+    { level: 18, cost: 12000, slots: 7 },
+    { level: 24, cost: 20000, slots: 8 },
+    { level: 32, cost: 32000, slots: 9 },
+    { level: 42, cost: 48000, slots: 10 },
   ],
   pen: [
     { level: 1, cost: 0, slots: 2 },
     { level: 6, cost: 1500, slots: 4 },
     { level: 14, cost: 7500, slots: 6 },
+    { level: 18, cost: 14000, slots: 7 },
+    { level: 24, cost: 24000, slots: 8 },
+    { level: 32, cost: 36000, slots: 9 },
+    { level: 42, cost: 54000, slots: 10 },
   ],
 } as const
 const CAT_SPEC = {
@@ -450,8 +458,8 @@ const CAT_SPEC = {
   assetKey: 'actor-cat',
 } as const
 const PASTURE_LIMITS = {
-  animals: 12,
-  enclosureSlots: 6,
+  animals: 20,
+  enclosureSlots: 10,
   fodder: 1000,
   migrationFodder: 40,
   stock: 999,

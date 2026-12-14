@@ -33,7 +33,7 @@ const FarmShopModal = (props: FarmShopModalProps) => {
           {t('pets')}
         </button>
       </div>
-      {tab === 'seeds' ? (
+      {tab === 'seeds' && (
         <FarmSeedsPanel
           farm={props.myFarm}
           busy={props.busy}
@@ -41,9 +41,11 @@ const FarmShopModal = (props: FarmShopModalProps) => {
           onDispatch={props.onDispatch}
           onPlant={props.onSelectSeed}
         />
-      ) : tab === 'items' ? (
+      )}
+      {tab === 'items' && (
         <FarmShopItems myFarm={props.myFarm} busy={props.busy} onDispatch={props.onDispatch} />
-      ) : (
+      )}
+      {tab === 'sell' && (
         <FarmBarnContents myFarm={props.myFarm} busy={props.busy} onDispatch={props.onDispatch} />
       )}
     </FarmModal>

@@ -13,7 +13,7 @@ import {
   buildLandExpansionTable,
   buildSoilCatalog,
 } from '@/plugins/games/qq-farm/model/land.catalog.ts'
-import { sanitizeRoomId } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { sanitizeRoomId } from '@/plugins/games/qq-farm/model/state.helper.ts'
 import { alice, seedRoomWithPlayers } from './farm.fixture.ts'
 
 describe('qq-farm farm-catalog', () => {

@@ -50,6 +50,18 @@ const SoilVoucherPurchase = ({
   </button>
 )
 
+const soilHeading = (
+  expansion: ReturnType<typeof soilOffer>['expansion'],
+  tier: ReturnType<typeof soilOffer>['tier'],
+  plotIndex: number,
+  locale: ReturnType<typeof useFarmLocale>['locale'],
+  t: ReturnType<typeof useFarmLocale>['t'],
+): string => {
+  if (expansion) return t('expand', { n: plotIndex + 1 })
+  if (tier) return soilName(locale, tier)
+  return t('maxSoil')
+}
+
 const SoilDetails = ({
   plot,
   myFarm,
@@ -69,13 +81,7 @@ const SoilDetails = ({
   return (
     <div className="farm-item-detail">
       <img src={FARM_ASSET_URLS[soilAssetKey(tier ?? plot.soil, true)]} alt="" />
-      <h3>
-        {expansion
-          ? t('expand', { n: plot.index + 1 })
-          : tier
-            ? soilName(locale, tier)
-            : t('maxSoil')}
-      </h3>
+      <h3>{soilHeading(expansion, tier, plot.index, locale, t)}</h3>
       {upgrade && (
         <p className="farm-muted">
           {t('soilBonus', {

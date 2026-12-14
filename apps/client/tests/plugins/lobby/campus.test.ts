@@ -108,24 +108,42 @@ describe('Campus scenery', () => {
     }
   })
 
+  test('the inner window aisle spans both wings and only the four doorway lanes open outside', () => {
+    const { world } = fixture()
+    for (let x = 5; x <= 43; x++) {
+      const doorway = x >= 22 && x <= 25
+      expect(world.step({ x, y: 10 }, 'down')).toEqual({ x, y: 11 })
+      expect(world.floorAt(x, 11)).toBe(doorway ? 'floor-road-v' : 'floor-carpet')
+      expect(world.isWalkable(x, 12)).toBe(doorway)
+      expect(world.step({ x, y: 13 }, 'up')).toEqual({ x, y: doorway ? 12 : 13 })
+    }
+    const start = { x: 5, y: 11 }
+    const end = { x: 43, y: 11 }
+    const path = findPath(world, start, end)
+    expect(path).toHaveLength(end.x - start.x)
+    expect(path?.every(({ y }) => y === 11)).toBe(true)
+    expect(world.step(start, 'left')).toEqual(start)
+    expect(world.step(end, 'right')).toEqual(end)
+  })
+
   test('diagonal walking slides along both Office walls without cutting corners', () => {
     const { world } = fixture()
     for (const [x, direction] of [
       [5, 'down-left'],
       [43, 'down-right'],
     ] as const) {
-      const nav = new LobbyNavigation(world, { x, y: 9 }, vi.fn())
+      const nav = new LobbyNavigation(world, { x, y: 10 }, vi.fn())
       nav.update(150, direction)
-      expect(nav.tile).toEqual({ x, y: 10 })
+      expect(nav.tile).toEqual({ x, y: 11 })
       nav.update(300, direction)
-      expect(nav.tile).toEqual({ x, y: 10 })
+      expect(nav.tile).toEqual({ x, y: 11 })
     }
-    const nav = new LobbyNavigation(world, { x: 21, y: 10 }, vi.fn())
+    const nav = new LobbyNavigation(world, { x: 21, y: 11 }, vi.fn())
     nav.update(150, 'down-right')
-    expect(nav.tile).toEqual({ x: 22, y: 10 })
+    expect(nav.tile).toEqual({ x: 22, y: 11 })
     nav.update(220, 'down-right')
-    expect(nav.tile).toEqual({ x: 23, y: 11 })
-    const continuous = new LobbyNavigation(world, { x: 21, y: 10 }, vi.fn())
+    expect(nav.tile).toEqual({ x: 23, y: 12 })
+    const continuous = new LobbyNavigation(world, { x: 21, y: 11 }, vi.fn())
     for (let i = 0; i < 23; i++) continuous.update(16, 'down-right')
     expect(continuous.tile).toEqual(nav.tile)
   })
