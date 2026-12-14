@@ -26,7 +26,7 @@ const useFarmOverlayState = (runtime: FarmRuntime) => {
     ),
   }))
   const [now, setNow] = useState(() => runtime.now())
-  const [size, setSize] = useState({ width: 390, height: 700 })
+  const [size, setSize] = useState({ width: 0, height: 0 })
   const [notice, setNotice] = useState<Notice | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const summaryShown = useRef(panel.name !== null)
@@ -82,9 +82,10 @@ const useFarmOverlayState = (runtime: FarmRuntime) => {
         pendingTeammates = null
       }
     }, 1000)
-    const observer = new ResizeObserver(([entry]) =>
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
-    )
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      if (width > 0 && height > 0) setSize({ width, height })
+    })
     if (root.current) observer.observe(root.current)
     return () => {
       off.forEach((dispose) => dispose())
@@ -95,22 +96,27 @@ const useFarmOverlayState = (runtime: FarmRuntime) => {
   useEffect(() => {
     runtime.channel.emit('farm:set-owner', { ownerId: runtime.location.playerId ?? runtime.me.uid })
   }, [runtime, runtime.location.playerId])
-  useEffect(() => {
-    const publishPanel = (): void =>
-      runtime.channel.emit('farm:panel-state', { open: panel.name !== null })
-    const stop = runtime.channel.on('farm:request-panel-state', publishPanel)
-    publishPanel()
-    return () => {
-      stop()
-      runtime.channel.emit('farm:panel-state', { open: false })
-    }
-  }, [runtime, panel.name, snapshot.ready])
+  useFieldVisibility(runtime, panel.name, snapshot.fieldReady)
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => setNotice(null), notice.tone === 'error' ? 5500 : 3000)
     return () => window.clearTimeout(timer)
   }, [notice])
   return { snapshot, teammates, panel, setPanel, now, size, notice, setNotice, root }
+}
+
+const useFieldVisibility = (runtime: FarmRuntime, name: FarmPanel, ready: boolean) => {
+  useEffect(() => {
+    const publishPanel = (): void =>
+      runtime.channel.emit('farm:panel-state', {
+        open: name !== null,
+        fieldCovered: ready && (name === 'pasture' || name === 'workshop'),
+      })
+    const stop = runtime.channel.on('farm:request-panel-state', publishPanel)
+    publishPanel()
+    return stop
+  }, [runtime, name, ready])
+  useEffect(() => () => runtime.channel.emit('farm:panel-state', { open: false }), [runtime])
 }
 
 export { useFarmOverlayState }

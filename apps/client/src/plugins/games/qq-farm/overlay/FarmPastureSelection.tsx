@@ -3,7 +3,6 @@ import type { FarmAction } from '../model/types.ts'
 import {
   FarmAnimalCare,
   FarmCatCare,
-  FarmEnclosureCare,
   FarmPastureStock,
   FarmFodderControls,
 } from './FarmPastureContext.tsx'
@@ -40,12 +39,24 @@ const FarmPastureSelection = ({
       ? stock.animals.find((candidate) => candidate.id === selected.id)
       : undefined
   if (selected.kind === 'animal' && !animal) return null
+  const title = t(pastureSelectionTitle(selected, animal))
+  if (selected.kind === 'shop' || selected.kind === 'enclosure') {
+    return (
+      <FarmPastureShopModal
+        key={pastureSelectionKey(selected)}
+        overlay={overlay}
+        stock={stock}
+        initialTab={selected.kind === 'enclosure' ? selected.enclosure : undefined}
+        onClose={onClose}
+      />
+    )
+  }
   return (
     <FarmProductionContext
-      expanded={selected.kind === 'training'}
+      expanded={['training', 'stock', 'fodder'].includes(selected.kind)}
       key={pastureSelectionKey(selected)}
       overlay={overlay}
-      title={t(pastureSelectionTitle(selected, animal))}
+      title={title}
       point={pastureSelectionPoint(selected)}
       onClose={onClose}
     >
@@ -53,11 +64,7 @@ const FarmPastureSelection = ({
         <FarmAnimalCare overlay={overlay} stock={stock} animal={animal} onAction={onAction} />
       )}
       {selected.kind === 'cat' && <FarmCatCare overlay={overlay} stock={stock} />}
-      {selected.kind === 'enclosure' && (
-        <FarmEnclosureCare overlay={overlay} stock={stock} enclosure={selected.enclosure} />
-      )}
       {selected.kind === 'fodder' && <FarmFodderControls overlay={overlay} stock={stock} />}
-      {selected.kind === 'shop' && <FarmPastureShopModal overlay={overlay} stock={stock} />}
       {selected.kind === 'stock' && <FarmPastureStock overlay={overlay} stock={stock} />}
       {selected.kind === 'training' && <FarmTrainingPanel overlay={overlay} domain="pasture" />}
     </FarmProductionContext>

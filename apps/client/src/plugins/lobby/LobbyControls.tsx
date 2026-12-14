@@ -1,8 +1,8 @@
 import { useRef, useSyncExternalStore } from 'react'
 import { ChevronDown, ChessKnight, Footprints, SlidersHorizontal, Sparkles } from 'lucide-react'
 import type { KernelContext, ProjectileKind } from '@/kernel/sdk.ts'
-import type { SkillService } from './skill/skill.service.ts'
-import type { SavedEffects } from './fx/saved-effects.service.ts'
+import type { SkillService } from '@/plugins/lobby/skill/skill.service.ts'
+import type { SavedEffects } from '@/plugins/lobby/fx/saved-effects.service.ts'
 import { SavedEffectsBar } from './SavedEffectsBar.tsx'
 import type { LobbyService } from './lobby.service.ts'
 import { SkillButton } from './SkillButton.tsx'
@@ -11,6 +11,9 @@ import { LobbyPortrait } from './LobbyPortrait.tsx'
 import { ProjectileIcon, ProjectilePicker } from './ProjectilePicker.tsx'
 import { TAB_CLASS } from './shortcut.constants.ts'
 import { useShortcuts } from './shortcut.hook.ts'
+import { useEasterEgg } from './easter-egg.hook.ts'
+import { StripeEasterEgg } from './StripeEasterEgg.tsx'
+import { ShortcutSettings } from './ShortcutSettings.tsx'
 
 const BAR_CLASS =
   'pointer-events-auto relative z-10 grid h-[clamp(39px,7.2cqw,52px)] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch border-b border-[#8eabaa75] bg-linear-to-b from-[#0e1b23fa] to-[#0d1c24dc] px-[1.8%] text-sm font-semibold shadow-[0_4px_15px_#06101c47]'
@@ -31,15 +34,18 @@ const OfficeBar = ({
   menu,
   selected,
   canCast,
+  inArena,
+  down,
   art,
 }: Pick<LobbyControlProps, 'ctx' | 'lobby'> & {
   menu: ReturnType<typeof useShortcuts>
   selected: ProjectileKind | null
   canCast: boolean
+  inArena: boolean
+  down: boolean
   art: Parameters<typeof ProjectileIcon>[0]
 }) => {
   const mounted = useSyncExternalStore(lobby.subscribe, () => Boolean(lobby.get().motion?.mount))
-  const canMount = useSyncExternalStore(lobby.subscribe, () => !lobby.get().arena.active)
   const { panel, close, toggle } = menu
   const picking = panel === 'shortcuts' || panel === 'preview'
   return (
@@ -56,6 +62,7 @@ const OfficeBar = ({
           type="button"
           className={TAB_CLASS}
           aria-label="Move"
+          disabled={down}
           title="Move"
           aria-pressed={selected === null && !picking}
           onClick={() => {
@@ -71,7 +78,7 @@ const OfficeBar = ({
           className={TAB_CLASS}
           aria-label={mounted ? 'Dismount horse' : 'Ride horse'}
           title={mounted ? 'Dismount' : 'Ride'}
-          disabled={!canMount || !canCast}
+          disabled={inArena || !canCast}
           aria-pressed={mounted}
           onClick={() => {
             close(false)
@@ -86,6 +93,7 @@ const OfficeBar = ({
           className={TAB_CLASS}
           title="Shortcuts"
           aria-label="Shortcuts"
+          disabled={down}
           aria-description={selected ?? 'Move'}
           aria-expanded={picking}
           aria-pressed={picking || selected !== null}
@@ -101,6 +109,7 @@ const OfficeBar = ({
           type="button"
           className={TAB_CLASS}
           aria-label="Effect shortcuts"
+          disabled={down}
           title="Effects"
           aria-pressed={panel === 'effects'}
           aria-expanded={panel === 'effects'}
@@ -113,6 +122,7 @@ const OfficeBar = ({
       <button
         type="button"
         aria-label="Shortcut settings"
+        disabled={down}
         title="Shortcut settings"
         className={TAB_CLASS + ' justify-self-end'}
         aria-pressed={panel === 'settings'}
@@ -128,6 +138,8 @@ const OfficeBar = ({
 const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
   const stage = useRef<HTMLDivElement>(null)
   const selected = useSyncExternalStore(lobby.subscribe, () => lobby.get().projectile)
+  const inArena = useSyncExternalStore(lobby.subscribe, () => lobby.get().arena.active)
+  const down = useSyncExternalStore(lobby.subscribe, () => lobby.knockedOut)
   const canCast = useSyncExternalStore(lobby.subscribe, () =>
     Boolean(lobby.get().motion && !lobby.get().frozen),
   )
@@ -135,7 +147,8 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
   const skinId = useSyncExternalStore(ctx.host.subscribe, () => ctx.host.getState().skinId)
   const skins = ctx.host.getState().skins
   const controls = useRef<HTMLDivElement>(null)
-  const menu = useShortcuts(lobby, stage, controls, selected, blocked)
+  const menu = useShortcuts(lobby, stage, controls, selected, blocked || down)
+  const easterEgg = useEasterEgg()
   const { panel, close } = menu
   const picking = panel === 'shortcuts' || panel === 'preview'
   const art = { kind: menu.chosen, theme: skins[skinId]?.lobby, fallback: skins.default?.lobby }
@@ -146,7 +159,7 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
   }
   return (
     <div ref={stage} tabIndex={-1} className="relative size-full @container outline-none">
-      <LobbyStage ctx={ctx} lobby={lobby} />
+      <LobbyStage ctx={ctx} lobby={lobby} inArena={inArena} />
       <div
         ref={controls}
         className="pointer-events-none absolute inset-0 z-10 text-white"
@@ -160,10 +173,21 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
           menu={menu}
           selected={selected}
           canCast={canCast}
+          inArena={inArena}
+          down={down}
           art={art}
         />
+        {easterEgg.enabled && (
+          <StripeEasterEgg
+            inArena={inArena}
+            disable={() => {
+              easterEgg.changeEnabled(false)
+              stage.current?.focus({ preventScroll: true })
+            }}
+          />
+        )}
         {panel && (
-          <div className="absolute inset-0 grid place-items-center pt-[clamp(22px,3cqw,36px)]">
+          <div className="absolute inset-0 grid place-items-center pt-[clamp(39px,7.2cqw,52px)] pb-[max(70px,calc(62px+env(safe-area-inset-bottom)))]">
             {panel !== 'preview' && (
               <div
                 aria-hidden
@@ -195,16 +219,7 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
               )}
               {panel === 'settings' && (
                 <div className={PANEL_CLASS + ' flex-col'}>
-                  <label className="flex cursor-pointer items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={menu.wheel}
-                      className="size-5 accent-teal-300"
-                      onChange={(event) => menu.changeWheel(event.currentTarget.checked)}
-                    />
-                    Wheel selection
-                  </label>
-                  {menu.temporary && <span role="status">Could not save. This session only.</span>}
+                  <ShortcutSettings menu={menu} easterEgg={easterEgg} />
                 </div>
               )}
             </div>

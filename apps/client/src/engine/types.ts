@@ -3,6 +3,7 @@ import type { MoveDirection } from './movement.helper.ts'
 import type { InterestChange } from './interest.helper.ts'
 import type { AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { SkillShape } from '@/shared/lobby/skill/skill.types.ts'
+import type { ArenaFrame } from '@/shared/lobby/arena/arena-life.helper.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
@@ -93,6 +94,8 @@ interface LoadManifestOptions {
 type ResolvedAssetRef = { texture: string; frame?: string | number } | { animation: string }
 
 interface PhaserHostOptions {
+  renderer?: 'auto' | 'canvas'
+  resizeOnFrame?: boolean
   scenes: Phaser.Types.Scenes.SceneType[]
   label: string
   fps?: 30 | 60
@@ -164,6 +167,7 @@ interface LobbyEntity {
   action?: string
   gameActivity?: { gameId: string; description: string }
   arena?: { hp: number; maxHp: number }
+  arenaFrame?: ArenaFrame
 }
 
 interface ProjectileLaunch {
@@ -209,7 +213,7 @@ interface LobbySceneConfig {
     direction: GridPosition,
     launch?: ProjectileLaunch,
   ): void
-  onPointerDown?(tile: TilePoint): void
+  onPointerDown?(tile: TilePoint, sign?: TilePoint): void
 }
 
 export type {

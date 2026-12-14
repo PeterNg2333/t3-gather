@@ -7,6 +7,7 @@ import {
 import { directClip, type AssignedExtraFrame } from './creator-draft.helper.ts'
 import type { LiveDraft, LiveSource } from './creator-draft.hook.ts'
 import { gridCell, type Rect } from './sprite-sheet.helper.ts'
+import { losslessCanvasPng } from './png-encode.helper.ts'
 
 interface PackageStats {
   baseBytes: number
@@ -37,13 +38,14 @@ interface AtlasFrame {
   footAnchor: { x: number; y: number }
 }
 
-const png = (canvas: HTMLCanvasElement): Promise<Blob> =>
-  new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob?.type === 'image/png' && blob.size > 0) resolve(blob)
-      else reject(new Error('Could not encode a lossless PNG. The draft was kept.'))
-    }, 'image/png')
-  })
+class ResizeRequired extends Error {
+  readonly scale: number
+
+  constructor(message: string, scale: number) {
+    super(message)
+    this.scale = Math.min(0.95, scale)
+  }
+}
 
 const sha256Blob = async (blob: Blob): Promise<string> => {
   if (!globalThis.crypto?.subtle) throw new Error('Package export needs a secure browser context.')
@@ -78,8 +80,6 @@ const canvasSizeFor = (draft: LiveDraft): { w: number; h: number } => {
     w: Math.max(...cells.map((cell) => cell.rect.w)),
     h: Math.max(...cells.map((cell) => cell.rect.h)),
   }
-  if (size.w > APPEARANCE_LIMITS.atlasSide || size.h > APPEARANCE_LIMITS.atlasSide)
-    throw new Error('A frame exceeds the 2048 px canvas limit.')
   return size
 }
 
@@ -98,6 +98,7 @@ const atlasColumns = (width: number, height: number, count: number): number => {
 }
 
 class CreatorAtlas {
+  canvasSize: { w: number; h: number }
   readonly payloads: AppearanceManifest['payloads'] = []
   readonly entries: PackageEntry[] = []
   readonly clips: AppearanceManifest['clips'] = {}
@@ -115,18 +116,80 @@ class CreatorAtlas {
 
   constructor(
     private readonly draft: LiveDraft,
-    private readonly canvasSize: { w: number; h: number },
+    readonly originalCanvasSize: { w: number; h: number },
     private readonly assetNamespace: string,
-  ) {}
+    private readonly signal?: AbortSignal,
+  ) {
+    this.canvasSize = { ...originalCanvasSize }
+  }
+
+  get warnings(): string[] {
+    const { w, h } = this.canvasSize
+    const original = this.originalCanvasSize
+    return w === original.w && h === original.h
+      ? []
+      : [
+          `Export frames were resized from ${original.w} × ${original.h} to ${w} × ${h} px after lossless compression. Original images were kept in the draft and ZIP.`,
+        ]
+  }
 
   async render(): Promise<Blob> {
     try {
-      for (const source of this.draft.sources)
+      for (const source of this.draft.sources) {
+        this.signal?.throwIfAborted()
         this.bitmaps.set(source.id, await createImageBitmap(source.file))
-      await this.addClips()
-      return await this.addThumbnail()
+      }
+      return await this.renderWithinLimits()
     } finally {
       for (const bitmap of this.bitmaps.values()) bitmap.close()
+    }
+  }
+
+  private async renderWithinLimits(): Promise<Blob> {
+    while (true) {
+      this.signal?.throwIfAborted()
+      try {
+        await this.addClips()
+        const thumbnail = await this.addThumbnail()
+        this.checkPackageBudget()
+        return thumbnail
+      } catch (cause) {
+        if (!(cause instanceof ResizeRequired)) throw cause
+        if (this.canvasSize.w === 1 && this.canvasSize.h === 1)
+          throw new Error(`${cause.message} Could not fit the export. Original images were kept.`, {
+            cause,
+          })
+        this.resize(cause.scale)
+      }
+    }
+  }
+
+  private resize(scale: number): void {
+    this.canvasSize = {
+      w: Math.max(1, Math.floor(this.canvasSize.w * scale)),
+      h: Math.max(1, Math.floor(this.canvasSize.h * scale)),
+    }
+    this.payloads.length = 0
+    this.entries.length = 0
+    for (const action of Object.keys(this.clips)) delete this.clips[action]
+    for (const key of Object.keys(this.stats) as (keyof PackageStats)[]) this.stats[key] = 0
+  }
+
+  private checkPackageBudget(): void {
+    for (const [bytes, limit, label] of [
+      [
+        this.stats.baseBytes + this.stats.extraBytes + this.stats.thumbnailBytes,
+        APPEARANCE_LIMITS.packageBytes,
+        'Package',
+      ],
+      [this.stats.decodedBaseBytes, APPEARANCE_LIMITS.baseRgbaBytes, 'Decoded base layers'],
+      [this.stats.decodedTotalBytes, APPEARANCE_LIMITS.packageRgbaBytes, 'Decoded package'],
+    ] as const) {
+      if (bytes > limit)
+        throw new ResizeRequired(
+          `${label} exceeds the package limit.`,
+          Math.sqrt(limit / bytes) * 0.95,
+        )
     }
   }
 
@@ -135,10 +198,11 @@ class CreatorAtlas {
     layer: 'base' | 'extra' | 'thumbnail',
     canvas: HTMLCanvasElement,
   ): Promise<Blob> {
-    const blob = await png(canvas)
+    const blob = await losslessCanvasPng(canvas, this.signal)
     if (blob.size > APPEARANCE_LIMITS.payloadBytes)
-      throw new Error(
-        `${id} is ${Math.ceil(blob.size / 1024)} KiB; the payload limit is 256 KiB. The image was not resized.`,
+      throw new ResizeRequired(
+        `${id} exceeds ${APPEARANCE_LIMITS.payloadBytes / 1024} KiB after lossless compression.`,
+        Math.sqrt(APPEARANCE_LIMITS.payloadBytes / blob.size) * 0.95,
       )
     this.payloads.push({
       id,
@@ -168,15 +232,16 @@ class CreatorAtlas {
   ): Promise<AtlasFrame[]> {
     const columns = atlasColumns(this.canvasSize.w, this.canvasSize.h, frames.length)
     if (!columns)
-      throw new Error(
+      throw new ResizeRequired(
         `${action} · ${facing} ${layer} frames exceed the 2048 px or 8 MiB atlas limit.`,
+        0.8,
       )
     const canvas = document.createElement('canvas')
     canvas.width = this.canvasSize.w * columns
     canvas.height = this.canvasSize.h * Math.ceil(frames.length / columns)
     const context = canvas.getContext('2d')
     if (!context) throw new Error('Canvas is unavailable for package export.')
-    context.imageSmoothingEnabled = false
+    context.imageSmoothingEnabled = this.draft.style === 'smooth'
     const id = `${action}-${facing}-${layer}`
     const refs: AtlasFrame[] = []
     frames.forEach((frame, index) => {
@@ -184,26 +249,24 @@ class CreatorAtlas {
       if (!cell) throw new Error(`${action} · ${facing} has an invalid source cell.`)
       const bitmap = this.bitmaps.get(cell.source.id)
       if (!bitmap) throw new Error('A source image could not be decoded.')
+      const w = Math.max(
+        1,
+        Math.round((cell.rect.w * this.canvasSize.w) / this.originalCanvasSize.w),
+      )
+      const h = Math.max(
+        1,
+        Math.round((cell.rect.h * this.canvasSize.h) / this.originalCanvasSize.h),
+      )
       const sourceOffset = {
-        x: Math.floor((this.canvasSize.w - cell.rect.w) / 2),
-        y: this.canvasSize.h - cell.rect.h,
+        x: Math.floor((this.canvasSize.w - w) / 2),
+        y: this.canvasSize.h - h,
       }
       const x = (index % columns) * this.canvasSize.w + sourceOffset.x
       const y = Math.floor(index / columns) * this.canvasSize.h + sourceOffset.y
-      context.drawImage(
-        bitmap,
-        cell.rect.x,
-        cell.rect.y,
-        cell.rect.w,
-        cell.rect.h,
-        x,
-        y,
-        cell.rect.w,
-        cell.rect.h,
-      )
+      context.drawImage(bitmap, cell.rect.x, cell.rect.y, cell.rect.w, cell.rect.h, x, y, w, h)
       refs.push({
         payloadId: id,
-        cropRect: { x, y, w: cell.rect.w, h: cell.rect.h },
+        cropRect: { x, y, w, h },
         sourceSize: this.canvasSize,
         sourceOffset,
         footAnchor: { x: this.canvasSize.w / 2, y: this.canvasSize.h },

@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { FarmFieldView } from '@/plugins/games/qq-farm/scene/field-view.ts'
+import { playFarmEffect } from '@/plugins/games/qq-farm/scene/action-effects.ts'
 import { renderFarmPlot } from '@/plugins/games/qq-farm/scene/plot-view.ts'
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { computeReadyAt } from '@/plugins/games/qq-farm/model/growth.helper.ts'
@@ -72,6 +73,7 @@ const setup = () => {
     statusMessage: '',
     statusTone: 'info',
     ready: true,
+    fieldReady: true,
     entryReady: true,
     entrySummary: null,
   }
@@ -80,6 +82,47 @@ const setup = () => {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+test('a throttled frame cannot leave an old shovel on the field', () => {
+  const { view, snapshot, effects } = setup()
+  const clock = vi.spyOn(performance, 'now')
+  try {
+    clock.mockReturnValue(100)
+    view.render(snapshot, BASE_TIME)
+    view.showFeedback({ type: 'plow', plotIndex: 0 }, { tone: 'success', message: '' })
+    effects.removeAll.mockClear()
+    clock.mockReturnValue(600)
+    view.tick(BASE_TIME + 500)
+    expect(effects.removeAll).not.toHaveBeenCalled()
+    clock.mockReturnValue(3100)
+    view.tick(BASE_TIME + 3000)
+    expect(effects.removeAll).toHaveBeenCalledWith(true)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('each harvested plot animates its own reward and changing farms clears the batch', () => {
+  const { view, snapshot, effects } = setup()
+  view.render(snapshot, BASE_TIME)
+  const harvests = [
+    { plotIndex: 0, cropId: 'radish', quantity: 8 },
+    { plotIndex: 2, cropId: 'carrot', quantity: 13 },
+  ] as const
+  view.showFeedback({ type: 'harvest-all' }, { tone: 'success', message: '', harvests })
+  const calls = vi.mocked(playFarmEffect).mock.calls
+  expect(calls).toHaveLength(2)
+  harvests.forEach(({ plotIndex, cropId, quantity }, order) => {
+    expect(calls[order][2]).toEqual({ type: 'harvest', plotIndex })
+    expect(calls[order][4]).toMatchObject({ crop: cropId, harvest: { order, quantity } })
+  })
+  view.showFeedback({ type: 'harvest-all' }, { tone: 'error', message: '', harvests })
+  effects.removeAll.mockClear()
+  view.render({ ...snapshot, ownerId: bob.uid }, BASE_TIME)
+  expect(effects.removeAll).toHaveBeenCalledWith(true)
+  view.showFeedback({ type: 'harvest-all' }, { tone: 'success', message: '', harvests })
+  expect(calls).toHaveLength(2)
+})
 
 test('idle ticks reuse all plot objects and changing one plot only replaces that plot', () => {
   const fake = setup()

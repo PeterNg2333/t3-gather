@@ -1,18 +1,40 @@
+import { useCallback, useContext, useState, type ReactNode } from 'react'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import { farmNoticeText } from './farm-notice.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
+import { FarmNoticeContext } from './notice.context.ts'
+
+const FarmDialogNotices = () => {
+  const notices = useContext(FarmNoticeContext)
+  return (
+    <div ref={notices?.register} className="farm-dialog-notices">
+      {notices?.content}
+    </div>
+  )
+}
 
 const FarmNotices = ({
   snapshot,
   notice,
   viewedFarm,
-}: Pick<FarmOverlayModel, 'snapshot' | 'notice' | 'viewedFarm'>) => {
+  loading,
+  children,
+}: Pick<FarmOverlayModel, 'snapshot' | 'notice' | 'viewedFarm'> & {
+  loading: boolean
+  children: ReactNode
+}) => {
   const { t } = useFarmLocale()
+  const [inDialog, setInDialog] = useState(false)
+  const register = useCallback((node: HTMLDivElement | null) => setInDialog(node !== null), [])
   const showNotice = farmNoticeText(snapshot.locale, notice)
-  return (
+  const content = (
     <>
-      {!snapshot.ready && <div className="farm-loading">{t('loading')}</div>}
-      {snapshot.ready && !viewedFarm && <div className="farm-toast">{t('farmMissing')}</div>}
+      {loading && (
+        <div className="farm-loading" role="status">
+          <span>{t('loading')}</span>
+        </div>
+      )}
+      {!loading && !viewedFarm && <div className="farm-toast">{t('farmMissing')}</div>}
       {notice &&
         (!notice.action || !('plotIndex' in notice.action) || notice.tone === 'warning') && (
           <div className="farm-toast" role="status" data-tone={notice.tone}>
@@ -24,6 +46,12 @@ const FarmNotices = ({
       </span>
     </>
   )
+  return (
+    <FarmNoticeContext.Provider value={{ register, content: inDialog ? content : null }}>
+      {children}
+      {(!inDialog || loading) && content}
+    </FarmNoticeContext.Provider>
+  )
 }
 
-export { FarmNotices }
+export { FarmNotices, FarmDialogNotices }

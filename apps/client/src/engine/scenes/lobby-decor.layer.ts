@@ -1,6 +1,9 @@
+import { campusSign } from '@/shared/lobby/campus.catalog.ts'
+import { fitOfficeArt, roomPlaque } from './lobby-furnishing.helper.ts'
+import { seasonAt } from '@/shared/lobby/seasons.catalog.ts'
 import type Phaser from 'phaser'
 import type { AssetLoader } from '@/engine/asset-loader.ts'
-import type { MapObject, MapZoneSpec, Portal, WorldMap } from '@/engine/types.ts'
+import type { MapObject, MapZoneSpec, Portal, TilePoint, WorldMap } from '@/engine/types.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { addArtSprite, DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
 import { artScale, boundingRect, LOBBY_LAYOUT, objectPlacement } from './lobby-layout.helper.ts'
@@ -36,12 +39,23 @@ const DECOR_CONFIG = {
   },
 } as const
 
+const canopyAsset = (object: MapObject) => {
+  if (object.imageUrl || (object.asset !== 'tree' && object.asset !== 'cherry-tree'))
+    return object.asset
+  const season = seasonAt(object.x + object.w / 2, object.y + object.h - 0.5)
+  if (season === 'winter') return 'tree-winter'
+  if (season === 'autumn' && (object.x + object.y) % 4 !== 0) return 'tree-autumn'
+  return season === 'spring' ? object.asset : 'tree'
+}
+
 class LobbyDecorLayer {
   private readonly scene: Phaser.Scene
   private readonly world: WorldMap
   private readonly tileSize: number
   private readonly assetLoader: AssetLoader
   private readonly items: Phaser.GameObjects.GameObject[] = []
+  private readonly labels: Phaser.GameObjects.Container[] = []
+  private readonly signs = new Map<Phaser.GameObjects.GameObject, TilePoint>()
   private readonly swaying: Phaser.GameObjects.Sprite[] = []
   private readonly imageKeys: string[] = []
   private generation = 0
@@ -58,7 +72,42 @@ class LobbyDecorLayer {
     this.destroy()
     this.world.objects.forEach((object) => this.addObject(theme, namespace, object))
     this.world.portals.forEach((portal) => this.addPortal(theme, namespace, portal))
-    this.world.zones.forEach((zone) => this.addZone(zone, zoom))
+    for (const zone of this.world.zones) {
+      if (['Game boulevard', 'Cottage lane', 'Grand plaza', 'Office · 777'].includes(zone.label))
+        continue
+      const plaque = roomPlaque(this.scene, zone, this.tileSize)
+      if (plaque) this.items.push(plaque)
+      else this.addZone(zone, zoom)
+    }
+    for (const object of this.world.objects) {
+      const label = campusSign(object)
+      if (label) this.addSign(object, label, zoom)
+    }
+  }
+
+  fitLabels(player?: { px: number; py: number }): void {
+    const { worldView: view, zoom, width } = this.scene.cameras.main
+    const top = view.top + (width < 640 ? 39 : 52) / zoom
+    const bottom = view.bottom - 72 / zoom
+    for (const label of this.labels) {
+      if (player && !this.signs.has(label)) {
+        const gapX = Math.abs(label.x - (player.px + 0.5) * this.tileSize) - label.displayWidth / 2
+        const gapY = Math.abs(label.y - player.py * this.tileSize) - label.displayHeight / 2
+        if (gapX < this.tileSize * 1.5 && gapY < this.tileSize * 1.2) {
+          label.setVisible(false)
+          continue
+        }
+      }
+      const dx = Math.min(label.x - view.left, view.right - label.x) - label.displayWidth / 2
+      const dy = Math.min(label.y - top, bottom - label.y) - label.displayHeight / 2
+      const margin = Math.min(dx, dy) * zoom
+      label.setVisible(margin > 0)
+      if (margin > 0) label.setAlpha(Math.min(1, margin / 8))
+    }
+  }
+
+  signTarget(over: readonly Phaser.GameObjects.GameObject[]): TilePoint | undefined {
+    return this.signs.get(over[0])
   }
 
   swayingSprites(): readonly Phaser.GameObjects.Sprite[] {
@@ -71,6 +120,8 @@ class LobbyDecorLayer {
       item.destroy()
     }
     this.items.length = 0
+    this.labels.length = 0
+    this.signs.clear()
     this.swaying.length = 0
     for (const key of this.imageKeys) this.images.releaseTexture(this.scene, key)
     this.imageKeys.length = 0
@@ -78,9 +129,8 @@ class LobbyDecorLayer {
 
   private addObject(theme: LobbyTheme, namespace: string, object: MapObject): void {
     const placement = objectPlacement(object, this.tileSize)
-    if (placement.depth >= LOBBY_LAYOUT.depth.sortBase)
-      this.addShadow(object, placement.x, placement.y)
-    const reference = theme.objects?.[object.asset]
+    const canopy = canopyAsset(object)
+    const reference = theme.objects?.[canopy] ?? theme.objects?.[object.asset]
     const sprite = reference
       ? addArtSprite(
           this.scene,
@@ -94,12 +144,24 @@ class LobbyDecorLayer {
           object.asset === 'lobby-cat' ? this.ensureCat() : this.ensurePlaceholder(object),
         )
 
-    const targetWidth = object.w * this.tileSize
+    const targetWidth =
+      object.w * this.tileSize * (object.asset === 'bamboo' ? 1.2 + (object.x % 3) * 0.18 : 1)
     const scale =
       sprite.width > targetWidth * 1.4 ? targetWidth / sprite.width : artScale(this.tileSize)
-    sprite.setOrigin(0.5, 1).setScale(scale).setDepth(placement.depth)
+    const raised = placement.depth >= LOBBY_LAYOUT.depth.sortBase
+    const base =
+      raised && reference && !object.imageUrl
+        ? this.groundObject(object, placement.x, placement.y)
+        : 1
+    sprite.setOrigin(0.5, base).setScale(scale).setDepth(placement.depth)
+    if (!object.imageUrl) fitOfficeArt(sprite, object, this.tileSize)
+    if (canopy === 'tree-autumn') {
+      const tone = [0xffeeb7, 0xe8bf8a, 0xecfad1, 0xf2c0a0, 0xffdd9e][(object.x + object.y * 3) % 5]
+      sprite.setTint(tone)
+      sprite.setFlipX(object.x % 2 === 1)
+    }
     this.items.push(sprite)
-    if (object.asset === 'treehouse' || object.asset === 'cherry-tree') {
+    if (!object.imageUrl && ['tree', 'treehouse', 'cherry-tree', 'bamboo'].includes(object.asset)) {
       this.swaying.push(sprite)
     }
     if (object.imageUrl && isUploadedImage(object.imageUrl)) {
@@ -137,17 +199,43 @@ class LobbyDecorLayer {
     })
   }
 
-  private addShadow(object: MapObject, x: number, y: number): void {
+  private groundObject(object: MapObject, x: number, y: number): number {
+    const { asset } = object
+    const building =
+      asset === 'cottage-wood' ||
+      asset === 'cottage-mushroom' ||
+      asset === 'slot-farm-barn' ||
+      asset === 'slot-holdem-tavern'
+    const tree = ['tree', 'cherry-tree', 'treehouse', 'bamboo'].includes(asset)
+    if (!building && !tree) return 1
     const shadow = this.scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.decorBase)
-    shadow
-      .fillStyle(0x000000, 0.16)
-      .fillEllipse(
-        x,
-        y - this.tileSize * 0.12,
-        object.w * this.tileSize * 0.9,
-        this.tileSize * 0.34,
-      )
     this.items.push(shadow)
+    const width = object.w * this.tileSize
+    if (tree) {
+      shadow
+        .fillStyle(0x4c5226, 0.18)
+        .fillEllipse(x + width * 0.05, y - 2, width * 0.66, width * 0.12)
+      return 1
+    }
+    const wood = asset === 'cottage-wood'
+    const corner = wood ? 0.34 : 0.39
+    const front = wood ? 0 : -0.04
+    const rise = wood ? 0.2 : 0.13
+    shadow.setPosition(x, y).setScale(width)
+    for (const offset of [0.035, 0.01]) {
+      shadow
+        .fillStyle(0x492e19, offset === 0.01 ? 0.26 : 0.12)
+        .beginPath()
+        .moveTo(-corner - offset, -rise)
+        .lineTo(front, -0.46)
+        .lineTo(corner + offset * 2, -rise)
+        .lineTo(corner + offset * 2, -rise + offset)
+        .lineTo(front, offset)
+        .lineTo(-corner - offset, -rise + offset)
+        .closePath()
+        .fillPath()
+    }
+    return wood ? 0.92 : 0.99
   }
 
   private ensurePlaceholder(object: MapObject): string {
@@ -177,6 +265,8 @@ class LobbyDecorLayer {
 
   private addPortal(theme: LobbyTheme, namespace: string, portal: Portal): void {
     const rect = boundingRect(portal.tiles)
+    const entrance = this.world.objectAt(rect.x, rect.y - 1)
+    if (entrance?.interaction?.kind === 'game' && entrance.interaction.gameId === portal.id) return
     const reference = theme.portals?.[portal.id] ?? theme.portal
     const sprite = addArtSprite(
       this.scene,
@@ -187,6 +277,35 @@ class LobbyDecorLayer {
       .setDisplaySize(rect.w * this.tileSize, rect.h * this.tileSize)
       .setDepth(LOBBY_LAYOUT.depth.portals)
     this.items.push(sprite)
+  }
+
+  private addSign(object: MapObject, label: string, zoom: number): void {
+    const { x, y, depth } = objectPlacement(object, this.tileSize)
+    const game = object.interaction?.kind === 'game'
+    const text = this.scene.add
+      .text(0, 0, label, {
+        fontFamily: DECOR_CONFIG.label.fontFamily,
+        fontStyle: 'bold',
+        fontSize: '14px',
+        color: '#fff8df',
+        resolution: 2,
+      })
+      .setOrigin(0.5)
+    const w = text.width + 24
+    const h = Math.max(28, text.height + 10)
+    const board = this.scene.add.graphics()
+    board.fillStyle(0x392214, 0.4).fillRoundedRect(-w / 2, -h / 2 + 3, w, h, 7)
+    board.fillStyle(game ? 0x214b40 : 0x603e29).fillRoundedRect(-w / 2, -h / 2, w, h, 7)
+    board.lineStyle(1.5, 0xf3cb87).strokeRoundedRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 6)
+    const plaque = this.scene.add
+      .container(x, y + (game ? 0.06 : -1.1) * this.tileSize, [board, text])
+      .setScale(1 / zoom)
+      .setSize(w, h)
+      .setDepth(depth + LOBBY_LAYOUT.depth.overlayBias)
+      .setInteractive({ useHandCursor: true })
+    this.items.push(plaque)
+    this.labels.push(plaque)
+    this.signs.set(plaque, { x: object.x + (object.w - 1) / 2, y: object.y + object.h - 1 })
   }
 
   private addZone(zone: MapZoneSpec, zoom: number): void {
@@ -223,7 +342,9 @@ class LobbyDecorLayer {
     const badge = this.scene.add
       .container(left + width / 2, top + (label.marginTop + pillHeight / 2) / zoom, [pill, text])
       .setScale(1 / zoom)
+      .setSize(pillWidth, pillHeight)
       .setDepth(LOBBY_LAYOUT.depth.zoneLabels)
+    this.labels.push(badge)
     this.items.push(badge)
   }
 }

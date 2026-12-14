@@ -31,6 +31,20 @@ const enclosureCapacity = (
     .slice(0, tier)
     .reduce((capacity, upgrade) => (level >= upgrade.level ? upgrade.slots : capacity), 2)
 }
+const nextEnclosureUpgrade = (
+  farm: PlayerFarm | undefined,
+  stock: ReadyProduction,
+  enclosure: Enclosure,
+) => {
+  const tier = enclosure === 'nest' ? stock.nestLevel : stock.penLevel
+  const capacity = enclosureCapacity(farm, stock, enclosure)
+  const upgrades = ENCLOSURE_UPGRADES[enclosure]
+  const next = upgrades.find((step) => step.slots > capacity)
+  if (!next) return null
+  const paid = upgrades[tier - 1].slots >= next.slots
+  const locked = getProgress(farm, 'pasture').level < next.level
+  return { ...next, capacity, paid, locked, affordable: (farm?.coins ?? 0) >= next.cost }
+}
 const pastureStage = (
   animal: PastureAnimalSlot,
   now: number,
@@ -132,6 +146,7 @@ export {
   FODDER_UNIT,
   animalTimings,
   enclosureCapacity,
+  nextEnclosureUpgrade,
   pastureStage,
   settlePasture,
   pastureHazards,

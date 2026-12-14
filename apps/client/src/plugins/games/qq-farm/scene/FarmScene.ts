@@ -18,11 +18,13 @@ class FarmScene extends Phaser.Scene {
   private view: FarmFieldView | null = null
   private lastSecond = -1
   private lastDisplayScale = 1
+  private fieldCovered = false
 
   constructor(
     private readonly runtime: FarmRuntime,
     private readonly session: FarmSession,
     private readonly release: () => void,
+    private readonly reveal: () => void,
     private readonly displayScale: () => number = () => 1,
   ) {
     super({ key: 'qq-farm-scene' })
@@ -33,6 +35,7 @@ class FarmScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.tweens.setLagSmooth()
     this.view = new FarmFieldView(
       this,
       this.runtime.me.uid,
@@ -41,7 +44,10 @@ class FarmScene extends Phaser.Scene {
       this.displayScale,
     )
     const resize = (): void => this.render()
-    const stopActivity = observeViewActivity(resize)
+    const stopActivity = observeViewActivity((activity) => {
+      if (activity === 'active') this.render()
+      else this.view?.clearEffects()
+    })
     const focus = (): void => this.game.canvas.focus()
     const keyDown = (event: KeyboardEvent): void => this.handleKeyDown(event)
     this.scale.on('resize', resize)
@@ -50,9 +56,17 @@ class FarmScene extends Phaser.Scene {
     const offInteract = this.runtime.channel.on('farm:interact', ({ plotIndex }) =>
       this.interact(plotIndex),
     )
-    const offPanel = this.runtime.channel.on('farm:panel-state', ({ open }) => {
-      this.input.enabled = !open
-    })
+    const offPanel = this.runtime.channel.on(
+      'farm:panel-state',
+      ({ open, fieldCovered = false }) => {
+        this.input.enabled = !open
+        if (this.fieldCovered === fieldCovered) return
+        this.fieldCovered = fieldCovered
+        this.sys.setVisible(!fieldCovered).setActive(!fieldCovered)
+        if (fieldCovered) this.view?.clearEffects()
+        else this.render()
+      },
+    )
     this.runtime.channel.emit('farm:request-panel-state', {})
     const shutdown = (): void => {
       this.view = null
@@ -64,9 +78,11 @@ class FarmScene extends Phaser.Scene {
       this.input.off('pointerdown', focus)
       this.input.keyboard?.off('keydown', keyDown)
       this.loader.unloadNamespace(this, FARM_ASSET_NAMESPACE)
+      this.events.off(Phaser.Scenes.Events.RENDER, this.reveal)
       this.events.off(Phaser.Scenes.Events.SHUTDOWN, shutdown)
       this.events.off(Phaser.Scenes.Events.DESTROY, shutdown)
     }
+    this.events.once(Phaser.Scenes.Events.RENDER, this.reveal)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, shutdown)
     this.events.once(Phaser.Scenes.Events.DESTROY, shutdown)
     this.render()
@@ -87,13 +103,14 @@ class FarmScene extends Phaser.Scene {
   }
 
   render(): void {
-    if (readViewActivity() !== 'active') return
+    if (this.fieldCovered || readViewActivity() !== 'active') return
     this.lastDisplayScale = this.displayScale()
     this.view?.render(this.session.snapshot, this.runtime.now())
   }
 
   showFeedback(action: FarmAction, result: FarmActionFeedback): void {
-    if (readViewActivity() === 'active') this.view?.showFeedback(action, result)
+    if (!this.fieldCovered && readViewActivity() === 'active')
+      this.view?.showFeedback(action, result)
   }
 
   private interact(index: number): void {

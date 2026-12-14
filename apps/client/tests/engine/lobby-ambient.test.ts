@@ -39,6 +39,10 @@ describe('LobbyAmbientLayer', () => {
     layer.update(16, [walker])
     layer.update(600, [walker])
 
+    expect(fn(mockCanopy as unknown as FakeObject, 'setRenderNodeRole')).toHaveBeenCalledWith(
+      'BatchHandler',
+      'BatchHandlerQuadSingle',
+    )
     expect(fn(mockCanopy as unknown as FakeObject, 'setRotation')).toHaveBeenCalled()
     expect(runtime.ofKind('image')).toHaveLength(createdImages.length)
 

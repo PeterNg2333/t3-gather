@@ -15,6 +15,7 @@ vi.mock('phaser', () => {
 })
 
 import { AvatarService } from '@/engine/avatar.ts'
+import { LobbyChromeLayer } from '@/engine/scenes/lobby-chrome.layer.ts'
 import { LobbyScene } from '@/engine/scenes/LobbyScene.ts'
 import { World } from '@/engine/world.ts'
 import { officeAppearance } from '@/plugins/skins/default/appearance.catalog.ts'
@@ -131,6 +132,70 @@ describe('LobbyScene', () => {
     scene.update(1401, 16)
     expect(ice.destroyed).toBe(true)
   })
+  test('a knockout clears ice, turns the patterned sprite and keeps one upright timer until recovery', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    const bob = createEntity('Bob', 1, 1, {
+      isSelf: true,
+      spec: { presetId: 'walker', pattern: 'dots' },
+      arena: { hp: 10, maxHp: 20 },
+    })
+    scene.setEntities([bob])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    sprite.frame = {
+      name: 'standing',
+      source: { image: {} },
+      cutX: 0,
+      cutY: 0,
+      cutWidth: 32,
+      cutHeight: 48,
+    }
+    const mask = vi.spyOn(AvatarService.prototype, 'ensurePatternOverlay').mockReturnValue('dots')
+    try {
+      scene.playReaction('Bob', 'snow')
+      const ice = runtime.ofKind('rectangle').at(-1)!
+      const down = createEntity('Bob', 1, 1, {
+        ...bob,
+        arena: { hp: 0, maxHp: 20 },
+        arenaFrame: { phase: 'down', elapsedMs: 1200, seconds: 2, reduced: false },
+      })
+      scene.setEntities([down])
+      scene.update(0, 16)
+      const pattern = runtime.ofKind('image').at(-1)!
+      expect(ice.destroyed).toBe(true)
+      expect(fn(sprite, 'setAngle')).toHaveBeenLastCalledWith(-86)
+      expect(fn(pattern, 'setAngle')).toHaveBeenLastCalledWith(-86)
+      expect(fn(pattern, 'setPosition')).toHaveBeenLastCalledWith(sprite.x, sprite.y)
+      const label = runtime.ofKind('container').at(-1)!
+      expect(fn(label, 'setAngle')).not.toHaveBeenCalled()
+      scene.setEntities([down])
+      const labels = () => vi.mocked(scene.add.text).mock.calls.map(([, , text]) => text)
+      expect(labels().filter((label) => label === 'Bob · KO · 2s')).toHaveLength(1)
+      scene.setEntities([
+        {
+          ...bob,
+          arena: { hp: 20, maxHp: 20 },
+          arenaFrame: { phase: 'revive', elapsedMs: 180, seconds: 0, reduced: false },
+        },
+      ])
+      expect(label.destroyed).toBe(true)
+      expect(labels().at(-1)).toBe('Bob · Revived')
+      expect(fn(sprite, 'setAngle')).toHaveBeenLastCalledWith(-10.75)
+      expect(fn(pattern, 'setAngle')).toHaveBeenLastCalledWith(-10.75)
+      scene.setEntities([bob])
+      expect(labels().at(-1)).toBe('Bob · 10/20 HP')
+      expect(sprite.angle).toBe(pattern.angle)
+    } finally {
+      mask.mockRestore()
+      runtime.triggerShutdown()
+    }
+  })
+
   test('renders floors, wall faces, and portals, zooms the camera, and clamps frame delta', () => {
     const world = createWorld()
     const defaultTheme = createTheme('default', '#101820')
@@ -149,7 +214,7 @@ describe('LobbyScene', () => {
     expect(assetLoader.queueManifest).toHaveBeenCalledWith(scene, defaultTheme.manifest, {
       namespace: 'theme:1',
     })
-    expect(fn(runtime.camera, 'setZoom')).toHaveBeenCalledWith(2.5)
+    expect(fn(runtime.camera, 'setZoom')).toHaveBeenCalledWith(1.7)
     expect(fn(runtime.camera, 'setBounds')).toHaveBeenCalledWith(0, -20, 128, 116)
     expect(fn(runtime.camera, 'setBackgroundColor')).toHaveBeenCalledWith('#101820')
     expect(fn(runtime.renderTexture(), 'stamp')).toHaveBeenCalledTimes(14)
@@ -235,6 +300,86 @@ describe('LobbyScene', () => {
     expect(runtime.renderTexture().destroyed).toBe(true)
     expect(fn(runtime.input, 'off')).toHaveBeenCalledWith('pointerdown', expect.any(Function))
     expect(assetLoader.unloadNamespace).toHaveBeenCalledWith(scene, 'theme:2')
+  })
+
+  test('compact speech and riding only displace the local name while space is tight', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    Object.assign(runtime.camera, { width: 390, height: 219, zoom: 1.65 })
+    const chrome = new LobbyChromeLayer(scene)
+    chrome.setStyle(theme.nameTag, 1.5)
+    const self = createEntity('me', 1, 2, { isSelf: true, bubble: 'Watering' })
+    chrome.sync(self)
+    chrome.place(self, 50, 75, 100)
+    const [label, bubble] = runtime.ofKind('container')
+    expect(fn(label, 'setVisible')).toHaveBeenLastCalledWith(false)
+    expect(fn(bubble, 'setVisible')).toHaveBeenLastCalledWith(true)
+    const down = createEntity('me', 1, 2, {
+      ...self,
+      arena: { hp: 0, maxHp: 20 },
+      arenaFrame: { phase: 'down', elapsedMs: 250, seconds: 3, reduced: true },
+    })
+    chrome.sync(down)
+    chrome.place(down, 50, 56, 100)
+    expect(fn(runtime.ofKind('container').at(-1)!, 'setVisible')).toHaveBeenLastCalledWith(true)
+    expect(fn(bubble, 'setVisible')).toHaveBeenLastCalledWith(false)
+    chrome.sync(self)
+    const restored = runtime.ofKind('container').at(-1)!
+    runtime.camera.height = 480
+    chrome.place(self, 50, 75, 100)
+    expect(fn(restored, 'setVisible')).toHaveBeenLastCalledWith(true)
+    expect(fn(bubble, 'setVisible')).toHaveBeenLastCalledWith(true)
+    runtime.camera.height = 219
+    const quiet = createEntity('me', 1, 2, { isSelf: true })
+    chrome.sync(quiet)
+    chrome.place(quiet, 50, 75, 100)
+    expect(bubble.destroyed).toBe(true)
+    expect(fn(restored, 'setVisible')).toHaveBeenLastCalledWith(true)
+    quiet.motion.mount = 'horse'
+    chrome.place(quiet, 50, 56, 100)
+    expect(fn(restored, 'setVisible')).toHaveBeenLastCalledWith(false)
+    delete quiet.motion.mount
+    chrome.place(quiet, 50, 75, 100)
+    expect(fn(restored, 'setVisible')).toHaveBeenLastCalledWith(true)
+    const peer = createEntity('peer', 1, 2, { bubble: 'Hello' })
+    const arena = { ...self, arena: { hp: 50, maxHp: 100 } }
+    for (const entity of [peer, arena]) {
+      chrome.sync(entity)
+      chrome.place(entity, 50, 56, 100)
+      expect(fn(runtime.ofKind('container').at(-2)!, 'setVisible')).toHaveBeenLastCalledWith(true)
+    }
+    chrome.destroy()
+    expect(label.destroyed).toBe(true)
+    expect(restored.destroyed).toBe(true)
+  })
+
+  test('a viewport resize keeps the last world center without restarting follow', () => {
+    const theme = createTheme('default', '#101820')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      createStubLoader(),
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    scene.create()
+    scene.setEntities([createEntity('me', 1, 1, { isSelf: true })])
+    const [event, resize] = fn(runtime.scale, 'on').mock.calls[0]
+    expect(event).toBe('resize')
+    for (const [width, height] of [
+      [32, 18],
+      [96, 54],
+    ]) {
+      Object.assign(runtime.camera, { width, height, midPoint: { x: 51, y: 62 } })
+      fn(runtime.camera, 'centerOn').mockClear()
+      resize()
+      expect(fn(runtime.camera, 'centerOn')).toHaveBeenCalledExactlyOnceWith(51, 62)
+    }
+    expect(fn(runtime.camera, 'startFollow')).toHaveBeenCalledOnce()
+    runtime.triggerShutdown()
+    expect(fn(runtime.scale, 'off')).toHaveBeenCalledWith('resize', resize)
   })
 
   test('camera follows ground position without inheriting walking bob or reaction lift', () => {
@@ -324,6 +469,18 @@ describe('LobbyScene', () => {
       'theme:1:appearance-avatar-one-right',
       'appearance-studio-avatar-one-v1-32-0-32-48',
     )
+
+    scene.setEntities([
+      {
+        ...official,
+        arena: { hp: 0, maxHp: 20 },
+        motion: { ...official.motion, moving: false, facing: 'left' },
+        arenaFrame: { phase: 'down', elapsedMs: 700, seconds: 3, reduced: false },
+      },
+    ])
+    scene.update(700, 16)
+    expect(fn(officialSprite, 'setAngle')).toHaveBeenLastCalledWith(86)
+    expect(fn(officialSprite, 'setOrigin')).toHaveBeenLastCalledWith(0.5, 46 / 48)
 
     scene.setEntities([
       createEntity('legacy', 2, 1, { spec: { presetId: 'walker' } }),

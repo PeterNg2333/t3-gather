@@ -23,4 +23,22 @@ const containFarmModalTab = (panel: HTMLElement, event: KeyboardEvent): void => 
   }
 }
 
-export { containFarmModalTab }
+const cancelFarmDialog = (panel: HTMLElement, close: () => void) => {
+  const back = panel.querySelector<HTMLButtonElement>(
+    '[data-farm-confirm] [data-farm-confirm-cancel]',
+  )
+  if (back) back.click()
+  else close()
+}
+
+const handleFarmDialogKey = (event: KeyboardEvent, panel: HTMLElement, close: () => void) => {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    cancelFarmDialog(panel, close)
+    return
+  }
+  if (event.key === 'Tab')
+    containFarmModalTab(panel.querySelector<HTMLElement>('[data-farm-confirm]') ?? panel, event)
+}
+export { containFarmModalTab, cancelFarmDialog, handleFarmDialogKey }

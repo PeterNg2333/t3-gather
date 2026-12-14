@@ -5,7 +5,7 @@ import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
 import type { SkillSpec } from '@/shared/lobby/skill/skill.types.ts'
 import { skillOf } from '@tests/shared/lobby/skill/skill.fixture.ts'
 
-const VICTIM = { x: ARENA.x + 4, y: ARENA.y + 2 }
+const VICTIM = { x: ARENA.x + 4, y: ARENA.y + 5 }
 const layout = {
   rows: Array.from({ length: 36 }, (_, row) =>
     row === VICTIM.y ? `${'.'.repeat(VICTIM.x)}S${'.'.repeat(47 - VICTIM.x)}` : '.'.repeat(48),
@@ -319,16 +319,25 @@ describe('arena skills (victim side)', () => {
   })
 
   test('a knockout clears a freeze and its badge', () => {
-    const { lobby, renderer } = arenaSetup()
+    const { lobby, renderer, setNow } = arenaSetup()
     hit(lobby, 'bob', debuff({ type: 'freeze', magnitude: 0, durationMs: 1500 }))
     lobby.update(16, null)
     expect(renderer.badges.mock.calls.at(-1)![1]).toEqual([
       expect.objectContaining({ type: 'freeze' }),
     ])
     for (let blow = 0; blow < 10; blow += 1) hit(lobby, 'bob', skill({ damage: 30 }))
-    lobby.update(16, null)
+    const down = lobby.get().motion
+    lobby.update(150, 'right')
+    expect(lobby.get().motion).toEqual(down)
+    expect(lobby.get().entities.find((entity) => entity.isSelf)?.arenaFrame).toMatchObject({
+      phase: 'down',
+      seconds: 3,
+    })
     expect(lobby.get().frozen).toBe(false)
     expect(renderer.badges.mock.calls.at(-1)![1]).toEqual([])
+    setNow(4000)
+    lobby.update(16, null)
+    expect(lobby.get().entities.find((entity) => entity.isSelf)?.arenaFrame?.phase).toBe('revive')
   })
 
   test('knockback pushes as many tiles as its magnitude', () => {

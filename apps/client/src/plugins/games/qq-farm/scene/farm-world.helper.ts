@@ -28,24 +28,28 @@ const animalPresentation = (species: AnimalId, id: string, point: WorldPoint) =>
       ),
     travelY: -Math.min(32 + (seed % 19), Math.max(0, point.y - size - PASTURE_FLOOR.top)),
     direction: seed % 2 === 0 ? 1 : -1,
-    duration: 20 + (seed % 7),
-    delay: -(seed % 160) / 10,
+    duration: 15 + (seed % 6),
+    delay: -((seed * 53) % 150) / 10,
   }
 }
 
-const mosquitoPresentation = (index: number) => {
+const mosquitoPresentation = (index: number, lift = 0, span = 1) => {
   const slot = Math.max(0, Math.min(MOSQUITO_ANCHORS.length - 1, Math.floor(index)))
+  const anchor = MOSQUITO_ANCHORS[slot]
   const seed = motionSeed(`mosquito-${slot}`)
   return {
-    ...MOSQUITO_ANCHORS[slot],
+    x: 640 + (anchor.x - 640) * span,
+    y: Math.max(201, anchor.y - lift * 0.7),
     travelX: 36 + (seed % 9),
-    travelY: 10 + (seed % 5),
+    travelY: lift > 90 ? 4 : 10 + (seed % 5),
     duration: 4 + (seed % 6) / 4,
     delay: -(seed % 50) / 10,
   }
 }
-const poopPresentation = (index: number): WorldPoint =>
-  POOP_ANCHORS[Math.max(0, Math.min(POOP_ANCHORS.length - 1, Math.floor(index)))]
+const poopPresentation = (index: number, lift = 0, span = 1): WorldPoint => {
+  const anchor = POOP_ANCHORS[Math.max(0, Math.min(POOP_ANCHORS.length - 1, Math.floor(index)))]
+  return { x: 640 + (anchor.x - 640) * span, y: anchor.y - lift * 0.82 }
+}
 
 interface DecorationPlacement extends WorldPoint {
   width: number

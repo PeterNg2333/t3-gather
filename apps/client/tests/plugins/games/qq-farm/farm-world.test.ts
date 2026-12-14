@@ -1,11 +1,15 @@
 import { expect, test } from 'vitest'
+import { farmCanvasLayout } from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import {
   PASTURE_ANCHORS,
   PASTURE_FLOOR,
   PASTURE_CAT,
 } from '@/plugins/games/qq-farm/scene/production-layout.catalog.ts'
-import { pastureAnchor } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
+import {
+  pastureAnchor,
+  pastureLayout,
+} from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
 import { fieldLayout, plotPosition } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
 import { animalAnimation } from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
 import {
@@ -14,6 +18,91 @@ import {
   poopPresentation,
   DECORATION_WORLD_LAYOUT,
 } from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
+import { stockOf } from './farm-overhaul.fixture.ts'
+import { populatedRoom } from './farm-ui.fixture.ts'
+
+test('full pasture routes leave each animal centre reachable even at opposite walking extremes', () => {
+  const stock = stockOf(populatedRoom()).animals
+  for (const width of [235, 305, 555, 1280]) {
+    const size = { width, height: (width * 9) / 16 }
+    const layout = pastureLayout(stock, size)
+    const actors = [...layout.pen, ...layout.nest]
+    expect(actors).toHaveLength(12)
+    const halfHeight = farmCanvasLayout(size.width, size.height).compact ? 24 : 30
+    for (let index = 0; index < 3; index++) {
+      const flight = mosquitoPresentation(index, layout.lift, layout.span)
+      expect(((flight.y - flight.travelY) * width) / 1280).toBeGreaterThan(36)
+      expect(
+        ((Math.min(flight.x, 1280 - flight.x) - flight.travelX) * width) / 1280,
+      ).toBeGreaterThan(52)
+      const pile = poopPresentation(index, layout.lift, layout.span)
+      const lowestFlight = flight.y + flight.travelY + halfHeight
+      expect(lowestFlight).toBeLessThan(layout.cat.y - PASTURE_CAT.size / 2)
+      for (const { anchor, motion } of layout.nest) {
+        expect(lowestFlight).toBeLessThan(anchor.y + motion.travelY - 50)
+        expect(pile.y - halfHeight).toBeGreaterThan(anchor.y - 50)
+      }
+      for (const { anchor, motion } of layout.pen)
+        expect(pile.y + halfHeight).toBeLessThan(anchor.y + motion.travelY - 50)
+    }
+    for (const { animal, anchor, motion } of actors) {
+      const left = anchor.x - Math.abs(motion.travelX)
+      const right = anchor.x + Math.abs(motion.travelX)
+      const top = anchor.y + motion.travelY - 50
+      const bottom = anchor.y - 50
+      expect((Math.min(left, 1280 - right) * width) / 1280).toBeGreaterThanOrEqual(52)
+      expect((top * width) / 1280).toBeGreaterThan(36)
+      expect(((720 - bottom) * width) / 1280).toBeGreaterThan(54)
+      for (const other of actors) {
+        if (animal.id === other.animal.id) continue
+        const dx =
+          Math.abs(anchor.x - other.anchor.x) -
+          Math.abs(motion.travelX) -
+          Math.abs(other.motion.travelX)
+        const dy = Math.max(
+          top - (other.anchor.y - 50),
+          other.anchor.y + other.motion.travelY - 50 - bottom,
+        )
+        expect(
+          dx > 44 || dy > 50,
+          `${animal.species} and ${other.animal.species} at ${width}`,
+        ).toBe(true)
+      }
+    }
+  }
+})
+
+test('a small herd keeps its roaming space and an empty pasture keeps the cat', () => {
+  const stock = stockOf(populatedRoom()).animals
+  const empty = pastureLayout([], { width: 0, height: 0 })
+  expect(empty.pen).toEqual([])
+  expect(empty.nest).toEqual([])
+  expect(Number.isFinite(empty.cat.x)).toBe(true)
+  const single = pastureLayout(stock.slice(0, 1))
+  const full = pastureLayout(stock)
+  expect(Math.abs(single.nest[0].motion.travelX)).toBeGreaterThan(
+    Math.abs(full.nest[0].motion.travelX),
+  )
+})
+
+test('short routes still show the cow walking from every point in the cycle', () => {
+  const stock = stockOf(populatedRoom()).animals.map((animal) => ({
+    ...animal,
+    id: `visual-${animal.species}`,
+  }))
+  const width = 305
+  const { pen } = pastureLayout(stock, { width, height: (width * 9) / 16 })
+  const { motion } = pen.find(({ animal }) => animal.species === 'cow')!
+  for (let start = 0; start < motion.duration * 1000; start += 100) {
+    const initial = animalAnimation(motion, start)
+    let distance = 0
+    for (let elapsed = 250; elapsed <= 12_000; elapsed += 250) {
+      const point = animalAnimation(motion, start + elapsed)
+      distance = Math.max(distance, Math.hypot(point.x - initial.x, point.y - initial.y))
+    }
+    expect((distance * width) / 1280).toBeGreaterThan(10)
+  }
+})
 
 test('the farm cat stands fully inside the shared pasture at a small pet scale', () => {
   expect(PASTURE_CAT.x - PASTURE_CAT.size / 2).toBeGreaterThanOrEqual(PASTURE_FLOOR.left)
@@ -76,8 +165,13 @@ test('flying insects have visible routes clear of enclosure headers and the trou
     expect(flight.duration).toBeLessThanOrEqual(5.5)
     expect(flight.x - flight.travelX - 43).toBeGreaterThan(PASTURE_FLOOR.left)
     expect(flight.x + flight.travelX + 43).toBeLessThan(PASTURE_FLOOR.right)
-    expect(flight.y - flight.travelY - 43).toBeGreaterThan(PASTURE_FLOOR.top)
-    expect(flight.y + flight.travelY + 43).toBeLessThan(PASTURE_FLOOR.bottom)
+    expect(flight.y - flight.travelY - 43).toBeGreaterThan(88)
+    expect(flight.y + flight.travelY).toBeLessThan(PASTURE_FLOOR.top)
+    for (const left of [330, 790]) {
+      expect(
+        flight.x + flight.travelX + 43 < left || flight.x - flight.travelX - 43 > left + 144,
+      ).toBe(true)
+    }
     const poop = poopPresentation(index)
     expect(poop.x - 43).toBeGreaterThan(PASTURE_FLOOR.left)
     expect(poop.x + 43).toBeLessThan(PASTURE_FLOOR.right)

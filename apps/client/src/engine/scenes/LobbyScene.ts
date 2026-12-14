@@ -25,7 +25,7 @@ import type { StatusBadge } from '@/shared/lobby/skill/skill-status.helper.ts'
 import { LobbyCombatLayer } from './lobby-combat.layer.ts'
 import { LobbyReactionLayer } from './lobby-reaction.layer.ts'
 import { LobbyTileLayer } from './lobby-tile.layer.ts'
-import { lobbyCameraZoom } from './lobby-camera.helper.ts'
+import { lobbyCameraZoom, lobbyFollowLerp } from './lobby-camera.helper.ts'
 
 const LOBBY_SCENE_CONFIG = {
   sceneKey: 'lobby',
@@ -151,6 +151,7 @@ class LobbyScene extends Phaser.Scene {
         layers.reactions.wade(entity.id, layers.entities.spriteOf(entity.id))
       }
     }
+    layers.decor.fitLabels(this.latestEntities.find((entity) => entity.isSelf)?.motion)
     layers.reactions.update()
     layers.ambient.update(clampedDelta, this.latestEntities)
     layers.entities.layout(this.activeNamespace)
@@ -272,17 +273,25 @@ class LobbyScene extends Phaser.Scene {
     const viewHeight = camera.height / zoom
 
     camera.setZoom(zoom)
+    camera.setLerp(lobbyFollowLerp(camera.height))
     camera.setBounds(
       Math.min(0, (mapWidth - viewWidth) / 2),
       -topPadding + Math.min(0, (mapHeight - viewHeight) / 2),
       Math.max(mapWidth, viewWidth),
       Math.max(mapHeight, viewHeight),
     )
+    camera.centerOn(camera.midPoint.x, camera.midPoint.y)
   }
 
-  private readonly handlePointerDown = (pointer: Phaser.Input.Pointer): void => {
+  private readonly handlePointerDown = (
+    pointer: Phaser.Input.Pointer,
+    over: Phaser.GameObjects.GameObject[] = [],
+  ): void => {
     const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
-    this.config.onPointerDown?.(worldToTile(worldPoint, this.tileSize))
+    const point = worldToTile(worldPoint, this.tileSize)
+    const sign = this.layers?.decor.signTarget(over)
+    if (sign) this.config.onPointerDown?.(point, sign)
+    else this.config.onPointerDown?.(point)
   }
 
   private readonly redrawTilesAfterRestore = (): void => {

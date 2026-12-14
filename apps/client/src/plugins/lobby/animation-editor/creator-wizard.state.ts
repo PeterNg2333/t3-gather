@@ -48,6 +48,13 @@ const useWizardDialogLifecycle = (
   }, [dirty])
 }
 
+const useWizardExportState = () => {
+  const exportBusy = useRef(false)
+  const exportProcessing = useRef<AbortController | null>(null)
+  useEffect(() => () => exportProcessing.current?.abort(), [])
+  return { exportBusy, exportProcessing }
+}
+
 const useWizardBaseState = ({
   uid,
   ctx,
@@ -63,7 +70,7 @@ const useWizardBaseState = ({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const baselineInputRef = useRef<HTMLInputElement>(null)
-  const exportBusy = useRef(false)
+  const exportState = useWizardExportState()
   const openerRef = useRef<HTMLElement | null>(null)
   const [step, setStep] = useState<Step>('import')
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null)
@@ -100,7 +107,7 @@ const useWizardBaseState = ({
     dialogRef,
     inputRef,
     baselineInputRef,
-    exportBusy,
+    ...exportState,
     step,
     setStep,
     selectedSourceId,

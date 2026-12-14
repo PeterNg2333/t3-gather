@@ -1,31 +1,29 @@
-import { FARM_ASSET_URLS, type FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import { cursorArt } from './tool-cursor.helper.ts'
 import { toolName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { FarmTool, PlayerFarm, PlayerItems } from '@/plugins/games/qq-farm/model/types.ts'
 import { FarmModal } from './FarmModal.tsx'
 import { useFarmLocale } from './locale.context.ts'
 interface ToolItem {
   tool: FarmTool
-  asset: FarmAssetKey
   stock?: keyof PlayerItems
   owner?: boolean
   visitor?: boolean
 }
 const TOOLS: ToolItem[] = [
-  { tool: 'water', asset: 'icon-water' },
-  { tool: 'weed', asset: 'icon-weed' },
-  { tool: 'spray', asset: 'icon-spray' },
-  { tool: 'harvest', asset: 'basket', owner: true },
-  { tool: 'shovel', asset: 'icon-shovel', owner: true },
-  { tool: 'fertilize-normal', asset: 'icon-fertilizer', stock: 'fertilizerNormal', owner: true },
-  { tool: 'fertilize-fast', asset: 'icon-fertilizer-fast', stock: 'fertilizerFast', owner: true },
+  { tool: 'water' },
+  { tool: 'weed' },
+  { tool: 'spray' },
+  { tool: 'harvest', owner: true },
+  { tool: 'shovel', owner: true },
+  { tool: 'fertilize-normal', stock: 'fertilizerNormal', owner: true },
+  { tool: 'fertilize-fast', stock: 'fertilizerFast', owner: true },
   {
     tool: 'fertilize-instant',
-    asset: 'icon-fertilizer-instant',
     stock: 'fertilizerInstant',
     owner: true,
   },
-  { tool: 'sabotage-weed', asset: 'state-weeds', visitor: true },
-  { tool: 'sabotage-pest', asset: 'state-pests', visitor: true },
+  { tool: 'sabotage-weed', visitor: true },
+  { tool: 'sabotage-pest', visitor: true },
 ]
 interface FarmToolsModalProps {
   farm: PlayerFarm | undefined
@@ -52,6 +50,7 @@ const FarmToolsModal = ({
   const { locale, t } = useFarmLocale()
   return (
     <FarmModal
+      className="farm-toolbox"
       title={t('tools')}
       onClose={onClose}
       footer={
@@ -116,7 +115,7 @@ const FarmToolsModal = ({
               onClose()
             }}
           >
-            <img src={FARM_ASSET_URLS[item.asset]} alt="" />
+            <img src={cursorArt(item.tool) ?? undefined} alt="" />
             <strong>{toolName(locale, item.tool)}</strong>
             {item.stock && <span className="farm-stock">×{farm?.items[item.stock] ?? 0}</span>}
           </button>

@@ -1,5 +1,6 @@
 ﻿import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { dismissFarmSummary } from '#e2e/support/farm.ts'
 
 test('themes live in Settings and retired saved skins fall back cleanly to default', async ({
   page,
@@ -31,13 +32,17 @@ test('Settings launches Farm without a chat bar and exiting restores the single 
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 })
-  await signInAs(page, 'carol')
+  await signInAs(page, 'grace')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Games' }).click()
+  await page
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('button', { name: 'Games', exact: true })
+    .click()
   await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
   const game = page.getByRole('region', { name: 'Farm', exact: true })
   await expect(game).toBeVisible()
   await expect(game.locator('canvas')).toHaveCount(1, { timeout: 15_000 })
+  await dismissFarmSummary(page)
   await expect(page.getByRole('region', { name: 'Gather bar' })).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(0)
   await game.getByRole('button', { name: 'Exit game' }).click()

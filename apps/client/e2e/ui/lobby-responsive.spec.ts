@@ -1,4 +1,7 @@
+import { captureVerificationViews } from '#e2e/support/verification.ts'
 import type { Locator } from '@playwright/test'
+import { dismissFarmSummary } from '#e2e/support/farm.ts'
+import { officeFloor } from '#e2e/support/lobby.ts'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -44,6 +47,7 @@ for (const viewport of [
   test(`lobby controls remain usable at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await signInAs(page, 'carol')
     await page.setViewportSize(viewport)
+    await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
     const canvas = page.getByRole('application', { name: 'Office map', exact: true })
     const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
     const landscape = page.getByRole('region', { name: 'Gather landscape', exact: true })
@@ -64,12 +68,18 @@ for (const viewport of [
         async () => {
           const mapBox = (await canvas.boundingBox())!
           const barBox = (await bar.boundingBox())!
-          return mapBox.y + mapBox.height <= barBox.y + 1
+          const bottom = mapBox.y + mapBox.height
+          return (
+            Math.abs(bottom - (frame.y + frame.height)) <= 1 &&
+            barBox.y > mapBox.y &&
+            barBox.y + barBox.height < bottom &&
+            barBox.x > mapBox.x &&
+            barBox.x + barBox.width < mapBox.x + mapBox.width
+          )
         },
-        { message: 'The chat row must have its own space below the playable map' },
+        { message: 'Chat must float inside the full map with visible map on both sides' },
       )
       .toBe(true)
-    const mapHeight = (await bar.boundingBox())!.y - frame.y
     await expect
       .poll(() =>
         canvas.evaluate((element) => {
@@ -78,7 +88,7 @@ for (const viewport of [
           return {
             viewport: { width: window.innerWidth, height: window.innerHeight },
             canvas: { width: canvas.width, height: canvas.height },
-            bounds: { width: Math.round(box.width), height: Math.round(box.height) },
+            bounds: { x: box.x, y: box.y, width: box.width, height: box.height },
             scroll: {
               width: document.documentElement.scrollWidth,
               height: document.documentElement.scrollHeight,
@@ -88,8 +98,8 @@ for (const viewport of [
       )
       .toEqual({
         viewport,
-        canvas: { width: Math.floor(frame.width), height: Math.floor(mapHeight) },
-        bounds: { width: Math.floor(frame.width), height: Math.floor(mapHeight) },
+        canvas: { width: Math.floor(frame.width), height: Math.floor(frame.height) },
+        bounds: frame,
         scroll: viewport,
       })
     const message = page.getByRole('textbox', { name: 'Message', exact: true })
@@ -97,7 +107,8 @@ for (const viewport of [
     const settings = page.getByRole('button', { name: 'Settings', exact: true })
     const history = page.getByRole('complementary', { name: 'Conversation preview' })
     const recipients = page.getByRole('listbox', { name: 'Recipients', exact: true })
-    for (const control of [message, send, settings]) {
+    const launcher = page.getByRole('button', { name: 'Play games', exact: true })
+    for (const control of [message, send, settings, launcher]) {
       await expect.poll(() => controlGeometry(control)).toEqual(usableGeometry)
     }
     for (const control of await page
@@ -135,14 +146,18 @@ for (const viewport of [
 }
 
 for (const viewport of [
+  { width: 1280, height: 480 },
   { width: 900, height: 500 },
   { width: 640, height: 480 },
+  { width: 390, height: 320 },
+  { width: 320, height: 568 },
 ]) {
   test(`compact controls are enlarged and status clears chat at ${viewport.width}x${viewport.height}`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize(viewport)
     await signInAs(page, 'carol')
+    await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
     for (const control of [
       page.getByRole('textbox', { name: 'Message', exact: true }),
       page.getByRole('button', { name: 'Settings', exact: true }),
@@ -150,8 +165,16 @@ for (const viewport of [
       const box = (await control.boundingBox())!
       expect.soft(box.height, 'compact control height').toBeGreaterThanOrEqual(48)
     }
-    const status = (await page.getByRole('status', { name: 'Office status' }).boundingBox())!
+    const officeStatus = page.getByRole('status', { name: 'Office status' })
+    await expect(officeStatus).toHaveText(/^Office · \d+ here · \d+, \d+$/)
+    const status = (await officeStatus.boundingBox())!
     const bar = (await page.getByRole('region', { name: 'Gather bar', exact: true }).boundingBox())!
+    const launcher = (await page
+      .getByRole('button', { name: 'Play games', exact: true })
+      .boundingBox())!
+    expect(launcher.y + launcher.height).toBeLessThan(bar.y)
+    expect(status.height).toBeLessThanOrEqual(20)
+    expect(launcher.x + launcher.width).toBeLessThan(status.x)
     const overlaps =
       status.x < bar.x + bar.width &&
       status.x + status.width > bar.x &&
@@ -161,12 +184,24 @@ for (const viewport of [
       overlaps,
       `Office status ${JSON.stringify(status)} overlaps chat ${JSON.stringify(bar)}`,
     ).toBe(false)
+    await page.screenshot({ path: testInfo.outputPath(`office-status-${viewport.width}.png`) })
+    const spaced = await officeStatus.evaluate((element) => {
+      const original = element.style.letterSpacing
+      element.style.letterSpacing = '0.05em'
+      const box = element.getBoundingClientRect()
+      const card = element.parentElement!.getBoundingClientRect()
+      element.style.letterSpacing = original
+      return { height: box.height, fits: box.left >= card.left && box.right <= card.right }
+    })
+    expect(spaced.height, 'wider text still fits on one line').toBeLessThanOrEqual(20)
+    expect(spaced.fits, 'the full coordinates stay inside the status card').toBe(true)
   })
 }
 
 test('the viewport check rejects a visible but clipped composer', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 480 })
   await signInAs(page, 'carol')
+  await expect(officeFloor(page)).toHaveAttribute('data-scene-ready', 'true')
   const bar = page.getByRole('region', { name: 'Gather bar', exact: true })
   const message = page.getByRole('textbox', { name: 'Message', exact: true })
   await expect.poll(() => controlGeometry(message)).toEqual(usableGeometry)
@@ -189,4 +224,42 @@ test('the viewport check rejects a visible but clipped composer', async ({ page 
   await expect.poll(() => controlGeometry(message)).toEqual(usableGeometry)
   await message.click()
   await expect(message).toBeFocused()
+})
+
+test('Games opens from the map, protects movement shortcuts and launches Farm at compact size', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signInAs(page, 'grace')
+  const floor = officeFloor(page)
+  await expect(floor).toHaveAttribute('data-scene-ready', 'true')
+  const launcher = page.getByRole('button', { name: 'Play games', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Games', exact: true })
+  await captureVerificationViews(page, 'campus-spawn')
+  await launcher.focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  await captureVerificationViews(page, 'campus-games')
+  await dialog.hover()
+  await page.mouse.wheel(0, 120)
+  await page.keyboard.press('1')
+  await page.keyboard.press('Escape')
+  await expect(launcher).toBeFocused()
+  await expect(floor).toHaveAttribute('data-mode', 'move')
+  await page.setViewportSize({ width: 390, height: 320 })
+  await launcher.click()
+  for (const name of ['My Base', 'Farm', "Texas Hold'em", 'Water Balloon Arena']) {
+    await expect
+      .poll(() => controlGeometry(dialog.getByRole('button', { name, exact: true })))
+      .toEqual(usableGeometry)
+  }
+  await page.screenshot({ path: testInfo.outputPath('office-games-compact.png') })
+  await dialog.getByRole('button', { name: 'Farm', exact: true }).click()
+  await dismissFarmSummary(page)
+  await expect(launcher).toBeHidden()
+  await page.getByRole('button', { name: 'Exit game', exact: true }).click()
+  await expect(launcher).toBeVisible()
+  await expect(floor).toHaveAttribute('data-scene-ready', 'true')
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(1)
 })

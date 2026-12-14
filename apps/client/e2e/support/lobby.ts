@@ -50,13 +50,23 @@ const walkLobbyTo = async (page: Page, axis: 'x' | 'y', target: number): Promise
   await expect.poll(() => lobbyPosition(page, axis)).toBe(target)
 }
 
+const enterArena = async (page: Page): Promise<void> => {
+  await walkLobbyTo(page, 'x', 22)
+  await walkLobbyTo(page, 'y', 24)
+  await walkLobbyTo(page, 'x', 23)
+  await walkLobbyTo(page, 'y', 27)
+  await expect(officeFloor(page)).toHaveAttribute('data-arena', 'true')
+}
+
 const openArtWorkshop = async (page: Page): Promise<void> => {
-  await walkLobbyTo(page, 'y', 17)
-  await walkLobbyTo(page, 'x', 4)
-  await walkLobbyTo(page, 'y', 21)
-  await expect(page.getByLabel('Office status')).toHaveText('Press E to open Art workshop')
-  await page.keyboard.press('e')
+  await page.bringToFront()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const settings = page.getByRole('navigation', { name: 'Settings', exact: true })
+  await expect(settings).toBeVisible()
+  const artwork = settings.getByRole('button', { name: 'Scene artwork', exact: true })
+  await expect(artwork).toBeEnabled()
+  await artwork.click()
   await expect(page.getByRole('dialog', { name: 'Scene artwork', exact: true })).toBeVisible()
 }
 
-export { officeFloor, lobbyPosition, walkLobbyTo, openArtWorkshop }
+export { enterArena, officeFloor, lobbyPosition, walkLobbyTo, openArtWorkshop }

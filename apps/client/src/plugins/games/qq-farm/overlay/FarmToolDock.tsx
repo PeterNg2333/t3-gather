@@ -12,11 +12,18 @@ import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 const CLASSIC_TOOLS: readonly {
   id: ClassicFarmTool
   label: FarmTextKey
+  compactLabel?: FarmTextKey
   asset: FarmAssetKey
   hint: FarmTextKey
 }[] = [
   { id: 'shovel', label: 'toolbarShovel', asset: 'tool-shovel', hint: 'hintClear' },
-  { id: 'backpack', label: 'toolbarBackpack', asset: 'tool-seeds', hint: 'hintSeeds' },
+  {
+    id: 'backpack',
+    label: 'toolbarBackpack',
+    compactLabel: 'seeds',
+    asset: 'tool-seeds',
+    hint: 'hintSeeds',
+  },
   { id: 'water', label: 'water', asset: 'tool-water', hint: 'hintWater' },
   { id: 'spray', label: 'spray', asset: 'icon-spray', hint: 'hintSpray' },
   { id: 'weed', label: 'weed', asset: 'icon-weed', hint: 'hintWeed' },
@@ -24,10 +31,17 @@ const CLASSIC_TOOLS: readonly {
   {
     id: 'harvest-all',
     label: 'toolbarHarvestAll',
+    compactLabel: 'toolbarPickAll',
     asset: 'tool-harvest-all',
     hint: 'hintHarvestAll',
   },
-  { id: 'warehouse', label: 'toolbarWarehouse', asset: 'basket', hint: 'hintStock' },
+  {
+    id: 'warehouse',
+    label: 'toolbarWarehouse',
+    compactLabel: 'barn',
+    asset: 'basket',
+    hint: 'hintStock',
+  },
   { id: 'toolbox', label: 'toolbarToolbox', asset: 'icon-fertilizer', hint: 'hintTools' },
 ]
 
@@ -47,13 +61,16 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
     } else if (id === 'warehouse') overlay.open('barn')
     else if (id === 'toolbox') overlay.open('tools')
     else if (id === 'harvest-all') overlay.dispatch({ type: 'harvest-all' })
-    else overlay.selectTool(id === 'harvest' ? harvestTool : id)
+    else {
+      const tool = id === 'harvest' ? harvestTool : id
+      overlay.selectTool(overlay.snapshot.selectedTool === tool ? 'smart' : tool)
+    }
   }
   return (
     <nav className="farm-bottom-tools" data-style="classic" aria-label={t('tools')}>
       {overlay.own && overlay.snapshot.selectedTool === 'plant' && (
         <span className="farm-seed-in-hand" role="status" aria-label={t('marketSeedHeld')}>
-          <span aria-hidden="true">✋</span>
+          <FarmClassicToolIcon tool="backpack" />
           <img src={matureCropUrl(seed)} alt="" />
           <span>
             {cropName(locale, seed)} ×{seedCount}
@@ -79,6 +96,7 @@ const FarmToolDock = ({ overlay }: { overlay: FarmOverlayModel }) => {
             <FarmSceneTool
               key={item.id}
               label={t(item.label)}
+              compactLabel={item.compactLabel && t(item.compactLabel)}
               asset={item.asset}
               icon={<FarmClassicToolIcon tool={item.id} />}
               hint={t(item.id === 'harvest' && !overlay.own ? 'hintSteal' : item.hint)}

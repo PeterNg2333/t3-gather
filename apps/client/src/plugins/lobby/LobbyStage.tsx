@@ -2,9 +2,29 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Dispose, KernelContext } from '@/kernel/sdk.ts'
 import { mountBackgroundScene } from '@/engine/background-scene.helper.ts'
 import type { LobbyService } from './lobby.service.ts'
+import { LobbyGames } from './LobbyGames.tsx'
 import { describeLobby } from './lobby.helper.ts'
+import { arenaFrameLabel } from '@/shared/lobby/arena/arena-life.helper.ts'
 
-const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService }) => {
+const ABOVE_CHAT = 'bottom-[max(78px,calc(70px+env(safe-area-inset-bottom)))]'
+const OFFICE_EDGE =
+  'pointer-events-none absolute inset-x-3 flex items-center justify-between gap-2 text-xs text-white ' +
+  ABOVE_CHAT +
+  ' [@media(width<=400px),(height<=225px)]:bottom-[max(66px,calc(58px+env(safe-area-inset-bottom)))]' +
+  ' @6xl:bottom-[max(18px,calc(6px+env(safe-area-inset-bottom)))]'
+const OFFICE_INFO =
+  'min-w-0 max-w-1/2 rounded-xl bg-black/65 px-1.5 py-1 text-[10px] wrap-anywhere @[360px]:py-2 @[360px]:text-[11px] @[440px]:max-w-[calc(50%-24px)] @[440px]:px-3 @[440px]:text-xs @[620px]:max-w-[min(42%,24rem)] @6xl:max-w-[min(26rem,calc(50%-380px))]'
+const COMPUTER_PANEL =
+  'absolute right-3 flex max-w-[min(18rem,calc(100%-140px))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl'
+const LobbyStage = ({
+  ctx,
+  lobby,
+  inArena,
+}: {
+  ctx: KernelContext
+  lobby: LobbyService
+  inArena: boolean
+}) => {
   const container = useRef<HTMLDivElement>(null)
   const status = useRef<HTMLOutputElement>(null)
   const waypoint = useRef<HTMLParagraphElement>(null)
@@ -41,10 +61,14 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
       element.dataset.interaction = state.interaction ?? ''
       element.dataset.players = state.entities.map((entity) => entity.id).join(',')
       if (arenaPlayers.current) {
-        arenaPlayers.current.textContent = state.entities
-          .filter((entity) => entity.arena)
-          .map((entity) => `${entity.label}: ${entity.arena!.hp}/${entity.arena!.maxHp} HP`)
+        const players = state.entities
+          .flatMap(({ arena, arenaFrame, label }) => {
+            if (!arena) return []
+            const status = arenaFrame ? ` · ${arenaFrameLabel(arenaFrame)}` : ''
+            return [`${label}: ${arena.hp}/${arena.maxHp} HP${status}`]
+          })
           .join(' · ')
+        if (arenaPlayers.current.textContent !== players) arenaPlayers.current.textContent = players
       }
       if (farmingPlayers.current) {
         farmingPlayers.current.textContent = state.entities
@@ -53,7 +77,8 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
           .join(' · ')
       }
       if (status.current) {
-        status.current.textContent = describeLobby(state)
+        const message = describeLobby(state)
+        if (status.current.textContent !== message) status.current.textContent = message
       }
       if (waypoint.current) {
         const target = state.entities.find((entity) => entity.id === state.locateUid)
@@ -69,21 +94,31 @@ const LobbyStage = ({ ctx, lobby }: { ctx: KernelContext; lobby: LobbyService })
     }
   }, [ctx, lobby, layoutRevision])
   return (
-    <div className="relative h-full w-full">
-      <div ref={container} aria-label="Office floor" className="absolute inset-0" />
+    <div className="@container relative h-full w-full">
+      <div
+        ref={container}
+        aria-label="Office floor"
+        className="absolute inset-0 [&>canvas]:size-full"
+      />
       <output ref={arenaPlayers} aria-label="Arena players" className="sr-only" />
       <output ref={farmingPlayers} aria-label="Farming players" className="sr-only" />
-      <div className="pointer-events-none absolute bottom-3 left-3 rounded-xl bg-black/65 px-3 py-2 text-xs text-white">
-        <output ref={status} aria-label="Office status">
-          Loading office…
-        </output>
-        <p ref={waypoint} aria-label="Located teammate" />
+      <div className={OFFICE_EDGE}>
+        <LobbyGames ctx={ctx} />
+        <div
+          className={
+            interfaceId === 'computer'
+              ? 'sr-only'
+              : OFFICE_INFO + (inArena ? ' @max-[620px]:sr-only' : '')
+          }
+        >
+          <output ref={status} aria-label="Office status">
+            Loading office…
+          </output>
+          <p ref={waypoint} aria-label="Located teammate" />
+        </div>
       </div>
       {interfaceId === 'computer' && (
-        <section
-          aria-label="Computer interaction"
-          className="absolute right-3 bottom-3 flex max-w-[min(18rem,calc(100%-1.5rem))] items-center gap-3 rounded-xl border border-white/20 bg-(--surface) px-3 py-2 text-sm text-(--text) shadow-xl"
-        >
+        <section aria-label="Computer interaction" className={COMPUTER_PANEL + ' ' + ABOVE_CHAT}>
           <span>Computer</span>
           <button
             type="button"

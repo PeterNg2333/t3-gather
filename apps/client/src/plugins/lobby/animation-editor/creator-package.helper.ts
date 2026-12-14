@@ -31,6 +31,8 @@ interface CreatorPackage {
   manifest: AppearanceManifest
   payloadBlobs: ReadonlyMap<string, Blob>
   stats: PackageStats
+  originalCanvasSize: { w: number; h: number }
+  warnings: string[]
 }
 
 const compareCreatorVersion = (current: AppearanceManifest, previous: AppearanceManifest) => {
@@ -188,15 +190,19 @@ const assetIndex = (manifest: AppearanceManifest): Blob =>
     { type: 'application/json' },
   )
 
-const buildCreatorPackage = async (draft: LiveDraft): Promise<CreatorPackage> => {
+const buildCreatorPackage = async (
+  draft: LiveDraft,
+  signal?: AbortSignal,
+): Promise<CreatorPackage> => {
+  signal?.throwIfAborted()
   const problems = exportProblems(draft)
   if (problems.length) throw new Error(problems[0])
-  const canvasSize = canvasSizeFor(draft)
+  const originalCanvasSize = canvasSizeFor(draft)
   const namespace = (await sha256Blob(new Blob([`${draft.packageId}/${draft.versionId}`]))).slice(
     0,
     32,
   )
-  const atlas = new CreatorAtlas(draft, canvasSize, namespace)
+  const atlas = new CreatorAtlas(draft, originalCanvasSize, namespace, signal)
   const thumbnail = await atlas.render()
   const manifest: AppearanceManifest = {
     schemaVersion: 1,
@@ -206,7 +212,7 @@ const buildCreatorPackage = async (draft: LiveDraft): Promise<CreatorPackage> =>
     name: draft.name,
     style: draft.style,
     renderer: 'sprite',
-    canvasSize,
+    canvasSize: atlas.canvasSize,
     displayHeightTiles: draft.displayHeightTiles,
     thumbnailId: 'thumbnail',
     payloads: atlas.payloads,
@@ -236,6 +242,8 @@ const buildCreatorPackage = async (draft: LiveDraft): Promise<CreatorPackage> =>
       }),
     ),
     stats: atlas.stats,
+    originalCanvasSize,
+    warnings: atlas.warnings,
   }
 }
 

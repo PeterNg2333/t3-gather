@@ -37,7 +37,9 @@ const createFake = (kind: string, props: Record<string, unknown> = {}): FakeObje
         return target[key]
       }
       target[key] = vi.fn((...args: unknown[]) => {
+        if (key === 'setZoom') target.zoom = args[0]
         if (key === 'setDepth') target.depth = args[0] as number
+        if (key === 'setAngle') target.angle = args[0]
         if (key === 'setPosition') Object.assign(target, { x: args[0], y: args[1] })
         if (key === 'setTexture' && kind === 'sprite') target.texture = { key: args[0] }
         if (key === 'setScale')
@@ -110,6 +112,8 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
   const camera = createFake('camera', {
     width: 64,
     height: 48,
+    midPoint: { x: 32, y: 24 },
+    zoom: 1,
     worldView: { x: -4096, y: -4096, width: 8192, height: 8192 },
     getWorldPoint: vi.fn((x: number, y: number) => ({ x: x * 2, y: y * 2 })),
   })
@@ -132,6 +136,13 @@ const attachFakePhaserRuntime = (scene: LobbyScene) => {
     time: { now: 0, delayedCall: vi.fn() },
     tweens: { add: vi.fn(), killTweensOf: vi.fn() },
     textures: {
+      createCanvas: vi.fn((key: string, width: number, height: number) => {
+        frameTotals.set(key, 1)
+        const context = createFake('canvasContext', {
+          createImageData: () => ({ data: new Uint8ClampedArray(width * height * 4) }),
+        })
+        return createFake('canvasTexture', { getContext: () => context })
+      }),
       exists: vi.fn((key: string) => frameTotals.has(key)),
       remove: vi.fn((key: string) => frameTotals.delete(key)),
       get: vi.fn((key: string) => {

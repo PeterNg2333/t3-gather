@@ -178,6 +178,9 @@ test('all twelve animals have eight distinct bitmap leg poses and play them whil
     await expect(care).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(cow).toBeFocused()
+    await page.mouse.move(1, 1)
+    await expect(cow).not.toHaveAttribute('data-animation-state', 'paused')
+    await expect(cow).toBeFocused()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     for (const animal of await animals.all()) {
       await expect(animal).toHaveAttribute('data-frame', '0')

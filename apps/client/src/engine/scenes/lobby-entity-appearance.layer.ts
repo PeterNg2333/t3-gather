@@ -1,3 +1,4 @@
+import { chairAction, fabricTint } from './lobby-avatar.helper.ts'
 import { personalKey, personalAssetKey, appearanceKey } from './personal-appearance-key.helper.ts'
 import { normalizeAvatarSpec } from '@/engine/avatar.ts'
 import { InterestTracker, type Point } from '@/engine/interest.helper.ts'
@@ -38,7 +39,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     const { facing, moving, frame, mount } = node.entity.motion
     node.renderedActionSheet = false
     this.resetLegacySources(node, spec)
-    node.baseTint = spec.tint ? hexToNumber(spec.tint) : null
+    node.baseTint = spec.tint ? fabricTint(hexToNumber(spec.tint)) : null
     if (!ref || ref.source === 'default') node.animationAction = null
     if (this.applyReferencedAppearance(node, spec, ref, activeNamespace)) return
     if (ref && ref.source !== 'default') {
@@ -132,7 +133,10 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
         if (node.sprite.anims.isPlaying) node.sprite.anims.stop()
         node.renderedActionSheet = true
         node.sprite
-          .setTexture(sheet, actionFrame(actionName(node.entity.action), this.scene.time.now))
+          .setTexture(
+            sheet,
+            actionFrame(actionName(chairAction(node.entity.action)), this.scene.time.now),
+          )
           .setFlipX(isWalkSheet ? false : resolved.flipX)
         node.sprite.setDisplaySize(this.tileSize * 2, this.tileSize * 2).setOrigin(0.5, 58 / 64)
         this.syncOverlay(node, spec, true)
@@ -150,7 +154,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       this.avatarService.applyToSprite(node.sprite, resolved, walking)
       node.sprite.setDisplaySize(this.tileSize, this.tileSize)
     }
-    this.syncOverlay(node, spec, !isWalkSheet)
+    this.syncOverlay(node, spec, true)
   }
 
   protected applyManifestAppearance(
@@ -166,7 +170,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       .filter((payload) => payload.layer !== 'thumbnail')
       .map((payload) => this.appearanceTexture(node, manifest, ref, payload.id, namespace))
     if (!textures.length || !textures.every(Boolean)) return false
-    const event = node.entity.motion.moving ? 'walk' : (node.entity.action ?? 'idle')
+    const event = node.entity.motion.moving ? 'walk' : chairAction(node.entity.action, manifest)
     if (node.animationAction !== event) {
       node.animationAction = event
       node.animationStartedAt = this.scene.time.now

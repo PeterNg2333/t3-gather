@@ -1,4 +1,5 @@
-import { useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { FarmAssetKey } from '../assets.manifest.ts'
 import type { pastureHazards } from '../model/pasture.helper.ts'
 import type { ReadyProduction } from '../model/production.helper.ts'
 import type { FarmAction } from '../model/types.ts'
@@ -11,16 +12,18 @@ import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 type HazardAction = 'swat-mosquito' | 'sweep-poop'
 type CollectAction = Extract<
   FarmAction,
-  { type: 'collect-pasture' | 'collect-all-pasture' | 'harvest-animal' }
+  { type: 'collect-pasture' | 'collect-all-pasture' | 'harvest-animal' | 'steal-pasture' }
 >
 interface PastureEffect {
   key: number
   type: HazardAction | CollectAction['type']
-  points: readonly WorldPoint[]
-  hazardIndex?: number
-  hazardCount?: number
-  hazardSlots?: readonly number[]
-  previousNotice: FarmOverlayModel['notice']
+  points: readonly (WorldPoint & { asset: FarmAssetKey; quantity?: number })[]
+}
+interface HazardSelection {
+  type: HazardAction
+  slot: number
+  countBefore: number
+  slotsBefore: readonly number[]
   clearedAt: number
 }
 interface PastureEffectsInput {
@@ -33,6 +36,7 @@ interface PastureEffectsInput {
 
 const isCollectAction = (action: FarmAction): action is CollectAction =>
   action.type === 'collect-pasture' ||
+  action.type === 'steal-pasture' ||
   action.type === 'harvest-animal' ||
   action.type === 'collect-all-pasture'
 
@@ -52,52 +56,65 @@ const worldPointOf = (
 
 const usePastureEffects = ({ overlay, stock, hazards, busy, root }: PastureEffectsInput) => {
   const [effect, setEffect] = useState<PastureEffect | null>(null)
+  const [hazard, setHazard] = useState<HazardSelection | null>(null)
+  const sequence = useRef(0)
+  const collection = useRef<{
+    action: CollectAction
+    origins: Map<string, WorldPoint>
+    fallback: WorldPoint
+  } | null>(null)
+  useEffect(
+    () =>
+      overlay.channel.on('farm:feedback', ({ action, result }) => {
+        const request = collection.current
+        if (!request || request.action !== action) return
+        collection.current = null
+        if (!result.pastureRewards?.length || document.hidden) return
+        setEffect({
+          key: ++sequence.current,
+          type: request.action.type,
+          points: result.pastureRewards.map(({ animalId, product, quantity }) => ({
+            ...(request.origins.get(animalId) ?? request.fallback),
+            asset: product === 'coin' ? 'coin' : `byproduct-${product}`,
+            quantity,
+          })),
+        })
+      }),
+    [overlay.channel],
+  )
+  useEffect(() => {
+    if (!effect) return
+    const discard = () => setEffect((current) => (current === effect ? null : current))
+    const timer = window.setTimeout(discard, 1500)
+    document.addEventListener('visibilitychange', discard)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', discard)
+    }
+  }, [effect])
   const clearedAtOf = (type: PastureEffect['type']) =>
     type === 'sweep-poop' ? stock.poopClearedAt : stock.mosquitoClearedAt
-  const unresolved =
-    effect !== null &&
-    effect.previousNotice === overlay.notice &&
-    effect.clearedAt === clearedAtOf(effect.type)
-  const pending = unresolved && (effect.type === 'sweep-poop' || effect.type === 'swat-mosquito')
-  const failed = (type: HazardAction) =>
-    effect?.type === type &&
-    effect.previousNotice !== overlay.notice &&
-    overlay.notice?.result?.tone === 'error'
+  const unchanged = hazard !== null && hazard.clearedAt === clearedAtOf(hazard.type)
+  const pending = unchanged && busy
   const slots = (type: HazardAction, count: number) =>
     pastureHazardSlots(
       count,
-      effect?.type === type && effect.hazardIndex !== undefined
-        ? {
-            countBefore: effect.hazardCount ?? count,
-            slotsBefore: effect.hazardSlots ?? [],
-            slot: effect.hazardIndex,
-          }
-        : undefined,
-      pending && effect?.type === type,
-      failed(type),
+      hazard?.type === type ? hazard : undefined,
+      pending && hazard?.type === type,
+      unchanged && !busy && hazard?.type === type,
     )
   const clearing = (type: HazardAction, index: number) =>
-    pending && effect?.type === type && effect.hazardIndex === index
+    pending && hazard?.type === type && hazard.slot === index
   const dispatch = (action: FarmAction, fallback: WorldPoint): void => {
+    if (busy) return
     if (isCollectAction(action)) {
-      const animals = stock.animals.filter((animal) =>
-        action.type === 'collect-all-pasture'
-          ? animal.readyBatches > 0
-          : animal.id === action.animalId,
-      )
-      setEffect({
-        key: (effect?.key ?? 0) + 1,
-        type: action.type,
-        previousNotice: overlay.notice,
-        clearedAt: 0,
-        points: animals.map((animal) =>
-          worldPointOf(
-            root.current,
-            root.current?.querySelector<HTMLElement>(`[data-animal-id="${animal.id}"]`) ?? null,
-            fallback,
-          ),
-        ),
-      })
+      const origins = new Map<string, WorldPoint>()
+      for (const node of root.current?.querySelectorAll<HTMLElement>('[data-animal-id]') ?? []) {
+        const id = node.dataset.animalId
+        if (id && (action.type === 'collect-all-pasture' || id === action.animalId))
+          origins.set(id, worldPointOf(root.current, node, fallback))
+      }
+      collection.current = { action, origins, fallback }
     }
     overlay.dispatch(action)
   }
@@ -115,19 +132,23 @@ const usePastureEffects = ({ overlay, stock, hazards, busy, root }: PastureEffec
         `[data-hazard="${kind}"][data-hazard-index="${hazardIndex}"]`,
       ) ??
       null
-    setEffect({
-      key: (effect?.key ?? 0) + 1,
+    setHazard({
       type,
-      hazardIndex,
-      hazardCount: count,
-      hazardSlots: slotsBefore,
-      previousNotice: overlay.notice,
+      slot: hazardIndex,
+      countBefore: count,
+      slotsBefore,
       clearedAt: clearedAtOf(type),
-      points: [worldPointOf(root.current, target, fallback)],
+    })
+    const asset = type === 'sweep-poop' ? 'tool-broom' : 'tool-swatter'
+    setEffect({
+      key: ++sequence.current,
+      type,
+      points: [{ ...worldPointOf(root.current, target, fallback), asset }],
     })
     overlay.dispatch({ type, ownerId: overlay.snapshot.ownerId })
   }
-  return { effect, pending, slots, clearing, dispatch, clearHazard }
+  const finish = (key: number) => setEffect((current) => (current?.key === key ? null : current))
+  return { effect, finish, pending, slots, clearing, dispatch, clearHazard }
 }
 
 type PastureEffects = ReturnType<typeof usePastureEffects>

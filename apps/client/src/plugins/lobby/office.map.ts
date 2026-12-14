@@ -1,3 +1,4 @@
+import { paintLandscape } from './landscape.catalog.ts'
 import type { LobbyLayout, LobbyObject } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import {
@@ -14,8 +15,17 @@ import {
 } from './office-layout.catalog.ts'
 
 const withDefaultInteraction = (object: LobbyObject): LobbyObject => {
-  if (object.interaction || object.asset === 'window') return object
+  if (object.interaction || object.id?.startsWith('window-box-')) return object
   const reading = object.asset === 'bookshelf'
+  const plant = [
+    'plant-tall',
+    'plant-small',
+    'flower-planter',
+    'bamboo',
+    'tree',
+    'cherry-tree',
+  ].includes(object.asset)
+  if (!plant && !reading) return object
   return {
     ...object,
     interaction: {
@@ -31,6 +41,7 @@ const withDefaultInteraction = (object: LobbyObject): LobbyObject => {
 const officeMap = (): LobbyLayout => {
   const { width, height } = LOBBY_CONFIG
   const cells = Array.from({ length: height }, () => Array<string>(width).fill('.'))
+  const plants = paintLandscape(cells)
   const fills = [
     { x: 0, y: 0, w: width, h: 1, symbol: '#' },
     { x: 0, y: height - 1, w: width, h: 1, symbol: '#' },
@@ -61,7 +72,7 @@ const officeMap = (): LobbyLayout => {
       layer: 'world',
       x: desk.x,
       y: desk.y + 1,
-      w: 2,
+      w: 1,
       h: 1,
       interaction: { kind: 'seat', label: 'Desk chair', facing: 'up', action: 'working' },
     },
@@ -76,6 +87,7 @@ const officeMap = (): LobbyLayout => {
       ...desks,
       ...PLAZA_AND_WING_OBJECTS,
       ...PERIMETER_NATURE_OBJECTS,
+      ...plants,
     ].map(withDefaultInteraction),
     zones: CAMPUS_ZONES,
   }

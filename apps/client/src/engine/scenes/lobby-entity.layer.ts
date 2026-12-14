@@ -1,3 +1,5 @@
+import { canMaskFrame } from '@/engine/avatar-pattern.helper.ts'
+import { chairAction } from './lobby-avatar.helper.ts'
 import type Phaser from 'phaser'
 import type { LobbyEntity, ResolvedAvatarVisual } from '@/engine/types.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
@@ -111,7 +113,10 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
       .setTexture(
         node.actionTextureKey,
         actionFrame(
-          actionName(node.entity.action, node.entity.motion.moving && !node.entity.motion.mount),
+          actionName(
+            chairAction(node.entity.action),
+            node.entity.motion.moving && !node.entity.motion.mount,
+          ),
           this.scene.time.now,
         ),
       )
@@ -149,9 +154,22 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
   }
 
   protected syncOverlay(node: EntityNode, spec: AvatarSpec, allowsPattern: boolean): void {
-    const patternKey = allowsPattern
-      ? this.avatarService.ensurePatternOverlay(this.scene, spec.pattern ?? 'none', spec.tint)
-      : null
+    const renderer = this.scene.game?.renderer
+    const software = renderer && 'currentContext' in renderer && !('gl' in renderer)
+    const reaction = software ? this.reactions.styleOf(node.entity.id) : null
+    const tint = software ? (reaction?.tint ?? node.baseTint) : null
+    const frame = node.sprite.frame
+    const patternKey =
+      node.appearanceReady && canMaskFrame(frame)
+        ? this.avatarService.ensurePatternOverlay(
+            this.scene,
+            allowsPattern ? (spec.pattern ?? 'none') : 'none',
+            spec.tint,
+            frame,
+            tint,
+            reaction?.fill,
+          )
+        : null
 
     if (patternKey === null) {
       node.overlay?.destroy()
@@ -162,10 +180,13 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
       return
     }
 
-    node.overlay ??= this.scene.add
-      .image(node.sprite.x, node.sprite.y, patternKey)
-      .setOrigin(0.5, 1)
-    node.overlay.setTexture(patternKey).setDisplaySize(this.tileSize, this.tileSize)
+    const texture = this.scene.textures.get(patternKey)
+    const name = String(frame.name)
+    if (!texture.has(name)) {
+      texture.add(name, 0, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight)
+    }
+    node.overlay ??= this.scene.add.image(node.sprite.x, node.sprite.y, patternKey, name)
+    node.overlay.setTexture(patternKey, name)
     if (node.patternTextureKey !== patternKey) {
       this.avatarService.retainTexture(this.scene, patternKey)
       if (node.patternTextureKey)

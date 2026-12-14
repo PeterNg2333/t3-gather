@@ -143,7 +143,7 @@ class PhaserHost implements PhaserHandle {
     onPostBoot: (game: Phaser.Game) => void,
   ): Phaser.Types.Core.GameConfig {
     const config: Phaser.Types.Core.GameConfig = {
-      type: phaser.AUTO,
+      type: this.options.renderer === 'canvas' ? phaser.CANVAS : phaser.AUTO,
       parent: this.container,
       width:
         this.options.fixedSize?.width ??
@@ -209,9 +209,9 @@ class PhaserHost implements PhaserHandle {
       }
       const width = this.container.clientWidth
       const height = this.container.clientHeight
-      if (width > 0 && height > 0) {
-        game.scale.resize(width, height)
-      }
+      if (width <= 0 || height <= 0) return
+      if (this.options.resizeOnFrame) game.scale.dirty = true
+      else game.scale.resize(width, height)
     })
 
     observer.observe(this.container)

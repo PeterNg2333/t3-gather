@@ -11,11 +11,11 @@ const Workbench = () => {
   const topbar = useHostState((state) => state.slots.topbar)
   const overlays = useHostState((state) => state.slots.modal)
   const composers = useHostState((state) => state.slots.composer)
-  const farming = useHostState((state) => state.activeGame?.gameId === 'qq-farm')
+  const game = useHostState((state) => state.activeGame?.gameId)
 
   return (
     <div className="gather-viewport text-(--text)">
-      <section aria-label="Gather landscape" className="gather-workbench">
+      <section aria-label="Gather landscape" className="gather-workbench" data-office={!game}>
         <div className="relative min-h-0 w-full flex-1">
           <main aria-label="Office" className="absolute inset-0">
             {stage.map((entry) => (
@@ -46,7 +46,7 @@ const Workbench = () => {
           )}
           <GameLayer />
         </div>
-        {!farming && (
+        {game !== 'qq-farm' && (
           <Dock>
             {composers.map((entry) => (
               <SlotView

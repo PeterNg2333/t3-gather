@@ -69,7 +69,6 @@ const lobbyPlugin = defineFeature({
       id: 'scene-artwork',
       order: 25,
       label: 'Scene artwork',
-      showInDock: false,
       icon: Image,
       Component: () => createElement(SceneObjectsPanel, { ctx, lobby }),
     })
