@@ -49,6 +49,50 @@ const FarmIngredientList = ({
     </ul>
   )
 }
+const workshopUpgradeReason = (
+  overlay: FarmOverlayModel,
+  offer: (typeof WORKSHOP_UPGRADES)[number] | undefined,
+  level: number,
+  t: ReturnType<typeof useFarmLocale>['t'],
+): string => {
+  if (overlay.snapshot.busy || !overlay.viewedFarm) return t('actionBusy')
+  if (!offer) return ''
+  if (level < offer.level) return t('requiresWorkshopLevel', { n: offer.level })
+  if (overlay.viewedFarm.coins < offer.cost) return t('notEnoughCoins')
+  return ''
+}
+
+const recipeBlockReason = ({
+  busy,
+  hasFarm,
+  locked,
+  slotLocked,
+  available,
+  occupied,
+  full,
+  recipe,
+  t,
+}: {
+  busy: boolean
+  hasFarm: boolean
+  locked: boolean
+  slotLocked: boolean
+  available: boolean
+  occupied: boolean
+  full: boolean
+  recipe: (typeof WORKSHOP_RECIPES)[WorkshopRecipeId]
+  t: ReturnType<typeof useFarmLocale>['t']
+}): string => {
+  if (busy || !hasFarm) return t('actionBusy')
+  if (locked || slotLocked) {
+    return t('recipeRequirements', { level: recipe.level, workshop: recipe.workshop })
+  }
+  if (!available) return t('missingIngredients')
+  if (occupied) return t('machineOccupied')
+  if (full) return t('inventoryFull')
+  return ''
+}
+
 const FarmWorkshopUpgrade = ({
   overlay,
   stock,
@@ -59,14 +103,7 @@ const FarmWorkshopUpgrade = ({
   const { t } = useFarmLocale()
   const offer = WORKSHOP_UPGRADES[stock.workshop]
   const level = getProgress(overlay.viewedFarm, 'workshop').level
-  const reason =
-    overlay.snapshot.busy || !overlay.viewedFarm
-      ? t('actionBusy')
-      : offer && level < offer.level
-        ? t('requiresWorkshopLevel', { n: offer.level })
-        : offer && overlay.viewedFarm.coins < offer.cost
-          ? t('notEnoughCoins')
-          : ''
+  const reason = workshopUpgradeReason(overlay, offer, level, t)
   return (
     <>
       <p>{t('machineCapacity', { n: stock.workshop })}</p>
@@ -121,18 +158,17 @@ const FarmWorkshopRecipe = ({
   const full = output + recipe.output.quantity > 999
   const machine = stock.machines.find((entry) => entry.slot === slot)
   const occupied = Boolean(machine)
-  const reason =
-    overlay.snapshot.busy || !overlay.viewedFarm
-      ? t('actionBusy')
-      : locked || slot >= stock.workshop
-        ? t('recipeRequirements', { level: recipe.level, workshop: recipe.workshop })
-        : !available
-          ? t('missingIngredients')
-          : occupied
-            ? t('machineOccupied')
-            : full
-              ? t('inventoryFull')
-              : ''
+  const reason = recipeBlockReason({
+    busy: overlay.snapshot.busy,
+    hasFarm: Boolean(overlay.viewedFarm),
+    locked,
+    slotLocked: slot >= stock.workshop,
+    available,
+    occupied,
+    full,
+    recipe,
+    t,
+  })
   return (
     <article className="farm-recipe-card" aria-label={name}>
       <img className="farm-recipe-output" src={FARM_ASSET_URLS[RECIPE_ASSETS[id]]} alt="" />

@@ -133,13 +133,14 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
     const harvestLabel = `Harvested ${harvested}× ${crop.name}${crop.seasons > 1 ? ` (Season ${season}/${crop.seasons})` : ''}`
     const summary = `${harvestLabel} (+${xpGain} XP).`
     appendLog(self, now, 'harvest', player, summary)
+    let message = summary
+    if (levels > 0) {
+      message = `${harvestLabel} and leveled up to Lv.${self.level}!`
+    } else if (hasMoreSeasons) {
+      message = `${harvestLabel}! Season ${season + 1} is now regrowing.`
+    }
     return {
-      message:
-        levels > 0
-          ? `${harvestLabel} and leveled up to Lv.${self.level}!`
-          : hasMoreSeasons
-            ? `${harvestLabel}! Season ${season + 1} is now regrowing.`
-            : summary,
+      message,
       tone: 'success',
       floatingText: `+${harvested} ${crop.name}`,
       harvests: [{ plotIndex: action.plotIndex, cropId, quantity: harvested }],

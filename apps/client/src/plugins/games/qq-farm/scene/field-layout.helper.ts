@@ -17,6 +17,25 @@ const FIELD_LAYOUT = {
 const isLandscapeFarm = (width: number, height: number): boolean =>
   width >= 560 && height <= 480 && width >= height * 1.5
 
+const resolveFieldRight = (width: number): number => {
+  if (width >= 1000) return 1000
+  if (width >= 480) return width * 0.79
+  return width - 18
+}
+
+const resolveToolbarReserve = (displayWidth: number): number => {
+  if (displayWidth <= 640) return 78
+  if (displayWidth <= 1050) return 96
+  return 114
+}
+
+const resolveBaseTop = (width: number, landscape: boolean): number => {
+  if (width >= 1000) return 185
+  if (landscape) return 48
+  if (width > 480) return 94
+  return 178
+}
+
 const fieldLayout = (width: number, height: number, displayScale = 1): FieldLayout => {
   const columns = 6
   const rows = 3
@@ -29,14 +48,11 @@ const fieldLayout = (width: number, height: number, displayScale = 1): FieldLayo
   const maxY = Math.max(...positions.map((pos) => pos.y)) + FIELD_LAYOUT.tileHeight / 2
   const landscape = isLandscapeFarm(width, height)
   const left = width >= 1000 ? 250 : 18
-  const right = width >= 1000 ? 1000 : width >= 480 ? width * 0.79 : width - 18
+  const right = resolveFieldRight(width)
   const physicalScale = Math.max(0.01, displayScale)
   const displayWidth = width * physicalScale
-  const toolbarReserve = displayWidth <= 640 ? 78 : displayWidth <= 1050 ? 96 : 114
-  const top = Math.max(
-    width >= 1000 ? 185 : landscape ? 48 : width > 480 ? 94 : 178,
-    64 / physicalScale,
-  )
+  const toolbarReserve = resolveToolbarReserve(displayWidth)
+  const top = Math.max(resolveBaseTop(width, landscape), 64 / physicalScale)
   const bottom = height - Math.max(width >= 1000 ? 132 : 76, toolbarReserve / physicalScale)
   const scale = Math.max(
     0.01,

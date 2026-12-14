@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
-import { cursorArt, loadToolCursor } from './tool-cursor.helper.ts'
+import { Fragment, useState } from 'react'
+import { cursorArt } from './tool-cursor.helper.ts'
+import { useToolCursor } from './tool-cursor.hooks.ts'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
@@ -10,6 +11,7 @@ import {
 } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import { FarmPlotStatus } from './FarmPlotStatus.tsx'
+
 interface FarmFieldControlsProps {
   own: boolean
   snapshot: FarmUiSnapshot
@@ -19,6 +21,7 @@ interface FarmFieldControlsProps {
   displayScale?: number
   onInteract(index: number): void
 }
+
 const FarmFieldControls = ({
   own,
   snapshot,
@@ -30,21 +33,9 @@ const FarmFieldControls = ({
 }: FarmFieldControlsProps) => {
   const { locale, t } = useFarmLocale()
   const [touchPlot, setTouchPlot] = useState<number | null>(null)
-  const field = useRef<HTMLDivElement>(null)
   const tool = snapshot.selectedTool
   const icon = cursorArt(tool)
-  useEffect(() => {
-    const node = field.current
-    if (!icon || !node) return
-    let active = true
-    void loadToolCursor(icon).then((cursor) => {
-      if (active) node.style.setProperty('--farm-cursor', cursor)
-    })
-    return () => {
-      active = false
-      node.style.removeProperty('--farm-cursor')
-    }
-  }, [icon])
+  const fieldRef = useToolCursor(icon)
   const farm = snapshot.roomState?.players[snapshot.ownerId]
   const next = farm?.plots.findIndex((plot) => !plot.unlocked)
   const plots = farm?.plots.filter((plot) => plot.unlocked || plot.index === next) ?? []
@@ -54,7 +45,7 @@ const FarmFieldControls = ({
       className="farm-field-controls"
       role="group"
       aria-label={t('selectPlot')}
-      ref={field}
+      ref={fieldRef}
       data-tool={icon ? tool : undefined}
     >
       {plots.map((plot) => {
@@ -128,4 +119,5 @@ const FarmFieldControls = ({
     </div>
   )
 }
+
 export { FarmFieldControls }

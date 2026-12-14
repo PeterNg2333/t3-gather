@@ -39,6 +39,17 @@ interface FarmToolsModalProps {
     onClear(): void
   }
 }
+const resolveBatchTitleKey = (
+  busy: boolean,
+  count: number,
+  emptyKey: 'noCare' | 'noWithered',
+  readyKey: 'hintCareAll' | 'hintPlowAll',
+) => {
+  if (busy) return 'actionBusy' as const
+  if (count === 0) return emptyKey
+  return readyKey
+}
+
 const FarmToolsModal = ({
   farm,
   own,
@@ -67,11 +78,12 @@ const FarmToolsModal = ({
             data-batch="care"
             disabled={batchActions.busy || batchActions.careCount === 0}
             title={t(
-              batchActions.busy
-                ? 'actionBusy'
-                : batchActions.careCount === 0
-                  ? 'noCare'
-                  : 'hintCareAll',
+              resolveBatchTitleKey(
+                batchActions.busy,
+                batchActions.careCount,
+                'noCare',
+                'hintCareAll',
+              ),
             )}
             onClick={() => {
               batchActions.onCare()
@@ -87,11 +99,12 @@ const FarmToolsModal = ({
               data-batch="clear"
               disabled={batchActions.busy || batchActions.clearCount === 0}
               title={t(
-                batchActions.busy
-                  ? 'actionBusy'
-                  : batchActions.clearCount === 0
-                    ? 'noWithered'
-                    : 'hintPlowAll',
+                resolveBatchTitleKey(
+                  batchActions.busy,
+                  batchActions.clearCount,
+                  'noWithered',
+                  'hintPlowAll',
+                ),
               )}
               onClick={() => {
                 batchActions.onClear()

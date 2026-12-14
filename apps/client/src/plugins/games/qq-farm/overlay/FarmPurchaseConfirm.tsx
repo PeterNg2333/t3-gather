@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import type { CurrencyKind } from '../model/types.ts'
 import {
   currencySymbol,
@@ -23,17 +23,19 @@ interface FarmPurchaseConfirmProps {
   onCancel(): void
 }
 
-const useConfirmFocus = (ref: RefObject<HTMLElement | null>) =>
-  useEffect(() => {
-    const opener = document.activeElement
-    const dialog = ref.current?.parentElement?.closest<HTMLElement>('[role="dialog"]')
-    ref.current?.querySelector<HTMLButtonElement>('[data-farm-confirm-cancel]')?.focus()
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
-      else if (dialog?.isConnected)
-        dialog.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+const focusConfirmSection = (node: HTMLElement | null): (() => void) | void => {
+  if (!node) return
+  const opener = document.activeElement
+  const dialog = node.parentElement?.closest<HTMLElement>('[role="dialog"]')
+  node.querySelector<HTMLButtonElement>('[data-farm-confirm-cancel]')?.focus()
+  return () => {
+    if (opener instanceof HTMLElement && opener.isConnected) {
+      opener.focus({ preventScroll: true })
+    } else if (dialog?.isConnected) {
+      dialog.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
     }
-  }, [ref])
+  }
+}
 
 const FarmTradeQuantity = ({
   editable,
@@ -146,9 +148,7 @@ const FarmPurchaseConfirm = ({
   const selling = kind === 'sell'
   const [quantity, setQuantity] = useState(selling ? Math.max(1, quantityLimit) : 1)
   const [currency, setCurrency] = useState<CurrencyKind>(offers[0]?.currency ?? 'coins')
-  const ref = useRef<HTMLElement>(null)
   const titleId = useId()
-  useConfirmFocus(ref)
   const offer = offers.find((entry) => entry.currency === currency) ?? offers[0]
   const amount = fixedQuantity ?? quantity
   const limit = selling ? quantityLimit : marketPurchaseLimit(offer, quantityLimit)
@@ -158,7 +158,7 @@ const FarmPurchaseConfirm = ({
   const blocked = disabled || Boolean(issue) || !offer
   return (
     <section
-      ref={ref}
+      ref={focusConfirmSection}
       className="farm-purchase-confirm"
       role="alertdialog"
       aria-modal="true"

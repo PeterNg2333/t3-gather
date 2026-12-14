@@ -1,32 +1,59 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useCallback, useRef, type PointerEvent } from 'react'
 import type { Enclosure } from '../model/types.ts'
 import { FARM_CANVAS } from '../scene/canvas-layout.helper.ts'
 
-interface Drag {
+interface ActiveDrag {
   id: number
   x: number
   y: number
   scale: number
   button: HTMLButtonElement
   world: HTMLElement
+  onDragChange?: (active: boolean) => void
 }
 
-const useProduceDrag = (home: Enclosure, enabled: boolean, collect: () => void) => {
-  const drag = useRef<Drag | null>(null)
+const DRAG_THRESHOLD_PX = 7
+
+const releaseActiveDrag = (current: ActiveDrag): void => {
+  delete current.world.dataset.dragHome
+  delete current.button.dataset.dragging
+  current.button.style.removeProperty('--carry-x')
+  current.button.style.removeProperty('--carry-y')
+  if (current.button.hasPointerCapture(current.id)) {
+    current.button.releasePointerCapture(current.id)
+  }
+  current.onDragChange?.(false)
+}
+
+const useProduceDrag = (
+  home: Enclosure,
+  enabled: boolean,
+  collect: () => void,
+  onDragChange?: (active: boolean) => void,
+) => {
+  const drag = useRef<ActiveDrag | null>(null)
   const moved = useRef(false)
-  const cancel = () => {
+
+  const cancel = useCallback((): void => {
     const current = drag.current
     if (!current) return
     drag.current = null
-    delete current.world.dataset.dragHome
-    delete current.button.dataset.dragging
-    current.button.style.removeProperty('--carry-x')
-    current.button.style.removeProperty('--carry-y')
-    if (current.button.hasPointerCapture(current.id))
-      current.button.releasePointerCapture(current.id)
-  }
-  useEffect(() => cancel, [enabled])
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    releaseActiveDrag(current)
+  }, [])
+
+  const guardRef = useCallback(
+    (node: HTMLElement | null): (() => void) | void => {
+      if (!node) return
+      if (!enabled) {
+        cancel()
+        return
+      }
+      return cancel
+    },
+    [enabled, cancel],
+  )
+
+  const onPointerDown = (event: PointerEvent<HTMLButtonElement>): void => {
     if (!event.isPrimary || event.button !== 0) return
     moved.current = false
     if (!enabled) return
@@ -35,30 +62,51 @@ const useProduceDrag = (home: Enclosure, enabled: boolean, collect: () => void) 
     if (!world) return
     const scale = world.getBoundingClientRect().width / FARM_CANVAS.width
     button.setPointerCapture(event.pointerId)
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, scale, world, button }
+    drag.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      scale,
+      world,
+      button,
+      onDragChange,
+    }
   }
-  const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+
+  const onPointerMove = (event: PointerEvent<HTMLButtonElement>): void => {
     const current = drag.current
     if (!current || current.id !== event.pointerId) return
     const dx = event.clientX - current.x
     const dy = event.clientY - current.y
-    if (!moved.current && Math.hypot(dx, dy) < 7) return
-    moved.current = true
+    if (!moved.current && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
+    if (!moved.current) {
+      moved.current = true
+      current.onDragChange?.(true)
+    }
     current.world.dataset.dragHome = home
     current.button.dataset.dragging = 'true'
     current.button.style.setProperty('--carry-x', `${dx / current.scale}px`)
     current.button.style.setProperty('--carry-y', `${dy / current.scale}px`)
   }
-  const onPointerUp = (event: PointerEvent<HTMLButtonElement>) => {
+
+  const onPointerUp = (event: PointerEvent<HTMLButtonElement>): void => {
     const current = drag.current
     if (!current || current.id !== event.pointerId) return
     const point = document.elementFromPoint(event.clientX, event.clientY)
     const target = point?.closest<HTMLElement>('[data-home]')
     cancel()
-    if (enabled && moved.current && target?.dataset.home === home && current.world.contains(target))
+    if (
+      enabled &&
+      moved.current &&
+      target?.dataset.home === home &&
+      current.world.contains(target)
+    ) {
       collect()
+    }
   }
+
   return {
+    guardRef,
     handlers: {
       onPointerDown,
       onPointerMove,

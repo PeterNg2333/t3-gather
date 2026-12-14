@@ -158,7 +158,9 @@ const fishForCast = (uid: string, cast: number, level: number): FishId => {
   let hash = 2166136261
   for (const char of `${uid}:${cast}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
   const roll = (hash >>> 0) % 100
-  return level >= 5 && roll < 5 ? 'koi' : level >= 3 && roll < 30 ? 'trout' : 'carp'
+  if (level >= 5 && roll < 5) return 'koi'
+  if (level >= 3 && roll < 30) return 'trout'
+  return 'carp'
 }
 export {
   ANIMALS,

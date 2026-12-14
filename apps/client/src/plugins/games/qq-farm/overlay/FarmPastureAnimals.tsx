@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode, Ref } from 'react'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import type { ReadyProduction } from '@/plugins/games/qq-farm/model/production.helper.ts'
 import { animalStatus } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
@@ -14,6 +14,8 @@ import type {
   pastureLayout,
   PasturePlacement,
 } from '@/plugins/games/qq-farm/scene/production-layout.helper.ts'
+import type { AnimatedAnimal, AnimalRefCallback } from './animal-animator.service.ts'
+import { useAnimalMotionSync } from './animal-animation.hooks.ts'
 import { FarmAnimalSprite } from './FarmAnimalSprite.tsx'
 import { FarmHungryIcon } from './FarmHungryIcon.tsx'
 import { animalSelectionPoint, type PastureSelection } from './pasture-selection.helper.ts'
@@ -27,9 +29,55 @@ interface PastureAnimalsProps {
   selectedId: string | undefined
   own: boolean
   busy: boolean
+  bindAnimal?: (id: string) => AnimalRefCallback
+  syncAnimal?: (animal: AnimatedAnimal) => void
+  onDragChange?: (id: string, active: boolean) => void
   onCollect: (id: string) => void
   onSelect: (selection: PastureSelection) => void
 }
+
+const resolveUpgradeState = (
+  upgrade: ReturnType<typeof nextEnclosureUpgrade> | false,
+): 'locked' | 'ready' | undefined => {
+  if (!upgrade) return undefined
+  if (upgrade.locked || !upgrade.affordable) return 'locked'
+  return 'ready'
+}
+
+const AnimalBubble = ({
+  readyBatches,
+  quantity,
+  paused,
+  stage,
+  byproductId,
+  bubbleRef,
+}: {
+  readyBatches: number
+  quantity: number
+  paused: boolean
+  stage: ReturnType<typeof animalStatus>['stage']
+  byproductId: (typeof ANIMAL_CATALOG)[keyof typeof ANIMAL_CATALOG]['byproductId']
+  bubbleRef?: Ref<HTMLSpanElement>
+}) => {
+  const { t } = useFarmLocale()
+  let label = t(stage)
+  let content: ReactNode = t(stage)
+  if (readyBatches > 0) {
+    label = t('pastureReady', { n: quantity })
+    content = <img src={FARM_ASSET_URLS[`byproduct-${byproductId}`]} alt="" />
+  } else if (paused) {
+    label = t('animalPaused')
+    content = <FarmHungryIcon />
+  } else if (stage === 'harvestable') {
+    content = <img src={FARM_ASSET_URLS.coin} alt="" />
+  }
+  return (
+    <span ref={bubbleRef} className="farm-small-bubble" aria-label={label}>
+      {content}
+    </span>
+  )
+}
+
 const FarmPastureAnimal = ({
   animal,
   anchor,
@@ -39,6 +87,9 @@ const FarmPastureAnimal = ({
   selectedId,
   own,
   busy,
+  bindAnimal,
+  syncAnimal,
+  onDragChange,
   onCollect,
   onSelect,
 }: PastureAnimalsProps & PasturePlacement) => {
@@ -47,10 +98,22 @@ const FarmPastureAnimal = ({
   const spec = ANIMAL_CATALOG[animal.species]
   const quantity = animal.readyBatches * spec.batchQty - (animal.stolenCount ?? 0)
   const canDrag = own && quantity > 0 && byproductCount(stock, spec.byproductId) + quantity <= 999
-  const drag = useProduceDrag(animal.enclosure, canDrag && !busy, () => onCollect(animal.id))
+  const drag = useProduceDrag(
+    animal.enclosure,
+    canDrag && !busy,
+    () => onCollect(animal.id),
+    onDragChange ? (active) => onDragChange(animal.id, active) : undefined,
+  )
+  const motionSyncRef = useAnimalMotionSync(syncAnimal, {
+    id: animal.id,
+    motion,
+    paused: selectedId === animal.id,
+    resting: status.paused,
+  })
   const hint = canDrag ? t('dragProduce', { name: t(animal.enclosure) }) : t(status.stage)
   return (
     <button
+      ref={bindAnimal?.(animal.id)}
       type="button"
       className="farm-world-animal"
       style={
@@ -84,30 +147,19 @@ const FarmPastureAnimal = ({
         })
       }}
     >
-      <FarmAnimalSprite species={animal.species} />
-      <span
-        className="farm-small-bubble"
-        aria-label={
-          animal.readyBatches
-            ? t('pastureReady', { n: quantity })
-            : status.paused
-              ? t('animalPaused')
-              : t(status.stage)
-        }
-      >
-        {animal.readyBatches ? (
-          <img src={FARM_ASSET_URLS[`byproduct-${spec.byproductId}`]} alt="" />
-        ) : status.paused ? (
-          <FarmHungryIcon />
-        ) : status.stage === 'harvestable' ? (
-          <img src={FARM_ASSET_URLS.coin} alt="" />
-        ) : (
-          t(status.stage)
-        )}
-      </span>
+      <FarmAnimalSprite species={animal.species} spriteRef={drag.guardRef} />
+      <AnimalBubble
+        bubbleRef={motionSyncRef}
+        readyBatches={animal.readyBatches}
+        quantity={quantity}
+        paused={status.paused}
+        stage={status.stage}
+        byproductId={spec.byproductId}
+      />
     </button>
   )
 }
+
 const FarmPastureEnclosure = (props: PastureAnimalsProps & { enclosure: Enclosure }) => {
   const { t } = useFarmLocale()
   const { enclosure } = props
@@ -124,9 +176,7 @@ const FarmPastureEnclosure = (props: PastureAnimalsProps & { enclosure: Enclosur
         className={`farm-enclosure-badge farm-enclosure-${enclosure}`}
         aria-label={label}
         title={upgrade ? t('upgradeEnclosure', { name: t(enclosure) }) : label}
-        data-upgrade={
-          upgrade ? (upgrade.locked || !upgrade.affordable ? 'locked' : 'ready') : undefined
-        }
+        data-upgrade={resolveUpgradeState(upgrade)}
         data-home={enclosure}
         data-compact-label={`${t(enclosure)}\n${animals.length}/${capacity}`}
         type="button"
@@ -140,6 +190,7 @@ const FarmPastureEnclosure = (props: PastureAnimalsProps & { enclosure: Enclosur
     </section>
   )
 }
+
 const FarmPastureAnimals = (props: PastureAnimalsProps) => {
   const { t } = useFarmLocale()
   return (

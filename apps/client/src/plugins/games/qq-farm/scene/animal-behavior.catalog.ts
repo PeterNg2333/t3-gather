@@ -35,8 +35,13 @@ const animalRestBehavior = (species: AnimalId, sequence: number): AnimalBehavior
     (Number.isFinite(sequence) ? Math.abs(Math.floor(sequence)) : 0) % 5
   ] as AnimalBehavior
 
-const animalActionPose = (behavior: AnimalBehavior): number =>
-  behavior === 'sleep' ? 1 : behavior === 'stretch' ? 2 : behavior === 'look' ? 3 : 0
+const ACTION_POSE_INDEX: Partial<Readonly<Record<AnimalBehavior, number>>> = {
+  sleep: 1,
+  stretch: 2,
+  look: 3,
+}
+
+const animalActionPose = (behavior: AnimalBehavior): number => ACTION_POSE_INDEX[behavior] ?? 0
 
 export { ANIMAL_BEHAVIORS, animalRestBehavior, animalActionPose }
 export type { AnimalBehavior, AnimalFeeding, AnimalBehaviorSpec }

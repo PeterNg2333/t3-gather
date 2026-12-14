@@ -37,6 +37,25 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/plugins/games/qq-farm/**/*.{ts,tsx}'],
+    rules: {
+      'no-nested-ternary': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react',
+              importNames: ['useEffect', 'useLayoutEffect'],
+              message:
+                'Do not use useEffect/useLayoutEffect in qq-farm. Use zustand/vanilla + useSyncExternalStore or React 19 ref cleanup callbacks.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['*.config.{js,ts}', 'e2e/**/*.ts', 'scripts/**/*.mjs', 'tests/**/*.mjs'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: { globals: globals.node },

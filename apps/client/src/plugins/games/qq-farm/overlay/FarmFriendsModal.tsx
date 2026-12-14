@@ -102,17 +102,20 @@ const FarmFriendRow = ({ friend, seat, ...props }: FarmFriendRowProps) => {
   )
 }
 
+const formatRelativeMinutes = (
+  minutes: number,
+  t: ReturnType<typeof useFarmLocale>['t'],
+): string => {
+  if (minutes < 1) return t('justNow')
+  if (minutes < 60) return t('minutesAgo', { n: minutes })
+  if (minutes < 1440) return t('hoursAgo', { n: Math.floor(minutes / 60) })
+  return t('daysAgo', { n: Math.floor(minutes / 1440) })
+}
+
 const FarmLogRow = ({ entry, now }: { entry: ActivityEntry; now: number }) => {
   const { locale, t } = useFarmLocale()
   const minutes = Math.max(0, Math.floor((now - entry.at) / 60000))
-  const when =
-    minutes < 1
-      ? t('justNow')
-      : minutes < 60
-        ? t('minutesAgo', { n: minutes })
-        : minutes < 1440
-          ? t('hoursAgo', { n: Math.floor(minutes / 60) })
-          : t('daysAgo', { n: Math.floor(minutes / 1440) })
+  const when = formatRelativeMinutes(minutes, t)
   return (
     <div className="farm-row" key={entry.id}>
       <div className="farm-row-main">

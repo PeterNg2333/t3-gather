@@ -19,6 +19,12 @@ const GOAL_KEYS: Record<DailyCounter, FarmTextKey> = {
   ordersCompleted: 'goalOrdersCompleted',
   helped: 'goalHelped',
 }
+
+const QUEST_TITLE_KEYS: Record<(typeof DAILY_QUESTS)[number]['id'], FarmTextKey> = {
+  harvest: 'questHarvest',
+  pasture: 'questPasture',
+  workshop: 'questWorkshop',
+}
 const FarmReward = ({ reward }: { reward: DailyReward }) => {
   const { t } = useFarmLocale()
   const itemNames = {
@@ -76,15 +82,7 @@ const FarmDailyContents = ({ overlay }: { overlay: FarmOverlayModel }) => {
         const room = rewardFits(farm, stock, quest.reward)
         return (
           <article key={quest.id} className="farm-daily-quest" data-quest={quest.id}>
-            <h4>
-              {t(
-                quest.id === 'harvest'
-                  ? 'questHarvest'
-                  : quest.id === 'pasture'
-                    ? 'questPasture'
-                    : 'questWorkshop',
-              )}
-            </h4>
+            <h4>{t(QUEST_TITLE_KEYS[quest.id])}</h4>
             <p>
               {quest.goals
                 .map((goal) =>

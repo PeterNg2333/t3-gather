@@ -60,6 +60,24 @@ const pastureLayout = (
 
 type PasturePlacement = ReturnType<typeof pastureLayout>[Enclosure][number]
 
+const contextTargetSize = (compact: boolean, expanded: boolean) => {
+  if (expanded) return { width: 568, height: 520 }
+  if (compact) return { width: 260, height: 208 }
+  return { width: 320, height: 260 }
+}
+
+const homeButtonClearance = (canvasWidth: number): number => {
+  if (canvasWidth < 640) return 52
+  if (canvasWidth < 1050) return 144
+  return 166
+}
+
+const dockHeightForWidth = (canvasWidth: number): number => {
+  if (canvasWidth <= 640) return 64
+  if (canvasWidth <= 1050) return 82
+  return 100
+}
+
 const productionContextLayout = (
   size: { width: number; height: number },
   point: WorldPoint,
@@ -71,14 +89,9 @@ const productionContextLayout = (
   const inset = canvasWidth < 640 ? 8 : 64
   const footer = canvasWidth < 640 ? 8 : 82
   const right = canvasWidth < 640 ? 8 : 80
-  const width = Math.min(
-    expanded ? 568 : frame.compact ? 260 : 320,
-    Math.max(1, canvasWidth - 2 * right),
-  )
-  const height = Math.min(
-    expanded ? 520 : frame.compact ? 208 : 260,
-    Math.max(1, canvasHeight - inset - footer),
-  )
+  const target = contextTargetSize(frame.compact, expanded)
+  const width = Math.min(target.width, Math.max(1, canvasWidth - 2 * right))
+  const height = Math.min(target.height, Math.max(1, canvasHeight - inset - footer))
   const left = Math.max(
     frame.left + 8,
     Math.min(frame.left + canvasWidth - width - right, frame.left + point.x * frame.scale + 16),
@@ -105,7 +118,7 @@ const homeButtonLayout = (size: { width: number; height: number }) => {
   const canvasWidth = FARM_CANVAS.width * frame.scale
   const canvasHeight = FARM_CANVAS.height * frame.scale
   const narrow = canvasWidth < 640
-  const clearance = narrow ? 52 : canvasWidth < 1050 ? 144 : 166
+  const clearance = homeButtonClearance(canvasWidth)
   return {
     narrow,
     clearance,
@@ -123,7 +136,7 @@ const friendRailLayout = (
   const canvasHeight = FARM_CANVAS.height * frame.scale
   const width = Math.min(expanded ? 156 : 44, canvasWidth - 16)
   const tools = frame.compact ? FARM_CHROME.compact : FARM_CHROME.desktop
-  const dockHeight = canvasWidth <= 640 ? 64 : canvasWidth <= 1050 ? 82 : 100
+  const dockHeight = dockHeightForWidth(canvasWidth)
   const footer = Math.max(
     dockHeight + 20,
     tools.toolsHeight * frame.scale + 24,

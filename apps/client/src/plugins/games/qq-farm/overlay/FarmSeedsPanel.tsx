@@ -18,6 +18,25 @@ interface FarmSeedsPanelProps {
   onDispatch(action: FarmAction): void
 }
 
+const resolveSeedPriceLabel = ({
+  locked,
+  crop,
+  mode,
+  owned,
+  t,
+}: {
+  locked: boolean
+  crop: (typeof CROP_CATALOG)[keyof typeof CROP_CATALOG]
+  mode: 'shop' | 'plant'
+  owned: number
+  t: ReturnType<typeof useFarmLocale>['t']
+}): string => {
+  if (locked) return t('unlockLevel', { n: crop.unlockLevel })
+  if (crop.source === 'workshop') return t('workshopOnly')
+  if (mode === 'plant' && owned > 0) return t('plant')
+  return `${crop.seedCost} 🪙`
+}
+
 const FarmSeedsPanel = ({ farm, busy, mode, plot, onPlant, onDispatch }: FarmSeedsPanelProps) => {
   const { locale, t } = useFarmLocale()
   const [pending, setPending] = useState<CropId | null>(null)
@@ -75,15 +94,7 @@ const FarmSeedsPanel = ({ farm, busy, mode, plot, onPlant, onDispatch }: FarmSee
               owned={owned}
               disabled={!!reason}
               reason={reason}
-              price={
-                locked
-                  ? t('unlockLevel', { n: crop.unlockLevel })
-                  : crop.source === 'workshop'
-                    ? t('workshopOnly')
-                    : mode === 'plant' && owned > 0
-                      ? t('plant')
-                      : `${crop.seedCost} 🪙`
-              }
+              price={resolveSeedPriceLabel({ locked, crop, mode, owned, t })}
               details={
                 <>
                   <p>
