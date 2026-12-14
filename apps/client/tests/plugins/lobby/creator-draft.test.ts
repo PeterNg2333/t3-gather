@@ -149,7 +149,8 @@ describe('Creator multi-source draft', () => {
     const draft = { ...emptyDraft(), sources: [source], clips: { walk: { down: clip } } }
     expect(isCreatorDraftData(draft)).toBe(true)
     expect(isCreatorDraftData({ ...draft, displayHeightTiles: undefined })).toBe(true)
-    expect(isCreatorDraftData({ ...draft, displayHeightTiles: 2.1 })).toBe(false)
+    expect(isCreatorDraftData({ ...draft, displayHeightTiles: 3 })).toBe(true)
+    expect(isCreatorDraftData({ ...draft, displayHeightTiles: 3.1 })).toBe(false)
     expect(
       isCreatorDraftData({
         ...draft,

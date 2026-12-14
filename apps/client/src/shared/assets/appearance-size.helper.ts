@@ -1,6 +1,6 @@
 import type { AppearanceManifest } from './appearance-package.dto.ts'
 
-const APPEARANCE_SIZE = { min: 0.5, max: 2, initial: 1.5, step: 0.1 } as const
+const APPEARANCE_SIZE = { min: 0.5, max: 3, initial: 1.5, step: 0.1 } as const
 const SAMPLE = { side: 64, alpha: 16 } as const
 const CONVERTED_PACKAGES: readonly string[] = [
   'original-avatar',

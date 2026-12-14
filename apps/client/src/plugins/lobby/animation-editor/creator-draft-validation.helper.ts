@@ -35,7 +35,7 @@ const isGrid = (value: unknown): value is GridSettings => {
 
 const validDisplayHeight = (value: unknown): boolean =>
   value === undefined ||
-  (typeof value === 'number' && Number.isFinite(value) && value >= 0.5 && value <= 2)
+  (typeof value === 'number' && Number.isFinite(value) && value >= 0.5 && value <= 3)
 
 const validHeader = (value: Record<string, unknown>): boolean => {
   if (value.schemaVersion !== 1 || !validText(value.name, 80)) return false

@@ -92,7 +92,7 @@ describe('verified Google allowlist and profile boundaries', () => {
     ['unknown avatar field', { avatar: { presetId: 'avatar-1', admin: true } }],
     ['oversized avatar preset', { avatar: { presetId: 'a'.repeat(65) } }],
     ['character below half a tile', { appearanceHeightTiles: 0.4 }],
-    ['character above two tiles', { appearanceHeightTiles: 2.1 }],
+    ['character above three tiles', { appearanceHeightTiles: 3.1 }],
     ['non-number character height', { appearanceHeightTiles: '2' }],
   ]) {
     it(`rejects a profile with ${label}`, () =>
@@ -100,7 +100,7 @@ describe('verified Google allowlist and profile boundaries', () => {
   }
 
   it('stores an owner-only character height within the allowed range', async () => {
-    for (const appearanceHeightTiles of [0.5, 1.5, 2]) {
+    for (const appearanceHeightTiles of [0.5, 1.5, 3]) {
       await updateDoc(memberRef(clients.alice), {
         appearanceHeightTiles,
         updatedAt: serverTimestamp(),

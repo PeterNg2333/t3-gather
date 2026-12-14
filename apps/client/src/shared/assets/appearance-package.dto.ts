@@ -88,7 +88,7 @@ const AppearanceManifestSchema = z.strictObject({
   style: z.enum(['pixel', 'smooth']),
   renderer: z.literal('sprite'),
   canvasSize: SizeSchema,
-  displayHeightTiles: z.number().check(z.refine(Number.isFinite), z.gte(0.5), z.lte(2)),
+  displayHeightTiles: z.number().check(z.refine(Number.isFinite), z.gte(0.5), z.lte(3)),
   thumbnailId: IdentifierSchema,
   eventAliases: z.optional(
     z.record(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,31}$/)), z.enum(PACKAGE_ACTIONS)),

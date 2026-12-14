@@ -351,7 +351,7 @@ service cloud.firestore {
         && (!('appearanceRef' in request.resource.data) || isValidAppearanceRef(request.resource.data.appearanceRef))
         && (!('appearanceHeightTiles' in request.resource.data) || (request.resource.data.appearanceHeightTiles is number
           && request.resource.data.appearanceHeightTiles >= 0.5
-          && request.resource.data.appearanceHeightTiles <= 2))
+          && request.resource.data.appearanceHeightTiles <= 3))
         && request.resource.data.updatedAt == request.time;
     }
 
