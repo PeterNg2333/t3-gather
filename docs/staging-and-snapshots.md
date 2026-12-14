@@ -63,10 +63,10 @@ This seeds four allowlisted test accounts:
    pnpm emulators:seeded -- --private
    ```
 
-4. Run feature verification with the private snapshot:
+4. Only for an explicit local E2E request, stop your own emulators and run the private check.
 
    ```powershell
-   pnpm verify:feature <feature-slug> --private
+   pnpm verify:feature <feature-slug> --local-e2e --private
    ```
 
 All writes happen inside the local `demo-t3-gather` emulator. Production Firebase data stays untouched.

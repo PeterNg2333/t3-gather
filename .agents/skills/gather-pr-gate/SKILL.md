@@ -26,44 +26,35 @@ Read this skill before committing, pushing, or opening a Pull Request. Every Pul
 | **16:9 viewport & Preview mode**    | Map, chat row, and dialogs stay inside the centered 16:9 frame at desktop and compact viewports (`390x320`, `640x480`, `900x500`) and above the Preview bottom border (`?display=preview`).                                                                                                   | `apps/client/e2e/ui/lobby-responsive.spec.ts`, `display-mode.spec.ts`, `panel-dialog.spec.ts`, `farm-responsive.spec.ts` |
 | **No secrets or personal files**    | Never commit `.env.local`, `allowlist.local.json`, `.generated/`, `.state/`, `.docs/`, `.scripts/`, or hardcoded API keys/tokens.                                                                                                                                                             | `scripts/checks/safety-check.mjs` (`pnpm check:safety`)                                                         |
 | **Code smells & readability**       | Extract repeated inline constants to `constants.ts` or `*.catalog.ts`, keep layer boundaries clean (no `window.__*`, no deep cross-boundary `../../`), and keep functions readable (`max-depth`, `complexity`, `max-function-lines`, `long-condition`, `long-jsx-class-name`). | `scripts/checks/code-smells.mjs` (`pnpm check:smells`)                                                                   |
-| **Real-surface verification**       | Every Tier 1 plugin directory has a valid `apps/client/e2e/verification/<slug>.verify.json` contract, a real Playwright spec with controlled failure coverage, and fresh proof (`pnpm verify:feature <slug>`). | `scripts/checks/verification-gate.mjs` (`pnpm check:verification`)                                                       |
+| **Real-surface verification**       | Every Tier 1 plugin directory has a valid `apps/client/e2e/verification/<slug>.verify.json` contract, a real Playwright spec with controlled failure coverage, and verified GitHub Actions evidence. | `scripts/checks/verification-gate.mjs` (`pnpm check:verification`)                                                       |
 | **No bypassed checks**              | Never commit `.skip`, `.only`, `.fixme`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, or unapproved `eslint-disable`.                                                                                                                                                                     | `scripts/checks/safety-check.mjs`                                                                                        |
 
 ## 2. Fixed Pre-Push / Pre-PR Procedure
 
-Stop any manually running emulators before running the full suite.
+Use GitHub Actions for emulator integration and browser E2E tests.
+Run local E2E only when the user explicitly requests it for this task. Do not ask them to opt in.
+This includes selected specs, retries, seeded checks, browser harnesses, and cloud tests launched from this computer.
+Never use local E2E as a fallback for a failed, missing, or delayed CI run.
 
-1. Run the fast inner-loop suite while iterating:
+1. Run `pnpm verify:pr` before pushing. The `verify:pr:fast` alias runs the same local checks.
+   These checks cover safety, code smells, feature contracts, types, lint, formatting, unit tests, and builds.
+   The pre-push hook requires no emulator, browser, or local screenshot proof.
+2. For Tier 1 contributions, also run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor`.
+3. Open a draft app PR against `main`. Report pending CI checks separately from local results.
+4. Check the latest commit in GitHub Actions. Confirm `verify` passed and review the emulator and E2E results.
+   For affected features, inspect the `feature-verification-screenshots` artifact from the run that produced the evidence.
+   Review the screenshots and any gaps with the contributor before marking the PR ready.
+5. If CI fails, inspect its logs and fix the cause. Keep the PR in draft while required evidence is missing.
 
-   ```powershell
-   pnpm verify:pr:fast
-   ```
-
-2. Run targeted real-surface verification against the seeded emulator (see `.agents/skills/mc-verify-gather/SKILL.md`):
-
-   ```powershell
-   pnpm verify:feature <feature-slug>
-   ```
-
-   If Java is not installed locally, run `pnpm verify:feature <feature-slug> --allow-draft-ci`, open a **Draft PR**, and confirm the CI E2E run and screenshots before marking the PR ready.
-
-3. If acting as a Tier 1 contributor, verify no Tier 3 protected file changed:
-
-   ```powershell
-   node scripts/checks/safety-check.mjs --base origin/main --strict-contributor
-   ```
-
-4. Run the full verification suite before marking a PR ready for review:
-
-   ```powershell
-   pnpm verify:pr
-   ```
+For an explicit local request, run only the requested scope.
+Use `pnpm verify:feature <slug> --local-e2e` for a seeded feature or `pnpm test:e2e` for the full browser suite.
+Local results never replace the required GitHub Actions check.
 
 ### Test Evidence Reuse
 
 `scripts/checks/test-inputs.ts` lists every suite and its input files. A suite fingerprint covers these input files, the global inputs (lockfile, root manifests, workflow, evidence scripts), the commands, and the toolchain.
 
-- **Local:** `verify:pr` records passed fast suites in `.state/test-evidence.local.json`. If the fingerprint of a suite has not changed, the next run (including the pre-push hook) prints `[reuse]` and does not run that suite again. Run `node scripts/checks/verify-pr.mjs --fast --no-reuse` to run every suite.
+- **Local:** `verify:pr` records passed fast suites in `.state/test-evidence.local.json`. If the fingerprint of a suite has not changed, the next run (including the pre-push hook) prints `[reuse]` and does not run that suite again. Run `node scripts/checks/verify-pr.mjs --fast --no-reuse` to run every local suite.
 - **CI:** The `plan` job reuses a suite only when a successful run of the same workflow has evidence with the same fingerprint. The source run must belong to this repository. Its workflow and evidence scripts must match the current files. The `plan` job summary shows each suite as `run` or `reused`, with the fingerprint, source run, and reason.
 - **Each new HEAD gets a new `verify` run.** Reuse removes only duplicate runs of identical inputs. It never copies a result from an older commit to a newer commit.
 - If evidence is missing, expired, untrusted, or the API fails, the suite runs again.

@@ -57,7 +57,10 @@ const withPlan = (
     git('config', 'user.name', 'Test')
     git('config', 'user.email', 'test@example.com')
     mkdirSync(path.join(dir, 'scripts/checks'), { recursive: true })
-    writeFileSync(path.join(dir, 'scripts/checks/verification-gate.mjs'), "console.log('')\n")
+    writeFileSync(
+      path.join(dir, 'scripts/checks/verification-gate.mjs'),
+      "console.log(process.env.TEST_FEATURE || '')\n",
+    )
     git('add', '.')
     git('-c', 'core.hooksPath=', 'commit', '--no-gpg-sign', '-m', 'base')
     const before = git('rev-parse', 'HEAD')
@@ -103,6 +106,17 @@ test('app PR automatically requires full verification before merge and cannot de
     assert.equal(flags.run_e2e, 'true')
     assert.equal(flags.run_deploy, 'false')
   })
+})
+
+test('an affected plugin requires seeded E2E and screenshots in addition to the app suite', () => {
+  withPlan('apps/client/src/plugins/games/qq-farm/plugin.ts', { TEST_FEATURE: 'qq-farm' }, (flags) => {
+    assert.equal(flags.affected_features, 'qq-farm')
+    assert.equal(flags.run_feature_e2e, 'true')
+    assert.equal(flags.run_e2e, 'true')
+    assert.equal(flags.run_emulator, 'true')
+  })
+  assert.match(workflow, /pnpm verify:feature "\$slug"/)
+  assert.match(workflow, /name: feature-verification-screenshots/)
 })
 
 test('optional main PR preview cannot run for forks', () => {

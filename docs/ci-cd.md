@@ -5,13 +5,14 @@ The workflow in [deploy.yml](../.github/workflows/deploy.yml) runs on pull reque
 Based on the change scope, labels, and branch, the workflow runs these jobs in parallel:
 
 - `checks`: runs script tests (`test:scripts`), TypeScript (`check`), ESLint and dependency boundaries (`lint`), formatting (`format:check`), unit tests (`test`), and production build (`build`). It runs automatically on code changes and on `run-verify` or `run-full` PR labels.
-- `emulator`: runs Firebase security and integration tests (`test:emulator`). It runs on `run-emulator` or `run-full` PR labels, or on app merges to `main`.
-- `e2e`: runs Playwright browser tests (`test:e2e`) across 8 parallel shards (`--shard=1/8` through `8/8`). Each shard uses its own Firebase emulator instance. It runs on `run-e2e` or `run-full` PR labels, or on app merges to `main`.
+- `emulator`: runs Firebase security and integration tests (`test:emulator`). It runs on app PRs and app merges to `main`. The `run-emulator` and `run-full` labels also request it.
+- `feature_e2e` runs seeded browser tests for affected features on PRs. Review the `feature-verification-screenshots` artifact from the evidence source.
+- `e2e` runs Playwright across eight parallel shards on app PRs and app merges to `main`. Each shard uses separate emulators. The `run-e2e` and `run-full` labels also request it.
   - Browser jobs use Ubuntu 24.04. This fixed OS version prevents changes to `ubuntu-latest` from breaking browser dependency installation.
   - The `@flakiness/playwright` reporter uses durations from `apps/client/e2e/timings.json`. By default, each spec file stays on one shard and keeps its test order. The independent Farm localization tests use parallel mode and can move between shards. Other tests can depend on earlier tests in their file and must stay together. A test without a timing record counts as one second. Upload of reports to Flakiness.io is disabled.
   - Each shard uploads `test-results` and its duration report as the `e2e-results-shard-N` artifact, also when tests fail.
   - To update the durations, download the `e2e-results-shard-*` artifacts from a successful CI run. Then run `pnpm --filter @t3-gather/client exec flakiness-playwright-timings build <report.json files> -o e2e/timings.json`. Use Linux CI reports. Windows reports use backslashes in file paths, which do not match Linux paths.
-- `verify`: aggregates `plan`, `checks`, `emulator`, and all `e2e` shards into one required status check. Docs-only PRs skip heavy jobs and still report a green `verify` check.
+- `verify`: aggregates `plan`, `checks`, `feature_e2e`, `emulator`, and all `e2e` shards into one required status check. Docs-only PRs skip heavy jobs and still report a green `verify` check.
 
 Jobs cache three layers to reduce startup time: the `pnpm` store, Firebase emulator binaries (`~/.cache/firebase/emulators`), and Playwright Chromium (`~/.cache/ms-playwright`). Verification uses emulator fixtures only and never receives production secrets.
 

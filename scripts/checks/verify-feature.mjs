@@ -75,14 +75,15 @@ const parseCli = (argv) => {
   return {
     slug: positional[0] ?? null,
     preferPrivate: flags.has('--private'),
+    localE2E: flags.has('--local-e2e'),
     allowDraftCi: flags.has('--allow-draft-ci'),
   }
 }
 
-const { slug, preferPrivate, allowDraftCi } = parseCli(process.argv.slice(2))
+const { slug, preferPrivate, localE2E, allowDraftCi } = parseCli(process.argv.slice(2))
 
 if (!slug) {
-  console.error('Usage: pnpm verify:feature <feature-slug> [--private] [--allow-draft-ci]')
+  console.error('Usage: pnpm verify:feature <feature-slug> [--local-e2e [--private]]')
   process.exit(1)
 }
 
@@ -119,6 +120,27 @@ if (
   process.exit(1)
 }
 
+const githubActions = process.env.GITHUB_ACTIONS === 'true'
+if (allowDraftCi && (localE2E || githubActions)) {
+  console.error('Cannot defer an explicit E2E run with --allow-draft-ci.')
+  process.exit(1)
+}
+
+if (preferPrivate && (!localE2E || githubActions)) {
+  console.error('Use --private only with --local-e2e outside GitHub Actions.')
+  process.exit(1)
+}
+
+if (!githubActions && !localE2E) {
+  console.log(`Contract validated for "${slug}". E2E has not run. Check GitHub Actions on the PR to main.`)
+  process.exit(0)
+}
+
+if (!hasJavaRuntime()) {
+  console.error('[LOCAL_EMULATOR_UNAVAILABLE] Seeded E2E requires Java 21 or later.')
+  process.exit(1)
+}
+
 const treeHash = getCurrentTreeHash(REPO_ROOT)
 const snapshotPath = resolveSnapshotPath({ preferPrivate })
 const snapshotLabel =
@@ -126,45 +148,12 @@ const snapshotLabel =
     ? '.state/private-snapshot.json'
     : path.relative(REPO_ROOT, snapshotPath).replace(/\\/g, '/')
 
-if (!hasJavaRuntime() || allowDraftCi) {
-  if (!allowDraftCi) {
-    console.error('[LOCAL_EMULATOR_UNAVAILABLE] Java 21+ is not installed on this machine.')
-    console.error(
-      'Option 1 (Recommended): Install Java 21 (Temurin) and re-run `pnpm verify:feature ' +
-        slug +
-        '`.',
-    )
-    console.error(
-      'Option 2 (Draft PR CI Fallback): Run `pnpm verify:feature ' +
-        slug +
-        ' --allow-draft-ci`, open a Draft PR, and wait for CI E2E + screenshots before marking the PR ready.',
-    )
-    process.exit(1)
-  }
-
-  saveProofEntry(slug, {
-    featureId: slug,
-    e2eSpec: contract.verification.e2eSpec,
-    treeHash,
-    mode: 'ci-draft-pending',
-    snapshotSource: snapshotLabel,
-    screenshots: [],
-    verifiedAt: new Date().toISOString(),
-  })
-  console.log(
-    `Recorded ci-draft-pending proof for "${slug}" (tree ${treeHash.slice(0, 12)}). Open a Draft PR so CI runs E2E and posts screenshots for review.`,
-  )
-  process.exit(0)
-}
-
 const busyPorts = await findBusyEmulatorPorts()
 if (busyPorts.length > 0) {
   console.error(
     `[EMULATOR_PORT_BUSY] Firebase emulator port(s) already in use on 127.0.0.1: ${busyPorts.join(', ')}.`,
   )
-  console.error(
-    `Stop your manually running \`pnpm emulators\` terminal first, then re-run \`pnpm verify:feature ${slug}\`.`,
-  )
+  console.error('Use free emulator ports. Do not stop emulators owned by other workspaces.')
   process.exit(1)
 }
 
@@ -220,7 +209,7 @@ saveProofEntry(slug, {
   featureId: slug,
   e2eSpec: contract.verification.e2eSpec,
   treeHash,
-  mode: 'local-emulator',
+  mode: githubActions ? 'github-actions' : 'local-emulator',
   snapshotSource: snapshotLabel,
   screenshots,
   verifiedAt: new Date().toISOString(),
@@ -233,6 +222,6 @@ if (screenshots.length > 0) {
     console.log(`  - ${shot}`)
   }
   console.log(
-    'AGENT CHECK: Inspect the screenshots and confirm visual quality + plain-language gaps with the contributor before pushing.',
+    'AGENT CHECK: Inspect the screenshots and confirm visual quality + plain-language gaps with the contributor before review.',
   )
 }
