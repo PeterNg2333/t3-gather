@@ -7,6 +7,7 @@ import {
 import { prepareSourceImage, readSourceImage } from './source-image.helper.ts'
 import { suggestGrid, type GridSettings } from './sprite-sheet.helper.ts'
 import type { DraftContext, LiveSource, GridUndo } from './creator-draft.state.ts'
+import { APPEARANCE_LIMITS } from '@/shared/assets/appearance-package.dto.ts'
 
 const canImportFiles = (ctx: DraftContext, files: readonly File[]): boolean => {
   const { importBusy, restoreBusy, saveBusy, loading, draft, setError } = ctx
@@ -29,9 +30,10 @@ const canImportFiles = (ctx: DraftContext, files: readonly File[]): boolean => {
 
 const importStatus = (sources: readonly LiveSource[]): string => {
   const count = sources.filter((source) => source.backgroundRemoved).length
-  return count
+  const message = count
     ? `Removed the solid background from ${count} source image${count === 1 ? '' : 's'}. Review the transparent edges before saving.`
     : 'No solid background was detected. Review the source before assigning frames.'
+  return `${message} Exported image groups are losslessly compressed first, then resized only if needed to fit ${APPEARANCE_LIMITS.payloadBytes / 1024} KiB each. Original images are kept.`
 }
 
 const createImportFiles = (ctx: DraftContext) => {

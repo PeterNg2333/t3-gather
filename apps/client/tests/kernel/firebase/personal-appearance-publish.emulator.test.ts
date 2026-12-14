@@ -191,5 +191,25 @@ describe('personal appearance publication', () => {
         { id: 'thumbnail', blob },
       ]),
     ).resolves.toMatchObject({ source: 'personal', ownerUid: bobUid })
+
+    for (const versionId of ['v2', 'v3']) {
+      await bob.publish({ ...manifest, versionId }, [
+        { id: 'base', blob },
+        { id: 'thumbnail', blob },
+      ])
+      const saved = (await getDocFromServer(bobIndex)).data()
+      expect(saved?.candidateSlot).toBeNull()
+      expect(saved?.activeSlot).not.toBe(saved?.previousSlot)
+      const slots = await Promise.all(
+        ['s0', 's1', 's2'].map((slot) =>
+          getDocFromServer(doc(bobDb, bobIndex.path, 'versions', slot)),
+        ),
+      )
+      expect(slots.filter((slot) => slot.exists())).toHaveLength(2)
+      expect(slots.filter((slot) => slot.data()?.state === 'ready')).toHaveLength(2)
+      expect(slots.filter((slot) => slot.exists()).map((slot) => slot.data()?.versionId)).toEqual(
+        expect.arrayContaining(versionId === 'v2' ? ['v1', 'v2'] : ['v2', 'v3']),
+      )
+    }
   })
 })
