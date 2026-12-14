@@ -2,6 +2,12 @@ import type { AppearanceManifest } from './appearance-package.dto.ts'
 
 const APPEARANCE_SIZE = { min: 0.5, max: 2, initial: 1.5, step: 0.1 } as const
 const SAMPLE = { side: 64, alpha: 16 } as const
+const CONVERTED_PACKAGES: readonly string[] = [
+  'original-avatar',
+  'original-actions',
+  'single-image',
+  'action-sheet',
+]
 
 interface Rect {
   x: number
@@ -26,6 +32,17 @@ interface AppearanceBody {
 
 const appearanceHeight = (tiles: number | undefined): number =>
   Math.min(APPEARANCE_SIZE.max, Math.max(APPEARANCE_SIZE.min, tiles ?? APPEARANCE_SIZE.initial))
+
+const creatorHeight = ({
+  source,
+  packageId,
+  displayHeightTiles,
+}: Pick<AppearanceManifest, 'source' | 'packageId' | 'displayHeightTiles'>): number | undefined => {
+  const fromCreator = source === 'personal' && !CONVERTED_PACKAGES.includes(packageId)
+  return fromCreator && displayHeightTiles !== APPEARANCE_SIZE.initial
+    ? displayHeightTiles
+    : undefined
+}
 
 const opaqueBounds = (data: ArrayLike<number>, width: number, height: number): Rect | null => {
   let left = width
@@ -125,6 +142,7 @@ export {
   APPEARANCE_SIZE,
   appearanceHeight,
   appearanceScale,
+  creatorHeight,
   manifestFrames,
   measureBody,
   opaqueBounds,

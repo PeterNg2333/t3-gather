@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { captureVerificationViews } from '#e2e/support/verification.ts'
 
 const OFFICE_TILE_PX = 48
 const PLAYER_AREA = { x: 480, y: 180, width: 320, height: 300 }
+const projectId = 'demo-t3-gather'
+const authPort = Number(process.env.VITE_FIREBASE_AUTH_EMULATOR_PORT ?? 9099)
+const firestorePort = Number(process.env.VITE_FIREBASE_FIRESTORE_EMULATOR_PORT ?? 8080)
+const adminHeaders = { Authorization: 'Bearer owner' }
 
 const paddedSheet = (page: Page): Promise<string> =>
   page.evaluate(() => {
@@ -41,6 +45,48 @@ const visibleTiles = async (page: Page): Promise<{ wide: number; high: number }>
     return { wide: columns.size, high: rows.size }
   }, shot)
   return { wide: pixels.wide / OFFICE_TILE_PX, high: pixels.high / OFFICE_TILE_PX }
+}
+
+const openProfile = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
+}
+
+const applyPaddedCharacter = async (page: Page, creatorKey?: string): Promise<void> => {
+  await openProfile(page)
+  await page.getByRole('button', { name: 'Open Creator wizard' }).click()
+  const wizard = page.getByRole('dialog', { name: 'Creator wizard' })
+  await expect(wizard.getByRole('button', { name: 'Add source images' })).toBeEnabled()
+  await wizard.getByLabel('Choose source images').setInputFiles({
+    name: 'padded.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(await paddedSheet(page), 'base64'),
+  })
+  await wizard.getByLabel('Name', { exact: true }).fill('Padded character')
+  const steps = wizard.getByRole('navigation', { name: 'Creator steps' })
+  await steps.getByRole('button', { name: 'Actions', exact: true }).click()
+  await wizard.getByRole('button', { name: 'Add cell 1 to timeline' }).click()
+  await steps.getByRole('button', { name: 'Preview and use' }).click()
+  if (creatorKey) {
+    await wizard.getByRole('button', { name: 'Preview in office' }).click()
+    await wizard.getByRole('slider', { name: /^Height/ }).press(creatorKey)
+    await steps.getByRole('button', { name: 'Preview and use' }).click()
+  }
+  await wizard.getByRole('button', { name: 'Use as my personal appearance' }).click()
+  await expect(wizard.getByText('Personal appearance applied.')).toBeVisible({ timeout: 60_000 })
+  await wizard.getByRole('button', { name: 'Close wizard' }).click()
+}
+
+const memberUrl = async (request: APIRequestContext, email: string): Promise<string> => {
+  const response = await request.get(
+    `http://127.0.0.1:${authPort}/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:batchGet`,
+    { headers: adminHeaders },
+  )
+  expect(response.ok()).toBe(true)
+  const { users } = (await response.json()) as { users?: { email?: string; localId: string }[] }
+  const uid = users?.find((user) => user.email === email)?.localId
+  expect(uid).toBeTruthy()
+  return `http://127.0.0.1:${firestorePort}/v1/projects/${projectId}/databases/(default)/documents/members/${uid}`
 }
 
 test('Profile owns personal settings and appearance tools while People lists teammates', async ({
@@ -96,10 +142,6 @@ test('character size starts at 1.5 tiles, stops at 2 tiles and survives reload',
 }) => {
   const account = `size-${randomUUID().slice(0, 8)}`
   await signInAs(page, account, { email: `${account}@team.example.com` })
-  const openProfile = async () => {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    await page.getByRole('button', { name: 'Profile', exact: true }).click()
-  }
   const size = page.getByRole('slider', { name: 'Character size' })
   const change = async (key: string, tiles: string) => {
     await size.press(key)
@@ -107,7 +149,7 @@ test('character size starts at 1.5 tiles, stops at 2 tiles and survives reload',
     await expect(size).toHaveValue(tiles)
   }
 
-  await openProfile()
+  await openProfile(page)
   await expect(size).toHaveValue('1.5')
   await expect(size).toHaveAttribute('aria-valuetext', '1.5 tiles')
   await change('ArrowRight', '1.6')
@@ -118,7 +160,7 @@ test('character size starts at 1.5 tiles, stops at 2 tiles and survives reload',
   await captureVerificationViews(page, 'Profile character size')
 
   await page.reload()
-  await openProfile()
+  await openProfile(page)
   await expect(size).toHaveValue('2')
   for (const viewport of [
     { width: 640, height: 480 },
@@ -138,27 +180,7 @@ test('the office sizes a padded upload by its visible pixels and limits its widt
   await page.setViewportSize({ width: 1280, height: 720 })
   const account = `padded-${randomUUID().slice(0, 8)}`
   await signInAs(page, account, { email: `${account}@team.example.com` })
-  const openProfile = async () => {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    await page.getByRole('button', { name: 'Profile', exact: true }).click()
-  }
-  await openProfile()
-  await page.getByRole('button', { name: 'Open Creator wizard' }).click()
-  const wizard = page.getByRole('dialog', { name: 'Creator wizard' })
-  await expect(wizard.getByRole('button', { name: 'Add source images' })).toBeEnabled()
-  await wizard.getByLabel('Choose source images').setInputFiles({
-    name: 'padded.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(await paddedSheet(page), 'base64'),
-  })
-  await wizard.getByLabel('Name', { exact: true }).fill('Padded character')
-  const steps = wizard.getByRole('navigation', { name: 'Creator steps' })
-  await steps.getByRole('button', { name: 'Actions', exact: true }).click()
-  await wizard.getByRole('button', { name: 'Add cell 1 to timeline' }).click()
-  await steps.getByRole('button', { name: 'Preview and use' }).click()
-  await wizard.getByRole('button', { name: 'Use as my personal appearance' }).click()
-  await expect(wizard.getByText('Personal appearance applied.')).toBeVisible({ timeout: 60_000 })
-  await wizard.getByRole('button', { name: 'Close wizard' }).click()
+  await applyPaddedCharacter(page)
 
   for (const { key, wide, high } of [
     { key: null, wide: 1.8, high: 1.5 },
@@ -166,7 +188,7 @@ test('the office sizes a padded upload by its visible pixels and limits its widt
     { key: 'Home', wide: 0.6, high: 0.5 },
   ]) {
     if (key) {
-      await openProfile()
+      await openProfile(page)
       const size = page.getByRole('slider', { name: 'Character size' })
       await size.press(key)
       await expect(size).toHaveAttribute('aria-busy', 'false')
@@ -183,6 +205,35 @@ test('the office sizes a padded upload by its visible pixels and limits its widt
       .toBeLessThan(0.1)
     await page.screenshot({ path: testInfo.outputPath(`character-size-${key ?? 'default'}.png`) })
   }
+})
+
+test('a size from Creator becomes the Profile size, and a Profile size stays first', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  const account = `creator-${randomUUID().slice(0, 8)}`
+  const email = `${account}@team.example.com`
+  await signInAs(page, account, { email })
+  await applyPaddedCharacter(page, 'Home')
+  const size = page.getByRole('slider', { name: 'Character size' })
+  await expect(size).toHaveValue('0.5')
+
+  const cleared = await request.patch(
+    `${await memberUrl(request, email)}?updateMask.fieldPaths=appearanceHeightTiles`,
+    { headers: adminHeaders, data: { fields: {} } },
+  )
+  expect(cleared.ok()).toBe(true)
+  expect(JSON.stringify(await cleared.json())).not.toContain('appearanceHeightTiles')
+  await page.reload()
+  await openProfile(page)
+  await expect(size).toHaveValue('0.5', { timeout: 30_000 })
+
+  await size.press('End')
+  await expect(size).toHaveAttribute('aria-busy', 'false')
+  await page.reload()
+  await openProfile(page)
+  await expect(size).toHaveValue('2')
 })
 
 test('keeps one Profile editor when an edit finishes behind Gallery', async ({ page }) => {

@@ -1,11 +1,12 @@
 import { doc, getDoc } from 'firebase/firestore'
-import { afterAll, describe, expect, test } from 'vitest'
+import { afterAll, describe, expect, test, vi } from 'vitest'
 import { AuthAdapter } from '@/kernel/firebase/auth.adapter.ts'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import { SessionService } from '@/kernel/firebase/session.service.ts'
 import { DeviceContentStore } from '@/kernel/host/content-store.service.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
 import { SERVER_TIME } from '@/kernel/ports/data.port.ts'
+import { staticAppearancePackage } from '@/shared/assets/static-appearance.helper.ts'
 import { createTestClient, signInTestUser, waitFor, type TestUserName } from './emulator.helper.ts'
 
 interface Account {
@@ -13,6 +14,18 @@ interface Account {
   auth: AuthAdapter
   session: SessionService
 }
+
+const image = new Blob(
+  [
+    Uint8Array.from(
+      atob(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWL6n8bwHwAAAP//t07F4gAAAAZJREFUAwAGPAJnX5i+PwAAAABJRU5ErkJggg==',
+      ),
+      (character) => character.charCodeAt(0),
+    ),
+  ],
+  { type: 'image/png' },
+)
 
 const activeTab: TabActivity = { isActive: () => true, onChange: () => () => {} }
 const accounts: Account[] = []
@@ -86,6 +99,35 @@ describe('SessionService', () => {
     await waitFor(() => alice.session.get()?.me.statusText === '', 2000)
     expect(alice.session.get()?.data).toBe(before.data)
     expect(alice.session.get()?.presence).toBe(before.presence)
+  })
+
+  test('a Creator size fills an empty Profile size and never replaces a saved one', async () => {
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1, height: 1, close() {} }))
+    const { me, data, personalAppearance } = alice.session.get()!
+    const ref = { collection: 'members', id: me.uid } as const
+    const height = () => alice.session.get()?.me.appearanceHeightTiles
+    const apply = async (packageId: string, displayHeightTiles: number) => {
+      const identity = { packageId, name: packageId }
+      const { manifest, payloads } = await staticAppearancePackage(me.uid, image, identity)
+      await personalAppearance!.publish({ ...manifest, displayHeightTiles }, payloads)
+      await waitFor(() => {
+        const applied = alice.session.get()?.me.appearanceRef
+        return applied?.source === 'personal' && applied.packageId === packageId
+      })
+    }
+    try {
+      expect(height()).toBeUndefined()
+      await apply('single-image', 2)
+      expect(height()).toBeUndefined()
+      await apply('appearance-large', 2)
+      await waitFor(() => height() === 2)
+      await data.merge(ref, { appearanceHeightTiles: 0.8, updatedAt: SERVER_TIME })
+      await waitFor(() => height() === 0.8)
+      await apply('appearance-small', 0.5)
+      expect(height()).toBe(0.8)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   test('signing out closes the session and drops the Firestore cache before Firebase signs out', async () => {

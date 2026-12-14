@@ -13,6 +13,7 @@ import {
   APPEARANCE_SIZE,
   appearanceHeight,
   appearanceScale,
+  creatorHeight,
   manifestFrames,
   measureBody,
   wholeBody,
@@ -285,7 +286,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     const texture = this.scene.textures.get(textureKey)
     if (!texture.has(frameKey))
       texture.add(frameKey, 0, cropRect.x, cropRect.y, cropRect.w, cropRect.h)
-    const { heightTiles } = node.entity
+    const heightTiles = node.entity.heightTiles ?? creatorHeight(manifest)
     const appearanceFrameKey = `${textureKey}:${frameKey}:${selected.mirrored}:${heightTiles}`
     if (node.appearanceFrameKey !== appearanceFrameKey) {
       const scale = this.tileSize * appearanceScale(body, heightTiles)

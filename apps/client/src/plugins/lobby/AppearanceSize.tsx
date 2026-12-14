@@ -13,7 +13,7 @@ const AppearanceSize = ({ session }: { session: SessionPort }) => {
     saving.current = draft
     setError('')
     try {
-      if (draft !== saved)
+      if (draft !== session.me.appearanceHeightTiles)
         await session.data.update(
           { collection: 'members', id: session.me.uid },
           { appearanceHeightTiles: draft, updatedAt: SERVER_TIME },

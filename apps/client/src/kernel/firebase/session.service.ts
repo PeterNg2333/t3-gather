@@ -10,6 +10,7 @@ import { SERVER_TIME, type DataPort } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
 import type { Dispose, Readable, User } from '@/shared/types.ts'
+import { adoptCreatorHeight } from '@/kernel/host/appearance-height.service.ts'
 import { migrateLegacyAppearance } from '@/kernel/host/appearance-migration.service.ts'
 
 interface SessionOptions {
@@ -94,17 +95,23 @@ class SessionService implements Readable<SessionPort | null> {
       this.active = services
       services.presence.start()
       auth.setAccess('granted')
-      const currentSession: SessionPort = {
-        me,
-        data: services.data,
-        presence: services.presence,
-        personalAppearance: services.personalAppearance,
-        relay: services.relay,
-        content,
-        live,
+      const show = (): SessionPort => {
+        const session: SessionPort = {
+          me,
+          data: services.data,
+          presence: services.presence,
+          personalAppearance: services.personalAppearance,
+          relay: services.relay,
+          content,
+          live,
+        }
+        this.store.setState(session, true)
+        void adoptCreatorHeight(session).catch((error: unknown) =>
+          console.warn('Creator character size was not saved', error),
+        )
+        return session
       }
-      this.store.setState(currentSession, true)
-      void migrateLegacyAppearance(currentSession).catch((error: unknown) =>
+      void migrateLegacyAppearance(show()).catch((error: unknown) =>
         console.warn('Original appearance migration deferred', error),
       )
       this.stopMember = services.data.watchDoc(
@@ -127,18 +134,7 @@ class SessionService implements Readable<SessionPort | null> {
             appearanceRef: member.appearanceRef,
             appearanceHeightTiles: member.appearanceHeightTiles,
           }
-          this.store.setState(
-            {
-              me,
-              data: services.data,
-              presence: services.presence,
-              personalAppearance: services.personalAppearance,
-              relay: services.relay,
-              content,
-              live,
-            },
-            true,
-          )
+          show()
         },
         (error) => {
           if (this.active !== services) return

@@ -14,7 +14,7 @@
   },
   "guardrails": {
     "maxBounds": "A character is 0.5 to 2 tiles high, and no pose is wider or taller than 2 tiles. At least one Stand frame is required. Missing views reuse assigned artwork; side views mirror. Source, payload, and decoded-image limits remain enforced.",
-    "legacySaveBehavior": "Older single images and action sheets appear as personal packages in Gallery. Existing Studio selections stay active. Members without a saved size use 1.5 tiles of visible height.",
+    "legacySaveBehavior": "Older single images and action sheets appear as personal packages in Gallery. Existing Studio selections stay active. A member without a Profile size keeps the height from Creator, and the client saves it as the Profile size. All other members use 1.5 tiles of visible height.",
     "otherPlayersView": "Personal publication updates only the owner's appearance reference; other accounts keep their own Gallery selection.",
     "viewportCheck": "Creator rename, apply, and Gallery remain usable in the centered 16:9 frame at desktop and compact sizes."
   },

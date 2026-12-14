@@ -571,6 +571,44 @@ describe('LobbyScene', () => {
     }
   })
 
+  test('uses the size from Creator only while no Profile size is saved', async () => {
+    const theme = createTheme('default', '#101820')
+    const loader = createStubLoader()
+    const ref = {
+      source: 'personal' as const,
+      ownerUid: 'owner',
+      packageId: 'hand-sized',
+      versionId: 'v1',
+    }
+    const manifest: AppearanceManifest = { ...officeAppearance, ...ref, displayHeightTiles: 2 }
+    const reader = {
+      manifest: vi.fn(async () => manifest),
+      payload: vi.fn(async () => new Blob(['validated image'], { type: 'image/png' })),
+      useExtraFrames: () => false,
+    }
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme, getPersonalAppearance: () => reader },
+      loader,
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    loader.loadManifestNow = vi.fn(async (...args: unknown[]) => {
+      const assets = (args[1] as { assets: Record<string, unknown> }).assets
+      runtime.registerTexture(`theme:1:${Object.keys(assets)[0]}`)
+    })
+    scene.create()
+    const entity = createEntity('hand-sized', 1, 1, { appearanceRef: ref, isSelf: true })
+    scene.setEntities([entity])
+    const sprite = runtime.ofKind('sprite').at(-1)!
+    await vi.waitFor(() => expect(fn(sprite, 'setVisible')).toHaveBeenLastCalledWith(true))
+    const displayed = () => fn(sprite, 'setDisplaySize').mock.lastCall![1]
+    expect(displayed()).toBeCloseTo(64)
+    scene.setEntities([{ ...entity, heightTiles: 0.5 }])
+    expect(displayed()).toBeCloseTo(16)
+    scene.setEntities([entity])
+    expect(displayed()).toBeCloseTo(64)
+    runtime.triggerShutdown()
+  })
+
   test('resizes older avatars and keeps their size when no height is saved', () => {
     const { scene, runtime } = sizedScene()
     const entity = createEntity('legacy', 1, 1, {

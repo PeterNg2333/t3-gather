@@ -4,6 +4,7 @@ import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.
 import {
   appearanceHeight,
   appearanceScale,
+  creatorHeight,
   manifestFrames,
   measureBody,
   opaqueBounds,
@@ -23,6 +24,20 @@ describe('character size', () => {
   test('uses 1.5 tiles for old members and keeps saved values between 0.5 and 2 tiles', () => {
     expect(appearanceHeight(undefined)).toBe(1.5)
     expect([-1, 0.5, 1.2, 2, 99].map(appearanceHeight)).toEqual([0.5, 0.5, 1.2, 2, 2])
+  })
+
+  test('reads only a size that the member set in Creator', () => {
+    const creator = {
+      source: 'personal',
+      packageId: 'appearance-1',
+      displayHeightTiles: 2,
+    } as const
+    expect(creatorHeight(creator)).toBe(2)
+    expect(creatorHeight({ ...creator, displayHeightTiles: 0.8 })).toBe(0.8)
+    expect(creatorHeight({ ...creator, displayHeightTiles: 1.5 })).toBeUndefined()
+    expect(creatorHeight({ ...creator, source: 'official' })).toBeUndefined()
+    for (const packageId of ['original-avatar', 'original-actions', 'single-image', 'action-sheet'])
+      expect(creatorHeight({ ...creator, packageId })).toBeUndefined()
   })
 
   test('finds the visible pixels and ignores a faint edge', () => {
