@@ -33,6 +33,12 @@ const installOfficeGlass = (scene: Phaser.Scene) => {
   })
 }
 
+const matDiamondRadius = (stepsFromCenter: number): number => {
+  if (stepsFromCenter === 0) return 19
+  if (stepsFromCenter === 1) return 10
+  return 5
+}
+
 const foyerMat = (scene: Phaser.Scene) =>
   ensureDrawnTexture(scene, 'office:foyer-mat', 272, 92, (g) => {
     g.fillStyle(0x653b27, 0.19).fillRoundedRect(5, 7, 262, 85, 8)
@@ -44,7 +50,7 @@ const foyerMat = (scene: Phaser.Scene) =>
     }
     for (let i = -3; i <= 3; i++) {
       const cx = 136 + i * 31
-      const r = i === 0 ? 19 : Math.abs(i) === 1 ? 10 : 5
+      const r = matDiamondRadius(Math.abs(i))
       g.fillStyle(0xf1d9ae, 0.92)
         .fillTriangle(cx - r, 45, cx, 45 - r, cx + r, 45)
         .fillTriangle(cx - r, 45, cx, 45 + r, cx + r, 45)

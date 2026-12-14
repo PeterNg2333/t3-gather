@@ -888,9 +888,3 @@
     margin-top: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .farm-ui * {
-    animation: none !important;
-    transition: none !important;
-  }
-}

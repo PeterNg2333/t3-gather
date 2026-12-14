@@ -282,10 +282,10 @@ describe('CP-4 scene and context geometry', () => {
 
   test('all animals have unique anchors on the shared pasture and all six machine pads are distinct', () => {
     const allPoints = Object.values(PASTURE_ANCHORS).flat()
-    expect(new Set(allPoints.map((point) => `${point.x}:${point.y}`)).size).toBe(12)
+    expect(new Set(allPoints.map((point) => `${point.x}:${point.y}`)).size).toBe(20)
     for (const points of Object.values(PASTURE_ANCHORS)) {
-      expect(points).toHaveLength(6)
-      expect(new Set(points.map((point) => `${point.x}:${point.y}`)).size).toBe(6)
+      expect(points).toHaveLength(10)
+      expect(new Set(points.map((point) => `${point.x}:${point.y}`)).size).toBe(10)
       for (const point of points) {
         expect(point.x).toBeGreaterThan(PASTURE_FLOOR.left)
         expect(point.x).toBeLessThan(PASTURE_FLOOR.right)

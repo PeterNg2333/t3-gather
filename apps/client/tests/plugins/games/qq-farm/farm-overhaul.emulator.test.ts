@@ -13,6 +13,7 @@ import type {
 import {
   ANIMAL_IDS,
   ANIMAL_CATALOG,
+  ENCLOSURE_UPGRADES,
   PASTURE_LIMITS,
 } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import {
@@ -38,10 +39,7 @@ type PlayerName = 'alice' | 'bob' | 'carol'
 type Client = ReturnType<typeof createTestClient>
 const players = {} as Record<PlayerName, { client: Client; data: DataPort; user: User }>
 const TOP_UNLOCK_LEVEL = Math.max(...Object.values(ANIMAL_CATALOG).map((spec) => spec.level))
-const ANIMAL_BATCHES = [
-  ANIMAL_IDS.slice(0, PASTURE_LIMITS.animals),
-  ANIMAL_IDS.slice(PASTURE_LIMITS.animals),
-]
+const ANIMAL_BATCHES = [ANIMAL_IDS]
 const needsCare = (conditions: EffectivePlotConditions) =>
   conditions.dry || conditions.weeds > 0 || conditions.pests > 0
 const slowest = (specs: readonly AnimalSpec[], cycles: (spec: AnimalSpec) => number) =>
@@ -212,7 +210,8 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
   test('every animal, visitor help, poop, theft and whole harvest preserve production ownership', async () => {
     const room = await openRoom()
     for (const enclosure of ['nest', 'pen'] as const)
-      for (let i = 0; i < 2; i++) await room.turn('alice', { type: 'upgrade-enclosure', enclosure })
+      for (let i = 1; i < ENCLOSURE_UPGRADES[enclosure].length; i++)
+        await room.turn('alice', { type: 'upgrade-enclosure', enclosure })
     let now = BASE_TIME
     for (const [round, batch] of ANIMAL_BATCHES.entries())
       now = await raiseBatch(room, batch, now, round === 0)

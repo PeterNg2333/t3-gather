@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import type { ViewActivity } from '@/shared/helpers/view-activity.helper.ts'
+import { ANIMAL_GROUNDING } from '@/plugins/games/qq-farm/scene/animal-sprites.catalog.ts'
 import { animalPresentation } from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
 import {
   createAnimalAnimator,
   type AnimatedAnimal,
-  type MediaQueryLike,
 } from '@/plugins/games/qq-farm/overlay/animal-animator.service.ts'
 import type { AnimalPoseTarget } from '@/plugins/games/qq-farm/overlay/animal-pose.helper.ts'
 
@@ -32,21 +32,11 @@ const createFakeButton = (): AnimalPoseTarget & {
 const createAnimatorHarness = () => {
   let nowMs = 1000
   let activity: ViewActivity = 'active'
-  let reducedMatches = false
   let heldTarget: HTMLElement | null = null
   let nextFrameId = 1
   const scheduled = new Map<number, FrameRequestCallback>()
   const activityListeners = new Set<(next: ViewActivity) => void>()
-  const mediaListeners = new Set<() => void>()
   let hoverDisposed = 0
-
-  const mediaQuery: MediaQueryLike = {
-    get matches() {
-      return reducedMatches
-    },
-    addEventListener: (_type, listener) => mediaListeners.add(listener),
-    removeEventListener: (_type, listener) => mediaListeners.delete(listener),
-  }
 
   const animator = createAnimalAnimator({
     now: () => nowMs,
@@ -66,7 +56,6 @@ const createAnimatorHarness = () => {
       }
     },
     readActivity: () => activity,
-    matchReducedMotion: () => mediaQuery,
     createHoverHold: () => ({
       heldElement: () => heldTarget,
       dispose: () => {
@@ -84,11 +73,6 @@ const createAnimatorHarness = () => {
     }
   }
 
-  const setReducedMotion = (next: boolean): void => {
-    reducedMatches = next
-    for (const listener of mediaListeners) listener()
-  }
-
   const setActivity = (next: ViewActivity): void => {
     activity = next
     for (const listener of activityListeners) listener(next)
@@ -97,14 +81,12 @@ const createAnimatorHarness = () => {
   return {
     animator,
     stepFrame,
-    setReducedMotion,
     setActivity,
     setHeld: (target: HTMLElement | null) => {
       heldTarget = target
     },
     pendingFrames: () => scheduled.size,
     hoverDisposed: () => hoverDisposed,
-    mediaListenerCount: () => mediaListeners.size,
     activityListenerCount: () => activityListeners.size,
   }
 }
@@ -142,7 +124,6 @@ describe('AnimalAnimator', () => {
     expect(harness.pendingFrames()).toBe(0)
     detach()
     expect(harness.hoverDisposed()).toBe(1)
-    expect(harness.mediaListenerCount()).toBe(0)
     expect(harness.activityListenerCount()).toBe(0)
   })
 
@@ -174,7 +155,7 @@ describe('AnimalAnimator', () => {
     unbind2()
   })
 
-  test('pauses under reduced motion, hover hold, dragging, and hidden view activity', () => {
+  test('pauses under hover hold, dragging, and hidden view activity', () => {
     const harness = createAnimatorHarness()
     const button = createFakeButton()
     const world = {} as HTMLDivElement
@@ -193,14 +174,6 @@ describe('AnimalAnimator', () => {
     expect(button.dataset.animationState).toBe('paused')
     harness.setHeld(null)
 
-    harness.setReducedMotion(true)
-    expect(button.dataset.animationState).toBe('paused')
-    expect(button.dataset.frame).toBe('0')
-    expect(harness.pendingFrames()).toBe(0)
-
-    harness.setReducedMotion(false)
-    expect(harness.pendingFrames()).toBe(1)
-
     harness.setActivity('hidden')
     expect(button.dataset.animationState).toBe('paused')
     expect(harness.pendingFrames()).toBe(0)
@@ -210,6 +183,31 @@ describe('AnimalAnimator', () => {
 
     detach()
     unbind()
+  })
+
+  test('keeps walking when the system asks for reduced motion', () => {
+    const query = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }
+    vi.stubGlobal('window', { matchMedia: () => query })
+    const harness = createAnimatorHarness()
+    const button = createFakeButton()
+    const unbind = harness.animator.bindElement('a-0', button)
+    const detach = harness.animator.attach({} as HTMLDivElement)
+    harness.animator.sync([sampleAnimal()])
+
+    const positions = new Set<string>()
+    const frames = new Set<string | undefined>()
+    for (let step = 0; step < 60; step += 1) {
+      harness.stepFrame(200)
+      positions.add(button.style.translate)
+      frames.add(button.dataset.frame)
+    }
+    expect(harness.pendingFrames()).toBe(1)
+    expect(positions.size).toBeGreaterThan(10)
+    expect(frames.size).toBeGreaterThan(2)
+
+    detach()
+    unbind()
+    vi.unstubAllGlobals()
   })
 
   test('renders resting state on the action sheet when animal is unfed', () => {
@@ -223,6 +221,10 @@ describe('AnimalAnimator', () => {
 
     expect(button.dataset.animationState).toBe('resting')
     expect(button.dataset.animationSheet).toBe('action')
+    const pose = Number(button.properties.get('--animal-action-pose'))
+    expect(button.properties.get('--animal-action-foot')).toBe(
+      `${(ANIMAL_GROUNDING.cow.actionFeet[pose] * 100).toFixed(1)}%`,
+    )
 
     detach()
     unbind()

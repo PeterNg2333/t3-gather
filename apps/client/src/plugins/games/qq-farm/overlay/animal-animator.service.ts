@@ -7,7 +7,6 @@ import {
 import {
   advanceAnimalTime,
   animalAnimation,
-  reducedMotionPose,
   restingAnimalPose,
   type AnimalAnimation,
   type AnimalMotion,
@@ -34,19 +33,12 @@ interface AnimationActor extends AnimatedAnimal {
   painted?: AnimalAnimation
 }
 
-interface MediaQueryLike {
-  readonly matches: boolean
-  addEventListener(type: 'change', listener: () => void): void
-  removeEventListener(type: 'change', listener: () => void): void
-}
-
 interface AnimalAnimatorDeps {
   now(): number
   requestFrame(callback: FrameRequestCallback): number
   cancelFrame(handle: number): void
   observeActivity(listener: (activity: ViewActivity) => void): Dispose
   readActivity(): ViewActivity
-  matchReducedMotion(): MediaQueryLike
   createHoverHold(world: EventTarget): HoverHoldTracker
 }
 
@@ -58,7 +50,6 @@ const defaultDeps = (): AnimalAnimatorDeps => ({
   cancelFrame: (handle) => window.cancelAnimationFrame(handle),
   observeActivity: (listener) => observeViewActivity(listener),
   readActivity: () => readViewActivity(),
-  matchReducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)'),
   createHoverHold: (world) => createHoverHoldTracker(world),
 })
 
@@ -116,7 +107,6 @@ class AnimalAnimator {
   private world: HTMLDivElement | null = null
   private frame: number | null = null
   private previousTime = 0
-  private reducedMotionQuery: MediaQueryLike | null = null
   private hoverHold: HoverHoldTracker | null = null
   private detachEnvironment: (() => void) | null = null
 
@@ -147,21 +137,15 @@ class AnimalAnimator {
   attach(world: HTMLDivElement): () => void {
     this.detach()
     this.world = world
-    const reduced = this.deps.matchReducedMotion()
-    this.reducedMotionQuery = reduced
     const hoverHold = this.deps.createHoverHold(world)
     this.hoverHold = hoverHold
-    const onEnvironmentChange = (): void => this.resume()
-    reduced.addEventListener('change', onEnvironmentChange)
     this.reconcileAll()
-    const stopActivity = this.deps.observeActivity(onEnvironmentChange)
+    const stopActivity = this.deps.observeActivity(() => this.resume())
     const cleanup = (): void => {
       if (this.world !== world) return
       this.cancelPendingFrame()
-      reduced.removeEventListener('change', onEnvironmentChange)
       hoverHold.dispose()
       stopActivity()
-      this.reducedMotionQuery = null
       this.hoverHold = null
       this.world = null
       this.detachEnvironment = null
@@ -254,12 +238,8 @@ class AnimalAnimator {
     }
   }
 
-  private isReducedMotion(): boolean {
-    return this.reducedMotionQuery?.matches === true
-  }
-
   private shouldTick(): boolean {
-    return this.actors.size > 0 && this.deps.readActivity() === 'active' && !this.isReducedMotion()
+    return this.actors.size > 0 && this.deps.readActivity() === 'active'
   }
 
   private cancelPendingFrame(): void {
@@ -295,8 +275,7 @@ class AnimalAnimator {
   }
 
   private paint(deltaMs: number): void {
-    const reduced = this.isReducedMotion()
-    const frozen = reduced || this.deps.readActivity() !== 'active'
+    const frozen = this.deps.readActivity() !== 'active'
     const held = this.hoverHold?.heldElement(this.deps.now()) ?? null
     for (const actor of this.actors.values()) {
       const dragged = this.dragging.has(actor.id) || Boolean(actor.button.dataset.dragging)
@@ -309,9 +288,8 @@ class AnimalAnimator {
       } else if (!stopped) {
         actor.pose = animalAnimation(actor.motion, actor.elapsedMs)
       }
-      const pose = reduced ? reducedMotionPose(actor.motion, resting) : actor.pose
-      const state = resolveAnimationState(stopped, resting, pose)
-      actor.painted = paintAnimalPose(actor.button, actor.motion, pose, state, actor.painted)
+      const state = resolveAnimationState(stopped, resting, actor.pose)
+      actor.painted = paintAnimalPose(actor.button, actor.motion, actor.pose, state, actor.painted)
     }
   }
 }
@@ -320,4 +298,4 @@ const createAnimalAnimator = (deps?: Partial<AnimalAnimatorDeps>): AnimalAnimato
   new AnimalAnimator(deps)
 
 export { AnimalAnimator, createAnimalAnimator }
-export type { AnimatedAnimal, AnimalAnimatorDeps, AnimalRefCallback, MediaQueryLike }
+export type { AnimatedAnimal, AnimalAnimatorDeps, AnimalRefCallback }

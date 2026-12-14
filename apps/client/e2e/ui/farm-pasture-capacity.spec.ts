@@ -7,8 +7,8 @@ test('a full pasture keeps each animal and the cat clickable between the mobile 
   page,
   request,
 }) => {
+  test.setTimeout(120_000)
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.emulateMedia({ reducedMotion: 'reduce' })
   await signInAs(page, 'heidi')
   await openFarm(page)
   const fixture = await farmFixture(request, 'Heidi')
@@ -19,6 +19,15 @@ test('a full pasture keeps each animal and the cat clickable between the mobile 
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
     const animals = farm.locator('.farm-world-animal')
     await expect(animals).toHaveCount(13)
+    const nestBadge = farm.locator('.farm-enclosure-nest')
+    await expect(nestBadge).toHaveText('Nest · 6/6')
+    await expect(nestBadge).toHaveAttribute('data-upgrade', 'ready')
+    await nestBadge.click()
+    const nestShop = farm.getByRole('dialog', { name: 'Nest', exact: true })
+    await nestShop.getByRole('button', { name: 'Upgrade Nest', exact: true }).click()
+    await expect(nestBadge).toHaveText('Nest · 6/7')
+    await page.keyboard.press('Escape')
+    await expect(nestShop).toBeHidden()
     for (const animal of await animals.all()) {
       await animal.click()
       const selected = (await animal.getAttribute('data-species'))

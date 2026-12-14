@@ -59,8 +59,8 @@ const maxedPlayer = (seat: number): PlayerFarm => {
   Object.assign(stock, {
     cow: true,
     cat: true,
-    nestLevel: 3,
-    penLevel: 3,
+    nestLevel: 7,
+    penLevel: 7,
     fodder: 1000,
     poop: 999,
     animalSeq: 999999,
@@ -77,7 +77,7 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     casts: 1_000_000,
   })
   stock.decorations = [...DECORATION_IDS]
-  stock.animals = ANIMAL_IDS.slice(0, 12).map((species, index) => ({
+  stock.animals = [...ANIMAL_IDS, 'chicken' as const, 'cow' as const].map((species, index) => ({
     id: 'a-' + (999980 + index),
     species,
     enclosure: ANIMAL_CATALOG[species].enclosure,

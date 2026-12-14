@@ -6,9 +6,11 @@ import {
   ANIMAL_CATALOG,
   ANIMAL_IDS,
   BYPRODUCT_IDS,
+  ENCLOSURE_UPGRADES,
   FODDER_SCALE,
   FODDER_UNIT,
   LEGACY_ANIMAL_TIMES,
+  PASTURE_LIMITS,
 } from './pasture.catalog.ts'
 import { FISH_IDS } from './pond.catalog.ts'
 import {
@@ -124,8 +126,8 @@ const LEGACY_PRODUCTION_SHAPE = {
 }
 
 const OVERHAUL_PRODUCTION_SHAPE = {
-  nestLevel: z.optional(nonNegInt(3).check(z.gte(1))),
-  penLevel: z.optional(nonNegInt(3).check(z.gte(1))),
+  nestLevel: z.optional(nonNegInt(ENCLOSURE_UPGRADES.nest.length).check(z.gte(1))),
+  penLevel: z.optional(nonNegInt(ENCLOSURE_UPGRADES.pen.length).check(z.gte(1))),
   fodder: z.optional(nonNegInt(1000)),
   fodderUsed: z.optional(nonNegInt(FODDER_UNIT - 1)),
   fodderScale: z.optional(z.literal(FODDER_SCALE)),
@@ -133,7 +135,7 @@ const OVERHAUL_PRODUCTION_SHAPE = {
   poop: z.optional(stockInt),
   poopClearedAt: z.optional(timestampInt),
   mosquitoClearedAt: z.optional(timestampInt),
-  animals: z.optional(z.array(AnimalSlotSchema).check(z.maxLength(12))),
+  animals: z.optional(z.array(AnimalSlotSchema).check(z.maxLength(PASTURE_LIMITS.animals))),
   animalSeq: z.optional(timestampInt),
   byproducts: z.optional(z.partialRecord(z.enum(BYPRODUCT_IDS), stockInt)),
   machines: z.optional(z.array(MachineSlotSchema).check(z.maxLength(6))),
@@ -166,10 +168,12 @@ const isValidProduction = (value: z.infer<typeof FarmProductionFieldsSchema>): b
   const animals = value.animals ?? []
   const machines = value.machines ?? []
   const pond = value.pondSlots ?? []
+  const nestCapacity = ENCLOSURE_UPGRADES.nest[(value.nestLevel ?? 1) - 1]?.slots ?? 0
+  const penCapacity = ENCLOSURE_UPGRADES.pen[(value.penLevel ?? 1) - 1]?.slots ?? 0
   const validAnimals =
     new Set(animals.map((entry) => entry.id)).size === animals.length &&
-    animals.filter((entry) => entry.enclosure === 'nest').length <= (value.nestLevel ?? 1) * 2 &&
-    animals.filter((entry) => entry.enclosure === 'pen').length <= (value.penLevel ?? 1) * 2
+    animals.filter((entry) => entry.enclosure === 'nest').length <= nestCapacity &&
+    animals.filter((entry) => entry.enclosure === 'pen').length <= penCapacity
   const validMachines =
     new Set(machines.map((entry) => entry.slot)).size === machines.length &&
     machines.every((entry) => entry.slot < value.workshop)

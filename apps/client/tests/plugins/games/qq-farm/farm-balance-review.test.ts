@@ -10,7 +10,6 @@ import { WORKSHOP_UPGRADES } from '@/plugins/games/qq-farm/model/workshop.catalo
 import { animalPresentation } from '@/plugins/games/qq-farm/scene/farm-world.helper.ts'
 import {
   animalAnimation,
-  reducedMotionPose,
   restingAnimalPose,
 } from '@/plugins/games/qq-farm/scene/animal-animation.helper.ts'
 import { FarmPastureView } from '@/plugins/games/qq-farm/overlay/FarmPastureView.tsx'
@@ -78,26 +77,11 @@ describe('hungry animals rest instead of freezing', () => {
     expect(restingAnimalPose(walking, 1200).lift).toBeLessThan(-1)
   })
 
-  test('reduced motion keeps animals still, lying down only while hungry', () => {
-    const motion = animalPresentation('cow', 'cow-1', { x: 300, y: 300 })
-    const still = animalAnimation(motion, 0)
-    expect(reducedMotionPose(motion, false)).toMatchObject({
-      x: still.x,
-      y: still.y,
-      frame: 0,
-      sheet: 'walk',
-      tilt: 0,
-      lift: 0,
-    })
-    expect(reducedMotionPose(motion, true)).toMatchObject({
-      x: still.x,
-      y: still.y,
-      state: 'sleep',
-      sheet: 'action',
-      actionPose: 1,
-      tilt: 0,
-      lift: 0,
-    })
+  test('well-fed animals keep roaming across their route instead of locking to origin', () => {
+    const motion = animalPresentation('cow', 'cow-1', { x: 560, y: 520 })
+    const start = animalAnimation(motion, 0)
+    const mid = animalAnimation(motion, motion.duration * 250)
+    expect(Math.hypot(mid.x - start.x, mid.y - start.y)).toBeGreaterThan(80)
   })
 
   test('a hungry animal shows the sad-face badge and a resting label', () => {

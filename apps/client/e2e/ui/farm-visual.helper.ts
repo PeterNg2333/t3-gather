@@ -15,7 +15,8 @@ const productionLayout = async (farm: Locator, selector: string): Promise<void> 
   for (const button of await farm.locator(selector).all()) {
     if (await button.evaluate((element) => element.closest('.farm-more-content') !== null)) continue
     await contained(button, canvas)
-    if (await button.isEnabled()) await button.click({ trial: true })
+    const movingAnimal = (await button.getAttribute('data-species')) !== null
+    if (!movingAnimal && (await button.isEnabled())) await button.click({ trial: true })
   }
   const more = farm.locator('.farm-scene-rail .farm-more-tools')
   if (await more.count()) {

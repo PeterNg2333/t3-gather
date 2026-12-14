@@ -7,6 +7,7 @@ import {
   normalizeRoomState,
 } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
 import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
+import { splitFarmPart } from '@/plugins/games/qq-farm/model/sync.helper.ts'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 import { maxedPlayer, maxedRoom } from './farm-capacity.fixture.ts'
@@ -199,12 +200,16 @@ describe('v1 production save preservation', () => {
     expect(Object.values(state.players)).toHaveLength(50)
     for (const farm of Object.values(state.players)) {
       expect(farm.plots).toHaveLength(18)
-      expect(farm.production!.animals).toHaveLength(12)
+      expect(farm.production!.animals).toHaveLength(20)
       expect(farm.production!.machines).toHaveLength(6)
       expect(farm.production!.pondSlots).toHaveLength(6)
       expect(farm.production!.orderGenerations).toHaveLength(3)
       expect(farm.log).toHaveLength(20)
     }
+    const partBytes = new TextEncoder().encode(
+      JSON.stringify(splitFarmPart(Object.values(state.players)[0]).state),
+    ).byteLength
+    expect(partBytes).toBeLessThan(65_536)
     const document = {
       gameId: 'qq-farm',
       roomId: 'team-farm',
@@ -227,7 +232,7 @@ describe('v1 production save preservation', () => {
         storedBytes +
         ' bytes; source https://firebase.google.com/docs/firestore/storage-size',
     )
-    expect(bytes).toBeLessThan(900_000)
+    expect(bytes).toBeLessThan(1_000_000)
     expect(storedBytes).toBeLessThan(1_048_576 - 32_768)
   })
 })

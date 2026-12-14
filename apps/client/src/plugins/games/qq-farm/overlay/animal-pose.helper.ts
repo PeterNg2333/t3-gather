@@ -1,4 +1,5 @@
 import type { AnimalAnimation, AnimalMotion } from '../scene/animal-animation.helper.ts'
+import { ANIMAL_GROUNDING } from '../scene/animal-sprites.catalog.ts'
 
 interface AnimalPoseTarget {
   style: Pick<CSSStyleDeclaration, 'translate' | 'zIndex' | 'setProperty'>
@@ -37,7 +38,9 @@ const paintAnimalPose = (
     target.dataset.frame = String(pose.frame)
   }
   if (previous?.actionPose !== pose.actionPose) {
+    const foot = ANIMAL_GROUNDING[motion.species].actionFeet[pose.actionPose] ?? 0
     target.style.setProperty('--animal-action-pose', String(pose.actionPose))
+    target.style.setProperty('--animal-action-foot', `${(foot * 100).toFixed(1)}%`)
   }
   if (previous?.tilt !== pose.tilt) {
     target.style.setProperty('--animal-tilt', `${pose.tilt.toFixed(2)}deg`)

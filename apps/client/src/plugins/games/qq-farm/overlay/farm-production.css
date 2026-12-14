@@ -307,11 +307,9 @@
   height: 100px;
   will-change: translate;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .farm-pasture-cat[data-owned='true']:not([aria-pressed='true']) > img {
-    transform-origin: 50% 95%;
-    animation: farm-cat-rest 4s ease-in-out infinite;
-  }
+.farm-pasture-cat[data-owned='true']:not([aria-pressed='true']) > img {
+  transform-origin: 50% 95%;
+  animation: farm-cat-rest 4s ease-in-out infinite;
 }
 @keyframes farm-cat-rest {
   30%,
@@ -463,7 +461,11 @@
   top: 0;
   left: 0;
 }
+.farm-canvas .farm-animal-sprite > img[data-animal-sheet='walk'] {
+  top: var(--animal-walk-foot, 0%);
+}
 .farm-canvas .farm-animal-sprite > img[data-animal-sheet='action'] {
+  top: var(--animal-action-foot, 0%);
   width: 400%;
   opacity: 0;
   transform: translateX(calc(var(--animal-action-pose, 0) * -25%));
@@ -492,6 +494,7 @@
   .farm-world-animal[data-selected='true']
   > .farm-animal-sprite
   > img[data-animal-sheet='action'] {
+  top: var(--animal-alert-foot, var(--animal-action-foot, 0%));
   transform: translateX(-75%);
 }
 .farm-canvas .farm-world-animal[data-species] > .farm-animal-sprite {
@@ -571,7 +574,7 @@
   place-items: center;
 }
 .farm-canvas .farm-world-animal[data-paused='true'][data-ready='false'] > .farm-small-bubble {
-  bottom: calc(var(--animal-size) * 0.72);
+  bottom: calc(var(--animal-size) * var(--animal-stage-scale, 1) * 0.72);
   display: grid;
   place-items: center;
   width: 34px;
@@ -595,11 +598,6 @@
   }
   50% {
     translate: 0 -3px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .farm-canvas .farm-world-animal[data-paused='true'] > .farm-small-bubble {
-    animation: none;
   }
 }
 .farm-canvas .farm-pasture-hazard[data-clearing='true'] {
@@ -752,19 +750,6 @@
     opacity: 0;
     scale: 1.1;
     translate: var(--spark-x, -40px) var(--spark-y, -45px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .farm-pasture-action-effect[data-reward] {
-    animation: farm-pasture-effect 700ms linear both;
-  }
-  .farm-canvas .farm-world-animal[data-ready='true'] > .farm-small-bubble,
-  .farm-canvas .farm-world-animal[data-stage='harvestable'] > .farm-small-bubble {
-    animation: none;
-  }
-  .farm-pasture-action-effect > img,
-  .farm-pasture-action-effect > i {
-    animation: none;
   }
 }
 .farm-ui .farm-world-machine {
@@ -1058,12 +1043,6 @@
 @keyframes farm-machine-work {
   50% {
     rotate: 1deg;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .farm-world-animal > img,
-  .farm-world-machine[data-state='running'] > img {
-    animation: none;
   }
 }
 .farm-chrome {
@@ -1944,17 +1923,6 @@
 }
 .farm-pond-school[data-moving='false'] i {
   animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .farm-pond-school i {
-    animation: none;
-  }
-  .farm-pond-swimmer:nth-child(odd) {
-    left: 30%;
-  }
-  .farm-pond-swimmer:nth-child(even) {
-    left: 70%;
-  }
 }
 .farm-fish-catalog {
   display: grid;

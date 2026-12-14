@@ -49,18 +49,19 @@ const rightWing = [
   front([0.51, 0.89], [1.24, 1.62], true),
 ]
 
+const panelClip = (panel: string, left: number, right: number): LobbyFloorChunk['clip'] => {
+  if (panel === 'center') return hall
+  if (panel === 'cap-right') return rightWing
+  return [wing([left, right]), front([left, right], undefined, true)]
+}
+
 const officeWall = (panel: string, x: number, w: number, left = 0, right = w): LobbyFloorChunk => ({
   asset: { asset: 'chunk-office-' + panel },
   x,
   y: 0.4,
   w,
   h: 13.4,
-  clip:
-    panel === 'center'
-      ? hall
-      : panel === 'cap-right'
-        ? rightWing
-        : [wing([left, right]), front([left, right], undefined, true)],
+  clip: panelClip(panel, left, right),
 })
 
 export { officeWall }
