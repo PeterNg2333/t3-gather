@@ -60,9 +60,9 @@ Tell your AI agent to respect these project limits:
    ```
 
 4. Test your feature in the browser using both `alice@example.com` (active account) and `legacy@team.example.com` (older save).
-5. Stop the emulators, then ask your AI agent to run `pnpm verify:feature <slug>` and inspect the screenshots in `.state/verify-screenshots/<slug>/`.
-6. If your machine does not have Java installed, ask your agent to run `pnpm verify:feature <slug> --allow-draft-ci`, push your branch, and open a **Draft PR**. Wait for CI to run E2E and post screenshots before marking the PR ready.
-7. Open your Pull Request against **`main`**. App PRs run full automated verification before merge.
+5. Ask your agent to run `pnpm verify:pr` for local checks.
+6. Open a draft Pull Request against **`main`**. GitHub Actions runs the emulator and browser tests for app changes.
+7. Review the results and applicable screenshots for the latest commit before marking the PR ready.
 8. For dev testing, keep this PR in Draft. Ask a maintainer to add the `preview` label for a 7-day staging preview.
 9. Test the latest preview before marking the PR ready. After new commits, test the updated preview again.
 10. Ask a maintainer to review and merge. Production releases first, then the dev baseline receives the same version when configured.
@@ -127,8 +127,8 @@ Do not write code yet.
 Read .agents/skills/gather-pr-gate/SKILL.md and .agents/skills/mc-verify-gather/SKILL.md now.
 1. Run `node scripts/checks/safety-check.mjs --base origin/main --strict-contributor`.
 2. Run `pnpm check:smells` and fix any readability, constant extraction, or boundary placement findings.
-3. Run `pnpm verify:feature <slug>` (or `--allow-draft-ci` if Java is unavailable locally) and show me the screenshots.
-4. Run `pnpm verify:pr:fast` (ensure manual emulators are stopped first).
+3. Run `pnpm verify:pr`. Do not run local E2E or ask me to enable it.
+4. List pending GitHub Actions checks. Review results and feature screenshots on the draft PR before marking it ready.
 5. Compare my original plain-language requirements against what actually works and passed tests.
 6. Show me a plain-language Gap Report (what works, what is partial or not built, and why) and ask me to confirm before opening the PR.
 7. Draft the completed Pull Request description using .github/PULL_REQUEST_TEMPLATE.md.

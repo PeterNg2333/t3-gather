@@ -7,6 +7,3 @@ if [ "${GATHER_CONTRIBUTOR_MODE:-0}" = "1" ]; then
 else
   pnpm verify:pr:fast
 fi
-
-echo "[t3-gather pre-push] Checking real-surface feature verification proof..."
-node scripts/checks/verification-gate.mjs --require-proof

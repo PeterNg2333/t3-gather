@@ -18,7 +18,6 @@ import { FAST_SUITES } from './test-inputs.ts'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const args = new Set(process.argv.slice(2))
-const fastMode = args.has('--fast')
 const strictContributor = args.has('--strict-contributor')
 const reuseEnabled = !args.has('--no-reuse')
 const baseRef = resolveDefaultBaseRef(repoRoot)
@@ -43,13 +42,6 @@ const diffSteps = [
     args: ['scripts/checks/verification-gate.mjs', '--base', baseRef],
   },
 ]
-
-const integrationSteps = fastMode
-  ? []
-  : [
-      { name: 'Firebase rules & emulator integration', command: 'pnpm', args: ['test:emulator'] },
-      { name: 'Playwright browser E2E', command: 'pnpm', args: ['test:e2e'] },
-    ]
 
 const suiteFingerprint = (suite) =>
   fingerprint(
@@ -131,18 +123,11 @@ for (const suite of failed ? [] : FAST_SUITES) {
   if (failed) break
 }
 
-for (const step of failed ? [] : integrationSteps) {
-  const result = runStep(step.name, step.command, step.args)
-  results.push(result)
-  failed = result.status === 'FAIL'
-  if (failed) break
-}
-
 if (passedSuites.length > 0) {
   recordPassedSuites(store, passedSuites)
 }
 
-console.log('\n=== PR Verification Summary ===')
+console.log('\n=== Local PR Verification Summary ===')
 for (const result of results) {
   console.log(`- [${result.status}] ${result.name} (${result.elapsedSec.toFixed(1)}s)`)
 }
@@ -151,3 +136,6 @@ if (failed) {
   console.error('\nVerification failed.')
   process.exit(1)
 }
+
+console.log('\nGitHub Actions handles emulator and browser E2E checks on app PRs to main.')
+console.log('Check the verify result for the latest PR commit before marking it ready.')

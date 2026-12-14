@@ -5,7 +5,8 @@ description: Verify drawn FX pictures, nearby aiming, bounded Firebase payloads,
 
 # Verify FX Pictures
 
-Run this skill for changes to pictures, aimed pieces, skill caches, or Firebase effect rules.
+Review GitHub Actions results for pictures, aimed pieces, skill caches, and Firebase effect rules.
+Run this local harness only when the user explicitly requests local E2E for this task. Do not prompt for it.
 Use Node 22.18+, Corepack, installed workspace dependencies, Java, and Playwright Chromium.
 Keep all writes in the `demo-t3-gather` emulators.
 
@@ -80,4 +81,4 @@ There is no history or body subscription. New revisions replace these caches.
 The payload tests measure JSON bytes, not TLS overhead or Firebase billing.
 RTDB rules cannot cast wildcard keys to numbers.
 Keep the explicit bounds for row indexes 8–15.
-Run `pnpm verify:pr` separately for the full regression suite.
+Run `pnpm verify:pr` for local checks. Confirm the full regression results in GitHub Actions.

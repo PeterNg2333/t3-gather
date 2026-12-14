@@ -20,11 +20,19 @@ Read only what your task needs:
 - **Respect Tier 1 vs. Tier 3 boundaries:** Keep scoped contributor edits in Tier 1 (`apps/client/src/plugins/{skins,games}/**`, plugin/UI tests, `apps/client/e2e/verification/**`, `docs/**`). If a task requires editing Tier 3 protected files (`apps/firestore/**`, `.github/**`, `.agents/**`, `.githooks/**`, `scripts/checks/**`, `kernel/`, `engine/`, `ui/`, `t3-link/`, manifests, configs), **stop and escalate to a technical maintainer**.
 - **File naming, layout, and code smells are enforced by code:** `pnpm check:safety`, `pnpm check:smells`, `pnpm check:verification`, and `pnpm lint` enforce `apps/client/src/` naming, `checkignore.json`, `dependency-cruiser` import rules, extracted constants (`constants.ts` / `*.catalog.ts`), readable function complexity, and Tier 1 verification contracts.
 
+# E2E Test Policy
+
+- Use GitHub Actions for browser E2E and Firebase emulator integration tests by default.
+- Run local E2E only when the user explicitly requests it for the current task. Never prompt for this exception.
+- This rule includes individual specs, retries, seeded feature checks, browser harnesses, and local runs against cloud targets.
+- A request to test, verify, push, or open a PR does not authorize local E2E.
+- If CI fails or stalls, inspect the remote run and report the problem. Do not fall back to local E2E.
+
 # Mandatory Pre-PR Gates
 
-Complete all four gates before pushing or marking a PR ready for review (see `.agents/skills/gather-pr-gate/SKILL.md` for details):
+Complete local checks and audits before pushing. Confirm CI results before marking the PR ready for review.
 
-1. **Fixed automated suite & real-surface proof:** Stop manual emulators, run `pnpm verify:feature <slug>` for affected Tier 1 features (or `--allow-draft-ci` for a Draft PR if Java is unavailable locally), then run `pnpm verify:pr` (`verify:pr:fast` for fast local iteration). Never add `.skip`, `.only`, `.fixme`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, or unapproved `eslint-disable`.
+1. **Local checks and CI evidence:** Run `pnpm verify:pr` locally. Open a draft PR against `main` for app changes. Check `verify` for the latest PR commit and inspect applicable feature screenshots. Never add `.skip`, `.only`, `.fixme`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, or unapproved `eslint-disable`.
 2. **Dangerous behaviors & code boundaries:** Verify zero XSS/eval/secret leaks, zero Spark quota or security rule regressions, full compatibility with older live production saves, and zero runtime boundary workarounds (no `window.*` globals or duplicated kernel state).
 3. **Edge cases:** Add tests covering zero/negative/max bounds, empty or legacy saves, concurrency/retries/reloads, listener cleanup, compact viewports, and rejected permissions.
 4. **Plain-language requirement vs. implementation gap check:** For non-technical teammates, clarify expectations in plain language before coding, report what works vs. any gap or simplification in plain language before opening a PR, prove every verified item with concrete test or emulator evidence, and fill out `.github/PULL_REQUEST_TEMPLATE.md`.

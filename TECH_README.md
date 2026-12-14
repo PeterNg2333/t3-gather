@@ -54,17 +54,11 @@ Requires **Node >= 22.16.0**, **pnpm 10** (`npm install -g pnpm`), and **Java 21
 
 ## Verification & Pre-PR Checks
 
-Stop manually running emulators before running the full suite (which starts and stops isolated emulator instances automatically):
+Run `pnpm verify:pr` locally. The `verify:pr:fast` alias runs the same checks.
+GitHub Actions runs emulator and browser tests on app PRs to `main`.
+Check the latest commit and applicable feature screenshots before review.
 
-```powershell
-# Full pre-PR verification (safety scan, script tests, typecheck, lint, format, unit, emulator, E2E, build)
-pnpm verify:pr
-
-# Fast inner-loop check (skips emulator & Playwright E2E)
-pnpm verify:pr:fast
-```
-
-Individual commands:
+Individual local commands
 
 ```powershell
 pnpm check:safety
@@ -73,15 +67,15 @@ pnpm check
 pnpm lint
 pnpm format:check
 pnpm test
-pnpm test:emulator
-pnpm test:e2e
 pnpm build
 pnpm start
 ```
 
 ## Cloud Verification
 
-After a `main` production deployment, save each real Google account once in Chrome and run the cloud smoke suite:
+Agents must run local E2E only when the user explicitly requests it for this task. Do not prompt for it.
+This includes `pnpm test:e2e`, seeded browser tests, and the following optional cloud checks.
+For an explicitly requested cloud check after deployment, save each account once in Chrome.
 
 ```powershell
 pnpm e2e:cloud:login personal

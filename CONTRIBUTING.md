@@ -1,6 +1,6 @@
 # Contributing to T3 Gather
 
-T3 Gather is designed so both engineers and **AI-assisted non-technical teammates** (designers, product managers, operations, game planners) can contribute features safely—provided every change stays within defined boundaries, runs against local Firebase emulators, and passes automated verification plus Pull Request review before merging into `main`.
+Engineers and AI-assisted teammates can contribute through Pull Requests. Keep changes within your tier and verify them before merging into `main`.
 
 ## 1. Contributor Tiers & Path Boundaries
 
@@ -44,15 +44,9 @@ Contributors never need production Firebase credentials, allowlists, or cloud ac
 
 ## 3. Mandatory Pre-Push & Pre-PR Verification
 
-Before pushing a branch or marking a PR ready for review, run the fixed verification workflow (see [AGENTS.md](AGENTS.md) for the full agent checklist):
-
-```powershell
-# Fast check during iteration
-pnpm verify:pr:fast
-
-# Full verification required before opening/merging a PR (stop manual emulators first)
-pnpm verify:pr
-```
+Run `pnpm verify:pr` before pushing. The `verify:pr:fast` alias runs the same local checks.
+GitHub Actions runs Firebase integration and Playwright tests on app PRs against `main`.
+Agents must run local E2E only when the user explicitly requests it. Do not ask for a local run.
 
 To enforce Tier 1 contributor path restrictions programmatically during local checks:
 
@@ -66,7 +60,7 @@ Never skip, disable, or weaken ESLint rules, `dependency-cruiser` rules, TypeScr
 
 ## 4. Pull Request & Review Process
 
-1. Push your feature branch and open a Pull Request against `main` using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+1. Push your feature branch and open a draft Pull Request against `main` using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 2. Fill out every section honestly:
    - **Requirements & Verification Evidence**: Show how each requested behavior was verified (automated test or real emulator run), not just assumed from reading code.
    - **Edge Cases Checked**: List boundary values, empty/legacy save compatibility, concurrency/reload behavior, and compact viewport checks.

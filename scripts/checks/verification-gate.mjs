@@ -316,7 +316,6 @@ const runVerificationGate = ({
   const contractFiles = listAllContracts(repoRoot)
   const violations = []
   const validContracts = []
-  const notices = []
 
   for (const relPath of contractFiles) {
     const checked = validateContractFile(repoRoot, relPath)
@@ -423,18 +422,20 @@ const runVerificationGate = ({
         violations.push({
           file: PROOF_PATH_REL,
           rule: 'missing-real-surface-proof',
-          message: `Missing local real-surface verification proof for "${contract.featureId}". Run \`pnpm verify:feature ${contract.featureId}\` before pushing.`,
+          message: `Missing local real-surface verification proof for "${contract.featureId}".`,
         })
       } else if (entry.treeHash !== currentHash) {
         violations.push({
           file: PROOF_PATH_REL,
           rule: 'stale-real-surface-proof',
-          message: `Verification proof for "${contract.featureId}" is stale after recent edits. Re-run \`pnpm verify:feature ${contract.featureId}\` before pushing.`,
+          message: `Verification proof for "${contract.featureId}" is stale after recent edits.`,
         })
       } else if (entry.mode === 'ci-draft-pending') {
-        notices.push(
-          `Feature "${contract.featureId}" uses ci-draft-pending proof (no local Java). Open a Draft PR and confirm CI E2E + screenshots before marking Ready for Review.`,
-        )
+        violations.push({
+          file: PROOF_PATH_REL,
+          rule: 'missing-real-surface-proof',
+          message: `Pending CI for "${contract.featureId}" does not prove that E2E passed.`,
+        })
       }
     }
   }
@@ -465,12 +466,11 @@ const runVerificationGate = ({
     affectedFeatures: [...affectedFeatures.keys()],
     affectedSpecs: [...affectedFeatures.values()].map((item) => item.contract.verification.e2eSpec),
     driftWarnings,
-    notices,
     violations,
   }
 }
 
-const printAgentGuidance = (violations, affectedFeatures) => {
+const printAgentGuidance = (violations) => {
   const rules = new Set(violations.map((item) => item.rule))
   if (rules.has('missing-verification-contract')) {
     console.error('\n[AGENT ACTION REQUIRED: CREATE VERIFICATION CONTRACT]')
@@ -483,7 +483,7 @@ const printAgentGuidance = (violations, affectedFeatures) => {
     console.error(
       '3. Add apps/client/e2e/verification/<slug>.verify.json and apps/client/e2e/ui/<slug>.spec.ts.',
     )
-    console.error('4. Run `pnpm verify:feature <slug>` and inspect the screenshots with the contributor.')
+    console.error('4. Inspect the GitHub Actions screenshots with the contributor before review.')
   }
   if (rules.has('e2e-assertion-weakened')) {
     console.error('\n[AGENT ACTION REQUIRED: MAINTAIN VERIFICATION DRIFT CHECK]')
@@ -494,13 +494,7 @@ const printAgentGuidance = (violations, affectedFeatures) => {
     )
   }
   if (rules.has('missing-real-surface-proof') || rules.has('stale-real-surface-proof')) {
-    const target = affectedFeatures[0] ?? '<slug>'
-    console.error('\n[AGENT ACTION REQUIRED: REAL-SURFACE PROOF BEFORE PUSH]')
-    console.error(`Run \`pnpm verify:feature ${target}\` to exercise the real browser UI against the seeded emulator.`)
-    console.error(
-      `If Java is unavailable locally, run \`pnpm verify:feature ${target} --allow-draft-ci\` and open a Draft PR so CI runs E2E and posts screenshots.`,
-    )
-    console.error('Do NOT bypass git hooks with --no-verify.')
+    console.error('Local proof is optional. Check seeded E2E and screenshots on the PR in GitHub Actions.')
   }
 }
 
@@ -551,16 +545,12 @@ if (isDirectExecution) {
     process.exit(0)
   }
 
-  for (const notice of result.notices) {
-    console.warn(`[NOTICE] ${notice}`)
-  }
-
   if (result.violations.length > 0) {
     console.error(`Verification gate failed with ${result.violations.length} violation(s):`)
     for (const violation of result.violations) {
       console.error(`  [${violation.rule}] ${violation.file} — ${violation.message}`)
     }
-    printAgentGuidance(result.violations, result.affectedFeatures)
+    printAgentGuidance(result.violations)
     process.exit(1)
   }
 

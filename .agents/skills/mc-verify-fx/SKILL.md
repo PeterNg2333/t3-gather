@@ -12,7 +12,7 @@ Run this skill after any change to `apps/client/src/plugins/lobby/{fx,skill,aren
 
 ## 1. Real Application Surfaces and Isolation
 
-- **Browser + Firebase Emulators:** Vite client (`http://127.0.0.1:5174`) connected to `demo-t3-gather` local emulators (Auth `9099`, Firestore `8080`, RTDB `9000`). Stop manually started emulators before running automated suites.
+- **Browser + Firebase Emulators:** Vite client (`http://127.0.0.1:5174`) connected to `demo-t3-gather` local emulators (Auth `9099`, Firestore `8080`, RTDB `9000`). Use GitHub Actions for emulator and browser tests.
 - **Local T3 Link Helper (`apps/t3-link/`):** Node 22.18+ TypeScript HTTP host bound to `127.0.0.1:17879` with a strongly typed CLI simulator (`apps/t3-link/simulation/t3-cli.simulator.ts`) and optional `--live` mode against an installed local `t3` CLI.
 - **Data isolation:** All automated runs target `demo-t3-gather` or loopback HTTP ports (`0` / `17879`). No production Firebase writes occur.
 
@@ -50,18 +50,8 @@ Run this skill after any change to `apps/client/src/plugins/lobby/{fx,skill,aren
    pnpm --filter @t3-gather/client exec vitest run --project unit tests/shared/lobby tests/plugins/lobby tests/plugins/t3-link
    ```
 
-3. **Firebase rules & RTDB/Firestore emulator integration:**
-
-   ```powershell
-   pnpm test:emulator
-   ```
-
-4. **Real browser E2E (`fx-commands` and `arena`):**
-
-   ```powershell
-   pnpm --filter @t3-gather/firestore rules:build:emulator
-   pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "pnpm --filter @t3-gather/client exec playwright test e2e/ui/fx-commands.spec.ts e2e/ui/arena.spec.ts"
-   ```
+3. Review the GitHub Actions emulator job and browser shards for `fx-commands` and `arena`.
+   Run local E2E only if the user explicitly requests it for this task. Do not ask for an exception.
 
 ## 4. Controlled Failing-Case Check
 
@@ -74,7 +64,7 @@ Before trusting a modified check, verify at least one controlled failing case fa
 
 ## 5. Maintain Verification (`$mc-maintain-verification`)
 
-For picture changes, run the isolated harness in [mc-verify-fx-pictures](../mc-verify-fx-pictures/SKILL.md).
+For explicitly requested local picture E2E, use the isolated harness in [mc-verify-fx-pictures](../mc-verify-fx-pictures/SKILL.md).
 This harness also runs the existing command E2E and cache checks.
 It verifies separate skill effects and visuals through real browser network requests.
 Teammate casts must not read Firestore skill documents.
@@ -84,6 +74,6 @@ Live model output requires the separate `--live` command above.
 
 When covered files change:
 
-1. Run the existing checks above before editing any test assertions.
+1. Review the existing checks and CI evidence before editing test assertions.
 2. Record each check as **in sync**, **updated** (expected behavior intentionally changed), **bug** (product regression—fix product code), or **blocked** (missing local Java/T3 environment).
-3. Update `apps/client/e2e/verification/fx-commands.verify.json` when intentional behavior changes, and re-run all affected suites to confirm pass counts.
+3. Update `apps/client/e2e/verification/fx-commands.verify.json` when intentional behavior changes, and confirm pass counts in GitHub Actions.
