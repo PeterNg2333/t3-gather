@@ -71,12 +71,24 @@
           },
           "auto-update": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "bug-report": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "office-hub": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "t3-link": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "games": {
             "/": {
               "personal-base": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": { "personal-base.css": {} }
+              },
+              "tomato-kingdom": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "scene": { "/": {} },
+                  "overlay": { "/": {} },
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  }
+                }
               },
               "texas-holdem": {
                 "$accepts": ["*.ts", "*.tsx"],

@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore'
 import { FIREBASE_EMULATOR } from '@/kernel/firebase/constants.ts'
 import { FirestoreAdapter } from '@/kernel/firebase/firestore.adapter.ts'
+import { OfficeAdapter } from '@/kernel/firebase/office.adapter.ts'
 import { PresenceAdapter } from '@/kernel/firebase/presence.adapter.ts'
 import { PersonalAppearanceAdapter } from '@/kernel/firebase/personal-appearance.adapter.ts'
 import { RelayAdapter } from '@/kernel/firebase/relay.adapter.ts'
@@ -38,6 +39,7 @@ interface DataServicesOptions {
 interface DataServices {
   data: FirestoreAdapter
   presence: PresenceAdapter
+  office: OfficeAdapter
   personalAppearance: PersonalAppearanceAdapter
   relay: RelayAdapter
   feeds: SharedFeedRegistry
@@ -79,6 +81,10 @@ const createDataServices = (handles: DataHandles, options: DataServicesOptions):
     tab: options.tab,
     feeds,
   })
+  const office = new OfficeAdapter(handles.database, {
+    uid: options.uid,
+    now: () => presence.now(),
+  })
   const data = new FirestoreAdapter(handles.firestore, {
     player: options.player,
     now: () => presence.now(),
@@ -90,7 +96,7 @@ const createDataServices = (handles: DataHandles, options: DataServicesOptions):
     options.content,
   )
   const relay = new RelayAdapter(handles.database, options.uid)
-  return { data, presence, personalAppearance, relay, feeds }
+  return { data, presence, office, personalAppearance, relay, feeds }
 }
 
 export { createDataServices, openDataHandles, purgeFirestore }

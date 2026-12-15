@@ -94,12 +94,14 @@ class SessionService implements Readable<SessionPort | null> {
       }
       this.active = services
       services.presence.start()
+      services.office.start()
       auth.setAccess('granted')
       const show = (): SessionPort => {
         const session: SessionPort = {
           me,
           data: services.data,
           presence: services.presence,
+          office: services.office,
           personalAppearance: services.personalAppearance,
           relay: services.relay,
           content,
@@ -194,6 +196,7 @@ class SessionService implements Readable<SessionPort | null> {
     } catch (error) {
       console.warn('Personal appearance cache cleanup failed', error)
     }
+    await active?.office.stop()
     await active?.presence.stop()
     if (purge)
       await this.options.client

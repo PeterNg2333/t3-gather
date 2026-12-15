@@ -62,7 +62,9 @@ const HD_OBJECT_KEYS = [
   'slot-holdem-tavern',
   'cottage-wood',
   'cottage-mushroom',
+  'cottage-tomato',
   'warp-signpost',
+  'ship-it-bell',
 ] as const
 const PIXEL_OBJECT_KEYS = [
   'desk-plain',

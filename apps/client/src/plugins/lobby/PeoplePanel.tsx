@@ -1,32 +1,30 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useRef, useSyncExternalStore } from 'react'
 import { Crosshair, MessageSquare, Sprout } from 'lucide-react'
-import type { KernelContext, Teammate } from '@/kernel/sdk.ts'
+import type { KernelContext, OfficeSnapshot, Teammate } from '@/kernel/sdk.ts'
+import { EMPTY_OFFICE_SNAPSHOT } from '@/shared/data/office.dto.ts'
+import { activeCrownUid, formatDeskSign } from '@/shared/helpers/office.helper.ts'
 import type { LobbyService } from './lobby.service.ts'
 import { computeVisibleActionCount, formatMemberStatus } from './people-row.helper.ts'
+import { useElementWidth } from './people-row.hooks.ts'
 import { PeopleRowActions, type TeammateAction } from './PeopleRowActions.tsx'
+
+const EMPTY_SUBSCRIBE = () => () => {}
+const getEmptyOfficeSnapshot = (): OfficeSnapshot => EMPTY_OFFICE_SNAPSHOT
 
 interface PeopleProps {
   ctx: KernelContext
   lobby: LobbyService
 }
 
-const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate }) => {
-  const rowRef = useRef<HTMLElement>(null)
-  const [rowWidth, setRowWidth] = useState(0)
+interface TeammateRowProps extends PeopleProps {
+  member: Teammate
+  hasCrown: boolean
+  deskSign: { emoji: string; text: string } | null
+}
 
-  useEffect(() => {
-    const element = rowRef.current
-    if (!element) return
-    const updateWidth = () => {
-      const next = Math.round(element.getBoundingClientRect().width)
-      setRowWidth((current) => (current === next ? current : next))
-    }
-    updateWidth()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(updateWidth)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
+const TeammateRow = ({ ctx, lobby, member, hasCrown, deskSign }: TeammateRowProps) => {
+  const rowRef = useRef<HTMLElement>(null)
+  const rowWidth = useElementWidth(rowRef)
 
   const games = ctx.host.getState().games
   const farm = games['qq-farm']
@@ -68,6 +66,8 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
     totalActions: actions.length,
     hasAvatar: !member.appearanceRef && Boolean(member.avatar.customImageUrl),
     hasT3Badge: Boolean(member.t3Active),
+    hasCrown,
+    hasDeskSign: Boolean(deskSign),
   })
 
   return (
@@ -76,7 +76,7 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
       aria-label={member.displayName}
       className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
         {!member.appearanceRef && member.avatar.customImageUrl && (
           <img
             src={member.avatar.customImageUrl}
@@ -93,6 +93,24 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
         <span title={displayLabel} className="truncate text-sm font-medium">
           {displayLabel}
         </span>
+        {hasCrown && (
+          <span
+            title="Roulette winner"
+            aria-label="Roulette winner"
+            className="shrink-0 text-xs leading-none"
+          >
+            👑
+          </span>
+        )}
+        {deskSign && (
+          <span
+            title={`${deskSign.emoji} ${deskSign.text}`}
+            aria-label={`Desk sign: ${deskSign.text}`}
+            className="max-w-[35%] min-w-0 shrink truncate whitespace-nowrap rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] leading-tight font-medium text-amber-200"
+          >
+            {deskSign.emoji} {deskSign.text}
+          </span>
+        )}
         {member.statusText && (
           <span
             aria-label={`${member.displayName}'s personal status`}
@@ -118,6 +136,15 @@ const TeammateRow = ({ ctx, lobby, member }: PeopleProps & { member: Teammate })
 
 const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
   const team = useSyncExternalStore(ctx.team.subscribe, ctx.team.get)
+  const session = useSyncExternalStore(ctx.session.subscribe, ctx.session.get)
+  const officeSnapshot = useSyncExternalStore(
+    session?.office ? session.office.snapshot.subscribe : EMPTY_SUBSCRIBE,
+    session?.office ? session.office.snapshot.get : getEmptyOfficeSnapshot,
+  )
+  const crownUid = activeCrownUid(
+    officeSnapshot.roulette,
+    session?.presence.now() ?? officeSnapshot.roulette?.startedAt ?? 0,
+  )
   return (
     <section
       aria-label="People"
@@ -129,7 +156,13 @@ const PeoplePanel = ({ ctx, lobby }: PeopleProps) => {
       <ul className="flex flex-col gap-2">
         {team.map((member) => (
           <li key={member.uid}>
-            <TeammateRow ctx={ctx} lobby={lobby} member={member} />
+            <TeammateRow
+              ctx={ctx}
+              lobby={lobby}
+              member={member}
+              hasCrown={crownUid === member.uid}
+              deskSign={formatDeskSign(officeSnapshot.deskSigns[member.uid])}
+            />
           </li>
         ))}
       </ul>
