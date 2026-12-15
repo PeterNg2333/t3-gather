@@ -56,6 +56,10 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
         damage: (uid, label, reduced) => this.showDamage(uid, label, reduced),
         badges: (uid, badges) => this.showBadges(uid, badges),
         effect: (spec, at, options) => this.playEffect(spec, at, options),
+        confetti: (point) => this.playConfetti(point),
+        floatingBadge: (entityId, text, color) => this.playFloatingBadge(entityId, text, color),
+        setFootVoteZones: (active) => this.setFootVoteZones(active),
+        setPortalBadges: (badges) => this.setPortalBadges(badges),
       })
     }
   }

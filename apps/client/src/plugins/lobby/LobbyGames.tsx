@@ -7,7 +7,7 @@ const LAUNCH_BUTTON =
 const GAME_DIALOG =
   'pointer-events-auto fixed inset-0 m-auto max-h-[calc(100dvh-24px)] w-[min(400px,calc(100vw-24px))] max-w-none overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-[#10232b]/95 p-0 text-white shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-[2px]'
 const GAME_TILE =
-  'flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.07] p-2 text-sm leading-tight font-medium transition-colors hover:border-teal-200/50 hover:bg-teal-700/50 focus-visible:outline-2 focus-visible:outline-teal-200'
+  'flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-xl border border-white/10 bg-white/[0.07] px-2 py-1.5 text-xs leading-tight font-medium transition-colors hover:border-teal-200/50 hover:bg-teal-700/50 focus-visible:outline-2 focus-visible:outline-teal-200 sm:min-h-20 sm:gap-1 sm:p-2 sm:text-sm'
 
 const LobbyGames = ({ ctx }: { ctx: KernelContext }) => {
   const { host } = ctx
@@ -61,7 +61,7 @@ const LobbyGames = ({ ctx }: { ctx: KernelContext }) => {
                   host.launchGame(game.id, game.defaultRoomId)
                 }}
               >
-                <span className="text-2xl" aria-hidden>
+                <span className="text-lg leading-none sm:text-2xl" aria-hidden>
                   {game.icon}
                 </span>
                 {game.name}

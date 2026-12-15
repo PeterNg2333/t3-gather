@@ -1,4 +1,5 @@
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
+import { activeCrownUid, formatDeskSign } from '@/shared/helpers/office.helper.ts'
 import { LOBBY_CONFIG } from './constants.ts'
 import { RemoteMotion } from '@/engine/interpolation.ts'
 import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
@@ -14,6 +15,7 @@ import type {
   Dispose,
   GameActivityAction,
   KernelContext,
+  OfficeSnapshot,
   PositionSample,
   RosterEntry,
   SessionPort,
@@ -49,8 +51,13 @@ class LobbyEntities {
   private readonly detailStops = new Map<string, Dispose>()
   private visible: ReadonlySet<string> = new Set()
   private session: SessionPort | null = null
+  private officeSnapshot: OfficeSnapshot | null = null
 
   constructor(private readonly ctx: Pick<KernelContext, 'team'>) {}
+
+  setOfficeSnapshot(snapshot: OfficeSnapshot | null): void {
+    this.officeSnapshot = snapshot
+  }
 
   follow(session: SessionPort, onProjectile: (shot: ProjectileLaunch) => void): Dispose {
     this.session = session
@@ -130,12 +137,26 @@ class LobbyEntities {
     this.remote.clear()
     this.selfTransition = undefined
     this.bubbles.clear()
+    this.officeSnapshot = null
   }
 
   private selfFrame(arena: LobbySnapshot['arena'] | undefined, now: number, reduced: boolean) {
     const at = arena?.hp === 0 ? arena.respawnAt - ARENA.respawnMs : now
     this.selfTransition = arenaTransition(this.selfTransition, arena?.hp, at)
     return arenaFrame(this.selfTransition, now, reduced)
+  }
+
+  private resolveOfficeMeta(
+    activeOffice: OfficeSnapshot | null,
+    crownUid: string | null,
+    uid: string,
+  ): Pick<LobbyEntity, 'deskSign' | 'hasCrown'> {
+    if (!activeOffice) return {}
+    const deskSign = formatDeskSign(activeOffice.deskSigns[uid])
+    return {
+      ...(deskSign ? { deskSign } : {}),
+      ...(crownUid === uid ? { hasCrown: true } : {}),
+    }
   }
 
   current(
@@ -146,10 +167,14 @@ class LobbyEntities {
     action: LobbyEntity['action'],
     arena: LobbySnapshot['arena'] | undefined,
     reduced: boolean,
+    officeSnapshot?: OfficeSnapshot | null,
   ): LobbyEntity[] {
     this.bubbles.forEach((bubble, uid) => {
       if (bubble.until <= now) this.bubbles.delete(uid)
     })
+    const activeOffice = officeSnapshot !== undefined ? officeSnapshot : this.officeSnapshot
+    const crownUid = activeOffice ? activeCrownUid(activeOffice.roulette, now) : null
+    const officeMeta = (uid: string) => this.resolveOfficeMeta(activeOffice, crownUid, uid)
     const team = this.ctx.team.get()
     const self = team.find((member) => member.isSelf) ?? me
     const entities: LobbyEntity[] = [
@@ -166,59 +191,78 @@ class LobbyEntities {
         action,
         arena,
         arenaFrame: this.selfFrame(arena, now, reduced),
+        ...officeMeta(self.uid),
       },
     ]
     for (const member of team) {
       if (member.isSelf || !member.online) continue
-      if (member.location?.area === 'game') {
-        if (member.location.gameId === 'qq-farm') {
-          const slot = Array.from(member.uid).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6
-          const detail = this.details.get(member.uid)?.location
-          const activity =
-            detail?.area === 'game' &&
-            detail.gameId === member.location.gameId &&
-            detail.roomId === member.location.roomId
-              ? detail.activity
-              : undefined
-          const visual = activity && activity.until > now ? FARM_ACTIVITIES[activity.action] : null
-          entities.push({
-            id: member.uid,
-            spec: member.avatar,
-            appearanceRef: member.appearanceRef,
-            heightTiles: member.appearanceHeightTiles,
-            label: member.displayName,
-            motion: {
-              px: LOBBY_CONFIG.farmPresenceOrigin.x + (slot % 3),
-              py: LOBBY_CONFIG.farmPresenceOrigin.y + Math.floor(slot / 3),
-              facing: 'down',
-              moving: false,
-              frame: 0,
-            },
-            online: true,
-            action: visual?.action ?? 'farm',
-            bubble: visual?.bubble ?? '🌱 Farming',
-            gameActivity: { gameId: 'qq-farm', description: visual?.description ?? 'farming' },
-          })
-        }
-        continue
-      }
-      const remote = this.remote.get(member.uid)
-      if (!remote) continue
-      entities.push({
-        id: member.uid,
-        spec: member.avatar,
-        appearanceRef: member.appearanceRef,
-        heightTiles: member.appearanceHeightTiles,
-        label: member.displayName,
-        motion: remote.motion.update(deltaMs),
-        online: true,
-        bubble: this.bubbles.get(member.uid)?.text,
-        action: remote.action,
-        arena: remote.arena,
-        arenaFrame: arenaFrame(remote.transition, now, reduced),
-      })
+      const entity =
+        member.location?.area === 'game'
+          ? this.buildFarmEntity(member, now, officeMeta)
+          : this.buildRemoteEntity(member, deltaMs, now, reduced, officeMeta)
+      if (entity) entities.push(entity)
     }
     return entities
+  }
+
+  private buildFarmEntity(
+    member: ReturnType<KernelContext['team']['get']>[number],
+    now: number,
+    officeMeta: (uid: string) => Pick<LobbyEntity, 'deskSign' | 'hasCrown'>,
+  ): LobbyEntity | null {
+    if (member.location?.area !== 'game' || member.location.gameId !== 'qq-farm') return null
+    const slot = Array.from(member.uid).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6
+    const detail = this.details.get(member.uid)?.location
+    const matchesRoom =
+      detail?.area === 'game' &&
+      detail.gameId === member.location.gameId &&
+      detail.roomId === member.location.roomId
+    const activity = matchesRoom ? detail.activity : undefined
+    const visual = activity && activity.until > now ? FARM_ACTIVITIES[activity.action] : null
+    return {
+      id: member.uid,
+      spec: member.avatar,
+      appearanceRef: member.appearanceRef,
+      heightTiles: member.appearanceHeightTiles,
+      label: member.displayName,
+      motion: {
+        px: LOBBY_CONFIG.farmPresenceOrigin.x + (slot % 3),
+        py: LOBBY_CONFIG.farmPresenceOrigin.y + Math.floor(slot / 3),
+        facing: 'down',
+        moving: false,
+        frame: 0,
+      },
+      online: true,
+      action: visual?.action ?? 'farm',
+      bubble: visual?.bubble ?? '🌱 Farming',
+      gameActivity: { gameId: 'qq-farm', description: visual?.description ?? 'farming' },
+      ...officeMeta(member.uid),
+    }
+  }
+
+  private buildRemoteEntity(
+    member: ReturnType<KernelContext['team']['get']>[number],
+    deltaMs: number,
+    now: number,
+    reduced: boolean,
+    officeMeta: (uid: string) => Pick<LobbyEntity, 'deskSign' | 'hasCrown'>,
+  ): LobbyEntity | null {
+    const remote = this.remote.get(member.uid)
+    if (!remote) return null
+    return {
+      id: member.uid,
+      spec: member.avatar,
+      appearanceRef: member.appearanceRef,
+      heightTiles: member.appearanceHeightTiles,
+      label: member.displayName,
+      motion: remote.motion.update(deltaMs),
+      online: true,
+      bubble: this.bubbles.get(member.uid)?.text,
+      action: remote.action,
+      arena: remote.arena,
+      arenaFrame: arenaFrame(remote.transition, now, reduced),
+      ...officeMeta(member.uid),
+    }
   }
 }
 

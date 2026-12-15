@@ -115,6 +115,7 @@ class GameRuntimeService {
         },
       },
       assets: resources.assets,
+      office: session.office,
       tokens: createGameTokens({ session, active, sync, tokenContext, rooms, resources }),
       location: playerId ? { gameId, roomId, playerId } : { gameId, roomId },
       now: () => session.presence.now(),

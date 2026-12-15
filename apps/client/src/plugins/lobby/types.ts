@@ -1,4 +1,5 @@
 import type {
+  FootVoteOverlay,
   FxPlayOptions,
   LobbyEntity,
   MotionState,
@@ -20,6 +21,7 @@ interface LobbySnapshot {
   layoutRevision: number
   bindingsRevision: number
   portal: string | null
+  portalLabel?: string | null
   frozen: boolean
   wet: boolean
   lastHit: ProjectileKind | null
@@ -36,6 +38,10 @@ interface LobbyRenderer {
   damage(uid: string, label: CombatLabel, reduced: boolean): void
   badges(uid: string, badges: readonly StatusBadge[]): void
   effect(spec: EffectSpec, at: TilePoint, options?: FxPlayOptions): boolean
+  confetti?(point: TilePoint): void
+  floatingBadge?(entityId: string, text: string, color?: string): void
+  setFootVoteZones?(active: FootVoteOverlay | null): void
+  setPortalBadges?(badges: Readonly<Record<string, string>>): void
 }
 
 interface LobbyState extends Readable<LobbySnapshot> {

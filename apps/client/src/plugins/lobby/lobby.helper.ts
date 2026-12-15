@@ -20,6 +20,16 @@ const nearbyPortal = (world: WorldMap, tile: GridPosition) =>
     portal.tiles.some((point) => Math.abs(point.x - tile.x) + Math.abs(point.y - tile.y) <= 1),
   ) ?? null
 
+const OPEN_PORTAL_LABELS: Readonly<Record<string, string>> = {
+  'scene-artwork': 'Art workshop',
+}
+
+const ENTER_PORTAL_LABELS: Readonly<Record<string, string>> = {
+  'personal-base': 'My base',
+  'qq-farm': 'Farm',
+  'tomato-kingdom': 'Tomato Kingdom',
+}
+
 const describeLobby = (state: LobbySnapshot): string => {
   if (state.arena.active && state.arena.hp === 0) {
     const frame = state.entities.find((entity) => entity.isSelf)?.arenaFrame
@@ -28,12 +38,12 @@ const describeLobby = (state: LobbySnapshot): string => {
   }
   if (state.frozen) return 'Frozen for a moment!'
   if (state.interaction) return state.interaction
-  if (state.portal)
-    return state.portal === 'scene-artwork'
-      ? 'Press E to open Art workshop'
-      : state.portal === 'personal-base'
-        ? 'Press E to enter My base'
-        : 'Press E to enter Farm'
+  if (state.portal) {
+    const openLabel = OPEN_PORTAL_LABELS[state.portal]
+    if (openLabel) return `Press E to open ${openLabel}`
+    const enterLabel = state.portalLabel ?? ENTER_PORTAL_LABELS[state.portal] ?? state.portal
+    return `Press E to enter ${enterLabel}`
+  }
   if (state.arena.active)
     return `Arena · ${state.arena.hp}/${state.arena.maxHp} HP · 1/2/3 to aim · Space to shoot`
   if (!state.motion) return 'Loading office…'
@@ -49,6 +59,7 @@ const initialSnapshot = (): LobbySnapshot => ({
   layoutRevision: 0,
   bindingsRevision: 0,
   portal: null,
+  portalLabel: null,
   frozen: false,
   wet: false,
   lastHit: null,

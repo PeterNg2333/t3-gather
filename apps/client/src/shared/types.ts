@@ -137,6 +137,24 @@ interface KernelEvents {
   'assistant:cancel': { id: string }
   'assistant:result': { id: string; target: 't3' | 'agent'; text?: string; error?: string }
   'ui:toast': ToastRequest
+  'office:open-hub': { tab?: 'vote' | 'roulette' | 'sign' | 'bell' }
+  'office:open-kudos': { toUid?: Uid }
+  'office:open-bell': { fromMap?: boolean }
+  'office:bell-rung': { id: string; ringerUid: Uid; message: string; rungAt: number }
+  'office:kudos-received': {
+    id: string
+    fromUid: Uid
+    toUid: Uid
+    badge: string
+    message: string
+  }
+  'office:foot-vote-update': {
+    pollId: string
+    countA: number
+    countB: number
+    votersA: readonly Uid[]
+    votersB: readonly Uid[]
+  }
 }
 
 interface Readable<TValue> {

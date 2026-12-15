@@ -3,41 +3,24 @@ import { fitOfficeArt, roomPlaque } from './lobby-furnishing.helper.ts'
 import { seasonAt } from '@/shared/lobby/seasons.catalog.ts'
 import type Phaser from 'phaser'
 import type { AssetLoader } from '@/engine/asset-loader.ts'
-import type { MapObject, MapZoneSpec, Portal, TilePoint, WorldMap } from '@/engine/types.ts'
+import type {
+  FootVoteOverlay,
+  MapObject,
+  MapZoneSpec,
+  Portal,
+  TilePoint,
+  WorldMap,
+} from '@/engine/types.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
 import { addArtSprite, DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
 import { artScale, boundingRect, LOBBY_LAYOUT, objectPlacement } from './lobby-layout.helper.ts'
+import {
+  buildFootVoteZoneObjects,
+  buildPortalBadgeObjects,
+  DECOR_CONFIG,
+} from './lobby-office-decor.helper.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import { isUploadedImage } from '@/shared/assets/upload.helper.ts'
-
-const DECOR_CONFIG = {
-  placeholder: {
-    top: 0xb08b66,
-    front: 0x7a5a3f,
-    edge: 0x3f2c1d,
-    flat: 0x94a3b8,
-    flatAlpha: 0.35,
-    frontShare: 0.35,
-    radius: 6,
-  },
-  zone: {
-    fill: 0xffffff,
-    fillAlpha: 0.05,
-    lineAlpha: 0.16,
-    inset: 2,
-    radius: 10,
-  },
-  label: {
-    fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-    fontSize: '11px',
-    color: '#e2e8f0',
-    pill: 0x0f172a,
-    pillAlpha: 0.62,
-    paddingX: 8,
-    paddingY: 3,
-    marginTop: 6,
-  },
-} as const
 
 const canopyAsset = (object: MapObject) => {
   if (object.imageUrl || (object.asset !== 'tree' && object.asset !== 'cherry-tree'))
@@ -54,11 +37,16 @@ class LobbyDecorLayer {
   private readonly tileSize: number
   private readonly assetLoader: AssetLoader
   private readonly items: Phaser.GameObjects.GameObject[] = []
+  private readonly portalBadgeItems: Phaser.GameObjects.GameObject[] = []
+  private readonly footVoteItems: Phaser.GameObjects.GameObject[] = []
   private readonly labels: Phaser.GameObjects.Container[] = []
   private readonly signs = new Map<Phaser.GameObjects.GameObject, TilePoint>()
   private readonly swaying: Phaser.GameObjects.Sprite[] = []
   private readonly imageKeys: string[] = []
   private generation = 0
+  private lastZoom = 1
+  private portalBadges: Readonly<Record<string, string>> = {}
+  private footVoteOverlay: FootVoteOverlay | null = null
   private readonly images = new AvatarService()
 
   constructor(scene: Phaser.Scene, world: WorldMap, tileSize: number, assetLoader: AssetLoader) {
@@ -69,7 +57,8 @@ class LobbyDecorLayer {
   }
 
   render(theme: LobbyTheme, namespace: string, zoom: number): void {
-    this.destroy()
+    this.clearVisuals()
+    this.lastZoom = zoom
     this.world.objects.forEach((object) => this.addObject(theme, namespace, object))
     this.world.portals.forEach((portal) => this.addPortal(theme, namespace, portal))
     for (const zone of this.world.zones) {
@@ -83,6 +72,37 @@ class LobbyDecorLayer {
       const label = campusSign(object)
       if (label) this.addSign(object, label, zoom)
     }
+    this.renderPortalBadges()
+    this.renderFootVoteZones()
+  }
+
+  setPortalBadges(badges: Readonly<Record<string, string>>): void {
+    const keys = Object.keys(badges)
+    if (
+      keys.length === Object.keys(this.portalBadges).length &&
+      keys.every((key) => this.portalBadges[key] === badges[key])
+    ) {
+      return
+    }
+    this.portalBadges = { ...badges }
+    this.renderPortalBadges()
+  }
+
+  setFootVoteZones(active: FootVoteOverlay | null): void {
+    const current = this.footVoteOverlay
+    if (
+      current === active ||
+      (current &&
+        active &&
+        current.optionA === active.optionA &&
+        current.optionB === active.optionB &&
+        current.countA === active.countA &&
+        current.countB === active.countB)
+    ) {
+      return
+    }
+    this.footVoteOverlay = active ? { ...active } : null
+    this.renderFootVoteZones()
   }
 
   fitLabels(player?: { px: number; py: number }): void {
@@ -115,6 +135,12 @@ class LobbyDecorLayer {
   }
 
   destroy(): void {
+    this.clearVisuals()
+    this.portalBadges = {}
+    this.footVoteOverlay = null
+  }
+
+  private clearVisuals(): void {
     this.generation += 1
     for (const item of this.items) {
       item.destroy()
@@ -123,8 +149,24 @@ class LobbyDecorLayer {
     this.labels.length = 0
     this.signs.clear()
     this.swaying.length = 0
+    this.clearPortalBadgeVisuals()
+    this.clearFootVoteVisuals()
     for (const key of this.imageKeys) this.images.releaseTexture(this.scene, key)
     this.imageKeys.length = 0
+  }
+
+  private clearPortalBadgeVisuals(): void {
+    for (const item of this.portalBadgeItems) {
+      item.destroy()
+    }
+    this.portalBadgeItems.length = 0
+  }
+
+  private clearFootVoteVisuals(): void {
+    for (const item of this.footVoteItems) {
+      item.destroy()
+    }
+    this.footVoteItems.length = 0
   }
 
   private addObject(theme: LobbyTheme, namespace: string, object: MapObject): void {
@@ -138,11 +180,7 @@ class LobbyDecorLayer {
           placement.x,
           placement.y,
         )
-      : this.scene.add.sprite(
-          placement.x,
-          placement.y,
-          object.asset === 'lobby-cat' ? this.ensureCat() : this.ensurePlaceholder(object),
-        )
+      : this.scene.add.sprite(placement.x, placement.y, this.resolveFallbackTexture(object))
 
     const targetWidth =
       object.w * this.tileSize * (object.asset === 'bamboo' ? 1.2 + (object.x % 3) * 0.18 : 1)
@@ -186,6 +224,11 @@ class LobbyDecorLayer {
     }
   }
 
+  private resolveFallbackTexture(object: MapObject): string {
+    if (object.asset === 'lobby-cat') return this.ensureCat()
+    return this.ensurePlaceholder(object)
+  }
+
   private ensureCat(): string {
     return ensureDrawnTexture(this.scene, 'lobby-cat', 32, 36, (graphics) => {
       graphics.fillStyle(0xe9ad75).fillEllipse(17, 25, 22, 18)
@@ -199,11 +242,34 @@ class LobbyDecorLayer {
     })
   }
 
+  private renderPortalBadges(): void {
+    this.clearPortalBadgeVisuals()
+    if (Object.keys(this.portalBadges).length === 0) return
+    this.portalBadgeItems.push(
+      ...buildPortalBadgeObjects(
+        this.scene,
+        this.world,
+        this.tileSize,
+        this.lastZoom,
+        this.portalBadges,
+      ),
+    )
+  }
+
+  private renderFootVoteZones(): void {
+    this.clearFootVoteVisuals()
+    if (!this.footVoteOverlay) return
+    this.footVoteItems.push(
+      ...buildFootVoteZoneObjects(this.scene, this.tileSize, this.lastZoom, this.footVoteOverlay),
+    )
+  }
+
   private groundObject(object: MapObject, x: number, y: number): number {
     const { asset } = object
     const building =
       asset === 'cottage-wood' ||
       asset === 'cottage-mushroom' ||
+      asset === 'cottage-tomato' ||
       asset === 'slot-farm-barn' ||
       asset === 'slot-holdem-tavern'
     const tree = ['tree', 'cherry-tree', 'treehouse', 'bamboo'].includes(asset)

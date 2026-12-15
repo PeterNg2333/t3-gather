@@ -52,9 +52,13 @@ describe('office map', () => {
       world.isWalkable(index % world.width, Math.floor(index / world.width)),
     ).filter(Boolean).length
     expect(visited.size).toBe(walkable)
-    expect(world.portals).toHaveLength(2)
+    expect(world.portals).toHaveLength(3)
     expect(world.portalAt(4, 22)).toBeNull()
-    expect(world.portals.map((portal) => portal.id).sort()).toEqual(['personal-base', 'qq-farm'])
+    expect(world.portals.map((portal) => portal.id).sort()).toEqual([
+      'personal-base',
+      'qq-farm',
+      'tomato-kingdom',
+    ])
     expect(world.zones.map((zone) => zone.label)).toEqual([
       'Office · 777',
       'Product team',

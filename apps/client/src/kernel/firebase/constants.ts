@@ -38,6 +38,7 @@ const RTDB_PATHS = {
   interactions: 'interactions',
   relay: 'relay',
   live: 'live',
+  office: 'office',
   connected: '.info/connected',
   serverTimeOffset: '.info/serverTimeOffset',
 } as const
