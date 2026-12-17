@@ -217,4 +217,14 @@ describe('SkillCastFeed arena hits', () => {
     await vi.advanceTimersByTimeAsync(5000)
     expect(arena.skillTick).not.toHaveBeenCalled()
   })
+
+  test('keeps receiving teammate hits and visuals after the same session re-emits', async () => {
+    const { cast, arena, viewer, refreshSession } = setupSkills(null, {
+      bob: tickDoc({ hits: 1, castMs: 0 }),
+    })
+    refreshSession()
+    cast('bob', shot(1))
+    await vi.waitFor(() => expect(arena.skillTick).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(viewer.playSkill).toHaveBeenCalledTimes(1))
+  })
 })

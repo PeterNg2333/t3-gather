@@ -2,12 +2,14 @@ import { CloudOff, LoaderCircle } from 'lucide-react'
 import { useReadable, useShell } from '@/ui/shell.hooks.ts'
 import { Workbench } from '@/ui/workbench/Workbench.tsx'
 import { RestrictedView } from './RestrictedView.tsx'
+import { SetupView } from './SetupView.tsx'
 import { SignInView } from './SignInView.tsx'
 import { StatusScreen } from './StatusScreen.tsx'
 
 const AuthGate = () => {
-  const { auth } = useShell()
+  const { auth, kernel } = useShell()
   const { status, access, user, error } = useReadable(auth)
+  const session = useReadable(kernel.session)
   const signOut = { label: 'Sign out', onClick: () => void auth.signOut() }
 
   if (status === 'unknown') {
@@ -17,6 +19,9 @@ const AuthGate = () => {
     return <SignInView error={error} />
   }
   if (access === 'granted') {
+    if (session?.needsSetup) {
+      return <SetupView key={session.me.uid} session={session} />
+    }
     return <Workbench />
   }
   if (access === 'denied') {

@@ -52,21 +52,23 @@ const autoUpdatePlugin = defineFeature({
       Component: Log,
     })
     const showUnread = () => {
-      const uid = ctx.session.get()?.me.uid
-      if (!ready || uid !== activeUid) return
+      const session = ctx.session.get()
+      const uid = session?.me.uid
+      if (!ready || !session || session.needsSetup || uid !== activeUid) return
       const isUnread = Boolean(uid && notes.isUnread(uid, release.id, release.revision))
       unread.setState(isUnread ? 1 : 0, true)
       if (!uid || !isUnread || presented.has(uid) || ctx.host.getState().modal) return
       presented.add(uid)
       ctx.host.openModal({ id: 'update-log', title: 'Update log', Component: Log })
       unread.setState(0, true)
-      const session = ctx.session.get()
-      if (session?.me.uid === uid)
-        notes.acknowledge(session.data, uid, release.id, release.revision)
+      notes.acknowledge(session.data, uid, release.id, release.revision)
     }
     const connectNotes = () => {
       const session = ctx.session.get()
-      if (session?.me.uid === activeUid && session?.data === activeData) return
+      if (session?.me.uid === activeUid && session?.data === activeData) {
+        showUnread()
+        return
+      }
       stopNotes?.()
       activeUid = session?.me.uid ?? null
       activeData = session?.data ?? null

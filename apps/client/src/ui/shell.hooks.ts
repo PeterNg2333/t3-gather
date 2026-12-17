@@ -14,13 +14,15 @@ const useShell = (): ShellServices => {
 
 const useReadable = <TValue>(readable: Readable<TValue>): TValue => {
   const subscribe = useCallback((onChange: () => void) => readable.subscribe(onChange), [readable])
-  return useSyncExternalStore(subscribe, () => readable.get())
+  const snapshot = () => readable.get()
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
 }
 
 const useHostState = <TSlice>(select: (state: PluginHostState) => TSlice): TSlice => {
   const { host } = useShell().kernel
   const subscribe = useCallback((onChange: () => void) => host.subscribe(onChange), [host])
-  return useSyncExternalStore(subscribe, () => select(host.getState()))
+  const snapshot = () => select(host.getState())
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
 }
 
 export { ShellContext, useHostState, useReadable, useShell }

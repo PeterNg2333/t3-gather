@@ -183,7 +183,8 @@ abstract class LobbyRegisteredInteractionService extends LobbyCoreService {
     }
     if (
       generation !== this.interactionGeneration ||
-      this.session !== session ||
+      this.session?.presence !== session.presence ||
+      this.session?.me.uid !== session.me.uid ||
       this.ctx.host.getState().skinId !== skinId
     ) {
       await session.presence.releaseInteraction(skinId, lease)
@@ -254,13 +255,11 @@ abstract class LobbyRegisteredInteractionService extends LobbyCoreService {
     this.action = 'actionId' in phase ? phase.actionId : undefined
     this.actionUntil = Infinity
     this.navigation?.face(active.anchor.facing)
+    let interaction = 'Seated'
+    if (phase.kind === 'timed') interaction = 'Sitting down…'
+    else if (phase.phaseId === 'typing') interaction = 'Using computer'
     this.store.setState({
-      interaction:
-        phase.kind === 'timed'
-          ? 'Sitting down…'
-          : phase.phaseId === 'typing'
-            ? 'Using computer'
-            : 'Seated',
+      interaction,
       interfaceId: phase.kind === 'held' ? (phase.interfaceId ?? null) : null,
     })
     if (this.phaseTimer) clearTimeout(this.phaseTimer)

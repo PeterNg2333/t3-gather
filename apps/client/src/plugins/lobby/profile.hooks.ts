@@ -7,14 +7,16 @@ import {
   type User,
 } from '@/kernel/sdk.ts'
 import { resolveAsset } from '@/shared/assets/asset-library.helper.ts'
+import { normalizeAvatarPresetId } from '@/shared/lobby/avatar-presets.catalog.ts'
+import { isModularAvatarId } from '@/shared/lobby/modular-avatar.helper.ts'
 import { avatarPayload } from './profile.helper.ts'
 
 const useProfileDraft = (user: User, session: SessionPort, onSaved: () => void) => {
   const { avatar } = user
   const [name, setName] = useState(user.displayName)
   const [statusText, setStatusText] = useState(user.statusText ?? '')
-  const [presetId, setPresetId] = useState(
-    avatar.presetId === 'default' ? 'avatar-1' : avatar.presetId,
+  const [presetId, setPresetId] = useState(() =>
+    isModularAvatarId(avatar.presetId) ? '' : normalizeAvatarPresetId(avatar.presetId),
   )
   const [saving, setSaving] = useState(false)
   const [assets] = useState(() => new AssetLibraryService(session.data, user.uid))

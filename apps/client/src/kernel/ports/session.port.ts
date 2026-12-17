@@ -9,6 +9,8 @@ import type { User } from '@/shared/types.ts'
 
 interface SessionPort {
   me: User
+  needsSetup?: boolean
+  completeSetup?(): void
   data: DataPort
   presence: PresencePort
   office?: OfficePort

@@ -1,12 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import { SERVER_TIME, type KernelContext, type SessionPort } from '@/kernel/sdk.ts'
+import { useMemo, useState } from 'react'
+import {
+  DELETE_FIELD,
+  SERVER_TIME,
+  type KernelContext,
+  type PatchDoc,
+  type SessionPort,
+} from '@/kernel/sdk.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import {
   officialAppearanceKey,
   validOfficialAppearances,
 } from '@/shared/assets/official-appearance.catalog.ts'
+import {
+  AVATAR_PRESETS,
+  normalizeAvatarPresetId,
+  stripLegacyAvatarMedia,
+} from '@/shared/lobby/avatar-presets.catalog.ts'
+import { isModularAvatarId } from '@/shared/lobby/modular-avatar.helper.ts'
 import { AppearanceGalleryCards, type GalleryItem } from './AppearanceGalleryCards.tsx'
 import { AppearanceGalleryDetails } from './AppearanceGalleryDetails.tsx'
+import { attachGalleryDialog, presetSelectionKey } from './appearance-gallery.helper.ts'
 import { personalKey, useGalleryPersonal } from './appearance-gallery-personal.hook.ts'
 
 const dialogStyle =
@@ -37,7 +50,10 @@ const initialSelection = (session: SessionPort, items: readonly GalleryItem[]): 
   const ref = session.me.appearanceRef
   if (ref?.source === 'personal') return personalKey(ref)
   if (ref?.source === 'official') return officialAppearanceKey(ref)
-  return items[0] ? officialAppearanceKey(items[0].manifest) : ''
+  if (!isModularAvatarId(session.me.avatar.presetId)) {
+    return presetSelectionKey(normalizeAvatarPresetId(session.me.avatar.presetId))
+  }
+  return items[0] ? officialAppearanceKey(items[0].manifest) : presetSelectionKey('avatar-1')
 }
 
 const AppearanceGallery = ({
@@ -49,19 +65,10 @@ const AppearanceGallery = ({
   session: SessionPort
   onClose(): void
 }) => {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const dialog = dialogRef.current
-    dialog?.showModal()
-    return () => {
-      if (dialog?.open) dialog.close()
-      if (opener?.isConnected) opener.focus({ preventScroll: true })
-    }
-  }, [])
   const state = ctx.host.getState()
   const skin = state.skins[state.skinId]
   const fallback = state.skins.default
+  const themes = useMemo(() => [skin?.lobby, fallback?.lobby], [skin, fallback])
   const assets = skin?.lobby.appearanceAssets ?? fallback?.lobby.appearanceAssets ?? {}
   const fallbackAssets = skin?.lobby.manifest.assets ?? fallback?.lobby.manifest.assets ?? {}
   const items = galleryItems(ctx)
@@ -73,25 +80,24 @@ const AppearanceGallery = ({
   )
   const personal = useGalleryPersonal(session)
   const selected = items.find((item) => officialAppearanceKey(item.manifest) === selectedId)
+  const selectedPreset =
+    AVATAR_PRESETS.find((preset) => presetSelectionKey(preset.id) === selectedId) ?? null
   const selectedPersonal = personal.items.find((item) => item.key === selectedId) ?? null
-  const apply = async (ref: AppearanceRef) => {
+  const runApply = async (patch: PatchDoc<'members'>, fallbackMessage: string) => {
     setBusy(true)
     setError('')
     try {
-      await session.data.update(
-        { collection: 'members', id: session.me.uid },
-        { appearanceRef: ref, updatedAt: SERVER_TIME },
-      )
+      await session.data.update({ collection: 'members', id: session.me.uid }, patch)
       onClose()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not apply appearance.')
+      setError(cause instanceof Error ? cause.message : fallbackMessage)
     } finally {
       setBusy(false)
     }
   }
   return (
     <dialog
-      ref={dialogRef}
+      ref={attachGalleryDialog}
       aria-label="Appearance gallery"
       onCancel={(event) => {
         event.preventDefault()
@@ -114,6 +120,8 @@ const AppearanceGallery = ({
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <AppearanceGalleryCards
             items={items}
+            presets={AVATAR_PRESETS}
+            themes={themes}
             selectedId={selectedId}
             personalItems={personal.items}
             onSelect={(id) => {
@@ -124,6 +132,8 @@ const AppearanceGallery = ({
           <AppearanceGalleryDetails
             selectedId={selectedId}
             selected={selected}
+            selectedPreset={selectedPreset}
+            themes={themes}
             personalItem={selectedPersonal}
             session={session}
             assets={assets}
@@ -131,7 +141,22 @@ const AppearanceGallery = ({
             extraFrames={extraFrames}
             busy={busy}
             error={error}
-            onApply={(ref) => void apply(ref)}
+            onApply={(ref: AppearanceRef) =>
+              void runApply(
+                { appearanceRef: ref, updatedAt: SERVER_TIME },
+                'Could not apply appearance.',
+              )
+            }
+            onApplyPreset={(presetId: string) =>
+              void runApply(
+                {
+                  avatar: stripLegacyAvatarMedia(session.me.avatar, presetId),
+                  appearanceRef: DELETE_FIELD,
+                  updatedAt: SERVER_TIME,
+                },
+                'Could not apply character.',
+              )
+            }
             onExtraFramesChange={setExtraFrames}
           />
         </div>
