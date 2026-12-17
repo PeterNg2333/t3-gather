@@ -64,14 +64,14 @@ const openTable = (
   actor: Actor,
 ): TableState => {
   if (previous && previous.hostUid) {
-    throw new Error('Someone opened this table first. Pick another table.')
+    throw new Error('有人搶先開咗呢張枱，揀過第二張啦。')
   }
   if (!validPointValue(options.pointValue)) {
-    throw new Error(`Choose a point value from ${POINT_LIMITS.min} to ${POINT_LIMITS.max}.`)
+    throw new Error(`每分金幣要喺 ${POINT_LIMITS.min} 至 ${POINT_LIMITS.max} 之間。`)
   }
   return {
     version: 1,
-    name: cleanText(options.name, TEXT_LIMITS.tableName, `${actor.name}'s table`),
+    name: cleanText(options.name, TEXT_LIMITS.tableName, `${actor.name} 嘅枱`),
     hostUid: actor.uid,
     pointValue: options.pointValue,
     options: { ...DEFAULT_OPTIONS },
@@ -92,50 +92,50 @@ const sitDown = (
   options: { seat: number; buyIn: number },
   actor: Actor,
 ): TableState => {
-  if (!isActive(table)) throw new Error('Open this room before you sit down.')
-  if (table.pause) throw new Error('The game is paused. Wait before you sit down.')
+  if (!isActive(table)) throw new Error('開咗枱先可以坐低。')
+  if (table.pause) throw new Error('牌局暫停緊，等陣先坐低。')
   const { min, max } = buyInRange(table.pointValue, table.options)
   if (!Number.isInteger(options.buyIn) || options.buyIn < min || options.buyIn > max) {
-    throw new Error(`Buy in for ${min} to ${max} coins.`)
+    throw new Error(`買入要 ${min} 至 ${max} 金幣。`)
   }
   if (table.seats.some((seat) => seat?.uid === actor.uid)) {
-    throw new Error('You already have a seat at this table.')
+    throw new Error('你已經坐咗喺呢張枱。')
   }
   if (options.seat < 0 || options.seat >= MAX_SEATS || table.seats[options.seat] !== null) {
-    throw new Error('That seat is taken. Pick another seat.')
+    throw new Error('呢個位有人坐咗，揀過第二個位啦。')
   }
   const seat = {
     uid: actor.uid,
-    name: cleanText(actor.name, TEXT_LIMITS.playerName, 'Player'),
+    name: cleanText(actor.name, TEXT_LIMITS.playerName, '玩家'),
     stack: options.buyIn,
   }
   const seats = table.seats.map((current, index) => (index === options.seat ? seat : current))
   return withLog(
     { ...table, seats, lastWinner: null, updatedAt: actor.now },
-    `${seat.name} sat down with ${seat.stack} coins.`,
+    `${seat.name} 帶咗 ${seat.stack} 金幣坐低。`,
   )
 }
 
 const topUp = (table: TableState | null, options: { amount: number }, actor: Actor): TableState => {
-  if (!isActive(table)) throw new Error('This room has ended.')
+  if (!isActive(table)) throw new Error('呢張枱已經散咗。')
   if (hasOpenGame(table) || table.pause) {
-    throw new Error('Wait for this game to finish before you top up.')
+    throw new Error('等呢局完咗先可以加錢。')
   }
   const index = table.seats.findIndex((seat) => seat?.uid === actor.uid)
   const seat = table.seats[index]
-  if (!seat) throw new Error('You do not have a seat at this table.')
+  if (!seat) throw new Error('你未坐喺呢張枱。')
   const { max } = buyInRange(table.pointValue, table.options)
   if (!Number.isInteger(options.amount) || options.amount <= 0) {
-    throw new Error('Top up with a positive whole number of coins.')
+    throw new Error('加錢要係正整數。')
   }
   if (seat.stack + options.amount > max) {
-    throw new Error(`Your table stack cannot be more than ${max} coins.`)
+    throw new Error(`枱面錢唔可以多過 ${max} 金幣。`)
   }
   const nextSeat = { ...seat, stack: seat.stack + options.amount }
   const seats = table.seats.map((current, at) => (at === index ? nextSeat : current))
   return withLog(
     { ...table, seats, updatedAt: actor.now },
-    `${seat.name} topped up ${options.amount} coins.`,
+    `${seat.name} 加咗 ${options.amount} 金幣。`,
   )
 }
 
@@ -150,13 +150,13 @@ const nextHostUid = (
 }
 
 const leaveTable = (table: TableState | null, actor: Actor) => {
-  if (!isActive(table)) throw new Error('This room has ended.')
+  if (!isActive(table)) throw new Error('呢張枱已經散咗。')
   if (hasOpenGame(table) || table.pause) {
-    throw new Error('Wait for this game to finish before you leave.')
+    throw new Error('等呢局完咗先可以落枱。')
   }
   const index = table.seats.findIndex((seat) => seat?.uid === actor.uid)
   const seat = table.seats[index]
-  if (!seat) throw new Error('You do not have a seat at this table.')
+  if (!seat) throw new Error('你未坐喺呢張枱。')
   const seats = table.seats.map((current, at) => (at === index ? null : current))
   const remaining = seats.filter((current) => current !== null)
   const empty = remaining.length === 0
@@ -173,17 +173,17 @@ const leaveTable = (table: TableState | null, actor: Actor) => {
   return {
     table: withLog(
       empty ? { ...next, log: [], history: [] } : next,
-      `${seat.name} left with ${seat.stack} coins.`,
+      `${seat.name} 帶住 ${seat.stack} 金幣落枱。`,
     ),
     cashOut: seat.stack,
   }
 }
 
 const endRoom = (table: TableState | null, actor: Actor): TableState => {
-  if (!isActive(table)) throw new Error('This room has already ended.')
-  if (table.hostUid !== actor.uid) throw new Error('Only the room host can end this room.')
+  if (!isActive(table)) throw new Error('呢張枱已經散咗。')
+  if (table.hostUid !== actor.uid) throw new Error('只有枱主先可以散枱。')
   if (hasOpenGame(table) || table.pause) {
-    throw new Error('Wait for this game to finish before you end the room.')
+    throw new Error('等呢局完咗先可以散枱。')
   }
   const additions = table.seats.flatMap((seat) =>
     seat ? [{ uid: seat.uid, name: seat.name, amount: seat.stack }] : [],
@@ -198,13 +198,13 @@ const endRoom = (table: TableState | null, actor: Actor): TableState => {
     lastWinner: null,
     updatedAt: actor.now,
   }
-  return withLog(ended, 'The room ended. Players can collect their coins in the lobby.')
+  return withLog(ended, '散枱。大家可以喺大堂收返啲錢。')
 }
 
 const collectUnclaimed = (table: TableState | null, actor: Actor) => {
-  if (!table) throw new Error('This table is empty.')
+  if (!table) throw new Error('呢張枱冇人。')
   const mine = table.unclaimed.filter((entry) => entry.uid === actor.uid)
-  if (mine.length === 0) throw new Error('You have no coins to collect from this table.')
+  if (mine.length === 0) throw new Error('呢張枱冇你可以收嘅錢。')
   const amount = mine.reduce((sum, entry) => sum + entry.amount, 0)
   const next: TableState = {
     ...table,
@@ -215,18 +215,18 @@ const collectUnclaimed = (table: TableState | null, actor: Actor) => {
 }
 
 const startIssue = (table: TableState, now: number): string | null => {
-  if (!isActive(table)) return 'This room has ended.'
-  if (table.pause) return 'The game is paused.'
+  if (!isActive(table)) return '呢張枱已經散咗。'
+  if (table.pause) return '牌局暫停緊。'
   if (seatedCount(table) < MAX_SEATS) {
-    return `Waiting for players (${seatedCount(table)}/${MAX_SEATS}).`
+    return `等緊玩家（${seatedCount(table)}/${MAX_SEATS}）。`
   }
   const min = coverCoins(table.pointValue, table.options)
   const short = table.seats.find((seat) => seat && seat.stack < min)
-  if (short) return `${short.name} needs at least ${min} coins. Top up or leave.`
-  if (hasOpenGame(table)) return 'A game is already running.'
+  if (short) return `${short.name} 最少要有 ${min} 金幣，請加錢或者落枱。`
+  if (hasOpenGame(table)) return '已經開緊局。'
   const game = table.game
   if (game?.phase === 'done' && now < (game.endedAt ?? 0) + TIMING.resultsMs) {
-    return 'Results are showing.'
+    return '睇緊結算。'
   }
   return null
 }

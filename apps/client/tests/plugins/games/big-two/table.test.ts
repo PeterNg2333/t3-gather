@@ -22,7 +22,7 @@ const open = (pointValue = 10, uid = 'a', now = 1_000) =>
 describe('big two room rules', () => {
   it('validates the point value on open and locks v1 options', () => {
     for (const value of [0, 1_001, 10.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => open(value)).toThrow(/point value/i)
+      expect(() => open(value)).toThrow(/每分金幣/)
     }
     expect(open(1).pointValue).toBe(1)
     expect(open(1_000).pointValue).toBe(1_000)
@@ -31,7 +31,7 @@ describe('big two room rules', () => {
     expect(table.options).toEqual(DEFAULT_OPTIONS)
     expect(table.hostUid).toBe('a')
     expect(() => openTable(table, { name: 'Two', pointValue: 10 }, actor('b'))).toThrow(
-      /opened this table first/i,
+      /有人搶先開咗呢張枱/,
     )
   })
 
@@ -39,9 +39,9 @@ describe('big two room rules', () => {
     const room = open(10)
     const min = 520
     const max = 5_200
-    expect(() => sitDown(room, { seat: 1, buyIn: min - 1 }, actor('b'))).toThrow(/Buy in/)
-    expect(() => sitDown(room, { seat: 1, buyIn: max + 1 }, actor('b'))).toThrow(/Buy in/)
-    expect(() => sitDown(room, { seat: 1, buyIn: min + 0.5 }, actor('b'))).toThrow(/Buy in/)
+    expect(() => sitDown(room, { seat: 1, buyIn: min - 1 }, actor('b'))).toThrow(/買入要/)
+    expect(() => sitDown(room, { seat: 1, buyIn: max + 1 }, actor('b'))).toThrow(/買入要/)
+    expect(() => sitDown(room, { seat: 1, buyIn: min + 0.5 }, actor('b'))).toThrow(/買入要/)
     const low = sitDown(room, { seat: 1, buyIn: min }, actor('b'))
     expect(low.seats[1]?.stack).toBe(min)
     const high = sitDown(room, { seat: 2, buyIn: max }, actor('c'))
@@ -50,10 +50,10 @@ describe('big two room rules', () => {
 
   it('rejects double seats and taken seats', () => {
     let table = sitDown(open(10), { seat: 0, buyIn: 520 }, actor('a'))
-    expect(() => sitDown(table, { seat: 1, buyIn: 520 }, actor('a'))).toThrow(/already have a seat/)
+    expect(() => sitDown(table, { seat: 1, buyIn: 520 }, actor('a'))).toThrow(/已經坐咗/)
     table = sitDown(table, { seat: 1, buyIn: 520 }, actor('b'))
-    expect(() => sitDown(table, { seat: 1, buyIn: 520 }, actor('c'))).toThrow(/taken/)
-    expect(() => sitDown(table, { seat: 9, buyIn: 520 }, actor('c'))).toThrow(/taken/)
+    expect(() => sitDown(table, { seat: 1, buyIn: 520 }, actor('c'))).toThrow(/有人坐咗/)
+    expect(() => sitDown(table, { seat: 9, buyIn: 520 }, actor('c'))).toThrow(/有人坐咗/)
     expect(seatedCount(table)).toBe(2)
   })
 
@@ -64,9 +64,9 @@ describe('big two room rules', () => {
     table = topUp(table, { amount: 480 }, actor('a'))
     expect(table.seats[0]?.stack).toBe(1_000)
     expect(tableReserves(table)).toBe(1_520)
-    expect(() => topUp(table, { amount: 0 }, actor('a'))).toThrow(/positive/)
-    expect(() => topUp(table, { amount: 5_201 }, actor('a'))).toThrow(/cannot be more/)
-    expect(() => topUp(table, { amount: 100 }, actor('c'))).toThrow(/do not have a seat/)
+    expect(() => topUp(table, { amount: 0 }, actor('a'))).toThrow(/正整數/)
+    expect(() => topUp(table, { amount: 5_201 }, actor('a'))).toThrow(/唔可以多過/)
+    expect(() => topUp(table, { amount: 100 }, actor('c'))).toThrow(/未坐喺呢張枱/)
     const left = leaveTable(table, actor('a'))
     expect(left.cashOut).toBe(1_000)
     expect(left.table.seats[0]).toBeNull()
@@ -88,21 +88,21 @@ describe('big two room rules', () => {
     }
     const players = Object.entries(hands).map(([uid, hand]) => ({ uid, hand, count: 5 }))
     const playing = manualTable(players, { leader: 0 })
-    expect(() => topUp(playing, { amount: 10 }, actor('a'))).toThrow(/finish/)
-    expect(() => leaveTable(playing, actor('a'))).toThrow(/finish/)
-    expect(() => endRoom(playing, actor('a'))).toThrow(/finish/)
+    expect(() => topUp(playing, { amount: 10 }, actor('a'))).toThrow(/等呢局完咗/)
+    expect(() => leaveTable(playing, actor('a'))).toThrow(/等呢局完咗/)
+    expect(() => endRoom(playing, actor('a'))).toThrow(/等呢局完咗/)
     const paused = pauseGame(playing, actor('a', 2_000), 'b', 'presence')
     expect(paused.pause?.dropped).toEqual(['b'])
-    expect(() => topUp(paused, { amount: 10 }, actor('a'))).toThrow(/finish/)
-    expect(() => leaveTable(paused, actor('a'))).toThrow(/finish/)
-    expect(() => endRoom(paused, actor('a'))).toThrow(/finish/)
-    expect(() => sitDown(paused, { seat: 2, buyIn: 520 }, actor('x'))).toThrow(/paused/)
+    expect(() => topUp(paused, { amount: 10 }, actor('a'))).toThrow(/等呢局完咗/)
+    expect(() => leaveTable(paused, actor('a'))).toThrow(/等呢局完咗/)
+    expect(() => endRoom(paused, actor('a'))).toThrow(/等呢局完咗/)
+    expect(() => sitDown(paused, { seat: 2, buyIn: 520 }, actor('x'))).toThrow(/暫停/)
   })
 
   it('only lets the host end the room and moves every stack to unclaimed', () => {
     let table = sitDown(open(10), { seat: 0, buyIn: 520 }, actor('a'))
     table = sitDown(table, { seat: 1, buyIn: 800 }, actor('b'))
-    expect(() => endRoom(table, actor('b'))).toThrow(/host/)
+    expect(() => endRoom(table, actor('b'))).toThrow(/枱主/)
     const ended = endRoom(table, actor('a'))
     expect(isActive(ended)).toBe(false)
     expect(ended.seats.every((seat) => seat === null)).toBe(true)
@@ -120,7 +120,7 @@ describe('big two room rules', () => {
     const first = collectUnclaimed(ended, actor('a'))
     expect(first.amount).toBe(520)
     expect(first.table.unclaimed).toEqual([{ uid: 'b', name: 'B', amount: 800 }])
-    expect(() => collectUnclaimed(first.table, actor('a'))).toThrow(/no coins to collect/)
+    expect(() => collectUnclaimed(first.table, actor('a'))).toThrow(/冇你可以收嘅錢/)
     const second = collectUnclaimed(first.table, actor('b'))
     expect(second.amount).toBe(800)
     expect(second.table.unclaimed).toEqual([])
@@ -155,7 +155,7 @@ describe('big two room rules', () => {
 
   it('blocks starting until four players are seated with at least cover coins', () => {
     let table = open(10)
-    expect(startIssue(table, 1_000)).toMatch(/Waiting for players \(0\/4\)/)
+    expect(startIssue(table, 1_000)).toMatch(/等緊玩家（0\/4）/)
     const stacks = [520, 520, 519, 520]
     stacks.forEach((stack, seat) => {
       table = sitDown(table, { seat, buyIn: 520 }, actor(`p${seat}`))
@@ -166,7 +166,7 @@ describe('big two room rules', () => {
         ),
       }
     })
-    expect(startIssue(table, 1_000)).toMatch(/P2 needs at least 520 coins/)
+    expect(startIssue(table, 1_000)).toMatch(/P2 最少要有 520 金幣/)
     table = topUp(table, { amount: 1 }, actor('p2'))
     expect(startIssue(table, 1_000)).toBeNull()
     expect(seatedCount(table)).toBe(MAX_SEATS)

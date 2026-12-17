@@ -2,8 +2,9 @@ import type Phaser from 'phaser'
 import { ensureDrawnTexture } from '@/engine/scenes/lobby-art.helper.ts'
 import { LOBBY_LAYOUT, sortDepth } from '@/engine/scenes/lobby-layout.helper.ts'
 import { SEASON_ART, seasonAt } from '@/shared/lobby/seasons.catalog.ts'
+import type { LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
 import { CHUNK_SIZE, CHUNKS, LANDSCAPE, TERRAIN, terrainAt } from './landscape.catalog.ts'
-import { CHUNK_PIXELS, noise, paintChunk } from './terrain.helper.ts'
+import { CHUNK_PIXELS, noise, paintChunk, terrainThemeSignature } from './terrain.helper.ts'
 
 type Art = Phaser.GameObjects.Graphics
 
@@ -107,8 +108,9 @@ const details = (art: Art, x: number, y: number) => {
   }
 }
 
-const paintGround = (scene: Phaser.Scene, size: number) => {
-  const key = 'lobby:terrain'
+const ensureTerrainTexture = (scene: Phaser.Scene, environment?: LobbyEnvironment): string => {
+  const signature = terrainThemeSignature(environment)
+  const key = signature === 'default' ? 'lobby:terrain' : `lobby:terrain:${signature}`
   if (!scene.textures.exists(key)) {
     const samples = CHUNK_PIXELS / CHUNK_SIZE
     const surface = scene.textures.createCanvas(
@@ -116,17 +118,26 @@ const paintGround = (scene: Phaser.Scene, size: number) => {
       LANDSCAPE.width * samples,
       LANDSCAPE.height * samples,
     )
-    if (!surface) return
+    if (!surface) return key
     const context = surface.getContext()
     const pixels = context.createImageData(CHUNK_PIXELS, CHUNK_PIXELS)
     for (const { x, y } of CHUNKS) {
-      paintChunk(pixels.data, x, y)
+      paintChunk(pixels.data, x, y, environment)
       context.putImageData(pixels, x * samples, y * samples)
     }
     surface.refresh()
     surface.setFilter(1)
   }
-  scene.add
+  return key
+}
+
+const paintGround = (
+  scene: Phaser.Scene,
+  size: number,
+  environment?: LobbyEnvironment,
+): Phaser.GameObjects.Image => {
+  const key = ensureTerrainTexture(scene, environment)
+  return scene.add
     .image(0, 0, key)
     .setOrigin(0)
     .setDisplaySize(size * LANDSCAPE.width, size * LANDSCAPE.height)
@@ -191,8 +202,17 @@ const patchImage = (
     .setDepth(LOBBY_LAYOUT.depth.floor + (water ? 0.33 : 0.3))
 }
 
-const drawLandscape = (scene: Phaser.Scene, size: number) => {
-  paintGround(scene, size)
+interface LandscapeHandle {
+  setEnvironment(environment?: LobbyEnvironment): void
+}
+
+const drawLandscape = (
+  scene: Phaser.Scene,
+  size: number,
+  environment?: LobbyEnvironment,
+): LandscapeHandle => {
+  const ground = paintGround(scene, size, environment)
+  const detailPatches: Phaser.GameObjects.Image[] = []
   const sea: Phaser.GameObjects.Image[] = []
   for (const chunk of CHUNKS) {
     let hasWater = false
@@ -206,9 +226,14 @@ const drawLandscape = (scene: Phaser.Scene, size: number) => {
         addFeature(scene, x, y, size)
       else hasDetails = true
     }
-    if (hasDetails) patchImage(scene, chunk, size, false)
+    if (hasDetails) detailPatches.push(patchImage(scene, chunk, size, false))
     if (hasWater) sea.push(patchImage(scene, chunk, size, true))
   }
+  const applyDetailVisibility = (env?: LobbyEnvironment) => {
+    const visible = env?.hideMeadowBlades !== true
+    for (const patch of detailPatches) patch.setVisible(visible)
+  }
+  applyDetailVisibility(environment)
   scene.tweens.add({
     targets: sea,
     alpha: 0.23,
@@ -219,5 +244,24 @@ const drawLandscape = (scene: Phaser.Scene, size: number) => {
     yoyo: true,
     repeat: -1,
   })
+  let activeKey = ground.texture?.key ?? 'lobby:terrain'
+  return {
+    setEnvironment: (next) => {
+      const nextKey = ensureTerrainTexture(scene, next)
+      if (ground.active && typeof ground.setTexture === 'function') {
+        ground.setTexture(nextKey)
+      }
+      if (
+        activeKey !== nextKey &&
+        activeKey !== 'lobby:terrain' &&
+        scene.textures.exists(activeKey)
+      ) {
+        scene.textures.remove(activeKey)
+      }
+      activeKey = nextKey
+      applyDetailVisibility(next)
+    },
+  }
 }
 export { drawLandscape }
+export type { LandscapeHandle }

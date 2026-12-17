@@ -104,7 +104,7 @@ describe('big two bankroll', () => {
 
   it('rejects buy-ins and top-ups that exceed my farm coins without writing', async () => {
     const { bankroll, balances, boards, commits } = setup(519)
-    await expect(bankroll.open('table-1', openOptions)).rejects.toThrow(/only have 519/)
+    await expect(bankroll.open('table-1', openOptions)).rejects.toThrow(/得返 519 個農場金幣/)
     expect(balances.get('alice')).toBe(519)
     expect(balances.get('bob')).toBe(300)
     expect(boards.size).toBe(0)
@@ -112,7 +112,7 @@ describe('big two bankroll', () => {
     const rich = setup(1_000)
     await rich.bankroll.open('table-1', openOptions)
     const before = structuredClone(rich.boards.get('table-1'))
-    await expect(rich.bankroll.topUp('table-1', 999)).rejects.toThrow(/only have/)
+    await expect(rich.bankroll.topUp('table-1', 999)).rejects.toThrow(/得返/)
     expect(rich.boards.get('table-1')).toEqual(before)
     expect(rich.balances.get('alice')).toBe(480)
     expect(rich.commits).toHaveLength(1)
@@ -120,7 +120,7 @@ describe('big two bankroll', () => {
 
   it('asks players without an initialized balance to open the Farm first', async () => {
     const { bankroll, balances, boards, commits } = setup(null)
-    await expect(bankroll.open('table-1', openOptions)).rejects.toThrow(/Open the Farm/)
+    await expect(bankroll.open('table-1', openOptions)).rejects.toThrow(/請先開一次農場/)
     expect(balances.get('alice')).toBeNull()
     expect(balances.get('bob')).toBe(300)
     expect(boards.size).toBe(0)
@@ -129,9 +129,7 @@ describe('big two bankroll', () => {
 
   it('distinguishes an initialized zero balance from a missing farm', async () => {
     const { bankroll, balances, boards, commits } = setup(0)
-    await expect(bankroll.open('table-1', openOptions)).rejects.toThrow(
-      'You only have 0 farm coins.',
-    )
+    await expect(bankroll.open('table-1', openOptions)).rejects.toThrow('你得返 0 個農場金幣。')
     expect(balances.get('alice')).toBe(0)
     expect(boards.size).toBe(0)
     expect(commits).toEqual([])
@@ -155,14 +153,14 @@ describe('big two bankroll', () => {
     expect(commits[0].patch.tokens).toEqual([
       { ownerUid: 'alice', tokenId: FARM_COINS, delta: 520, reason: 'big-two collect' },
     ])
-    await expect(bankroll.collect('table-1')).rejects.toThrow(/no coins to collect/)
+    await expect(bankroll.collect('table-1')).rejects.toThrow(/冇你可以收嘅錢/)
     expect(balances.get('alice')).toBe(1_520)
     expect(commits).toHaveLength(1)
   })
 
   it('reads empty legacy reserves as zero and rejects unreadable saves', () => {
     expect(readReserves(null)).toEqual({ [FARM_COINS]: 0 })
-    expect(() => readReserves({ version: 1, name: '' })).toThrow('This table could not be read.')
+    expect(() => readReserves({ version: 1, name: '' })).toThrow('讀唔到呢張枱。')
   })
 
   it('adapts a partitioned room to a table room and cleans up listeners', async () => {

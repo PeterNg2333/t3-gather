@@ -1,11 +1,20 @@
-import { SEASON_ART, seasonAt } from '@/shared/lobby/seasons.catalog.ts'
+import { SEASON_ART, effectiveSeasonAt } from '@/shared/lobby/seasons.catalog.ts'
+import type { LobbyEnvironment, LobbyFloorChunk } from '@/shared/lobby/theme.dto.ts'
+import type { ProjectileKind } from '@/shared/types.ts'
 import type Phaser from 'phaser'
 import { LOBBY_AMBIENT_CONFIG as AMBIENT_CONFIG } from '@/engine/constants.ts'
-import type { LobbyEntity, WorldMap } from '@/engine/types.ts'
+import type { LobbyEntity, TilePoint, WorldMap } from '@/engine/types.ts'
 import { ensureDrawnTexture } from './lobby-art.helper.ts'
-import { LOBBY_LAYOUT, objectPlacement, sortDepth } from './lobby-layout.helper.ts'
+import { LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 import { LobbyMeadowLayer } from './lobby-meadow.layer.ts'
-import { createLandmarks } from './lobby-landmarks.helper.ts'
+import { isIndoorTile } from './lobby-surface-art.helper.ts'
+import { LobbySurfaceLayer } from './lobby-surface.layer.ts'
+import { LobbyWeatherLayer } from './lobby-weather.layer.ts'
+import {
+  createLandmarkGlows,
+  createLandmarks,
+  type LandmarkGlow,
+} from './lobby-landmarks.helper.ts'
 
 interface RustleMote {
   sprite: Phaser.GameObjects.Image
@@ -20,19 +29,17 @@ interface BreezeMote {
   sprite: Phaser.GameObjects.Image
   phase: number
   speed: number
-}
-
-interface LandmarkGlow {
-  sprite: Phaser.GameObjects.Image
-  phase: number
-  baseAlpha: number
+  depthScale: number
 }
 
 class LobbyAmbientLayer {
   private readonly scene: Phaser.Scene
   private readonly world: WorldMap
   private readonly tileSize: number
+  private environment: LobbyEnvironment = {}
   private meadow?: LobbyMeadowLayer
+  private surface?: LobbySurfaceLayer
+  private weather?: LobbyWeatherLayer
   private landmarks?: ReturnType<typeof createLandmarks>
   private readonly rustles: RustleMote[] = []
   private readonly breeze: BreezeMote[] = []
@@ -48,34 +55,87 @@ class LobbyAmbientLayer {
     this.tileSize = tileSize
   }
 
-  render(swayingSprites: readonly Phaser.GameObjects.Sprite[] = []): void {
+  render(
+    swayingSprites: readonly Phaser.GameObjects.Sprite[] = [],
+    environment: LobbyEnvironment = {},
+    chunks?: readonly LobbyFloorChunk[],
+  ): void {
     this.destroy()
+    this.environment = environment
     this.swaying = swayingSprites
     for (const sprite of swayingSprites)
       sprite.setRenderNodeRole('BatchHandler', 'BatchHandlerQuadSingle')
     this.ensureTextures()
-    this.meadow = new LobbyMeadowLayer(this.scene, this.world, this.tileSize)
-    this.landmarks = createLandmarks(this.scene, this.world.objects, this.tileSize)
-    this.populateLandmarkGlows()
-    this.populateBreeze()
-    this.populateRustlePool()
+    if (environment.surface) {
+      this.surface = new LobbySurfaceLayer(
+        this.scene,
+        this.world,
+        this.tileSize,
+        environment.surface,
+        environment,
+        chunks,
+      )
+    }
+    if (!environment.hideMeadowBlades) {
+      const surfaceLayer = this.surface
+      this.meadow = new LobbyMeadowLayer(
+        this.scene,
+        this.world,
+        this.tileSize,
+        environment,
+        surfaceLayer ? (x, y) => surfaceLayer.grassRevealAt(x, y) : undefined,
+      )
+    }
+    this.landmarks = createLandmarks(this.scene, this.world.objects, this.tileSize, environment)
+    this.glows.push(
+      ...createLandmarkGlows(this.scene, this.world.objects, this.tileSize, environment),
+    )
+    if (environment.weather) {
+      this.weather = new LobbyWeatherLayer(
+        this.scene,
+        this.world,
+        this.tileSize,
+        environment.weather,
+      )
+    } else {
+      this.populateBreeze()
+    }
+    if (!environment.surface?.footprints?.enabled) {
+      this.populateRustlePool()
+    }
   }
 
   update(deltaMs: number, entities: readonly LobbyEntity[]): void {
     this.elapsed += deltaMs
     this.meadow?.update(deltaMs, entities)
+    this.surface?.update(deltaMs, entities)
     this.landmarks?.update(deltaMs)
-    this.updateFootsteps(entities)
-    this.updateRustles(deltaMs)
-    this.updateBreeze(deltaMs)
+    if (!this.environment.surface?.footprints?.enabled) {
+      this.updateFootsteps(entities)
+      this.updateRustles(deltaMs)
+    }
+    if (this.weather) {
+      this.weather.update(deltaMs)
+    } else {
+      this.updateBreeze(deltaMs)
+    }
     this.updateGlowsAndCanopies(entities.find((entity) => entity.isSelf))
+  }
+
+  handleProjectile(from: TilePoint, to: TilePoint, kind: ProjectileKind, impacted: boolean): void {
+    this.surface?.handleProjectile(from, to, kind, impacted)
   }
 
   destroy(): void {
     this.meadow?.destroy()
     this.meadow = undefined
+    this.surface?.destroy()
+    this.surface = undefined
+    this.weather?.destroy()
+    this.weather = undefined
     this.landmarks?.destroy()
     this.landmarks = undefined
+    this.environment = {}
     for (const mote of this.rustles) {
       mote.sprite.destroy()
       mote.flattened.destroy()
@@ -102,36 +162,28 @@ class LobbyAmbientLayer {
     })
   }
 
-  private populateLandmarkGlows(): void {
-    const { textures } = AMBIENT_CONFIG
-    this.world.objects.forEach((object, index) => {
-      if (object.asset !== 'treehouse' && object.asset !== 'plaza-fountain') return
-      const placement = objectPlacement(object, this.tileSize)
-      const isTreehouse = object.asset === 'treehouse'
-      const glowX = isTreehouse ? placement.x + this.tileSize * 0.62 : placement.x
-      const glowY = placement.y - this.tileSize * (isTreehouse ? 1.95 : 1.05)
-      const baseAlpha = isTreehouse ? 0.34 : 0.2
-      const sprite = this.scene.add
-        .image(glowX, glowY, textures.glow)
-        .setTint(isTreehouse ? 0xffd166 : 0xbae6fd)
-        .setScale(isTreehouse ? 1.15 : 1.35)
-        .setAlpha(baseAlpha)
-        .setDepth(sortDepth(object.y + object.h) + LOBBY_LAYOUT.depth.overlayBias)
-      this.glows.push({ sprite, phase: index * 1.3, baseAlpha })
-    })
-  }
-
   private populateBreeze(): void {
+    const count = AMBIENT_CONFIG.breezeCount
     const widthPx = Math.max(1, this.world.width * this.tileSize)
     const heightPx = Math.max(1, this.world.height * this.tileSize)
-    const { breezeCount, textures } = AMBIENT_CONFIG
-    for (let index = 0; index < breezeCount; index += 1) {
+    const depth = LOBBY_LAYOUT.depth.sortBase + this.world.height + 1
+    for (let index = 0; index < count; index += 1) {
+      const depthScale = 0.75 + (index % 3) * 0.18
       const sprite = this.scene.add
-        .image((index * 173 + 64) % widthPx, (index * 131 + 160) % heightPx, textures.mote)
+        .image(
+          (index * 173 + 64) % widthPx,
+          (index * 131 + 160) % heightPx,
+          AMBIENT_CONFIG.textures.mote,
+        )
         .setAlpha(0.55)
-        .setScale(0.75 + (index % 3) * 0.18)
-        .setDepth(LOBBY_LAYOUT.depth.sortBase + this.world.height + 1)
-      this.breeze.push({ sprite, phase: index * 0.9, speed: 0.75 + (index % 4) * 0.2 })
+        .setScale(depthScale)
+        .setDepth(depth)
+      this.breeze.push({
+        sprite,
+        phase: index * 0.9,
+        speed: 0.75 + (index % 4) * 0.2,
+        depthScale,
+      })
     }
   }
 
@@ -191,11 +243,17 @@ class LobbyAmbientLayer {
       if (floor !== AMBIENT_CONFIG.meadowFloor && floor !== 'floor-lawn') continue
       const worldX = (tileX + 0.5) * this.tileSize
       const worldY = (tileY + 0.8) * this.tileSize
+      const season = effectiveSeasonAt(
+        tileX + 0.5,
+        tileY + 0.5,
+        this.environment.seasonMap,
+        this.environment.seasonOverride,
+      )
       this.emitRustle(
         worldX,
         worldY,
         entity.motion.facing === 'left' ? 1 : -1,
-        SEASON_ART[seasonAt(tileX + 0.5, tileY + 0.5)].shine,
+        SEASON_ART[season].shine,
       )
     }
     for (const id of this.lastTiles.keys()) {
@@ -231,16 +289,19 @@ class LobbyAmbientLayer {
       let nextY = petal.sprite.y + (AMBIENT_CONFIG.breezeVy * petal.speed + wave) * deltaMs
       if (nextX > widthPx) nextX -= widthPx
       if (nextY > heightPx) nextY -= heightPx
-      const season = seasonAt(nextX / this.tileSize, nextY / this.tileSize)
-      const tints = SEASON_ART[season].flecks
-      const tile = this.world.floorAt(
-        Math.floor(nextX / this.tileSize),
-        Math.floor(nextY / this.tileSize),
+      const season = effectiveSeasonAt(
+        nextX / this.tileSize,
+        nextY / this.tileSize,
+        this.environment.seasonMap,
+        this.environment.seasonOverride,
       )
-      const indoors = tile === 'floor-carpet' || tile === 'floor-meeting' || tile === 'floor-lounge'
+      const tints = SEASON_ART[season].flecks
+      const tileX = Math.floor(nextX / this.tileSize)
+      const tileY = Math.floor(nextY / this.tileSize)
+      const tile = this.world.floorAt(tileX, tileY)
       petal.sprite
         .setTint(tints[index % tints.length])
-        .setAlpha(!indoors && tile !== null ? 0.55 : 0)
+        .setAlpha(!isIndoorTile(this.world, tileX, tileY) && tile !== null ? 0.55 : 0)
         .setPosition(nextX, nextY)
         .setRotation(Math.sin(this.elapsed * 0.002 + petal.phase) * 0.6)
     }

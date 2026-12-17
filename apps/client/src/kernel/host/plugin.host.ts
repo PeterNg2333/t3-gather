@@ -36,18 +36,22 @@ class PluginHost implements PluginHostContract {
   private readonly slotRegistry: SlotRegistry
   private readonly toastService: ToastService
   private readonly runningFeatures: FeatureScope[] = []
+  private readonly now: () => number
+  private readonly initialSkinId: string | null
   private hasBooted = false
 
   constructor(options: PluginHostOptions) {
     this.events = options.events
     this.services = { session: options.session, team: options.team }
+    this.now = options.now ?? (() => Date.now())
+    this.initialSkinId = options.initialSkinId ?? null
     this.store = createStore<PluginHostState>()(() => ({
       features: [],
       games: {},
       skins: {},
       failed: [],
       slots: createEmptySlotMap(),
-      skinId: options.initialSkinId,
+      skinId: options.initialSkinId ?? KERNEL_HOST_CONFIG.defaultSkinId,
       sidebar: null,
       modal: null,
       activeGame: null,
@@ -75,7 +79,7 @@ class PluginHost implements PluginHostContract {
       this.recordFailures(rejected)
     }
 
-    const skinId = this.resolveInitialSkinId(skins, this.store.getState().skinId)
+    const skinId = this.resolveInitialSkinId(skins, this.initialSkinId)
     this.store.setState({ skins, games, skinId })
 
     for (const featurePlugin of features) {
@@ -180,7 +184,9 @@ class PluginHost implements PluginHostContract {
       }
 
       if (plugin.kind === 'skin') {
-        skins[plugin.id] = plugin
+        if (this.isSkinActive(plugin)) {
+          skins[plugin.id] = plugin
+        }
       } else if (plugin.kind === 'game') {
         games[plugin.id] = plugin
       } else {
@@ -201,7 +207,11 @@ class PluginHost implements PluginHostContract {
     }
 
     if (plugin.kind === 'skin') {
-      return validateManifest(plugin.lobby.manifest)
+      const problems = validateManifest(plugin.lobby.manifest)
+      if (plugin.availableUntil !== undefined && Number.isNaN(Date.parse(plugin.availableUntil))) {
+        problems.push('invalid availableUntil timestamp')
+      }
+      return problems
     }
 
     return []
@@ -228,12 +238,26 @@ class PluginHost implements PluginHostContract {
     }))
   }
 
+  private isSkinActive(skin: SkinPlugin): boolean {
+    if (!skin.availableUntil) {
+      return true
+    }
+    return this.now() < Date.parse(skin.availableUntil)
+  }
+
   private resolveInitialSkinId(
     registeredSkins: Readonly<Record<string, SkinPlugin>>,
-    requestedSkinId: string,
+    requestedSkinId: string | null,
   ): string {
-    if (registeredSkins[requestedSkinId]) {
+    if (requestedSkinId && registeredSkins[requestedSkinId]) {
       return requestedSkinId
+    }
+
+    if (!requestedSkinId) {
+      const seasonalDefault = Object.values(registeredSkins).find((skin) => skin.defaultWhileActive)
+      if (seasonalDefault) {
+        return seasonalDefault.id
+      }
     }
 
     if (registeredSkins[KERNEL_HOST_CONFIG.defaultSkinId]) {
@@ -241,7 +265,7 @@ class PluginHost implements PluginHostContract {
     }
 
     const firstRegisteredSkinId = Object.keys(registeredSkins)[0]
-    return firstRegisteredSkinId ?? requestedSkinId
+    return firstRegisteredSkinId ?? requestedSkinId ?? KERNEL_HOST_CONFIG.defaultSkinId
   }
 }
 

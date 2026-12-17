@@ -16,9 +16,9 @@ const clampBuyIn = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Math.floor(Number.isFinite(value) ? value : min)))
 
 const buyInHint = (coins: number | null | undefined, affordable: boolean, min: number) => {
-  if (coins === undefined) return 'Checking your farm coins…'
-  if (affordable) return `You have ${coins ?? 0} farm coins.`
-  return `You need at least ${min} farm coins. You have ${coins ?? 0}.`
+  if (coins === undefined) return '查緊你嘅農場金幣…'
+  if (affordable) return `你有 ${coins ?? 0} 農場金幣。`
+  return `最少要 ${min} 農場金幣，你得 ${coins ?? 0}。`
 }
 
 const BuyInForm = ({
@@ -43,7 +43,7 @@ const BuyInForm = ({
   return (
     <form className="big-two-buyin" onSubmit={submit}>
       <label>
-        Buy-in ({range.min}–{range.max} coins)
+        買入（{range.min}–{range.max} 金幣）
         <input
           type="range"
           min={range.min}
@@ -54,7 +54,7 @@ const BuyInForm = ({
           onChange={(event) => setAmount(Number(event.target.value))}
         />
       </label>
-      <output className="big-two-pot">{value} coins</output>
+      <output className="big-two-pot">{value} 金幣</output>
       <p className="big-two-hint">{buyInHint(coins, affordable, range.min)}</p>
       <div className="big-two-row">
         <button type="submit" disabled={!affordable || busy}>
@@ -62,7 +62,7 @@ const BuyInForm = ({
         </button>
         {onCancel && (
           <button type="button" className="big-two-quiet" onClick={onCancel}>
-            Cancel
+            取消
           </button>
         )}
       </div>

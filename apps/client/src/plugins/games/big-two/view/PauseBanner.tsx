@@ -12,19 +12,18 @@ interface PauseBannerProps {
 const PauseBanner = ({ table, clock, uid, busy, onResume }: PauseBannerProps) => {
   const pause = table.pause
   if (!pause) return null
-  const names = pause.dropped.map((dropped) => nameFor(table, dropped)).join(', ')
+  const names = pause.dropped.map((dropped) => nameFor(table, dropped)).join('、')
   return (
-    <section className="big-two-pause" role="alert" aria-label="Game paused">
+    <section className="big-two-pause" role="alert" aria-label="牌局暫停">
       <strong>
-        Paused — waiting for {names} ({formatClock(pause.resumeBy - clock)})
+        暫停 — 等緊 {names} 返嚟（{formatClock(pause.resumeBy - clock)}）
       </strong>
       <p className="big-two-hint">
-        Turn timers are stopped. If {names} {pause.dropped.length > 1 ? 'do' : 'does'} not return
-        before the countdown ends, the room ends and everyone collects their coins.
+        計時已經停低。如果 {names} 喺倒數完之前冇返嚟，就會散枱，大家可以收返啲錢。
       </p>
       {pause.dropped.includes(uid) && (
         <button type="button" disabled={busy} onClick={onResume}>
-          Resume game
+          繼續牌局
         </button>
       )}
     </section>

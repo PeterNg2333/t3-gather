@@ -7,6 +7,9 @@ test('Office 777, dry wooden bridge, and walkable river wet effect work in the 6
 }, testInfo) => {
   test.setTimeout(90_000)
   await page.setViewportSize({ width: 1280, height: 720 })
+  await page.addInitScript(() => {
+    window.localStorage.setItem('t3-gather:skin', 'default')
+  })
   await signInAs(page, 'carol')
   const floor = officeFloor(page)
   await expect(floor).toHaveAttribute('data-scene-ready', 'true')

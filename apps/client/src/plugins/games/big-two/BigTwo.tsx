@@ -35,7 +35,7 @@ const BigTwo = (runtime: BigTwoRuntime) => {
   const collect = (id: string) => void run(() => bankroll.collect(id))
 
   return (
-    <div className="big-two">
+    <div className="big-two" lang="zh-HK">
       {tableId ? (
         <TableScreen
           key={tableId}

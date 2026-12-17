@@ -102,7 +102,7 @@ describe('big two pause rules', () => {
       { uid: 'd', name: 'D', amount: 5_200 },
     ])
     expect(tableReserves(ended)).toBe(20_800)
-    expect(ended.log[ended.log.length - 1]).toMatch(/did not reconnect/)
+    expect(ended.log[ended.log.length - 1]).toMatch(/有玩家冇返嚟/)
   })
 
   it('ends an active room paused between games without cancelling a game', () => {

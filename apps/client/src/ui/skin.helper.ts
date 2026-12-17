@@ -1,11 +1,11 @@
 import type { SkinPlugin } from '@/kernel/sdk.ts'
 import { SKIN_STORAGE } from './constants.ts'
 
-const readSavedSkinId = (): string => {
+const readSavedSkinId = (): string | null => {
   try {
-    return window.localStorage.getItem(SKIN_STORAGE.key) ?? SKIN_STORAGE.fallbackId
+    return window.localStorage.getItem(SKIN_STORAGE.key)
   } catch {
-    return SKIN_STORAGE.fallbackId
+    return null
   }
 }
 

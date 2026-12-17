@@ -19,9 +19,9 @@ const pauseGame = (
   droppedUid: string,
   cause: Pause['cause'],
 ): TableState => {
-  if (!isActive(table)) throw new Error('This room has ended.')
+  if (!isActive(table)) throw new Error('呢張枱已經散咗。')
   const seated = table.seats.some((seat) => seat?.uid === droppedUid)
-  if (!seated) throw new Error('That player is not seated at this table.')
+  if (!seated) throw new Error('呢位玩家唔喺呢張枱。')
   const now = actor.now
   if (table.pause) {
     if (table.pause.dropped.includes(droppedUid)) return table
@@ -85,7 +85,7 @@ const endRoomOnTimeout = (table: TableState | null, actor: Actor): TableState =>
   if (actor.now < table.pause.resumeBy) throw new StaleActionError()
   const cancelled =
     hasOpenGame(table) && table.game
-      ? cancelVoid(table, table.game, actor.now, 'Game cancelled: a player did not reconnect.')
+      ? cancelVoid(table, table.game, actor.now, '呢局作廢：有玩家冇返嚟。')
       : table
   const additions = cancelled.seats.flatMap((seat) =>
     seat ? [{ uid: seat.uid, name: seat.name, amount: seat.stack }] : [],
@@ -100,10 +100,7 @@ const endRoomOnTimeout = (table: TableState | null, actor: Actor): TableState =>
     lastWinner: null,
     updatedAt: actor.now,
   }
-  return withLog(
-    ended,
-    'The room ended: a player did not reconnect. Everyone can collect their coins.',
-  )
+  return withLog(ended, '散枱：有玩家冇返嚟。大家可以喺大堂收返啲錢。')
 }
 
 const pauseExpired = (table: TableState, now: number) =>

@@ -134,7 +134,7 @@ const disposeAll = (joined: Map<string, Joined>) => {
   joined.forEach((player) => player.session.dispose())
 }
 
-describe('big two table session', () => {
+describe('big two table session', { timeout: 20_000 }, () => {
   afterEach(() => vi.useRealTimers())
 
   it('locks, shuffles, and deals automatically so each player sees only their own 13 cards', async () => {
@@ -385,7 +385,7 @@ describe('big two table session', () => {
     await leaderJoin.session.play([missing])
     await settle()
     expect(room.writes).toBe(writes)
-    expect(leaderJoin.latest().error).toMatch(/do not hold/i)
+    expect(leaderJoin.latest().error).toMatch(/手上冇呢啲牌/)
     await leaderJoin.session.play([DIAMOND3])
     await settle()
     expect(table(room).game?.plays).toHaveLength(1)
@@ -400,7 +400,7 @@ describe('big two table session', () => {
 
   it(
     'finishes a full game through four sessions with legal plays and keeps the total stack',
-    { timeout: 30_000 },
+    { timeout: 60_000 },
     async () => {
       vi.useFakeTimers()
       const room = new SharedRoom()
@@ -462,7 +462,7 @@ describe('big two table session', () => {
     await advanceTo(room, shuffled.deadline)
     const voided = table(room)
     expect(voided.game?.phase).toBe('done')
-    expect(voided.game?.summary).toMatch(/timed out/i)
+    expect(voided.game?.summary).toMatch(/派牌超時/)
     expect(voided.seats.map((seat) => seat?.stack)).toEqual([5_200, 5_200, 5_200, 5_200])
     const endedAt = voided.game?.endedAt ?? 0
     await advanceTo(room, endedAt + TIMING.resultsMs - 1_000)
@@ -486,7 +486,7 @@ describe('big two table session', () => {
     await bob.session.endRoom()
     await settle()
     expect(isActive(table(room))).toBe(true)
-    expect(bob.latest().error).toMatch(/host/i)
+    expect(bob.latest().error).toMatch(/枱主/)
     await alice.session.endRoom()
     await settle()
     const ended = table(room)

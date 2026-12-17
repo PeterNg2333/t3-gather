@@ -10,62 +10,59 @@ interface RuleSection {
 
 const RULE_OPTION_TEXTS = {
   straightOrder: {
-    aceHigh: 'Straights use poker order: 10-J-Q-K-A is the biggest and A-2-3-4-5 is the smallest.',
-    hk: 'Straights use Hong Kong order: A-2-3-4-5 is the biggest and 3-4-5-6-7 is the smallest.',
-    noLowAce: 'Straights use big2.win order: J-Q-K-A-2 is the biggest and A-2-3-4-5 is illegal.',
+    aceHigh: '蛇用啤牌次序：10-J-Q-K-A 最大，A-2-3-4-5 最細。',
+    hk: '蛇用香港次序：A-2-3-4-5 最大，3-4-5-6-7 最細。',
+    noLowAce: '蛇用 big2.win 次序：J-Q-K-A-2 最大，A-2-3-4-5 唔算蛇。',
   },
   flushCompare: {
-    rankFirst:
-      'Flush: compare the highest rank first, then the second highest down to the fifth. Suit breaks a full tie.',
-    suitFirst: 'Flush: compare the suit first, then ranks from highest to lowest.',
+    rankFirst: '花：先比最大嗰隻牌，再由第二大比到第五隻。全部一樣先比花色。',
+    suitFirst: '花：先比花色，再由大到細比點數。',
   },
   firstLead: {
     winnerLeads:
-      'Game 1: the holder of ♦3 leads and must include ♦3. Later games: the last winner leads any legal play.',
-    diamond3Always: 'Every game: the holder of ♦3 leads and the first play must include ♦3.',
+      '第一局：有階磚3（♦3）嗰家行頭，要連 ♦3 一齊出。之後每局：上局贏家行頭，出乜都得。',
+    diamond3Always: '每局：有階磚3（♦3）嗰家行頭，第一手要連 ♦3 一齊出。',
   },
   passLocksRound: {
-    false: 'A player who passes can play again when the turn comes back in the same round.',
-    true: 'A player who passes cannot play again until the round ends.',
+    false: 'Pass 咗之後，同一輪再輪到你仍然可以出牌。',
+    true: 'Pass 咗之後，要等呢輪完先可以再出牌。',
   },
   lastCardMode: {
-    off: 'Last Card is a badge only. There is no 頂大 requirement and no 包 penalty.',
-    block:
-      'When the next player has Last Card, you must play your biggest single if you play a single.',
-    penalty:
-      'When the next player has Last Card, failing to play your biggest single can make you pay for all losers (包).',
+    off: 'Last Card 只係提示，唔使頂大，亦冇包。',
+    block: '下家 Last Card 嗰陣，如果你出單張，就要頂大（出你最大嗰張）。',
+    penalty: '下家 Last Card 嗰陣，出單張唔頂大，輸咗要包晒其他輸家（包）。',
   },
   chaoTable: {
-    standard: 'Scoring: 1–9 cards left ×1, 10–12 cards left ×2 (雙炒), 13 cards left ×4 (四炒).',
-    wide: 'Scoring: 1–7 cards left ×1, 8–9 ×2, 10–12 ×3, 13 ×4 (四炒).',
+    standard: '計分：剩 1–9 張 ×1，剩 10–12 張 ×2（雙炒），剩 13 張 ×4（四炒）。',
+    wide: '計分：剩 1–7 張 ×1，8–9 張 ×2（雙炒），10–12 張 ×3（三炒），13 張 ×4（四炒）。',
   },
   settlement: {
-    winnerTakes: 'Settlement: winner takes all. Each loser pays the winner their own points.',
-    pairwise: 'Settlement: every pair of players settles the difference in points (收Place).',
+    winnerTakes: '結算：贏家通食。每個輸家按自己嘅分數俾錢贏家。',
+    pairwise: '結算：每兩家之間按分數差找數。',
   },
   direction: {
-    ccw: 'Turns run anticlockwise.',
-    cw: 'Turns run clockwise.',
+    ccw: '逆時針輪流出牌。',
+    cw: '順時針輪流出牌。',
   },
   noFinishOnSpade2: {
-    false: 'You can finish on any last card, including a single ♠2.',
-    true: 'You cannot finish on a single ♠2 as your last card.',
+    false: '最後一張出咩都得，包括單張葵扇2（♠2）。',
+    true: '唔可以用單張葵扇2（♠2）做最後一張出晒。',
   },
   dragonWins: {
-    false: '一條龍 (one card of every rank) has no instant win.',
-    true: '一條龍 (one card of every rank) wins at once.',
+    false: '一條龍（3 至 2 每隻點數各一張）冇即勝。',
+    true: '一條龍（3 至 2 每隻點數各一張）即刻贏。',
   },
   twosLeftDouble: {
-    false: 'Twos left in a losing hand do not double the score.',
-    true: 'Each 2 left in a losing hand doubles that loser’s points.',
+    false: '輸家手上剩 2 唔會加倍。',
+    true: '輸家手上每剩一隻 2，分數加倍。',
   },
   bigHandLeftDouble: {
-    false: 'A big hand left in a losing hand does not double the score.',
-    true: 'A four of a kind or straight flush left in a losing hand doubles that loser’s points.',
+    false: '輸家手上剩大牌唔會加倍。',
+    true: '輸家手上剩四條或者同花順，分數加倍。',
   },
   finishBonus: {
-    false: 'The winner’s last play does not double the score.',
-    true: 'Finishing with a 2, four of a kind or straight flush doubles all losses.',
+    false: '贏家最後一手唔會令分數加倍。',
+    true: '用 2、四條或者同花順出晒，所有輸家分數加倍。',
   },
 } as const
 
@@ -85,8 +82,7 @@ const optionNote = (options: BigTwoOptions): string[] => [
   RULE_OPTION_TEXTS.finishBonus[String(options.finishBonus) as 'false' | 'true'],
 ]
 
-const coin = (points: number, pointValue: number) =>
-  `${points} points = ${points * pointValue} coins`
+const coin = (points: number, pointValue: number) => `${points} 分 = ${points * pointValue} 金幣`
 
 const buildRulesSections = (
   pointValue: number,
@@ -97,78 +93,78 @@ const buildRulesSections = (
   const minBuyIn = cover * pointValue
   const examples = [3, 10, 13].map((cards) => {
     const points = multiplierFor(cards, options) * cards
-    return `${cards} cards left = ${points} points (${coin(points, pointValue)} at this table)`
+    return `剩 ${cards} 張 = ${points} 分（呢張枱即係 ${coin(points, pointValue)}）`
   })
   return [
     {
       id: 'table',
-      title: 'This table',
+      title: '呢張枱',
       lines: [
-        `Point value: ${pointValue} coins per point (allowed ${POINT_LIMITS.min}–${POINT_LIMITS.max}).`,
-        `Buy-in: ${minBuyIn} to ${minBuyIn * 10} coins (1× to 10× the worst loss of ${cover} points).`,
-        `Turn timer: ${TIMING.turnMs / 1000} seconds. Reconnect time: ${reconnectMs / 1000} seconds.`,
+        `每分 ${pointValue} 金幣（可以設 ${POINT_LIMITS.min}–${POINT_LIMITS.max}）。`,
+        `買入：${minBuyIn} 至 ${minBuyIn * 10} 金幣（最多輸 ${cover} 分嘅 1 至 10 倍）。`,
+        `每手限時 ${TIMING.turnMs / 1000} 秒。斷線重連時間 ${reconnectMs / 1000} 秒。`,
       ],
     },
     {
       id: 'cards',
-      title: 'Card order',
+      title: '牌嘅大細',
       lines: [
-        'Rank low to high: 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2 (弟).',
-        'Suit low to high: ♦ 階磚 < ♣ 梅花 < ♥ 紅心 < ♠ 葵扇.',
-        'Rank comes first. Suit only breaks a tie. ♦3 is the smallest card and ♠2 is the biggest.',
+        '點數由細到大：3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2（弟）。',
+        '花色由細到大：♦ 階磚 < ♣ 梅花 < ♥ 紅心 < ♠ 葵扇。',
+        '先比點數，點數一樣先比花色。階磚3（♦3）最細，葵扇2（♠2）最大。',
       ],
     },
     {
       id: 'plays',
-      title: 'Legal plays',
+      title: '牌型',
       lines: [
-        'Single 單張: any 1 card. Example: ♠2.',
-        'Pair 一對: 2 cards of the same rank. Compare rank, then the higher suit in the pair. Example: ♥K♠K beats ♦K♣K.',
-        'Triple 三條: 3 cards of the same rank. Compare rank. Example: 8-8-8.',
-        'Five-card hands low to high: straight 蛇 < flush 花 < full house 俘虜 < four of a kind 四條 < straight flush 同花順.',
-        'Four cards alone are illegal. A four of a kind needs a fifth card. Only plays with the same number of cards compare.',
-        'Flush example: ♥2-J-7-5-3 beats ♠A-J-10-7-6 when rank is compared first. Full house example: 8-8-8-3-3 beats 7-7-7-A-A.',
+        '單張：任何一張牌。例如 ♠2。',
+        '一對：兩張同點數。先比點數，再比對入面較大嗰隻花色。例如 ♥K♠K 大過 ♦K♣K。',
+        '三條：三張同點數，比點數。例如 8-8-8。',
+        '五張牌型由細到大：蛇 < 花 < 俘虜 < 四條 < 同花順。',
+        '淨係四張唔出得，四條要搭多一張。同樣張數先可以比。',
+        '花例子：先比點數嘅話，♥2-J-7-5-3 大過 ♠A-J-10-7-6。俘虜例子：8-8-8-3-3 大過 7-7-7-A-A。',
       ],
     },
     {
       id: 'straights',
-      title: 'Straights',
+      title: '蛇',
       lines: [
-        'Straight order low to high for this table:',
-        'A-2-3-4-5 < 2-3-4-5-6 < 3-4-5-6-7 < 4-5-6-7-8 < 5-6-7-8-9 < 6-7-8-9-10 < 7-8-9-10-J < 8-9-10-J-Q < 9-10-J-Q-K < 10-J-Q-K-A.',
-        'Wraps such as J-Q-K-A-2 are not straights. When ranks tie, compare the suit of the key card. Biggest possible hand: ♠10-J-Q-K-A straight flush.',
+        '呢張枱嘅蛇由細到大：',
+        'A-2-3-4-5 < 2-3-4-5-6 < 3-4-5-6-7 < 4-5-6-7-8 < 5-6-7-8-9 < 6-7-8-9-10 < 7-8-9-10-J < 8-9-10-J-Q < 9-10-J-Q-K < 10-J-Q-K-A。',
+        'J-Q-K-A-2 呢類兜圈唔算蛇。點數一樣就比頭隻牌嘅花色。最大係葵扇 10-J-Q-K-A 同花順。',
       ],
     },
     {
       id: 'flow',
-      title: 'How a game runs',
+      title: '點樣玩',
       lines: [
-        '4 players get 13 cards each. Goal: play all your cards first (出晒).',
-        'On your turn, play a higher group with the same number of cards (1, 2, 3 or 5), or pass (唔要 / 過).',
-        'Three passes in a row end the round. The last player who played leads a new round with any group. You cannot pass when you lead.',
-        'The next player has 1 card: their seat shows Last Card 報到. The game plays on.',
+        '四個人每人 13 張牌。邊個最快出晒手上啲牌就贏。',
+        '輪到你，就要出同樣張數（1、2、3 或 5 張）而且更大嘅牌，或者叫 Pass。',
+        '連續三家 Pass，呢輪就完。最後出牌嗰家話事，出乜牌型都得。話事嗰陣唔可以 Pass。',
+        '有玩家得返 1 張牌，佢個位會顯示 Last Card，牌局照玩。',
         ...optionNote(options),
       ],
     },
     {
       id: 'scoring',
-      title: 'Scoring',
+      title: '計分',
       lines: [
-        'Losers pay 1 point per card left. 10–12 cards double (雙炒), 13 cards ×4 (四炒).',
+        '輸家每剩一張牌輸 1 分。剩 10–12 張雙炒（×2），剩 13 張四炒（×4）。',
         ...examples,
-        'Worked example: losers with 3, 10 and 13 cards pay 3 + 20 + 52 = 75 points to the winner.',
-        `At ${pointValue} coins per point, that example moves ${75 * pointValue} coins to the winner.`,
+        '例子：三個輸家剩 3、10 同 13 張，就要俾 3 + 20 + 52 = 75 分贏家。',
+        `每分 ${pointValue} 金幣，即係贏家收 ${75 * pointValue} 金幣。`,
       ],
     },
     {
       id: 'drops',
-      title: 'Drops and room end',
+      title: '斷線同散枱',
       lines: [
-        `A player who leaves the table for more than ${TIMING.graceMs / 1000} seconds pauses the game for everyone.`,
-        `Turn timers stop during a pause. If the player returns within ${reconnectMs / 1000} seconds, play continues from the same turn.`,
-        'If they do not return, the current game is cancelled, stacks return to their values before the game, and the room ends.',
-        'The room host can end the room while waiting or between games. Every player then collects their own stack from the lobby.',
-        'After 3 automatic moves in a row, a player is treated as dropped.',
+        `有玩家離開牌枱超過 ${TIMING.graceMs / 1000} 秒，全枱牌局會暫停。`,
+        `暫停期間計時停低。佢喺 ${reconnectMs / 1000} 秒內返嚟，就由同一手繼續。`,
+        '如果佢冇返嚟，今局作廢，各人枱面錢還原到開局前，然後散枱。',
+        '枱主可以喺等人或者兩局之間散枱。散枱之後各人喺大堂收返自己嘅枱面錢。',
+        '連續 3 手自動出牌，就當斷線處理。',
       ],
     },
   ]

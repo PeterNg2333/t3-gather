@@ -12,7 +12,13 @@ import type {
 import { KUDOS_BADGES } from '@/shared/data/office.dto.ts'
 import type { LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { initialSnapshot, nearbyPortal, selectBaseLayout, spawnFor } from './lobby.helper.ts'
+import {
+  NEARSHORE_ICE_LAYOUT,
+  initialSnapshot,
+  nearbyPortal,
+  selectBaseLayout,
+  spawnFor,
+} from './lobby.helper.ts'
 import { applyProjectileHit, enterLobbyPortal } from './lobby-interaction.helper.ts'
 import { syncLobbyOfficeVisuals, type OfficeVisualState } from './lobby-office.helper.ts'
 import { LobbyNavigation } from './navigation.service.ts'
@@ -141,7 +147,10 @@ class LobbyService
   }
 
   protected readLayout(): LobbyLayout {
-    const base = selectBaseLayout(this.ctx.host.getState(), DEFAULT_LAYOUT)
+    const fallback = this.activeEnvironment()?.terrain?.freezeNearshore
+      ? NEARSHORE_ICE_LAYOUT
+      : DEFAULT_LAYOUT
+    const base = selectBaseLayout(this.ctx.host.getState(), fallback)
     if (base === this.baseLayout) return this.layout
     this.baseLayout = base
     return this.artwork.apply(base)

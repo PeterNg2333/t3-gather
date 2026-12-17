@@ -57,14 +57,14 @@ const CATEGORY_ORDER: Record<ComboType, number> = {
 }
 
 const COMBO_NAMES: Record<ComboType, string> = {
-  single: 'Single 單張',
-  pair: 'Pair 一對',
-  triple: 'Triple 三條',
-  straight: 'Straight 蛇',
-  flush: 'Flush 花',
-  fullHouse: 'Full house 俘虜',
-  fourOfAKind: 'Four of a kind 四條',
-  straightFlush: 'Straight flush 同花順',
+  single: '單張',
+  pair: '一對',
+  triple: '三條',
+  straight: '蛇',
+  flush: '花',
+  fullHouse: '俘虜',
+  fourOfAKind: '四條',
+  straightFlush: '同花順',
 }
 
 const compareKeys = (left: readonly number[], right: readonly number[]) => {

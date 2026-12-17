@@ -216,6 +216,7 @@ interface LobbySceneConfig {
   getPersonalAppearance?: () => PersonalAppearanceReader | undefined
   onEntityInterest?(change: InterestChange<string>): void
   onFrame?(deltaMs: number): void
+  onThemeApplied?(theme: LobbyTheme): void
   onThemeFallback?(missingItems: string[]): void
   onProjectileHit?(
     entityId: string,
