@@ -18,6 +18,7 @@ const officeHubPlugin = defineFeature({
       order: OFFICE_HUB_CONFIG.sidebarOrder,
       label: 'Office Hub',
       icon: Sparkles,
+      showInDock: false,
       Component: () => createElement(OfficeHubPanel, { ctx, service }),
     })
 
@@ -26,6 +27,7 @@ const officeHubPlugin = defineFeature({
       order: OFFICE_HUB_CONFIG.kudosSidebarOrder,
       label: 'Kudos Wall',
       icon: Heart,
+      showInDock: false,
       Component: () => createElement(KudosWallPanel, { ctx, service }),
     })
 

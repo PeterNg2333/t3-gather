@@ -80,8 +80,7 @@ test('personal base allowance, purchases, placement, background and asset deleti
   await page.setViewportSize({ width: 640, height: 480 })
   await expect(base.getByRole('group', { name: 'Room placement grid' })).toBeInViewport()
   await base.getByRole('button', { name: 'Leave base', exact: true }).click()
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Preview mode', exact: true }).click()
+  await page.goto('/?display=preview')
   base = await openBase(page)
   await base.getByRole('button', { name: '🛒 Shop', exact: true }).click()
   const panelBounds = (await shop.boundingBox())!

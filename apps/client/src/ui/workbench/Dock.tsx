@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { LayoutGrid, LogOut, Monitor, RotateCcw, Settings } from 'lucide-react'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { LayoutGrid, LogOut, RotateCcw, Settings } from 'lucide-react'
 import { resetAllClientCache } from '@/ui/cache-reset.helper.ts'
 import { useHostState, useShell } from '@/ui/shell.hooks.ts'
-import { changeDisplayMode, readDisplayMode } from '@/ui/display-mode.helper.ts'
+import { useDockMenuPlacement } from './dock.hooks.ts'
 import { DockButton } from './DockButton.tsx'
 import { GamesMenu } from './GamesMenu.tsx'
 import { SelfChip } from './SelfChip.tsx'
@@ -18,22 +18,7 @@ const Dock = ({ children }: { children: ReactNode }) => {
   const resettingRef = useRef(false)
   const [expanded, setExpanded] = useState(false)
   const [resetting, setResetting] = useState(false)
-  const [displayMode, setDisplayMode] = useState(readDisplayMode)
-  useEffect(() => {
-    if (!expanded) return
-    const menu = document.getElementById(menuId)
-    const button = menuToggle.current
-    if (!menu || !button) return
-    const place = () => {
-      const bounds = button.getBoundingClientRect()
-      menu.style.right = `${Math.max(12, window.innerWidth - bounds.right)}px`
-      menu.style.bottom = `${window.innerHeight - bounds.top + 8}px`
-      menu.style.maxHeight = `${Math.max(0, bounds.top - 16)}px`
-    }
-    place()
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
-  }, [expanded, menuId])
+  useDockMenuPlacement(expanded, menuId, menuToggle)
   const close = () => {
     document.getElementById(menuId)?.hidePopover()
     menuToggle.current?.focus()
@@ -81,17 +66,6 @@ const Dock = ({ children }: { children: ReactNode }) => {
           ))}
         <GamesMenu />
         <SkinMenu />
-        <DockButton
-          label="Preview mode"
-          icon={Monitor}
-          pressed={displayMode === 'preview'}
-          onClick={() => {
-            close()
-            const next = displayMode === 'preview' ? 'webpage' : 'preview'
-            changeDisplayMode(next)
-            setDisplayMode(next)
-          }}
-        />
         <DockButton
           label="Reset all cache"
           icon={RotateCcw}

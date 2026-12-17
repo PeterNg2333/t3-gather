@@ -140,10 +140,9 @@ for (const viewport of [
       await lastSetting.scrollIntoViewIfNeeded()
       await expectUsable(lastSetting, area)
       await lastSetting.click({ trial: true })
-      const modeToggle = menu.getByRole('button', { name: 'Preview mode', exact: true })
-      await modeToggle.scrollIntoViewIfNeeded()
-      await expectUsable(modeToggle, area)
-      await expect(modeToggle).toHaveAttribute('aria-pressed', String(preview))
+      for (const name of ['Preview mode', 'Office Hub', 'Kudos Wall', 'Scene artwork', 'Arena']) {
+        await expect(menu.getByRole('button', { name, exact: true })).toHaveCount(0)
+      }
       await settings.click()
 
       await openFarm(page)
@@ -278,25 +277,20 @@ test('compact Preview keeps Animal market and feeding controls above the reserve
   await expect(feed).toBeHidden()
 })
 
-test('Settings switches display modes and the URL restores each mode after reload', async ({
-  page,
-}) => {
+test('the display URL restores each mode after reload', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await signInAs(page, 'frank')
   for (const preview of [true, false]) {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    const toggle = page.getByRole('button', { name: 'Preview mode', exact: true })
-    await expect(toggle).toHaveAttribute('aria-pressed', String(!preview))
-    await toggle.click()
-    await expect(page).toHaveURL(preview ? /[?&]display=preview(?:&|$)/ : /^http:\/\/[^/]+\/$/)
+    await page.goto(preview ? '/?display=preview' : '/')
     const area = { x: 0, y: 0, width: 1280, height: preview ? 656 : 800 }
     const beforeReload = await expectLandscape(page, area)
     await page.reload()
     const afterReload = await expectLandscape(page, area)
     expect(afterReload).toEqual(beforeReload)
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    await expect(toggle).toHaveAttribute('aria-pressed', String(preview))
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-gather-display',
+      preview ? 'preview' : 'webpage',
+    )
   }
 })
 

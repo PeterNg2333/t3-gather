@@ -150,7 +150,7 @@ describe('skin plugins', () => {
     }
   })
 
-  test('temporary Christmas skin resolves snow ground, inherited chunks, and retires after New Year', () => {
+  test('temporary Christmas skin resolves snow ground, inherited chunks, and retires on 28 December', () => {
     const resolver = new ThemeResolver()
     expect(validateManifest(christmasSkin.lobby.manifest)).toEqual([])
 
@@ -182,7 +182,7 @@ describe('skin plugins', () => {
 
     const activeKernel = createKernel({
       initialSkinId: null,
-      now: () => Date.parse('2026-12-25T10:00:00+08:00'),
+      now: () => Date.parse('2026-12-27T23:59:59+08:00'),
     })
     activeKernel.host.boot([defaultSkin, christmasSkin])
     expect(Object.keys(activeKernel.host.getState().skins)).toEqual(['default', 'christmas'])
@@ -191,7 +191,7 @@ describe('skin plugins', () => {
 
     const expiredKernel = createKernel({
       initialSkinId: 'christmas',
-      now: () => Date.parse('2027-01-01T00:00:00+08:00'),
+      now: () => Date.parse('2026-12-28T00:00:00+08:00'),
     })
     expiredKernel.host.boot([defaultSkin, christmasSkin])
     expect(Object.keys(expiredKernel.host.getState().skins)).toEqual(['default'])
