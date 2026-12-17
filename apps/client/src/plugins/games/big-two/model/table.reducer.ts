@@ -1,6 +1,6 @@
 import { DEFAULT_OPTIONS, MAX_SEATS, POINT_LIMITS, TEXT_LIMITS, TIMING } from './constants.ts'
 import { buyInRange, coverCoins } from './scoring.helper.ts'
-import type { GamePhase, TableState, UnclaimedEntry } from './table.dto.ts'
+import type { GamePhase, Seat, TableState, UnclaimedEntry } from './table.dto.ts'
 
 interface Actor {
   uid: string
@@ -139,6 +139,16 @@ const topUp = (table: TableState | null, options: { amount: number }, actor: Act
   )
 }
 
+const nextHostUid = (
+  currentHostUid: string,
+  leavingUid: string,
+  remaining: readonly Seat[],
+): string | null => {
+  if (remaining.length === 0) return null
+  if (currentHostUid === leavingUid) return remaining[0]?.uid ?? null
+  return currentHostUid
+}
+
 const leaveTable = (table: TableState | null, actor: Actor) => {
   if (!isActive(table)) throw new Error('This room has ended.')
   if (hasOpenGame(table) || table.pause) {
@@ -150,11 +160,7 @@ const leaveTable = (table: TableState | null, actor: Actor) => {
   const seats = table.seats.map((current, at) => (at === index ? null : current))
   const remaining = seats.filter((current) => current !== null)
   const empty = remaining.length === 0
-  const hostUid = empty
-    ? null
-    : table.hostUid === actor.uid
-      ? (remaining[0]?.uid ?? null)
-      : table.hostUid
+  const hostUid = nextHostUid(table.hostUid, actor.uid, remaining)
   const next: TableState = {
     ...table,
     seats,

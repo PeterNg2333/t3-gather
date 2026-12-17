@@ -28,6 +28,17 @@ const buyInRange = (pointValue: number, options: BigTwoOptions) => {
   return { min, max: min * BUY_IN_MULTIPLIER.max }
 }
 
+const netPoints = (
+  settlement: BigTwoOptions['settlement'],
+  isWinner: boolean,
+  points: number,
+  total: number,
+  count: number,
+) => {
+  if (settlement === 'pairwise') return total - count * points
+  return isWinner ? total : -points
+}
+
 const scoreGame = (
   winnerUid: string,
   players: readonly Loser[],
@@ -44,12 +55,7 @@ const scoreGame = (
   const count = players.length
   return players.map((player) => {
     const points = pointsByUid.get(player.uid) ?? 0
-    const net =
-      options.settlement === 'pairwise'
-        ? total - count * points
-        : player.uid === winnerUid
-          ? total
-          : -points
+    const net = netPoints(options.settlement, player.uid === winnerUid, points, total, count)
     return {
       uid: player.uid,
       cardsLeft: player.cardsLeft,

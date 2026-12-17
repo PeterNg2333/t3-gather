@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { signInAs } from '#e2e/support/auth.ts'
+import { openFarm } from '#e2e/support/farm.ts'
 import { farmFixture } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -113,8 +114,14 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
     const maxedPage = await maxedContext.newPage()
     await signInAs(page, 'alice')
     await signInAs(bobPage, 'bob')
-    await signInAs(legacyPage, 'legacy', { email: 'legacy@team.example.com' })
-    await signInAs(maxedPage, 'maxed', { email: 'maxed@team.example.com' })
+    await signInAs(legacyPage, 'Legacy Player', { email: 'legacy@team.example.com' })
+    await signInAs(maxedPage, 'Maxed Boundary Tester Name', { email: 'maxed@team.example.com' })
+
+    for (const player of [page, bobPage, legacyPage, maxedPage]) {
+      await player.bringToFront()
+      await openFarm(player)
+      await player.getByRole('button', { name: 'Exit game', exact: true }).click()
+    }
 
     const aliceFarm = await farmFixture(request, 'Alice')
     const bobFarm = await farmFixture(request, 'Bob')
@@ -185,6 +192,7 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
     }
     for (const player of [page, bobPage, legacyBack, maxedPage]) {
       await gameRegion(player).getByRole('button', { name: 'Back to lobby' }).click()
+      await expect(gameRegion(player).getByRole('list', { name: 'Big Two tables' })).toBeVisible()
       await collectOwnCoins(gameRegion(player))
     }
     await expect
@@ -198,6 +206,7 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
         return farms.reduce((sum, farm) => sum + Number(farm.coins ?? 0), 0)
       })
       .toBe(4000)
+    await Promise.all([aliceFarm, bobFarm, legacyFarm, maxedFarm].map((farm) => farm.restore()))
   } finally {
     await Promise.all(contexts.map((context) => context.close()))
   }

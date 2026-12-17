@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { BigTwoRuntime } from '@/plugins/games/big-two/model/sync.dto.ts'
 import { canEndRoom, canLeave, canStart, mySeat, startIssueText } from './big-two-view.helper.ts'
 import type { Bankroll } from '@/plugins/games/big-two/session/bankroll.service.ts'
 import { useClock, useTableSession } from './big-two.hooks.ts'
@@ -9,7 +9,7 @@ import { RulesTab } from './RulesTab.tsx'
 import { EndedNotice, TableHeading, TableTabs } from './TableChrome.tsx'
 
 interface TableScreenProps {
-  runtime: GameRuntimeContext
+  runtime: BigTwoRuntime
   tableId: string
   coins: number | null | undefined
   bankroll: Bankroll
