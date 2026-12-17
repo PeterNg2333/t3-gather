@@ -8,7 +8,7 @@
 }
 
 .big-two {
-  container-type: inline-size;
+  container-type: size;
 }
 
 .big-two-notice {
@@ -177,11 +177,16 @@
   --b2-card: #fdfcf7;
   --b2-red: #c8102e;
   --b2-black: #14181f;
-  --b2-card-lg: clamp(38px, 8.5cqi, 88px);
-  --b2-card-md: clamp(30px, 6cqi, 60px);
-  --b2-card-sm: clamp(18px, 3cqi, 28px);
+  --b2-card-lg: clamp(38px, min(8.5cqi, 10cqb), 120px);
+  --b2-card-md: clamp(30px, min(6cqi, 7cqb), 84px);
+  --b2-card-sm: clamp(18px, min(3cqi, 3.5cqb), 36px);
 
   position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  min-height: 100%;
+  box-sizing: border-box;
 }
 
 .big-two-heading {
@@ -218,6 +223,8 @@
   container: b2room / inline-size;
   position: relative;
   display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 10px;
   min-width: 0;
   padding: clamp(8px, 2cqi, 20px);
@@ -252,6 +259,7 @@
     '. top .'
     'left center right'
     'bottom bottom bottom';
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 10px 14px;
   align-items: center;
   min-width: 0;
@@ -276,7 +284,7 @@
   border: 2px solid transparent;
   border-radius: 14px;
   background: rgb(0 0 0 / 0.38);
-  font-size: 0.8125rem;
+  font-size: clamp(0.8125rem, 0.9cqi, 1.05rem);
   list-style: none;
 }
 
@@ -334,13 +342,13 @@
   grid-area: avatar;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: clamp(40px, 3cqi, 56px);
+  height: clamp(40px, 3cqi, 56px);
   border: 2px solid var(--b2-gold);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff7e0, #c9b48a);
   color: #3b2a10;
-  font-size: 1.1rem;
+  font-size: clamp(1.1rem, 1.4cqi, 1.5rem);
   font-weight: 800;
 }
 
@@ -531,7 +539,7 @@
 .big-two-idle-name {
   margin: 0;
   color: var(--b2-gold);
-  font-size: clamp(1.1rem, 3cqi, 1.6rem);
+  font-size: clamp(1.1rem, 3cqi, 2.2rem);
   font-weight: 800;
   text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
 }
@@ -646,7 +654,7 @@
   border-radius: 999px;
   background: linear-gradient(#a7d05a, #4f7f1e);
   color: #fffbe8;
-  font-size: clamp(0.8rem, 1.8cqi, 1.05rem);
+  font-size: clamp(0.8rem, 1.8cqi, 1.25rem);
   font-weight: 800;
   text-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
   box-shadow:
