@@ -2,72 +2,93 @@ import { MAX_SEATS } from '@/plugins/games/big-two/model/constants.ts'
 import { hasOpenGame } from '@/plugins/games/big-two/model/table.reducer.ts'
 import type { Game, Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import type { TableView } from '@/plugins/games/big-two/session/table-session.service.ts'
-import { statusLine } from './big-two-view.helper.ts'
 import { BuyInForm } from './BuyInForm.tsx'
 import { Hand } from './Hand.tsx'
+import { roundTrail } from './round-trail.helper.ts'
 import { SeatBadge } from './SeatBadge.tsx'
+import { seatPosition } from './seat-layout.helper.ts'
 import { TopUpForm } from './TopUpForm.tsx'
 
 const canSitAt = (seatIndex: number, sitAt: number | null, seat: Seat | null, paused: boolean) =>
   seatIndex < 0 && sitAt === null && seat === null && !paused
 
-const SeatsPanel = ({
+const SeatsList = ({
   table,
   uid,
   seatIndex,
   sitAt,
   paused,
-  coins,
-  busy,
+  clock,
   onPick,
-  onCancelPick,
-  onSit,
 }: {
   table: TableState
   uid: string
   seatIndex: number
   sitAt: number | null
   paused: boolean
+  clock: number
+  onPick(index: number): void
+}) => {
+  const trail = roundTrail(table.game)
+  return (
+    <ul className="big-two-seats" aria-label="座位">
+      {table.seats.map((current, index) => (
+        <SeatBadge
+          key={index}
+          index={index}
+          position={seatPosition(index, seatIndex)}
+          seat={current}
+          table={table}
+          trail={current ? trail.get(current.uid) : undefined}
+          isMe={current?.uid === uid}
+          canSit={canSitAt(seatIndex, sitAt, current, paused)}
+          clock={clock}
+          onSit={() => onPick(index)}
+        />
+      ))}
+    </ul>
+  )
+}
+
+const SeatPicker = ({
+  table,
+  seatIndex,
+  sitAt,
+  coins,
+  busy,
+  onCancelPick,
+  onSit,
+}: {
+  table: TableState
+  seatIndex: number
+  sitAt: number | null
   coins: number | null | undefined
   busy: boolean
-  onPick(index: number): void
   onCancelPick(): void
   onSit(seatNumber: number, buyIn: number): void
 }) => {
+  if (seatIndex >= 0) return null
   const selectedSeat = sitAt !== null && table.seats[sitAt] === null ? sitAt : null
+  if (selectedSeat === null) {
+    return (
+      <p className="big-two-hint">
+        {sitAt === null ? '揀個空位坐低，或者淨係睇枱都得。' : '呢個位有人坐咗，揀過第二個位啦。'}
+      </p>
+    )
+  }
   return (
-    <>
-      <ul className="big-two-seats" aria-label="Seats">
-        {table.seats.map((current, index) => (
-          <SeatBadge
-            key={index}
-            index={index}
-            seat={current}
-            table={table}
-            isMe={current?.uid === uid}
-            canSit={canSitAt(seatIndex, sitAt, current, paused)}
-            onSit={() => onPick(index)}
-          />
-        ))}
-      </ul>
-      {seatIndex < 0 && selectedSeat !== null && (
-        <BuyInForm
-          key={selectedSeat}
-          pointValue={table.pointValue}
-          options={table.options}
-          coins={coins}
-          busy={busy}
-          label={`Sit in seat ${selectedSeat + 1}`}
-          onSubmit={(buyIn) => onSit(selectedSeat, buyIn)}
-          onCancel={onCancelPick}
-        />
-      )}
-      {seatIndex < 0 && sitAt === null && (
-        <p className="big-two-hint">
-          Choose an empty seat to join. You can watch without sitting down.
-        </p>
-      )}
-    </>
+    <div className="big-two-sheet">
+      <BuyInForm
+        key={selectedSeat}
+        pointValue={table.pointValue}
+        options={table.options}
+        coins={coins}
+        busy={busy}
+        label={`坐 ${selectedSeat + 1} 號位`}
+        onSubmit={(buyIn) => onSit(selectedSeat, buyIn)}
+        onCancel={onCancelPick}
+      />
+    </div>
   )
 }
 
@@ -105,24 +126,6 @@ const HandSection = ({
   )
 }
 
-const GamePhaseNotice = ({
-  table,
-  seat,
-  game,
-}: {
-  table: TableState
-  seat: Seat | null
-  game: Game | null
-}) => {
-  const show = seat !== null && game !== null && game.phase !== 'play' && game.phase !== 'done'
-  if (!show) return null
-  return (
-    <p className="big-two-notice" role="status">
-      {statusLine(table)}
-    </p>
-  )
-}
-
 const ControlButtons = ({
   host,
   liveGame,
@@ -150,24 +153,29 @@ const ControlButtons = ({
   onTopUp(): void
   onLeave(): void
 }) => (
-  <div className="big-two-row">
+  <div className="big-two-row big-two-row-center">
     {host && !liveGame && (
-      <button type="button" disabled={busy || !startable || paused} onClick={() => onStart()}>
-        Start game
+      <button
+        type="button"
+        className="big-two-pill"
+        disabled={busy || !startable || paused}
+        onClick={() => onStart()}
+      >
+        開局
       </button>
     )}
     {host && canEnd && (
-      <button type="button" disabled={busy} onClick={() => onEnd()}>
-        End room
+      <button type="button" className="big-two-pill" disabled={busy} onClick={() => onEnd()}>
+        散枱
       </button>
     )}
     {canLeaveNow && (
       <>
-        <button type="button" disabled={busy} onClick={() => onTopUp()}>
-          Top up
+        <button type="button" className="big-two-pill" disabled={busy} onClick={() => onTopUp()}>
+          加錢
         </button>
-        <button type="button" disabled={busy} onClick={() => onLeave()}>
-          Leave and cash out {stack} coins
+        <button type="button" className="big-two-pill" disabled={busy} onClick={() => onLeave()}>
+          落枱（帶走 {stack} 金幣）
         </button>
       </>
     )}
@@ -193,15 +201,9 @@ const ControlHints = ({
 }) => (
   <>
     {host && !liveGame && !paused && !startable && <p className="big-two-hint">{issue}</p>}
-    {!canLeaveNow && (
-      <p className="big-two-hint">
-        {paused
-          ? 'The game is paused. Wait for the player to return.'
-          : 'Top up and leave are available between games.'}
-      </p>
-    )}
+    {!canLeaveNow && paused && <p className="big-two-hint">牌局暫停緊，等玩家返嚟。</p>}
     {!host && !liveGame && table.seats.filter((entry) => entry !== null).length < MAX_SEATS && (
-      <p className="big-two-hint">Waiting for the host to start the game.</p>
+      <p className="big-two-hint">等緊枱主開局。</p>
     )}
   </>
 )
@@ -247,7 +249,7 @@ const ControlsPanel = ({
 }) => {
   if (!seat) return null
   return (
-    <section className="big-two-panel" aria-label="Table controls">
+    <section className="big-two-controls" aria-label="牌枱操作">
       <ControlButtons
         host={host}
         liveGame={liveGame}
@@ -287,19 +289,15 @@ const ControlsPanel = ({
 
 const WaitingHint = ({ seat, table }: { seat: Seat | null; table: TableState }) => {
   if (!seat || hasOpenGame(table) || table.game) return null
-  return (
-    <p className="big-two-hint">
-      The host starts the game when {MAX_SEATS} players are seated with enough coins.
-    </p>
-  )
+  return <p className="big-two-hint">{MAX_SEATS} 位玩家坐齊而且夠錢，枱主就可以開局。</p>
 }
 
 export {
   ControlButtons,
   ControlHints,
   ControlsPanel,
-  GamePhaseNotice,
   HandSection,
-  SeatsPanel,
+  SeatPicker,
+  SeatsList,
   WaitingHint,
 }

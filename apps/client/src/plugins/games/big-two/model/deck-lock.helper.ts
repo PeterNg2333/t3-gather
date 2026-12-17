@@ -27,16 +27,16 @@ const modInverse = (value: bigint, modulus: bigint): bigint => {
     ;[oldR, r] = [r, oldR - quotient * r]
     ;[oldS, s] = [s, oldS - quotient * s]
   }
-  if (oldR !== 1n) throw new Error('This card key cannot be inverted.')
+  if (oldR !== 1n) throw new Error('呢條牌匙用唔到。')
   return ((oldS % modulus) + modulus) % modulus
 }
 
 const toHex = (value: bigint) => value.toString(16)
 
 const fromHex = (text: string): bigint => {
-  if (!CIPHER_PATTERN.test(text)) throw new Error('A card lock is damaged.')
+  if (!CIPHER_PATTERN.test(text)) throw new Error('有張牌嘅鎖壞咗。')
   const value = BigInt(`0x${text}`)
-  if (value <= 1n || value >= PRIME) throw new Error('A card lock is damaged.')
+  if (value <= 1n || value >= PRIME) throw new Error('有張牌嘅鎖壞咗。')
   return value
 }
 
@@ -50,7 +50,7 @@ const PLAIN_LOOKUP = new Map(PLAIN_DECK.map((cipher, card) => [cipher, card]))
 
 const decodeCard = (cipher: string): number => {
   const card = PLAIN_LOOKUP.get(cipher)
-  if (card === undefined) throw new Error('A card could not be read. The deck may be damaged.')
+  if (card === undefined) throw new Error('有張牌讀唔到，副牌可能壞咗。')
   return card
 }
 

@@ -24,8 +24,8 @@ const opponentIndexes = (index: number) =>
   Array.from({ length: MAX_SEATS }, (_, at) => at).filter((at) => at !== index)
 
 const startGame = (table: TableState | null, actor: Actor): TableState => {
-  if (!isActive(table)) throw new Error('This room has ended.')
-  if (table.hostUid !== actor.uid) throw new Error('Only the room host can start a game.')
+  if (!isActive(table)) throw new Error('呢張枱已經散咗。')
+  if (table.hostUid !== actor.uid) throw new Error('只有枱主先可以開局。')
   const issue = startIssue(table, actor.now)
   if (issue) throw new Error(issue)
   if (table.seats.some((seat) => seat === null)) throw new StaleActionError()
@@ -65,7 +65,7 @@ const startGame = (table: TableState | null, actor: Actor): TableState => {
   }
   return withLog(
     { ...table, gameNo: no, game: { ...game }, updatedAt: actor.now },
-    `Game #${no} started.`,
+    `第 ${no} 局開始。`,
   )
 }
 
@@ -109,20 +109,20 @@ const validatePlay = (
   const player = game.players[index]
   if (player.uid !== actor.uid) throw new StaleActionError()
   if (new Set(cards).size !== cards.length || new Set(positions).size !== positions.length) {
-    throw new Error('Those cards are not valid.')
+    throw new Error('啲牌唔啱。')
   }
   if (cards.length !== positions.length || positions.length === 0) {
-    throw new Error('Those cards are not valid.')
+    throw new Error('啲牌唔啱。')
   }
   const error = checkPlayError(game, table.options, actor.uid, cards, hand)
   if (error) throw error
   const start = index * HAND_SIZE
   const end = start + HAND_SIZE
   if (positions.some((position) => position < start || position >= end)) {
-    throw new Error('Those cards are not in your hand.')
+    throw new Error('你手上冇呢啲牌。')
   }
   const combo = classify(cards, table.options)
-  if (!combo) throw new Error('That is not a legal play.')
+  if (!combo) throw new Error('唔係有效牌型。')
   return { index, player, combo }
 }
 
@@ -172,7 +172,7 @@ const passTurn = (table: TableState, actor: Actor, auto = false): TableState => 
   const index = game.toAct
   const player = game.players[index]
   if (player.uid !== actor.uid) throw new StaleActionError()
-  if (!canPass(game, actor.uid)) throw new Error('You lead this round. You cannot pass.')
+  if (!canPass(game, actor.uid)) throw new Error('呢輪你話事，唔可以 Pass。')
   const players = game.players.map((current, at) =>
     at === index ? { ...current, autoMoves: auto ? current.autoMoves + 1 : 0 } : current,
   )
@@ -232,7 +232,7 @@ const applyAutoMove = (
   if (move.kind === 'pass') return passTurn(table, actor, true)
   const positions = move.cards.map((card) => {
     const found = ownHand.find((entry) => entry.card === card)
-    if (!found) throw new Error('That card is not in your hand.')
+    if (!found) throw new Error('你手上冇呢張牌。')
     return found.position
   })
   return playCards(table, actor, move.cards, positions, hand, true)
@@ -256,7 +256,7 @@ const cancelVoid = (table: TableState, game: Game, now: number, reason: string):
     endedAt: now,
     deadline: now,
   }
-  return withLog({ ...table, seats, game: done, updatedAt: now }, `Game #${game.no}: ${reason}`)
+  return withLog({ ...table, seats, game: done, updatedAt: now }, `第 ${game.no} 局：${reason}`)
 }
 
 const verifyPlay = (game: Game, play: Game['plays'][number]): string | null => {
@@ -301,11 +301,8 @@ const settlementSummary = (table: TableState, game: Game): string => {
   const winnerSeat = table.seats.find((seat) => seat?.uid === game.winner)
   const parts = game.results
     .filter((result) => result.points > 0)
-    .map((result) => `${result.cardsLeft} cards (${result.points})`)
-  return `${winnerSeat?.name ?? 'A player'} wins game #${game.no}: ${parts.join(', ')}.`.slice(
-    0,
-    240,
-  )
+    .map((result) => `剩 ${result.cardsLeft} 張（${result.points} 分）`)
+  return `${winnerSeat?.name ?? '有位玩家'} 贏第 ${game.no} 局：${parts.join('，')}。`.slice(0, 240)
 }
 
 const settleGame = (table: TableState, game: Game, now: number): TableState => {
@@ -338,7 +335,7 @@ const settleGame = (table: TableState, game: Game, now: number): TableState => {
     history: [...table.history, past].slice(-TEXT_LIMITS.history),
     updatedAt: now,
   }
-  return withLog(next, `Game #${game.no}: ${summary}`)
+  return withLog(next, `第 ${game.no} 局：${summary}`)
 }
 
 const revealKey = (table: TableState, actor: Actor, key: bigint): TableState => {
@@ -358,7 +355,7 @@ const revealKey = (table: TableState, actor: Actor, key: bigint): TableState => 
       table,
       next,
       actor.now,
-      `Game cancelled: card check failed. ${seat?.name ?? 'A player'} voided.`,
+      `呢局作廢：核牌唔過。${seat?.name ?? '有位玩家'} 嘅牌有問題。`,
     )
   }
   return settleGame(table, next, actor.now)
@@ -368,7 +365,7 @@ const expireCrypto = (table: TableState, actor: Actor): TableState => {
   const game = table.game
   if (!game || !['shuffle', 'deal', 'scoring'].includes(game.phase)) return table
   if (actor.now < game.deadline) return table
-  return cancelVoid(table, game, actor.now, 'Game cancelled: card dealing timed out.')
+  return cancelVoid(table, game, actor.now, '呢局作廢：派牌超時。')
 }
 
 const canStartGame = (table: TableState, now: number) => startIssue(table, now) === null

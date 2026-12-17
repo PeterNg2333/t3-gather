@@ -27,8 +27,7 @@ const tableReserves = (value: unknown): Readonly<Record<string, number>> => {
   const stacks = table.seats.reduce((sum, seat) => sum + (seat?.stack ?? 0), 0)
   const unclaimed = table.unclaimed.reduce((sum, entry) => sum + entry.amount, 0)
   const total = stacks + unclaimed
-  if (!Number.isSafeInteger(total) || total < 0)
-    throw new Error('This table has invalid coin reserves.')
+  if (!Number.isSafeInteger(total) || total < 0) throw new Error('呢張枱嘅金幣儲備唔啱。')
   return { [FARM_COINS]: total }
 }
 

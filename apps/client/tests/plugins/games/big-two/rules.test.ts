@@ -187,7 +187,7 @@ describe('big two turn rules', () => {
   it('does not let the leader pass', () => {
     const hands = sampleHands()
     const table = manualTable(players(hands), { leader: 0 })
-    expect(() => pass(table, 'a')).toThrow(/cannot pass/i)
+    expect(() => pass(table, 'a')).toThrow(/唔可以 Pass/)
   })
 
   it('ends a round after three passes in a row and the top player leads any size', () => {
@@ -234,7 +234,7 @@ describe('big two turn rules', () => {
     next = play(next, hands, 'c', [C('7', 'd')])
     next = pass(next, 'd')
     next = pass(next, 'a')
-    expect(() => play(next, hands, 'b', [C('9', 's')])).toThrow(/passed/i)
+    expect(() => play(next, hands, 'b', [C('9', 's')])).toThrow(/Pass 咗/)
   })
 
   it('counts only consecutive passes toward the round end', () => {
@@ -288,7 +288,7 @@ describe('big two turn rules', () => {
     expect(game.players[1].cardCount).toBe(1)
     expect(checkPlayError(game, O, 'a', [C('5', 'd')], hands.a)).toBeNull()
     const block = { ...O, lastCardMode: 'block' as const }
-    expect(checkPlayError(game, block, 'a', [C('5', 'd')], hands.a)?.message).toMatch(/biggest/i)
+    expect(checkPlayError(game, block, 'a', [C('5', 'd')], hands.a)?.message).toMatch(/頂大/)
     expect(checkPlayError(game, block, 'a', [C('2', 'd')], hands.a)).toBeNull()
   })
 })

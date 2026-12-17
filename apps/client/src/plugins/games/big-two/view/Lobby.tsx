@@ -53,17 +53,17 @@ const SlotRow = ({
     return (
       <li className="big-two-slot">
         <span className="big-two-slot-name">
-          {table && tableStateLabel(table) === 'Ended' ? `${table.name} (ended)` : 'Empty table'}
+          {table && tableStateLabel(table) === '已散枱' ? `${table.name}（已散枱）` : '空枱'}
         </span>
         <span className="big-two-hint">{tableStateLabel(table)}</span>
         <div className="big-two-row">
           {amount > 0 && (
             <button type="button" disabled={busy} onClick={onCollect}>
-              Collect {amount} coins
+              收返 {amount} 金幣
             </button>
           )}
           <button type="button" disabled={busy} onClick={onStartOpen}>
-            Open room
+            開枱
           </button>
         </div>
       </li>
@@ -75,20 +75,20 @@ const SlotRow = ({
     <li className="big-two-slot">
       <span className="big-two-slot-name">{table?.name}</span>
       <span>
-        {table ? `Point value ${table.pointValue} coins` : ''}
-        {range ? ` · Buy-in ${range.min}–${range.max} coins` : ''}
+        {table ? `每分 ${table.pointValue} 金幣` : ''}
+        {range ? ` · 買入 ${range.min}–${range.max} 金幣` : ''}
       </span>
       <span>
-        {count}/{MAX_SEATS} players · {tableStateLabel(table)}
+        {count}/{MAX_SEATS} 人 · {tableStateLabel(table)}
       </span>
       <div className="big-two-row">
         {amount > 0 && (
           <button type="button" disabled={busy} onClick={onCollect}>
-            Collect {amount} coins
+            收返 {amount} 金幣
           </button>
         )}
         <button type="button" onClick={onEnter}>
-          {mine ? `Return (${mine.stack} coins)` : 'Watch or join'}
+          {mine ? `返回牌枱（${mine.stack} 金幣）` : '睇枱或者坐低'}
         </button>
       </div>
     </li>
@@ -96,9 +96,9 @@ const SlotRow = ({
 }
 
 const coinStatusLabel = (coins: number | null | undefined) => {
-  if (coins === undefined) return 'Farm coins: …'
-  if (coins === null) return 'No farm yet'
-  return `Farm coins: ${coins} 🪙`
+  if (coins === undefined) return '農場金幣：…'
+  if (coins === null) return '未有農場'
+  return `農場金幣：${coins} 🪙`
 }
 
 const Lobby = ({
@@ -130,8 +130,8 @@ const Lobby = ({
       )
     }
     return (
-      <ul className="big-two-slots" aria-label="Big Two tables">
-        {slots === null && <li className="big-two-slot">Loading tables…</li>}
+      <ul className="big-two-slots" aria-label="鋤大D 牌枱">
+        {slots === null && <li className="big-two-slot">載入緊牌枱…</li>}
         {slots?.map((slot) => (
           <SlotRow
             key={slot.id}
@@ -150,28 +150,22 @@ const Lobby = ({
     <div className="big-two-lobby">
       <header className="big-two-heading">
         <div>
-          <h3>鋤大D Big Two</h3>
-          <p className="big-two-hint">
-            Play with your farm coins. Up to {MAX_SEATS} players per table.
-          </p>
+          <h3>鋤大D</h3>
+          <p className="big-two-hint">用農場金幣嚟玩，每張枱最多 {MAX_SEATS} 人。</p>
         </div>
         <p className="big-two-coins" role="status">
           {coinStatusLabel(coins)}
         </p>
       </header>
-      <nav className="big-two-tabs" aria-label="Lobby tabs">
+      <nav className="big-two-tabs" aria-label="大堂分頁">
         <button type="button" aria-pressed={tab === 'tables'} onClick={() => setTab('tables')}>
-          Tables
+          牌枱
         </button>
         <button type="button" aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}>
-          Rules
+          規則
         </button>
       </nav>
-      {coins === null && (
-        <p className="big-two-notice">
-          Open the Farm once to get your starting coins, then come back.
-        </p>
-      )}
+      {coins === null && <p className="big-two-notice">請先開一次農場攞起始金幣，再返嚟。</p>}
       {error && (
         <p className="big-two-error" role="alert">
           {error}
@@ -179,8 +173,7 @@ const Lobby = ({
       )}
       {renderBody()}
       <p className="big-two-hint">
-        Coins move from your farm to your table stack when you sit down. Cards are locked and
-        shuffled by every player’s browser, and every play is checked when a game ends.
+        坐低嗰陣，金幣會由農場轉去你嘅枱面錢。每家瀏覽器都會鎖牌同洗牌，每局完咗會核對每一手牌。
       </p>
     </div>
   )

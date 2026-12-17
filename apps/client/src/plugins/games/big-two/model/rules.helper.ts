@@ -38,8 +38,8 @@ const beatsTop = (game: Game, combo: Combo) => {
 const topPlayError = (game: Game, combo: Combo): Error | null => {
   const top = game.topPlay
   if (!top) return null
-  if (combo.size !== top.combo.size) return new Error(`You must play ${top.combo.size} cards.`)
-  if (!beats(combo, top.combo)) return new Error('That play does not beat the top play.')
+  if (combo.size !== top.combo.size) return new Error(`要出 ${top.combo.size} 張牌。`)
+  if (!beats(combo, top.combo)) return new Error('啲牌唔夠枱面大。')
   return null
 }
 
@@ -95,21 +95,21 @@ const checkPlayError = (
   cards: readonly number[],
   hand: readonly number[],
 ): Error | null => {
-  if (!isTurn(game, uid)) return new Error('It is not your turn.')
-  if (!cards.every((card) => hand.includes(card))) return new Error('You do not hold those cards.')
+  if (!isTurn(game, uid)) return new Error('未輪到你。')
+  if (!cards.every((card) => hand.includes(card))) return new Error('你手上冇呢啲牌。')
   const index = playerIndex(game, uid)
   const combo = classify(cards, options)
-  if (!combo) return new Error('That is not a legal play.')
-  if (cards.length === 0) return new Error('Select cards to play.')
-  if (firstPlayNeedsDiamond3(game, cards)) return new Error('The first play must include ♦3.')
+  if (!combo) return new Error('唔係有效牌型。')
+  if (cards.length === 0) return new Error('揀牌出先。')
+  if (firstPlayNeedsDiamond3(game, cards)) return new Error('行頭要出階磚3（♦3）。')
   const topError = topPlayError(game, combo)
   if (topError) return topError
-  if (passLocksPlayer(game, options, uid)) return new Error('You passed this round.')
+  if (passLocksPlayer(game, options, uid)) return new Error('你呢輪已經 Pass 咗。')
   if (spade2FinishBlocked(game, options, index, cards, combo)) {
-    return new Error('You cannot finish on a single ♠2.')
+    return new Error('唔可以單張葵扇2（♠2）出晒。')
   }
   if (lastCardBlocked(game, options, index, cards, combo, hand)) {
-    return new Error('The next player has Last Card. Play your biggest single.')
+    return new Error('下家 Last Card，要頂大：出你最大嗰張單張。')
   }
   return null
 }

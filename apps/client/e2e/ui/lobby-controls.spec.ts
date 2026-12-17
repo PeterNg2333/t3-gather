@@ -1,5 +1,6 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
+import { walkLobbyTo } from '#e2e/support/lobby.ts'
 
 test('floor clicks walk by default and throwing requires an explicit selection', async ({
   page,
@@ -8,6 +9,8 @@ test('floor clicks walk by default and throwing requires an explicit selection',
   await signInAs(page, 'alice')
   const floor = page.getByLabel('Office floor', { exact: true })
   await expect(floor).toHaveAttribute('data-mode', 'move')
+  await walkLobbyTo(page, 'y', 15)
+  await walkLobbyTo(page, 'x', 22)
   const before = await floor.getAttribute('data-player-x')
   const canvas = floor.locator('canvas')
   const bounds = await canvas.boundingBox()

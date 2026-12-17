@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { cardName } from '@/plugins/games/big-two/model/cards.catalog.ts'
 import type { BigTwoOptions, Game } from '@/plugins/games/big-two/model/table.dto.ts'
+import { comboPreview, type ComboPreview } from './combo-preview.helper.ts'
 import { NO_CARDS, handView, hintFor, toggleCard } from './hand.helper.ts'
 import { PlayingCard } from './PlayingCard.tsx'
 
@@ -19,38 +20,55 @@ interface Draft {
   key: string
   selected: ReadonlySet<number>
   note: string
+  hints: number
 }
 
-const HandToolbar = ({
-  highFirst,
-  disabled,
-  turn,
-  chosen,
-  onToggleSort,
+const ActionBar = ({
+  canPassNow,
+  canClear,
+  canHint,
+  canPlay,
+  onPass,
+  onClear,
   onHint,
+  onPlay,
 }: {
-  highFirst: boolean
-  disabled: boolean
-  turn: boolean
-  chosen: number[]
-  onToggleSort(): void
+  canPassNow: boolean
+  canClear: boolean
+  canHint: boolean
+  canPlay: boolean
+  onPass(): void
+  onClear(): void
   onHint(): void
+  onPlay(): void
 }) => (
-  <div className="big-two-row">
-    <button type="button" className="big-two-quiet" onClick={onToggleSort}>
-      Sort {highFirst ? 'low to high' : 'high to low'}
+  <div className="big-two-actionbar">
+    <button type="button" className="big-two-pill" disabled={!canPassNow} onClick={onPass}>
+      Pass
     </button>
-    <button type="button" className="big-two-quiet" disabled={disabled} onClick={onHint}>
-      Hint
+    <button
+      type="button"
+      className="big-two-pill big-two-pill-clear"
+      disabled={!canClear}
+      onClick={onClear}
+    >
+      重選
     </button>
-    <span className="big-two-hint">
-      {turn ? 'Your turn. Select cards to play.' : 'Waiting for your turn.'}
-      {chosen.length > 0 && ` Selected: ${chosen.map(cardName).join(', ')}.`}
-    </span>
+    <button type="button" className="big-two-pill" disabled={!canHint} onClick={onHint}>
+      提示
+    </button>
+    <button
+      type="button"
+      className="big-two-pill big-two-pill-play"
+      disabled={!canPlay}
+      onClick={onPlay}
+    >
+      出牌
+    </button>
   </div>
 )
 
-const HandCards = ({
+const HandFan = ({
   sorted,
   selected,
   disabled,
@@ -61,7 +79,12 @@ const HandCards = ({
   disabled: boolean
   onToggle(card: number): void
 }) => (
-  <div className="big-two-hand-cards" role="group" aria-label="Cards in your hand">
+  <div
+    className="big-two-fan"
+    role="group"
+    aria-label="手牌"
+    style={{ '--b2-count': sorted.length } as CSSProperties}
+  >
     {sorted.map((card) => (
       <button
         key={card}
@@ -72,97 +95,107 @@ const HandCards = ({
         disabled={disabled}
         onClick={() => onToggle(card)}
       >
-        <PlayingCard card={card} selected={selected.has(card)} />
+        <PlayingCard card={card} size="lg" selected={selected.has(card)} />
       </button>
     ))}
   </div>
 )
 
-const HandFeedback = ({ message }: { message: string }) =>
-  message ? (
-    <p className="big-two-error" role="alert">
-      {message}
-    </p>
-  ) : null
+const ComboBadge = ({ preview }: { preview: ComboPreview | null }) => (
+  <p className="big-two-combo-badge" data-tone={preview?.tone ?? 'none'} aria-live="polite">
+    {preview ? preview.label : '揀牌'}
+  </p>
+)
 
-const HandActions = ({
-  playable,
-  error,
-  canPassNow,
-  busy,
-  onPlay,
-  onPass,
+const HandFooter = ({
+  highFirst,
+  turn,
+  chosen,
+  preview,
+  onToggleSort,
 }: {
-  playable: boolean
-  error: Error | null
-  canPassNow: boolean
-  busy: boolean
-  onPlay(): void
-  onPass(): void
+  highFirst: boolean
+  turn: boolean
+  chosen: number[]
+  preview: ComboPreview | null
+  onToggleSort(): void
 }) => (
-  <div className="big-two-row">
-    <button type="button" disabled={!playable || Boolean(error) || busy} onClick={onPlay}>
-      Play
+  <div className="big-two-hand-foot">
+    <button type="button" className="big-two-pill big-two-pill-small" onClick={onToggleSort}>
+      {highFirst ? '由細到大排' : '由大到細排'}
     </button>
-    <button type="button" disabled={!canPassNow || busy} onClick={onPass}>
-      Pass
-    </button>
+    <ComboBadge preview={preview} />
+    <span className="big-two-hint big-two-hand-status">
+      {turn ? '輪到你，揀牌出啦。' : '等緊輪到你。'}
+      <span className="big-two-sr">
+        {chosen.length > 0 && ` 揀咗：${chosen.map(cardName).join('、')}。`}
+      </span>
+    </span>
   </div>
 )
 
+const emptyDraft = (key: string): Draft => ({
+  key,
+  selected: new Set<number>(),
+  note: '',
+  hints: 0,
+})
+
 const Hand = ({ cards, game, options, uid, busy, locked, onPlay, onPass }: HandProps) => {
   const cardsKey = `${game.no}:${[...cards].sort((a, b) => a - b).join(',')}`
-  const [draft, setDraft] = useState<Draft>(() => ({
-    key: cardsKey,
-    selected: new Set<number>(),
-    note: '',
-  }))
+  const [draft, setDraft] = useState<Draft>(() => emptyDraft(cardsKey))
   const [highFirst, setHighFirst] = useState(true)
-  const fresh = draft.key === cardsKey
-  const selected = fresh ? draft.selected : NO_CARDS
-  const note = fresh ? draft.note : ''
+  const current = draft.key === cardsKey ? draft : emptyDraft(cardsKey)
+  const selected = current.selected.size > 0 ? current.selected : NO_CARDS
   const view = handView({ cards, game, options, uid, selected, locked, highFirst })
+  const preview = comboPreview({ chosen: view.chosen, options, turn: view.turn, error: view.error })
 
   const toggle = (card: number) => {
-    if (!view.editable) return
-    setDraft({ key: cardsKey, selected: toggleCard(selected, card), note: '' })
+    if (locked || busy) return
+    setDraft({ ...current, selected: toggleCard(selected, card), note: '' })
   }
+  const clear = () => setDraft({ ...current, selected: new Set<number>(), note: '' })
   const hint = () => {
     if (!view.editable || busy) return
-    const result = hintFor(game, options, uid, cards)
-    setDraft({ key: cardsKey, selected: result.selected, note: result.note })
+    const result = hintFor(game, options, uid, cards, current.hints)
+    setDraft({ ...current, selected: result.selected, note: result.note, hints: current.hints + 1 })
   }
   const submit = () => {
     if (!view.playable || view.error || busy) return
     onPlay(view.chosen)
-    setDraft({ key: cardsKey, selected: new Set<number>(), note: '' })
+    setDraft(emptyDraft(cardsKey))
   }
-  const message = note || (view.playable && view.error ? view.error.message : '')
+  const message = current.note || (view.playable && view.error ? view.error.message : '')
 
   return (
-    <section className="big-two-hand" aria-label="Your hand">
-      <HandToolbar
-        highFirst={highFirst}
-        disabled={busy || locked || !view.turn}
-        turn={view.turn}
-        chosen={view.chosen}
-        onToggleSort={() => setHighFirst((value) => !value)}
+    <section className="big-two-hand" aria-label="你手上嘅牌" data-turn={view.turn}>
+      <ActionBar
+        canPassNow={view.canPassNow && !busy}
+        canClear={view.chosen.length > 0 && !busy}
+        canHint={view.editable && !busy}
+        canPlay={view.playable && !view.error && !busy}
+        onPass={onPass}
+        onClear={clear}
         onHint={hint}
+        onPlay={submit}
       />
-      <HandCards
+      {message && (
+        <p className="big-two-error" role="alert">
+          {message}
+        </p>
+      )}
+      <HandFan
         sorted={view.sorted}
         selected={selected}
-        disabled={locked || busy || !view.turn}
+        disabled={locked || busy}
         onToggle={toggle}
       />
-      <HandFeedback message={message} />
-      <HandActions
-        playable={view.playable}
-        error={view.error}
-        canPassNow={view.canPassNow}
-        busy={busy}
-        onPlay={submit}
-        onPass={onPass}
+      <HandFooter
+        highFirst={highFirst}
+        turn={view.turn}
+        chosen={view.chosen}
+        preview={preview}
+        onToggleSort={() => setHighFirst((value) => !value)}
       />
     </section>
   )
