@@ -150,11 +150,10 @@ const leaveTable = (table: TableState | null, actor: Actor) => {
   const seats = table.seats.map((current, at) => (at === index ? null : current))
   const remaining = seats.filter((current) => current !== null)
   const empty = remaining.length === 0
-  const hostUid = empty
-    ? null
-    : table.hostUid === actor.uid
-      ? (remaining[0]?.uid ?? null)
-      : table.hostUid
+  let hostUid: string | null = null
+  if (!empty) {
+    hostUid = table.hostUid === actor.uid ? (remaining[0]?.uid ?? null) : table.hostUid
+  }
   const next: TableState = {
     ...table,
     seats,

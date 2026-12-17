@@ -95,6 +95,12 @@ const SlotRow = ({
   )
 }
 
+const coinsLabel = (coins: number | null | undefined) => {
+  if (coins === undefined) return 'Farm coins: …'
+  if (coins === null) return 'No farm yet'
+  return `Farm coins: ${coins} 🪙`
+}
+
 const Lobby = ({
   uid,
   defaultName,
@@ -108,6 +114,38 @@ const Lobby = ({
 }: LobbyProps) => {
   const [opening, setOpening] = useState<string | null>(null)
   const [tab, setTab] = useState<'tables' | 'rules'>('tables')
+  const renderBody = () => {
+    if (tab === 'rules') {
+      return <RulesTab pointValue={DEFAULT_POINT_VALUE} options={DEFAULT_OPTIONS} />
+    }
+    if (opening) {
+      return (
+        <OpenRoomForm
+          defaultName={defaultName}
+          coins={coins}
+          busy={busy}
+          onOpen={(options) => onOpen(opening, options)}
+          onCancel={() => setOpening(null)}
+        />
+      )
+    }
+    return (
+      <ul className="big-two-slots" aria-label="Big Two tables">
+        {slots === null && <li className="big-two-slot">Loading tables…</li>}
+        {slots?.map((slot) => (
+          <SlotRow
+            key={slot.id}
+            slot={slot}
+            uid={uid}
+            busy={busy}
+            onEnter={() => onEnter(slot.id)}
+            onStartOpen={() => setOpening(slot.id)}
+            onCollect={() => onCollect(slot.id)}
+          />
+        ))}
+      </ul>
+    )
+  }
   return (
     <div className="big-two-lobby">
       <header className="big-two-heading">
@@ -118,11 +156,7 @@ const Lobby = ({
           </p>
         </div>
         <p className="big-two-coins" role="status">
-          {coins === undefined
-            ? 'Farm coins: …'
-            : coins === null
-              ? 'No farm yet'
-              : `Farm coins: ${coins} 🪙`}
+          {coinsLabel(coins)}
         </p>
       </header>
       <nav className="big-two-tabs" aria-label="Lobby tabs">
@@ -143,32 +177,7 @@ const Lobby = ({
           {error}
         </p>
       )}
-      {tab === 'rules' ? (
-        <RulesTab pointValue={DEFAULT_POINT_VALUE} options={DEFAULT_OPTIONS} />
-      ) : opening ? (
-        <OpenRoomForm
-          defaultName={defaultName}
-          coins={coins}
-          busy={busy}
-          onOpen={(options) => onOpen(opening, options)}
-          onCancel={() => setOpening(null)}
-        />
-      ) : (
-        <ul className="big-two-slots" aria-label="Big Two tables">
-          {slots === null && <li className="big-two-slot">Loading tables…</li>}
-          {slots?.map((slot) => (
-            <SlotRow
-              key={slot.id}
-              slot={slot}
-              uid={uid}
-              busy={busy}
-              onEnter={() => onEnter(slot.id)}
-              onStartOpen={() => setOpening(slot.id)}
-              onCollect={() => onCollect(slot.id)}
-            />
-          ))}
-        </ul>
-      )}
+      {renderBody()}
       <p className="big-two-hint">
         Coins move from your farm to your table stack when you sit down. Cards are locked and
         shuffled by every player’s browser, and every play is checked when a game ends.

@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import type { GameRuntimeContext } from '@/kernel/sdk.ts'
+import type { BigTwoRuntime } from './model/sync.dto.ts'
 import { useBankroll, useFarmCoins, useTables } from './view/big-two.hooks.ts'
 import { Lobby } from './view/Lobby.tsx'
 import { TableScreen } from './view/TableScreen.tsx'
 import './big-two.css'
 
-const BigTwo = (runtime: GameRuntimeContext) => {
+const BigTwo = (runtime: BigTwoRuntime) => {
   const { uid, displayName } = runtime.me
   const [tableId, setTableId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const tables = useTables(runtime.data)
-  const coins = useFarmCoins(runtime.data, uid)
+  const tables = useTables(runtime.rooms)
+  const coins = useFarmCoins(runtime.tokens)
   const bankroll = useBankroll(runtime)
 
   const run = async (task: () => Promise<void>, after?: () => void) => {

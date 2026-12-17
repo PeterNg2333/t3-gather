@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DataPort, GameRuntimeContext, Readable, Teammate } from '@/kernel/sdk.ts'
-import { BIG_TWO_PLUGIN_ID, TABLE_IDS } from '@/plugins/games/big-two/model/constants.ts'
+import type { Readable, Teammate } from '@/kernel/sdk.ts'
+import { TABLE_IDS } from '@/plugins/games/big-two/model/constants.ts'
 import { browserRandom } from '@/plugins/games/big-two/model/deck-lock.helper.ts'
-import { readTable, type TableState } from '@/plugins/games/big-two/model/table.dto.ts'
-import { Bankroll, watchFarmCoins } from '@/plugins/games/big-two/session/bankroll.service.ts'
+import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
+import { FARM_COINS, type BigTwoRuntime } from '@/plugins/games/big-two/model/sync.dto.ts'
+import { Bankroll } from '@/plugins/games/big-two/session/bankroll.service.ts'
 import { browserStorage, createKeyStore } from '@/plugins/games/big-two/session/key-store.helper.ts'
+import { tableRoom } from '@/plugins/games/big-two/session/table-room.service.ts'
 import {
   TableSession,
   initialTableView,
@@ -17,56 +19,42 @@ interface TableSlot {
 }
 
 interface SessionRuntime {
-  openRoom: GameRuntimeContext['openRoom']
-  me: GameRuntimeContext['me']
-  now: GameRuntimeContext['now']
+  rooms: BigTwoRuntime['rooms']
+  me: BigTwoRuntime['me']
+  now: BigTwoRuntime['now']
   teammates: Readable<readonly Teammate[]>
 }
 
-const playerName = (runtime: Pick<GameRuntimeContext, 'me'>) =>
-  runtime.me.displayName.trim() || 'Player'
+const playerName = (runtime: Pick<BigTwoRuntime, 'me'>) => runtime.me.displayName.trim() || 'Player'
 
-const useTables = (data: DataPort) => {
+const useTables = (rooms: BigTwoRuntime['rooms']) => {
   const [slots, setSlots] = useState<TableSlot[] | null>(null)
   const [error, setError] = useState('')
   useEffect(
     () =>
-      data.watchQuery(
-        {
-          collection: 'gameRooms',
-          where: [{ field: 'gameId', op: '==', value: BIG_TWO_PLUGIN_ID }],
-          limit: TABLE_IDS.length * 2,
-        },
-        (docs) => {
-          const byId = new Map(docs.map((doc) => [doc.data.roomId, doc.data.state]))
-          setSlots(
-            TABLE_IDS.map((id) => {
-              try {
-                return { id, table: readTable(byId.get(id) ?? null), error: '' }
-              } catch (failure) {
-                return { id, table: null, error: (failure as Error).message }
-              }
-            }),
-          )
+      rooms.watch(
+        (entries) => {
+          const byId = new Map(entries.map((entry) => [entry.roomId, entry.board.table]))
+          setSlots(TABLE_IDS.map((id) => ({ id, table: byId.get(id) ?? null, error: '' })))
         },
         (failure) => setError(failure.message),
       ),
-    [data],
+    [rooms],
   )
   return { slots, error }
 }
 
-const useFarmCoins = (data: DataPort, uid: string) => {
+const useFarmCoins = (tokens: BigTwoRuntime['tokens']) => {
   const [coins, setCoins] = useState<number | null | undefined>(undefined)
-  useEffect(() => watchFarmCoins(data, uid, setCoins, () => setCoins(null)), [data, uid])
+  useEffect(() => tokens.watch(FARM_COINS, setCoins, () => setCoins(null)), [tokens])
   return coins
 }
 
-const useBankroll = (runtime: Pick<GameRuntimeContext, 'data' | 'me' | 'now'>) => {
-  const { data, now } = runtime
+const useBankroll = (runtime: Pick<BigTwoRuntime, 'rooms' | 'me'>) => {
+  const { rooms } = runtime
   const { uid } = runtime.me
   const name = playerName(runtime)
-  return useMemo(() => new Bankroll(data, { uid, name }, now), [data, uid, name, now])
+  return useMemo(() => new Bankroll(rooms, { uid, name }), [rooms, uid, name])
 }
 
 const useKeyStore = () => useMemo(() => createKeyStore(browserRandom, browserStorage()), [])
@@ -75,7 +63,7 @@ const useTableSession = (runtime: SessionRuntime, tableId: string) => {
   const [view, setView] = useState(initialTableView)
   const session = useRef<TableSession | null>(null)
   const keys = useKeyStore()
-  const { openRoom, now, teammates } = runtime
+  const { rooms, now, teammates } = runtime
   const { uid } = runtime.me
   const name = playerName(runtime)
   useEffect(() => {
@@ -84,7 +72,7 @@ const useTableSession = (runtime: SessionRuntime, tableId: string) => {
       subscribe: (listener: () => void) => teammates.subscribe(listener),
     }
     const current = new TableSession(
-      openRoom<unknown>(tableId),
+      tableRoom(rooms.open(tableId)),
       { tableId, uid, name, now, keys, random: browserRandom, presence },
       setView,
     )
@@ -93,7 +81,7 @@ const useTableSession = (runtime: SessionRuntime, tableId: string) => {
       session.current = null
       current.dispose()
     }
-  }, [openRoom, tableId, uid, name, now, keys, teammates])
+  }, [rooms, tableId, uid, name, now, keys, teammates])
   return { view, session }
 }
 

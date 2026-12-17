@@ -15,6 +15,12 @@ interface BuyInFormProps {
 const clampBuyIn = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Math.floor(Number.isFinite(value) ? value : min)))
 
+const coinHint = (coins: number | null | undefined, affordable: boolean, min: number) => {
+  if (coins === undefined) return 'Checking your farm coins…'
+  if (affordable) return `You have ${coins ?? 0} farm coins.`
+  return `You need at least ${min} farm coins. You have ${coins ?? 0}.`
+}
+
 const BuyInForm = ({
   pointValue,
   options,
@@ -49,13 +55,7 @@ const BuyInForm = ({
         />
       </label>
       <output className="big-two-pot">{value} coins</output>
-      <p className="big-two-hint">
-        {coins === undefined
-          ? 'Checking your farm coins…'
-          : affordable
-            ? `You have ${coins ?? 0} farm coins.`
-            : `You need at least ${range.min} farm coins. You have ${coins ?? 0}.`}
-      </p>
+      <p className="big-two-hint">{coinHint(coins, affordable, range.min)}</p>
       <div className="big-two-row">
         <button type="submit" disabled={!affordable || busy}>
           {label}

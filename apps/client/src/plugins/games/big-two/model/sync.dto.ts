@@ -1,36 +1,64 @@
-import { BIG_TWO_PLUGIN_ID, FARM_ROOM, ROOM_DOC } from './constants.ts'
-import { tableReserves } from './table.reducer.ts'
-import type { TableState } from './table.dto.ts'
+import * as z from 'zod/mini'
+import {
+  toTokenId,
+  type RoomSpec,
+  type SyncManifest,
+  type SyncedGameRuntime,
+} from '@/kernel/sdk.ts'
+import { FARM_ROOM, ROOM_DOC } from './constants.ts'
+import { readTable, type TableState } from './table.dto.ts'
+import { tableReserves as computeTableReserves } from './table.reducer.ts'
 
-interface BigTwoSyncSpec {
-  gameId: string
-  schemaVersion: number
-  reserves(table: TableState | null): number
-  tokens: {
-    uses: readonly {
-      gameId: string
-      roomId: string
-      token: string
-      reasons: readonly string[]
-    }[]
-  }
+interface BigTwoBoard {
+  table: TableState | null
 }
 
-const BIG_TWO_SYNC: BigTwoSyncSpec = {
-  gameId: BIG_TWO_PLUGIN_ID,
+type BigTwoPart = Record<string, never>
+
+const FARM_COINS = toTokenId('qq-farm.coins')
+
+const BigTwoBoardSchema = z.custom<BigTwoBoard>((value) => {
+  if (typeof value !== 'object' || value === null || !('table' in value)) return false
+  const table = (value as { table: unknown }).table
+  if (table === null) return true
+  if (typeof table !== 'object') return false
+  try {
+    return readTable(table) !== null
+  } catch {
+    return false
+  }
+})
+
+const tableReserves = (value: unknown): Readonly<Record<string, number>> => {
+  const table = readTable(value)
+  if (!table) return { [FARM_COINS]: 0 }
+  const total = computeTableReserves(table)
+  if (!Number.isSafeInteger(total) || total < 0)
+    throw new Error('This table has invalid coin reserves.')
+  return { [FARM_COINS]: total }
+}
+
+const bigTwoRoomSpec: RoomSpec<BigTwoBoard, BigTwoPart> = {
   schemaVersion: ROOM_DOC.schemaVersion,
-  reserves: tableReserves,
-  tokens: {
-    uses: [
-      {
-        gameId: FARM_ROOM.gameId,
-        roomId: FARM_ROOM.roomId,
-        token: 'coins',
-        reasons: ['big-two buy-in', 'big-two top-up', 'big-two cash-out', 'big-two collect'],
-      },
-    ],
+  board: BigTwoBoardSchema,
+  part: z.strictObject({}),
+  emptyBoard: () => ({ table: null }),
+  maxParts: 1,
+  partWriters: 'owner-only',
+  legacy: {
+    readPart: () => null,
+    readBoard: (value) => ({ table: readTable(value) }),
+    readReserves: tableReserves,
   },
 }
 
-export { BIG_TWO_SYNC }
-export type { BigTwoSyncSpec }
+const bigTwoSync = {
+  archetype: 'turn-based',
+  room: bigTwoRoomSpec,
+  tokens: { uses: [{ id: FARM_COINS, roomId: FARM_ROOM.roomId }] },
+} as const satisfies SyncManifest<BigTwoBoard, BigTwoPart>
+
+type BigTwoRuntime = SyncedGameRuntime<Record<string, never>, typeof bigTwoSync>
+
+export { FARM_COINS, bigTwoRoomSpec, bigTwoSync, tableReserves }
+export type { BigTwoBoard, BigTwoPart, BigTwoRuntime }

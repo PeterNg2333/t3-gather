@@ -3,6 +3,19 @@ import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import { nameFor, secondsLeft } from './big-two-view.helper.ts'
 import { PlayingCard } from './PlayingCard.tsx'
 
+const turnText = (
+  game: NonNullable<TableState['game']>,
+  table: TableState,
+  actorUid: string | null,
+  seconds: number | null,
+) => {
+  if (game.phase === 'play') {
+    return `${nameFor(table, actorUid)} to act${seconds !== null ? ` · ${seconds}s` : ''}`
+  }
+  if (game.phase === 'scoring') return 'Checking cards…'
+  return 'Dealing…'
+}
+
 const CenterPile = ({ table, clock }: { table: TableState; clock: number }) => {
   const game = table.game
   if (!game || game.phase === 'done') return null
@@ -12,11 +25,7 @@ const CenterPile = ({ table, clock }: { table: TableState; clock: number }) => {
   return (
     <section className="big-two-felt" aria-label="Center pile">
       <p className="big-two-turn" role="status">
-        {game.phase === 'play'
-          ? `${nameFor(table, actorUid)} to act${seconds !== null ? ` · ${seconds}s` : ''}`
-          : game.phase === 'scoring'
-            ? 'Checking cards…'
-            : 'Dealing…'}
+        {turnText(game, table, actorUid, seconds)}
       </p>
       {game.firstPlay && game.mustIncludeDiamond3 && game.phase === 'play' && (
         <p className="big-two-hint">First play must include ♦3.</p>
