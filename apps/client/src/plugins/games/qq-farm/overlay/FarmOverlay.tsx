@@ -119,6 +119,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
                       onWorkshop={() => open('workshop')}
                       onPond={() => open('pond')}
                       onDecorations={() => open('decorations')}
+                      onBank={() => open('bank')}
                       onDispatch={overlay.dispatch}
                     />
                   </>

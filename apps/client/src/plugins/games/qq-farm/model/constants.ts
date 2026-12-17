@@ -97,7 +97,7 @@ const GUARD_DOG_CONFIG = {
   maxStackedDurationMs: 72 * 60 * 60 * 1000,
 } as const
 
-const GUARD_DOG_IDS = ['shiba', 'spotted', 'husky'] as const
+const GUARD_DOG_IDS = ['shiba', 'spotted', 'dachshund', 'husky'] as const
 const GUARD_DOG_CATALOG = {
   shiba: {
     level: 2,
@@ -112,6 +112,14 @@ const GUARD_DOG_CATALOG = {
     cost: 3000,
     voucherCost: 180,
     catchChancePercent: 15,
+    minimumBite: 1,
+    biteMultiplier: 1,
+  },
+  dachshund: {
+    level: 10,
+    cost: 6000,
+    voucherCost: 240,
+    catchChancePercent: 18,
     minimumBite: 1,
     biteMultiplier: 1,
   },

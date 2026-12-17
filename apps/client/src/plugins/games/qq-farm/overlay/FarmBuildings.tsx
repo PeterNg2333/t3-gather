@@ -19,6 +19,7 @@ interface FarmBuildingsProps {
   onWorkshop(): void
   onPond(): void
   onDecorations(): void
+  onBank?(): void
   onDispatch(action: FarmAction): void
 }
 const DogBuilding = ({ farm, now, onDog }: Pick<FarmBuildingsProps, 'farm' | 'now' | 'onDog'>) => {
@@ -32,27 +33,17 @@ const DogBuilding = ({ farm, now, onDog }: Pick<FarmBuildingsProps, 'farm' | 'no
   )
 }
 
-const FarmBuildings = ({
-  farm,
-  own,
-  now,
-  scale = 1,
-  onMarket,
-  onBarn,
-  onDog,
-  onPasture,
-  onWorkshop,
-  onPond,
+const WorldDecorationsLayer = ({
+  decorations,
   onDecorations,
-  onDispatch,
-}: FarmBuildingsProps) => {
+}: {
+  decorations: readonly (keyof typeof DECORATION_WORLD_LAYOUT)[]
+  onDecorations(): void
+}) => {
   const { t } = useFarmLocale()
-  const production = projectProduction(farm, now)
-  const pastureReady = production.animals.filter((animal) => animal.readyBatches > 0).length
-  const count = Object.values(farm?.barn ?? {}).reduce((total, n) => total + n, 0)
   return (
-    <div className="farm-buildings">
-      {production.decorations.map((id) => {
+    <>
+      {decorations.map((id) => {
         const placement = DECORATION_WORLD_LAYOUT[id]
         const hint = `${t(id)} · ${t('decorationBonus', {
           n: DECORATION_CATALOG[id].harvestXpBonus * 100,
@@ -80,6 +71,32 @@ const FarmBuildings = ({
           </button>
         )
       })}
+    </>
+  )
+}
+
+const FarmBuildings = ({
+  farm,
+  own,
+  now,
+  scale = 1,
+  onMarket,
+  onBarn,
+  onDog,
+  onPasture,
+  onWorkshop,
+  onPond,
+  onDecorations,
+  onBank,
+  onDispatch,
+}: FarmBuildingsProps) => {
+  const { t } = useFarmLocale()
+  const production = projectProduction(farm, now)
+  const pastureReady = production.animals.filter((animal) => animal.readyBatches > 0).length
+  const count = Object.values(farm?.barn ?? {}).reduce((total, n) => total + n, 0)
+  return (
+    <div className="farm-buildings">
+      <WorldDecorationsLayer decorations={production.decorations} onDecorations={onDecorations} />
       <button type="button" className="farm-building farm-market-building" onClick={onMarket}>
         <img src={FARM_ASSET_URLS['tool-shop']} alt="" />
         <span>{t('market')}</span>
@@ -166,6 +183,17 @@ const FarmBuildings = ({
         <img src={FARM_ASSET_URLS['tool-decor']} alt="" />
         <span>{t('garden')}</span>
       </button>
+      {own && onBank && (
+        <button
+          type="button"
+          className="farm-building farm-bank-building"
+          aria-label={t('bank')}
+          onClick={onBank}
+        >
+          <img src={FARM_ASSET_URLS['tool-bank']} alt="" />
+          <span>{t('bank')}</span>
+        </button>
+      )}
     </div>
   )
 }

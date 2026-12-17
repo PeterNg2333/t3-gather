@@ -17,6 +17,7 @@ const SUCCESS_KEYS: Partial<Record<FarmAction['type'], FarmTextKey>> = {
   'sell-crop': 'sold',
   'sell-all': 'sold',
   'adopt-dog': 'adopted',
+  'switch-dog': 'switchedDog',
   'feed-dog': 'fed',
   steal: 'stolen',
   'sabotage-weed': 'pranked',

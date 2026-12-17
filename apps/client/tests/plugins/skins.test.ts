@@ -95,6 +95,10 @@ describe('skin plugins', () => {
     ]) {
       expect(defaultResolved.theme.objects?.[desk]).toEqual({ asset: desk })
     }
+    expect(defaultResolved.theme.objects?.['tree-ginkgo']).toEqual({ asset: 'tree-ginkgo' })
+    expect(defaultResolved.theme.objects?.['slot-water-balloon']).toEqual({
+      asset: 'slot-water-balloon',
+    })
     const chunkAssets = new Set(
       defaultResolved.theme.chunks?.map((chunk) =>
         'asset' in chunk.asset ? chunk.asset.asset : '',

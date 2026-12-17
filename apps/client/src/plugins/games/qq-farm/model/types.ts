@@ -34,7 +34,8 @@ type FertilizerKind = 'normal' | 'fast' | 'instant'
 
 type CurrencyKind = 'coins' | 'vouchers'
 
-type DogBreed = 'none' | 'shiba' | 'spotted' | 'husky'
+type ActiveDogBreed = 'shiba' | 'spotted' | 'dachshund' | 'husky'
+type DogBreed = 'none' | ActiveDogBreed
 type LegacyDogBreed = 'shiba' | 'spotted'
 
 type FarmTone = 'info' | 'success' | 'warning' | 'error'
@@ -75,6 +76,8 @@ type ActivityKind =
   | 'upgrade-soil'
   | 'level-up'
   | 't3-voucher'
+  | 'bank-transfer'
+  | 'bank-trade'
 
 interface CropSpec {
   id: CropId
@@ -165,6 +168,7 @@ interface EffectivePlotConditions {
 interface GuardDogState {
   breed: DogBreed
   fedUntil: number
+  ownedBreeds?: ActiveDogBreed[]
 }
 
 interface DailyHelpTracker {
@@ -215,6 +219,28 @@ interface FarmProgress {
 
 type FarmDomain = 'farm' | 'pasture' | 'workshop'
 
+type BankAsset =
+  { kind: 'coins'; amount: number } | { kind: 'seed'; cropId: CropId; amount: number }
+
+interface BankTradeOffer {
+  id: string
+  createdAt: number
+  give: BankAsset
+  want: BankAsset
+}
+
+interface FarmBankState {
+  vaultCoins: number
+  accruedInterest: number
+  lastAccruedAt: number
+  exchangeDayKey: number
+  exchangeBought: number
+  transferDayKey: number
+  transferredCoins: number
+  offerSeq: number
+  offers: BankTradeOffer[]
+}
+
 interface PlayerFarm {
   uid: Uid
   seat: number
@@ -237,6 +263,7 @@ interface PlayerFarm {
   log: ActivityEntry[]
   production?: FarmProduction
   social?: FarmSocial
+  bank?: FarmBankState
 }
 
 type LegacyProductId = 'cream' | 'jam' | 'bouquet'
@@ -469,7 +496,8 @@ type FarmAction =
   | { type: 'claim-t3-vouchers'; intervals?: readonly T3ActivityInterval[] }
   | { type: 'buy-seed'; cropId: CropId; quantity: number }
   | { type: 'buy-item'; itemId: ShopItemId; quantity: number; currency?: CurrencyKind }
-  | { type: 'adopt-dog'; breed: Exclude<DogBreed, 'none'>; currency?: CurrencyKind }
+  | { type: 'adopt-dog'; breed: ActiveDogBreed; currency?: CurrencyKind }
+  | { type: 'switch-dog'; breed: ActiveDogBreed }
   | { type: 'feed-dog'; currency?: CurrencyKind }
   | { type: 'plant'; plotIndex: number; cropId: CropId; autoBuy?: boolean }
   | { type: 'harvest'; plotIndex: number }
@@ -485,6 +513,15 @@ type FarmAction =
   | { type: 'steal'; ownerId: Uid; plotIndex: number }
   | { type: 'sell-crop'; cropId: CropId; quantity?: number }
   | { type: 'sell-all' }
+  | { type: 'bank-deposit'; amount: number }
+  | { type: 'bank-withdraw'; amount: number }
+  | { type: 'bank-claim-interest' }
+  | { type: 'bank-buy-seed'; cropId: CropId; quantity: number }
+  | { type: 'bank-sell-seed'; cropId: CropId; quantity: number }
+  | { type: 'bank-transfer'; ownerId: Uid; asset: BankAsset }
+  | { type: 'bank-create-offer'; give: BankAsset; want: BankAsset }
+  | { type: 'bank-cancel-offer'; offerId: string }
+  | { type: 'bank-accept-offer'; ownerId: Uid; offerId: string }
 
 interface FarmActionFeedback {
   message: string
@@ -517,6 +554,7 @@ export type {
   LegacyDogBreed,
   ActivityEntry,
   ActivityKind,
+  ActiveDogBreed,
   CropId,
   CropSpec,
   CurrencyKind,
@@ -547,4 +585,7 @@ export type {
   ProductId,
   FishId,
   DecorationId,
+  BankAsset,
+  BankTradeOffer,
+  FarmBankState,
 }

@@ -261,4 +261,16 @@ describe('QQ Farm CP-3 asset completeness', () => {
       }
     },
   )
+
+  test('dachshund awake and sleeping WebP sprites are registered 384x384 transparent assets', () => {
+    for (const key of ['dog-dachshund-awake', 'dog-dachshund-sleeping'] as const) {
+      registered(key)
+      expect(webp(key)).toEqual({ width: 384, height: 384, alpha: true })
+    }
+  })
+
+  test('farm bank building icon is a registered 256x256 transparent WebP asset', () => {
+    registered('tool-bank')
+    expect(webp('tool-bank')).toEqual({ width: 256, height: 256, alpha: true })
+  })
 })

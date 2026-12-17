@@ -14,6 +14,7 @@ const FARM_ACTIVITIES: Partial<Record<FarmAction['type'], GameActivityAction>> =
   'collect-milk': 'harvest',
   'pet-cat': 'care',
   'adopt-dog': 'care',
+  'switch-dog': 'care',
   'feed-dog': 'care',
   'start-processing': 'process',
   'collect-product': 'harvest',

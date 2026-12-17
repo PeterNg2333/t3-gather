@@ -32,7 +32,7 @@ interface FarmChannel {
   'farm:set-tool': { tool: FarmTool }
   'farm:set-seed': { cropId: CropId }
   'farm:set-owner': { ownerId: Uid }
-  'farm:friend-interest': { source: 'rail' | 'friends'; uid: Uid; visible: boolean }
+  'farm:friend-interest': { source: 'rail' | 'friends' | 'bank'; uid: Uid; visible: boolean }
   'farm:find-next': Record<string, never>
   'farm:next-found': { ownerId: Uid | null }
   'farm:dispatch': { action: FarmAction }
@@ -65,6 +65,7 @@ type FarmPanel =
   | 'daily'
   | 'book'
   | 'training'
+  | 'bank'
   | 'entry-summary'
   | null
 

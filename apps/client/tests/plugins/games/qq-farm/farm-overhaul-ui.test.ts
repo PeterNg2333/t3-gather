@@ -355,7 +355,8 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
         onClose: overlay.close,
       }),
     ).html
-    expect(dogs.match(/data-breed=/g) ?? []).toHaveLength(3)
+    expect(dogs.match(/data-breed=/g) ?? []).toHaveLength(4)
+    expect(dogs).toContain('dog-dachshund-awake.webp')
     expect(dogs).toContain('dog-husky-awake.webp')
   })
 
@@ -425,6 +426,7 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
         onWorkshop: overlay.close,
         onPond: overlay.close,
         onDecorations: overlay.close,
+        onBank: overlay.close,
         onDispatch: overlay.dispatch,
       }),
     ).html

@@ -41,6 +41,8 @@ import cornSeedlingUrl from '@/plugins/games/qq-farm/assets/corn-seedling.webp?u
 import cropSeedUrl from '@/plugins/games/qq-farm/assets/crop-seed.webp?url'
 import cropWitheredUrl from '@/plugins/games/qq-farm/assets/crop-withered.webp?url'
 import dogAwakeUrl from '@/plugins/games/qq-farm/assets/dog-awake.webp?url'
+import dogDachshundAwakeUrl from '@/plugins/games/qq-farm/assets/dog-dachshund-awake.webp?url'
+import dogDachshundSleepingUrl from '@/plugins/games/qq-farm/assets/dog-dachshund-sleeping.webp?url'
 import dogKennelUrl from '@/plugins/games/qq-farm/assets/dog-kennel.webp?url'
 import dogSleepingUrl from '@/plugins/games/qq-farm/assets/dog-sleeping.webp?url'
 import dogSpottedAwakeUrl from '@/plugins/games/qq-farm/assets/dog-spotted-awake.webp?url'
@@ -95,6 +97,7 @@ import toolWorkshopUrl from '@/plugins/games/qq-farm/assets/tool-workshop.webp?u
 import toolFriendsUrl from '@/plugins/games/qq-farm/assets/tool-friends.webp?url'
 import toolHomeUrl from '@/plugins/games/qq-farm/assets/tool-home.webp?url'
 import toolDecorUrl from '@/plugins/games/qq-farm/assets/tool-decor.webp?url'
+import toolBankUrl from '@/plugins/games/qq-farm/assets/tool-bank.webp?url'
 import cowUrl from '@/plugins/games/qq-farm/assets/actor-cow.webp?url'
 import catUrl from '@/plugins/games/qq-farm/assets/actor-cat.webp?url'
 import { OVERHAUL_ASSET_URLS } from './assets-overhaul.catalog.ts'
@@ -112,6 +115,7 @@ const FARM_ASSET_URLS = {
   'tool-friends': toolFriendsUrl,
   'tool-home': toolHomeUrl,
   'tool-decor': toolDecorUrl,
+  'tool-bank': toolBankUrl,
   'daisy-seedling': daisySeedlingUrl,
   'daisy-growing': daisyGrowingUrl,
   'daisy-mature': daisyMatureUrl,
@@ -158,6 +162,8 @@ const FARM_ASSET_URLS = {
   'dog-kennel': dogKennelUrl,
   'dog-awake': dogAwakeUrl,
   'dog-sleeping': dogSleepingUrl,
+  'dog-dachshund-awake': dogDachshundAwakeUrl,
+  'dog-dachshund-sleeping': dogDachshundSleepingUrl,
   'dog-spotted-awake': dogSpottedAwakeUrl,
   'dog-spotted-sleeping': dogSpottedSleepingUrl,
   coin: coinUrl,

@@ -176,7 +176,12 @@ const createAddCell = (state: WizardState, seek: (timeMs: number) => void) => {
 
 const createChangeFrames = (state: WizardState, seek: (timeMs: number) => void) => {
   const { editor, action, facing, previewMode } = state
-  const changeFrames = (next: AssignedFrame[], index: number, extra?: AssignedExtraFrame[]) => {
+  const changeFrames = (
+    next: AssignedFrame[],
+    index: number,
+    extra?: AssignedExtraFrame[],
+    layer: 'base' | 'extra' = 'base',
+  ) => {
     editor.setClipFor(
       action,
       facing,
@@ -186,12 +191,10 @@ const createChangeFrames = (state: WizardState, seek: (timeMs: number) => void) 
       next.length ? { frames: next, extra } : null,
       previewMode === 'eight',
     )
+    const targetIndex = nextFrames.length === 8 ? index * 2 + (layer === 'extra' ? 1 : 0) : index
     seek(
       nextFrames.length
-        ? timelineFrameStart(
-            nextFrames,
-            Math.min(index * (nextFrames.length === 8 ? 2 : 1), nextFrames.length - 1),
-          )
+        ? timelineFrameStart(nextFrames, Math.min(targetIndex, nextFrames.length - 1))
         : 0,
     )
   }

@@ -167,7 +167,7 @@ describe('CP-4 state projection is deterministic and read-only', () => {
     },
   )
 
-  test.each(['shiba', 'spotted', 'husky'] as const)(
+  test.each(['shiba', 'spotted', 'dachshund', 'husky'] as const)(
     '%s uses the correct awake and sleeping art',
     (breed) => {
       const prefix = breed === 'shiba' ? 'dog' : `dog-${breed}`
