@@ -56,6 +56,17 @@ Original Gemini backgrounds, two animal sprites and nine tool illustrations have
 - Local activity is sampled every 30 s and persisted in batches every 120 s (or settled immediately on **Claim**). Idle gaps over 60 s break continuity; wall-clock time alone never grants vouchers. Exiting Farm discards unsaved intervals—click **Claim** before leaving.
 - Vouchers buy Fast Fertilizer (20 vouchers, trims 15 min, unlimited per season), Instant Fertilizer (50 vouchers, matures current season), Spotted Guard Dog (220 vouchers), Dog Food, and voucher-based soil/land upgrades.
 
+## 鋤大D Big Two (`big-two`)
+
+**鋤大D Big Two** (`apps/client/src/plugins/games/big-two/`) is a standalone four-player card plugin. Players use Farm coins for buy-ins and settlement.
+
+- **Rules**: Each player receives 13 cards from a 52-card deck. The holder of ♦3 starts game 1 and must include ♦3 in the first play. Later games start with the previous winner. Cards rank 3 through A then 2, with suits ♦, ♣, ♥, ♠. Legal plays are single cards, pairs, triples, and five-card hands. Five-card hands rank straight, flush, full house, four of a kind, then straight flush. Straights use the ace-high order. Three consecutive passes end a round. The Rules tab lists every table rule.
+- **Scoring**: A winner scores 1 point per card left for 1–9 cards, 2 per card for 10–12 cards, and 4 per card for 13 cards. A 13-card loss costs 52 points. The winner takes all points from the other players.
+- **Coins**: The host sets the point value from 1 to 1,000 coins when the room opens. The point value cannot change later. A buy-in costs 1 to 10 times the 52-point cover (`52 × pointValue` coins). Before each game, every player must hold at least the cover. Coins move only between Farm balances and table stacks. Top-up, leave, and room end work only between games and when the table is not paused. If a room ends, each player collects only their own stack.
+- **Drops and pauses**: If a seated player leaves the game area for 10 seconds, the game pauses for all players. Turn timers stop and keep the remaining time. The player can return within 120 seconds and resume the game. Three automatic moves in a row also pause the game. If the pause timeout expires, the current game cancels, the stacks return to their pre-game values, the room ends, and the players collect their stacks in the lobby.
+- **Hidden cards**: Each browser locks and shuffles the deck with a commutative card lock. Players publish their keys at scoring. If a play fails verification, the game is void and the table log names the offending seat.
+- **Version 1 limits**: Last-card penalty, house fees, and daily loss limits are off. The seat badge shows Last Card for information only.
+
 ## Update History
 
 The `auto-update` plugin owns versioned Feature/Fix release notes. Each release opens automatically once per account; showing it records a seen receipt immediately. Closing, refreshing or signing in again does not reopen it. A bounded `{releaseId, revision}` receipt synchronizes to private `userState`, preserving chat cursors. Old tabs cannot replace a newer receipt. Browser cache provides startup fallback; Settings can reopen history at any time. Independent `/version.json` polling offers a manual Reload button without interrupting active games.
