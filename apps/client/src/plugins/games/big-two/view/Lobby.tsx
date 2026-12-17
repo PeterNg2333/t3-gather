@@ -130,7 +130,7 @@ const Lobby = ({
       )
     }
     return (
-      <ul className="big-two-slots" aria-label="鋤大D 牌枱">
+      <ul className="big-two-slots" aria-label="鋤大Dee 牌枱">
         {slots === null && <li className="big-two-slot">載入緊牌枱…</li>}
         {slots?.map((slot) => (
           <SlotRow
@@ -150,7 +150,7 @@ const Lobby = ({
     <div className="big-two-lobby">
       <header className="big-two-heading">
         <div>
-          <h3>鋤大D</h3>
+          <h3>鋤大Dee</h3>
           <p className="big-two-hint">用農場金幣嚟玩，每張枱最多 {MAX_SEATS} 人。</p>
         </div>
         <p className="big-two-coins" role="status">

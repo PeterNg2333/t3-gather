@@ -4,7 +4,7 @@ import { openFarm } from '#e2e/support/farm.ts'
 import { farmFixture } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
-const GAME = '鋤大D'
+const GAME = '鋤大Dee'
 const ROOM = 'E2E Big Two'
 
 const openBigTwo = async (page: Page) => {
@@ -21,7 +21,7 @@ const seatOf = (game: Locator, name: string) =>
 
 const bind = async (game: Locator, name: string) => {
   const slot = game
-    .getByRole('list', { name: '鋤大D 牌枱' })
+    .getByRole('list', { name: '鋤大Dee 牌枱' })
     .getByRole('listitem')
     .filter({ hasText: ROOM })
   await slot.getByRole('button', { name: '睇枱或者坐低' }).click()
@@ -192,7 +192,7 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
     }
     for (const player of [page, bobPage, legacyBack, maxedPage]) {
       await gameRegion(player).getByRole('button', { name: '返大堂' }).click()
-      await expect(gameRegion(player).getByRole('list', { name: '鋤大D 牌枱' })).toBeVisible()
+      await expect(gameRegion(player).getByRole('list', { name: '鋤大Dee 牌枱' })).toBeVisible()
       await collectOwnCoins(gameRegion(player))
     }
     await expect
