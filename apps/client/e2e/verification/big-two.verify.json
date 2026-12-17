@@ -3,7 +3,7 @@
   "featureId": "big-two",
   "ownerPaths": ["apps/client/src/plugins/games/big-two/"],
   "userJourney": {
-    "entryPoint": "Sign in as four teammates with Farm coins and open Settings -> Games -> 鋤大D.",
+    "entryPoint": "Sign in as four teammates with Farm coins and open Settings -> Games -> 鋤大Dee.",
     "action": "Open a table with a point value of 1, sit all four players, start a game, play every turn from the Hint suggestion, drop and rejoin one player to observe the pause and resume, end the room, and collect the returned coins.",
     "expectedObservation": "Each buy-in moves 52 coins from the Farm to the table stack. Every player sees only their own 13 cards, the game finishes with a winner and settlement, a dropped player pauses the table and rejoining resumes it, and the four Farms hold the original 4000 coins after collection."
   },

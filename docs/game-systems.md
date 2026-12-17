@@ -56,9 +56,9 @@ Original Gemini backgrounds, two animal sprites and nine tool illustrations have
 - Local activity is sampled every 30 s and persisted in batches every 120 s (or settled immediately on **Claim**). Idle gaps over 60 s break continuity; wall-clock time alone never grants vouchers. Exiting Farm discards unsaved intervals—click **Claim** before leaving.
 - Vouchers buy Fast Fertilizer (20 vouchers, trims 15 min, unlimited per season), Instant Fertilizer (50 vouchers, matures current season), Spotted Guard Dog (220 vouchers), Dog Food, and voucher-based soil/land upgrades.
 
-## 鋤大D Big Two (`big-two`)
+## 鋤大Dee Big Two (`big-two`)
 
-**鋤大D Big Two** (`apps/client/src/plugins/games/big-two/`) is a standalone four-player card plugin. Players use Farm coins for buy-ins and settlement.
+**鋤大Dee Big Two** (`apps/client/src/plugins/games/big-two/`) is a standalone four-player card plugin. Players use Farm coins for buy-ins and settlement.
 
 - **Rules**: Each player receives 13 cards from a 52-card deck. The holder of ♦3 starts game 1 and must include ♦3 in the first play. Later games start with the previous winner. Cards rank 3 through A then 2, with suits ♦, ♣, ♥, ♠. Legal plays are single cards, pairs, triples, and five-card hands. Five-card hands rank straight, flush, full house, four of a kind, then straight flush. Straights use the ace-high order. Three consecutive passes end a round. The table menu (gear button) shows every table rule.
 - **Scoring**: A winner scores 1 point per card left for 1–9 cards, 2 per card for 10–12 cards, and 4 per card for 13 cards. A 13-card loss costs 52 points. The winner takes all points from the other players.
