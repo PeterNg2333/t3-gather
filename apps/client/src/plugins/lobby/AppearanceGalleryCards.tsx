@@ -1,6 +1,10 @@
+import type { LobbyTheme } from '@/kernel/sdk.ts'
 import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 import { officialAppearanceKey } from '@/shared/assets/official-appearance.catalog.ts'
+import { AvatarSprite } from '@/shared/components/AvatarSprite.tsx'
+import type { AvatarPresetOption } from '@/shared/lobby/avatar-presets.catalog.ts'
 import type { PersonalItem } from './appearance-gallery-personal.hook.ts'
+import { presetSelectionKey } from './appearance-gallery.helper.ts'
 
 interface GalleryItem {
   manifest: AppearanceManifest
@@ -9,11 +13,15 @@ interface GalleryItem {
 
 const AppearanceGalleryCards = ({
   items,
+  presets,
+  themes,
   selectedId,
   personalItems,
   onSelect,
 }: {
   items: readonly GalleryItem[]
+  presets: readonly AvatarPresetOption[]
+  themes: readonly (LobbyTheme | undefined)[]
   selectedId: string
   personalItems: readonly PersonalItem[]
   onSelect(id: string): void
@@ -60,6 +68,31 @@ const AppearanceGalleryCards = ({
         </span>
       </button>
     ))}
+    {presets.map((preset) => {
+      const key = presetSelectionKey(preset.id)
+      return (
+        <button
+          key={key}
+          type="button"
+          aria-label={`Preview ${preset.label}`}
+          aria-pressed={selectedId === key}
+          className="flex min-w-0 flex-col items-center gap-2 rounded-xl border border-white/15 bg-white/5 p-3 aria-pressed:border-sky-300"
+          onClick={() => onSelect(key)}
+        >
+          <span className="grid h-20 w-20 place-items-center">
+            <AvatarSprite
+              presetId={preset.id}
+              themes={themes}
+              className="h-18 w-12"
+              fallbackLabel={preset.label}
+            />
+          </span>
+          <span className="w-full truncate text-center text-sm" title={preset.label}>
+            {preset.label}
+          </span>
+        </button>
+      )
+    })}
   </div>
 )
 

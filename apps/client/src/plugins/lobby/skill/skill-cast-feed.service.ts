@@ -52,8 +52,16 @@ class SkillCastFeed {
     this.follow(null)
   }
 
+  private sameSession(session: SessionPort | null): boolean {
+    return (
+      session !== null &&
+      session.presence === this.session?.presence &&
+      session.me.uid === this.session?.me.uid
+    )
+  }
+
   private follow(session: SessionPort | null): void {
-    if (session?.presence === this.session?.presence && session?.me.uid === this.session?.me.uid) {
+    if (this.sameSession(session)) {
       this.session = session
       return
     }
@@ -82,7 +90,7 @@ class SkillCastFeed {
     void this.cache
       .load(`${uid}:${cast.s}`, () => this.fetch(session, uid, cast.s, 'effect'))
       .then((spec) => {
-        if (!spec || this.session !== session) return
+        if (!spec || !this.sameSession(session)) return
         const last = this.accepted.get(uid)
         if (last !== undefined && received - last < spec.cooldownMs - SKILL_FEED.castGraceMs) return
         this.accepted.set(uid, received)
@@ -102,7 +110,7 @@ class SkillCastFeed {
     void this.visuals
       .load(`${uid}:${cast.s}`, () => this.fetch(session, uid, cast.s, 'visual'))
       .then((visual) => {
-        if (!visual || this.session !== session || this.prefs.get().muted) return
+        if (!visual || !this.sameSession(session) || this.prefs.get().muted) return
         const elapsed = Math.max(0, session.presence.now() - cast.t)
         if (elapsed >= FX_RUNTIME.endGraceMs + SKILL_LIMITS.phaseMs + effect.castMs) return
         this.viewer.playSkill({ ...effect, ...visual }, cast, {

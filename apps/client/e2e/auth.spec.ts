@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { OUTSIDER, emailOf, signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
@@ -42,4 +43,28 @@ test('signing out from the dock returns to the sign-in screen', async ({ page })
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+})
+
+test('first-time sign-in shows the setup studio, saves custom character, and skips on reload', async ({
+  page,
+}) => {
+  const account = `newbie-${randomUUID().slice(0, 8)}`
+  await signInAs(page, account, {
+    email: `${account}@team.example.com`,
+    completeSetup: false,
+  })
+  const setup = page.getByRole('form', { name: 'Initial profile setup', exact: true })
+  await expect(page.getByRole('heading', { name: 'Welcome to T3 Gather' })).toBeVisible()
+  await expect(setup.getByRole('tab', { name: 'Hair', exact: true })).toBeVisible()
+  await setup.getByRole('radio', { name: 'Long Straight', exact: true }).click()
+  await setup.getByRole('radio', { name: 'Sakura', exact: true }).click()
+  await setup.getByRole('tab', { name: 'Outfit', exact: true }).click()
+  await setup.getByRole('radio', { name: 'Dress', exact: true }).click()
+  await setup.getByLabel('Display name', { exact: true }).fill('Mina')
+  await setup.getByLabel('Personal status (optional)', { exact: true }).fill('First day!')
+  await setup.getByRole('button', { name: 'Enter office', exact: true }).click()
+  await expect(page.getByRole('main', { name: 'Office', exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('main', { name: 'Office', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome to T3 Gather' })).toHaveCount(0)
 })

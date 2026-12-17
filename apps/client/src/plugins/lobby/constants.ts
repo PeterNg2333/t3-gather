@@ -1,3 +1,4 @@
+import { AVATAR_PRESET_IDS } from '@/shared/lobby/avatar-presets.catalog.ts'
 import { LANDSCAPE } from './landscape.catalog.ts'
 
 const LOBBY_CONFIG = {
@@ -9,7 +10,7 @@ const LOBBY_CONFIG = {
   riverFloorKey: 'floor-river',
   riverWetDurationMs: 3000,
   farmPresenceOrigin: { x: 11, y: 17 },
-  avatarIds: Array.from({ length: 8 }, (_, index) => `avatar-${index + 1}`),
+  avatarIds: AVATAR_PRESET_IDS,
 } as const
 
 export { LOBBY_CONFIG }

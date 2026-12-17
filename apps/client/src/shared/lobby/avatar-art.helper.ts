@@ -2,6 +2,8 @@ import { ACTION_PATTERN } from '@/shared/assets/action-pattern.helper.ts'
 import type { AssetManifest, AssetRef } from '@/shared/assets/manifest.dto.ts'
 import type { AvatarSpec, Facing } from '@/shared/types.ts'
 import type { AvatarArt } from './avatar-art.dto.ts'
+import { isModularAvatarId } from './modular-avatar.helper.ts'
+import { renderModularFrameDataUrl } from './modular-avatar-renderer.helper.ts'
 import type { LobbyTheme } from './theme.dto.ts'
 
 const WALK_SHEET = { columns: 3, frames: 12, rows: { down: 0, left: 1, right: 2, up: 3 } }
@@ -62,6 +64,12 @@ const resolveAvatarArt = (
   const custom = spec.customImageUrl?.trim()
   if (custom && SAFE_URL.test(custom)) {
     return { url: custom, frame: null, flipX: facing === 'left', pixel: false, tint }
+  }
+  if (isModularAvatarId(spec.presetId)) {
+    const url = renderModularFrameDataUrl(spec.presetId, facing, 0)
+    if (url) {
+      return { url, frame: null, flipX: false, pixel: true, tint }
+    }
   }
   for (const theme of themes) {
     const art = fromTheme(theme, spec.presetId, facing)

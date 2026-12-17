@@ -14,7 +14,7 @@ const displayNameOf = (name: string): string => name.charAt(0).toUpperCase() + n
 const signInAs = async (
   page: Page,
   name: string,
-  options: { readUpdates?: boolean; email?: string } = {},
+  options: { readUpdates?: boolean; completeSetup?: boolean; email?: string } = {},
 ): Promise<void> => {
   const email = options.email ?? emailOf(name)
   await page.context().route(AUTH_WIDGET_ASSETS, (route) => route.abort())
@@ -36,23 +36,35 @@ const signInAs = async (
     await popup.locator('#sign-in').click()
   }
   await popupClosed
-  if (name !== OUTSIDER && options.readUpdates !== false) {
-    await page.getByRole('main', { name: 'Office', exact: true }).waitFor()
-    const log = page.getByRole('dialog', { name: 'Update log', exact: true })
-    await Promise.race([
-      log.waitFor({ state: 'visible' }),
-      page.waitForFunction(
-        (releaseId) =>
-          Object.keys(localStorage).some(
-            (key) =>
-              key.startsWith('gather:update-log:') &&
-              JSON.parse(localStorage.getItem(key)!).releaseId === releaseId,
-          ),
-        UPDATE_LOG[0].id,
-      ),
-    ])
-    if (await log.isVisible()) await log.getByRole('button', { name: 'Got it' }).click()
-    await log.waitFor({ state: 'hidden' })
+  if (name !== OUTSIDER) {
+    const office = page.getByRole('main', { name: 'Office', exact: true })
+    const setup = page.getByRole('form', { name: 'Initial profile setup', exact: true })
+    if (options.completeSetup === false) {
+      await setup.waitFor()
+      return
+    }
+    await Promise.race([office.waitFor(), setup.waitFor()])
+    if (await setup.isVisible()) {
+      await setup.getByRole('button', { name: 'Enter office', exact: true }).click()
+    }
+    await office.waitFor()
+    if (options.readUpdates !== false) {
+      const log = page.getByRole('dialog', { name: 'Update log', exact: true })
+      await Promise.race([
+        log.waitFor({ state: 'visible' }),
+        page.waitForFunction(
+          (releaseId) =>
+            Object.keys(localStorage).some(
+              (key) =>
+                key.startsWith('gather:update-log:') &&
+                JSON.parse(localStorage.getItem(key)!).releaseId === releaseId,
+            ),
+          UPDATE_LOG[0].id,
+        ),
+      ])
+      if (await log.isVisible()) await log.getByRole('button', { name: 'Got it' }).click()
+      await log.waitFor({ state: 'hidden' })
+    }
   }
 }
 

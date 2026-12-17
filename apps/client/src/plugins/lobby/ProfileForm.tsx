@@ -1,17 +1,19 @@
-import type { SessionPort, User } from '@/kernel/sdk.ts'
+import type { LobbyTheme, SessionPort, User } from '@/kernel/sdk.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
-import { LOBBY_CONFIG } from './constants.ts'
+import { AvatarPresetPicker } from './AvatarPresetPicker.tsx'
 import { ArtworkPreview, MountPicker } from './ProfileArtwork.tsx'
 import { useProfileDraft } from './profile.hooks.ts'
 
 const ProfileForm = ({
   user,
   session,
+  themes,
   onSaved,
   onCancel,
 }: {
   user: User
   session: SessionPort
+  themes: readonly (LobbyTheme | undefined)[]
   onSaved(): void
   onCancel(): void
 }) => {
@@ -72,20 +74,17 @@ const ProfileForm = ({
           onClear={draft.clearImage}
         />
       )}
-      <label className="flex flex-col gap-1 text-sm">
-        Avatar
-        <select
+      <fieldset className="flex flex-col gap-2 text-sm">
+        <legend className="text-sm">Avatar</legend>
+        <AvatarPresetPicker
           value={draft.presetId}
-          onChange={(event) => draft.choosePreset(event.target.value)}
-          className="rounded-lg bg-slate-800 px-3 py-2 text-white"
-        >
-          {LOBBY_CONFIG.avatarIds.map((id, index) => (
-            <option key={id} value={id}>
-              Avatar {index + 1}
-            </option>
-          ))}
-        </select>
-      </label>
+          themes={themes}
+          onSelect={draft.choosePreset}
+          disabled={saving}
+          label="Avatar"
+          gridClassName="grid-cols-2 sm:grid-cols-4"
+        />
+      </fieldset>
       {error && (
         <p role="alert" className="text-sm text-rose-300">
           {error}
