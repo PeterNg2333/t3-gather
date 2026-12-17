@@ -113,8 +113,8 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
     const maxedPage = await maxedContext.newPage()
     await signInAs(page, 'alice')
     await signInAs(bobPage, 'bob')
-    await signInAs(legacyPage, 'legacy')
-    await signInAs(maxedPage, 'maxed')
+    await signInAs(legacyPage, 'legacy', { email: 'legacy@team.example.com' })
+    await signInAs(maxedPage, 'maxed', { email: 'maxed@team.example.com' })
 
     const aliceFarm = await farmFixture(request, 'Alice')
     const bobFarm = await farmFixture(request, 'Bob')

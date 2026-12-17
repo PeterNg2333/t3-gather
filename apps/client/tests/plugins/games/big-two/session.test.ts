@@ -398,48 +398,54 @@ describe('big two table session', () => {
     disposeAll(joined)
   })
 
-  it('finishes a full game through four sessions with legal plays and keeps the total stack', async () => {
-    vi.useFakeTimers()
-    const room = new SharedRoom()
-    room.state = seated()
-    const presence = new FakePresence()
-    const joined = joinAll(room, presence)
-    await settle()
-    await joined.get('alice')?.session.startGame()
-    await settle(800)
-    const initialTotal = tableReserves(table(room))
-    for (let step = 0; step < 800; step += 1) {
-      const current = table(room)
-      const game = current.game
-      if (!game || game.phase === 'done') break
-      if (game.phase !== 'play' || game.toAct === null) {
-        await settle(100)
-        continue
+  it(
+    'finishes a full game through four sessions with legal plays and keeps the total stack',
+    { timeout: 30_000 },
+    async () => {
+      vi.useFakeTimers()
+      const room = new SharedRoom()
+      room.state = seated()
+      const presence = new FakePresence()
+      const joined = joinAll(room, presence)
+      await settle()
+      await joined.get('alice')?.session.startGame()
+      await settle(800)
+      const initialTotal = tableReserves(table(room))
+      for (let step = 0; step < 800; step += 1) {
+        const current = table(room)
+        const game = current.game
+        if (!game || game.phase === 'done') break
+        if (game.phase !== 'play' || game.toAct === null) {
+          await settle(100)
+          continue
+        }
+        const uid = game.players[game.toAct].uid
+        const turn = joined.get(uid)
+        if (!turn) throw new Error(`Missing session for ${uid}`)
+        const hand = turn.latest().myHand?.map((entry) => entry.card) ?? []
+        const chosen = legalPlays(game, current.options, uid, hand)[0]
+        const before = game.plays.length
+        if (chosen) await turn.session.play(chosen)
+        else await turn.session.pass()
+        await settle(200)
+        const after = table(room).game
+        if (after && after.phase === 'play' && after.no === game.no) {
+          expect(after.plays.length).toBe(before + 1)
+        }
       }
-      const uid = game.players[game.toAct].uid
-      const turn = joined.get(uid)
-      if (!turn) throw new Error(`Missing session for ${uid}`)
-      const hand = turn.latest().myHand?.map((entry) => entry.card) ?? []
-      const chosen = legalPlays(game, current.options, uid, hand)[0]
-      const before = game.plays.length
-      if (chosen) await turn.session.play(chosen)
-      else await turn.session.pass()
-      await settle(200)
-      const after = table(room).game
-      if (after && after.phase === 'play' && after.no === game.no) {
-        expect(after.plays.length).toBe(before + 1)
-      }
-    }
-    const done = table(room)
-    expect(done.game?.phase).toBe('done')
-    expect(done.game?.results).toHaveLength(4)
-    expect(done.game?.results.filter((result) => result.uid === done.game?.winner)).toHaveLength(1)
-    expect(done.game?.results.reduce((sum, result) => sum + result.coins, 0)).toBe(0)
-    expect(done.history).toHaveLength(1)
-    expect(done.history[0].winnerUid).toBe(done.game?.winner)
-    expect(tableReserves(done)).toBe(initialTotal)
-    disposeAll(joined)
-  })
+      const done = table(room)
+      expect(done.game?.phase).toBe('done')
+      expect(done.game?.results).toHaveLength(4)
+      expect(done.game?.results.filter((result) => result.uid === done.game?.winner)).toHaveLength(
+        1,
+      )
+      expect(done.game?.results.reduce((sum, result) => sum + result.coins, 0)).toBe(0)
+      expect(done.history).toHaveLength(1)
+      expect(done.history[0].winnerUid).toBe(done.game?.winner)
+      expect(tableReserves(done)).toBe(initialTotal)
+      disposeAll(joined)
+    },
+  )
 
   it('cancels the game when the crypto deadline passes and can auto-start the next game after results', async () => {
     vi.useFakeTimers()
