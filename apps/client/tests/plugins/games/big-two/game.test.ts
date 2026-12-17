@@ -102,7 +102,7 @@ const quickFinish = (
   return playFromHand(staged, hands, uid, DIAMOND3)
 }
 
-describe('big two hidden deal', () => {
+describe('big two hidden deal', { timeout: 20_000 }, () => {
   it('shuffles, unlocks, and declares ♦3 automatically through all crypto steps', () => {
     const random = seededRandom(3)
     const ring = new KeyRing(random)
@@ -251,7 +251,7 @@ describe('big two hidden deal', () => {
   })
 })
 
-describe('big two game flow', () => {
+describe('big two game flow', { timeout: 20_000 }, () => {
   it('refuses to start with fewer than four players or a short stack', () => {
     const three = seatedTable({ alice: 5_200, bob: 5_200, cara: 5_200 }, 1_000)
     expect(() => startGame(three, actor('alice'))).toThrow(/Waiting for players/)

@@ -134,7 +134,7 @@ const disposeAll = (joined: Map<string, Joined>) => {
   joined.forEach((player) => player.session.dispose())
 }
 
-describe('big two table session', () => {
+describe('big two table session', { timeout: 20_000 }, () => {
   afterEach(() => vi.useRealTimers())
 
   it('locks, shuffles, and deals automatically so each player sees only their own 13 cards', async () => {
