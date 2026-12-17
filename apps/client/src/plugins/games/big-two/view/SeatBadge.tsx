@@ -1,13 +1,23 @@
+import { useState } from 'react'
+import { comboName, classify } from '@/plugins/games/big-two/model/combo.helper.ts'
 import type { Game, GameResult, Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
+import { PlayingCard } from './PlayingCard.tsx'
+import type { TrailEntry } from './round-trail.helper.ts'
+import type { SeatPosition } from './seat-layout.helper.ts'
 
 interface SeatBadgeProps {
   index: number
+  position: SeatPosition
   seat: Seat | null
   table: TableState
+  trail: TrailEntry | undefined
   isMe: boolean
   canSit: boolean
+  clock: number
   onSit(): void
 }
+
+const MAX_BACKS = 6
 
 const gameActive = (game: Game | null) => game !== null && game.phase !== 'done'
 
@@ -25,7 +35,6 @@ const seatView = (table: TableState, seat: Seat, index: number) => {
     active,
     acting: gamePlaying(game) && game?.toAct === index,
     dropped: table.pause?.dropped.includes(seat.uid) ?? false,
-    passed: gamePlaying(game) && Boolean(game?.passedThisRound.includes(seat.uid)),
     lastCard: active && player?.cardCount === 1,
     leader: gamePlaying(game) && game?.leader === index,
     result: seatResult(game, seat.uid),
@@ -33,53 +42,108 @@ const seatView = (table: TableState, seat: Seat, index: number) => {
 }
 
 const roleText = (index: number, table: TableState, seat: Seat, leader: boolean) =>
-  [
-    index === 0 ? 'Host' : '',
-    leader ? 'Leader' : '',
-    table.lastWinner === seat.uid ? 'Last winner' : '',
-  ]
+  [index === 0 ? '枱主' : '', leader ? '話事' : '', table.lastWinner === seat.uid ? '上局贏家' : '']
     .filter(Boolean)
     .join(' · ')
 
-const statusText = (state: ReturnType<typeof seatView>) =>
-  [
-    state.lastCard ? 'Last Card 報到' : '',
-    state.passed ? 'Passed' : '',
-    state.dropped ? 'Dropped' : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
+const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
-const EmptySeat = ({ index, canSit, onSit }: { index: number; canSit: boolean; onSit(): void }) => (
-  <li className="big-two-seat big-two-seat-empty">
-    <span className="big-two-hint">Seat {index + 1}</span>
-    {canSit && (
-      <button type="button" onClick={onSit}>
-        Sit here
-      </button>
-    )}
+const TurnRing = ({
+  deadline,
+  clock,
+  paused,
+}: {
+  deadline: number
+  clock: number
+  paused: boolean
+}) => {
+  const [remaining] = useState(() => Math.max(0, deadline - clock))
+  return (
+    <span
+      className="big-two-turn-ring"
+      aria-hidden="true"
+      style={{
+        animationDuration: `${remaining}ms`,
+        animationPlayState: paused ? 'paused' : 'running',
+      }}
+    />
+  )
+}
+
+const EmptySeat = ({
+  index,
+  position,
+  canSit,
+  onSit,
+}: {
+  index: number
+  position: SeatPosition
+  canSit: boolean
+  onSit(): void
+}) => (
+  <li className="big-two-seat big-two-seat-empty" data-pos={position}>
+    <span className="big-two-avatar big-two-avatar-empty" aria-hidden="true">
+      +
+    </span>
+    <span className="big-two-seat-info">
+      <span className="big-two-hint">{index + 1} 號位</span>
+      {canSit && (
+        <button type="button" className="big-two-pill big-two-pill-small" onClick={onSit}>
+          坐低
+        </button>
+      )}
+    </span>
   </li>
 )
 
 const SeatResult = ({ result }: { result: GameResult }) => (
-  <span className={result.coins > 0 ? 'big-two-win' : 'big-two-hint'}>
-    {result.coins > 0 ? `+${result.coins} coins · ` : ''}
-    {result.cardsLeft} cards · {result.points} pts
+  <span className={result.coins > 0 ? 'big-two-win' : 'big-two-seat-meta'}>
+    {result.coins > 0 ? `+${result.coins} 金幣 · ` : ''}剩 {result.cardsLeft} 張 · {result.points}{' '}
+    分
+  </span>
+)
+
+const SeatTrail = ({ trail, table }: { trail: TrailEntry | undefined; table: TableState }) => {
+  if (!trail) return null
+  if (trail.kind === 'pass') {
+    return <span className="big-two-stamp">PASS</span>
+  }
+  const combo = classify(trail.cards, table.options)
+  return (
+    <span className="big-two-trail">
+      <span className="big-two-sr">上一手：{combo ? comboName(combo) : '牌'}</span>
+      {trail.cards.map((card) => (
+        <PlayingCard key={card} card={card} size="sm" decorative />
+      ))}
+    </span>
+  )
+}
+
+const CardCount = ({ count, isMe }: { count: number; isMe: boolean }) => (
+  <span className="big-two-count">
+    {!isMe && (
+      <span className="big-two-backs" aria-hidden="true">
+        {Array.from({ length: Math.min(count, MAX_BACKS) }, (_, slot) => (
+          <PlayingCard key={slot} card={null} size="sm" decorative />
+        ))}
+      </span>
+    )}
+    <span className="big-two-count-tile">{count}</span>
+    <span className="big-two-sr">張牌</span>
   </span>
 )
 
 const OccupiedSeat = ({
   index,
+  position,
   seat,
   table,
+  trail,
   isMe,
-}: {
-  index: number
-  seat: Seat
-  table: TableState
-  isMe: boolean
-}) => {
+  clock,
+}: Omit<SeatBadgeProps, 'seat' | 'canSit' | 'onSit'> & { seat: Seat }) => {
   const state = seatView(table, seat, index)
+  const role = roleText(index, table, seat, state.leader)
   const classes = [
     'big-two-seat',
     state.acting ? 'big-two-seat-acting' : '',
@@ -89,24 +153,43 @@ const OccupiedSeat = ({
   return (
     <li
       className={classes.filter(Boolean).join(' ')}
+      data-pos={position}
       aria-current={state.acting ? 'true' : undefined}
     >
-      <span className="big-two-seat-name">
-        {seat.name}
-        {isMe ? ' (you)' : ''}
+      <span className="big-two-avatar" aria-hidden="true">
+        {initialOf(seat.name)}
+        {state.acting && table.game && (
+          <TurnRing
+            key={table.game.deadline}
+            deadline={table.game.deadline}
+            clock={clock}
+            paused={table.pause !== null}
+          />
+        )}
       </span>
-      <span className="big-two-seat-role">{roleText(index, table, seat, state.leader)}</span>
-      <span>{seat.stack} coins</span>
-      {state.player && state.active && <span>{state.player.cardCount} cards</span>}
-      <span className="big-two-seat-status">{statusText(state)}</span>
-      {state.result && <SeatResult result={state.result} />}
+      {state.acting && <span className="big-two-pointer" aria-hidden="true" />}
+      <span className="big-two-seat-info">
+        <span className="big-two-seat-name">
+          {seat.name}
+          {isMe ? '（你）' : ''}
+        </span>
+        <span className="big-two-seat-stack">{seat.stack} 金幣</span>
+        {role && <span className="big-two-seat-meta">{role}</span>}
+        {state.lastCard && <span className="big-two-badge">Last Card</span>}
+        {state.dropped && <span className="big-two-badge big-two-badge-warn">斷線</span>}
+        {state.result && <SeatResult result={state.result} />}
+      </span>
+      {state.player && state.active && <CardCount count={state.player.cardCount} isMe={isMe} />}
+      <SeatTrail trail={trail} table={table} />
     </li>
   )
 }
 
-const SeatBadge = ({ index, seat, table, isMe, canSit, onSit }: SeatBadgeProps) => {
-  if (!seat) return <EmptySeat index={index} canSit={canSit} onSit={onSit} />
-  return <OccupiedSeat index={index} seat={seat} table={table} isMe={isMe} />
+const SeatBadge = ({ seat, canSit, onSit, ...rest }: SeatBadgeProps) => {
+  if (!seat) {
+    return <EmptySeat index={rest.index} position={rest.position} canSit={canSit} onSit={onSit} />
+  }
+  return <OccupiedSeat seat={seat} {...rest} />
 }
 
 export { SeatBadge }

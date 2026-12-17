@@ -3,13 +3,8 @@ import type { TableView } from '@/plugins/games/big-two/session/table-session.se
 import { CenterPile } from './CenterPile.tsx'
 import { PauseBanner } from './PauseBanner.tsx'
 import { Results } from './Results.tsx'
-import {
-  ControlsPanel,
-  GamePhaseNotice,
-  HandSection,
-  SeatsPanel,
-  WaitingHint,
-} from './TablePanels.tsx'
+import { statusLine } from './big-two-view.helper.ts'
+import { ControlsPanel, HandSection, SeatPicker, SeatsList, WaitingHint } from './TablePanels.tsx'
 
 interface GameTabProps {
   table: TableState
@@ -50,6 +45,16 @@ interface GameTabProps {
   onTopUp(amount: number): void
 }
 
+const IdleCenter = ({ table }: { table: TableState }) =>
+  table.game ? null : (
+    <div className="big-two-idle">
+      <p className="big-two-idle-name">{table.name}</p>
+      <p className="big-two-hint">
+        每分 {table.pointValue} 金幣 · {statusLine(table)}
+      </p>
+    </div>
+  )
+
 const GameTab = (props: GameTabProps) => {
   const { table, view, uid, seat, seatIndex, paused, busy, clock } = props
   return (
@@ -61,52 +66,64 @@ const GameTab = (props: GameTabProps) => {
         busy={busy}
         onResume={() => props.onResume()}
       />
-      <Results table={table} />
-      <CenterPile table={table} clock={clock} />
-      <SeatsPanel
-        table={table}
-        uid={uid}
-        seatIndex={seatIndex}
-        sitAt={props.sitAt}
-        paused={paused}
-        coins={props.coins}
-        busy={busy}
-        onPick={props.onPick}
-        onCancelPick={props.onCancelPick}
-        onSit={props.onSit}
-      />
-      <HandSection
-        seat={seat}
-        game={table.game}
-        table={table}
-        view={view}
-        uid={uid}
-        busy={busy}
-        paused={paused}
-        session={props.session}
-      />
-      <GamePhaseNotice table={table} seat={seat} game={table.game} />
-      <ControlsPanel
-        table={table}
-        seat={seat}
-        host={props.host}
-        liveGame={props.liveGame}
-        canEnd={props.canEnd}
-        paused={paused}
-        busy={busy}
-        canLeaveNow={props.canLeaveNow}
-        startable={props.startable}
-        issue={props.issue}
-        coins={props.coins}
-        topUp={props.topUp}
-        onStart={props.onStart}
-        onEnd={props.onEnd}
-        onLeave={props.onLeave}
-        onOpenTopUp={props.onOpenTopUp}
-        onCloseTopUp={props.onCloseTopUp}
-        onTopUp={props.onTopUp}
-      />
-      <WaitingHint seat={seat} table={table} />
+      <div className="big-two-room" data-paused={paused}>
+        <div className="big-two-stage">
+          <SeatsList
+            table={table}
+            uid={uid}
+            seatIndex={seatIndex}
+            sitAt={props.sitAt}
+            paused={paused}
+            clock={clock}
+            onPick={props.onPick}
+          />
+          <div className="big-two-center">
+            <IdleCenter table={table} />
+            <CenterPile table={table} clock={clock} />
+            <Results table={table} />
+            <SeatPicker
+              table={table}
+              seatIndex={seatIndex}
+              sitAt={props.sitAt}
+              coins={props.coins}
+              busy={busy}
+              onCancelPick={props.onCancelPick}
+              onSit={props.onSit}
+            />
+            <ControlsPanel
+              table={table}
+              seat={seat}
+              host={props.host}
+              liveGame={props.liveGame}
+              canEnd={props.canEnd}
+              paused={paused}
+              busy={busy}
+              canLeaveNow={props.canLeaveNow}
+              startable={props.startable}
+              issue={props.issue}
+              coins={props.coins}
+              topUp={props.topUp}
+              onStart={props.onStart}
+              onEnd={props.onEnd}
+              onLeave={props.onLeave}
+              onOpenTopUp={props.onOpenTopUp}
+              onCloseTopUp={props.onCloseTopUp}
+              onTopUp={props.onTopUp}
+            />
+            <WaitingHint seat={seat} table={table} />
+          </div>
+        </div>
+        <HandSection
+          seat={seat}
+          game={table.game}
+          table={table}
+          view={view}
+          uid={uid}
+          busy={busy}
+          paused={paused}
+          session={props.session}
+        />
+      </div>
     </>
   )
 }

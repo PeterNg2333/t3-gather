@@ -125,7 +125,7 @@ class TableSession {
     return this.runWithKey((table, actor, hand) => {
       const positions = cards.map((card) => {
         const found = hand.find((entry) => entry.card === card)
-        if (!found) throw new Error('You do not hold those cards.')
+        if (!found) throw new Error('你手上冇呢啲牌。')
         return found.position
       })
       return playCards(
@@ -302,8 +302,7 @@ class TableSession {
     const hand = key ? readHand(table, this.options.uid, key) : null
     if (!hand) {
       this.update({
-        error:
-          'Your card key for this game is not on this device. The room will end when the reconnect time runs out.',
+        error: '呢部機冇你今局嘅牌匙。重連時間一過就會散枱。',
       })
       void this.run((current, turn) => pauseGame(current, turn, this.options.uid, 'idle'), false)
       return
@@ -341,7 +340,7 @@ class TableSession {
     const key = keys.get(tableId, no)
     if (!key) {
       this.update({
-        error: 'Your card key for this game is not on this device. The game will be cancelled.',
+        error: '呢部機冇你今局嘅牌匙。今局會作廢。',
       })
       return null
     }
@@ -349,7 +348,7 @@ class TableSession {
     if (step === 'reveal') return (table, turn) => revealKey(table, turn, key)
     return (table, turn) => {
       const hand = readHand(table, actor.uid, key)
-      if (!hand) throw new Error('Your cards could not be unlocked on this device.')
+      if (!hand) throw new Error('呢部機解唔到你啲牌。')
       return declareDiamond3(
         table,
         turn,
@@ -386,9 +385,9 @@ class TableSession {
       const game = table.game
       if (!game) throw new StaleActionError()
       const key = this.options.keys.get(this.options.tableId, game.no)
-      if (!key) throw new Error('Your card key for this game is not on this device.')
+      if (!key) throw new Error('呢部機冇你今局嘅牌匙。')
       const hand = readHand(table, this.options.uid, key)
-      if (!hand) throw new Error('Your cards could not be unlocked on this device.')
+      if (!hand) throw new Error('呢部機解唔到你啲牌。')
       return reducer(table, actor, hand)
     }, manual)
   }

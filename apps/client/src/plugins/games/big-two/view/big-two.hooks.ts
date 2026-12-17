@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { GameRuntimeContext, Readable, Teammate } from '@/kernel/sdk.ts'
 import { TABLE_IDS } from '@/plugins/games/big-two/model/constants.ts'
 import { browserRandom } from '@/plugins/games/big-two/model/deck-lock.helper.ts'
@@ -95,5 +95,32 @@ const useClock = (now: () => number, intervalMs = 1000) => {
   return clock
 }
 
-export { useBankroll, useClock, useFarmCoins, useKeyStore, useTableSession, useTables }
+const useTimedFlag = (initial: boolean, durationMs: number) => {
+  const [visible, setVisible] = useState(initial)
+  useEffect(() => {
+    if (!visible) return
+    const timer = setTimeout(() => setVisible(false), durationMs)
+    return () => clearTimeout(timer)
+  }, [visible, durationMs])
+  return visible
+}
+
+const useDialogFocus = (target: RefObject<HTMLElement | null>) => {
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    target.current?.focus()
+    return () => opener?.focus()
+  }, [target])
+}
+
+export {
+  useBankroll,
+  useClock,
+  useDialogFocus,
+  useTimedFlag,
+  useFarmCoins,
+  useKeyStore,
+  useTableSession,
+  useTables,
+}
 export type { SessionRuntime, TableSlot }

@@ -74,7 +74,7 @@ const shuffleDeck = (
   const game = table.game
   if (pendingStep(table, actor.uid) !== 'shuffle' || !game) throw new StaleActionError()
   if (!isPermutation(order, DECK_SIZE) || game.deck.length !== DECK_SIZE) {
-    throw new Error('The shuffle was not valid.')
+    throw new Error('洗牌唔啱。')
   }
   const deck = order.map((from) => ({
     c: applyKey(game.deck[from].c, key),
@@ -141,7 +141,7 @@ const declareDiamond3 = (table: TableState, actor: Actor, holds: boolean): Table
     return { ...table, game: { ...game, diamond3Declared: declared }, updatedAt: actor.now }
   }
   const holder = game.players.find((player) => declared[player.uid])?.uid
-  if (!holder) throw new Error('The deal has no ♦3.')
+  if (!holder) throw new Error('派牌冇階磚3（♦3）。')
   return startPlay(
     table,
     { ...game, diamond3Declared: declared, diamond3Holder: holder },

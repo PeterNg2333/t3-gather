@@ -27,7 +27,7 @@ const rankOf = (card: number) => Math.floor(card / 4)
 const suitOf = (card: number) => card % 4
 const cardValue = (card: number) => card
 const cardLabel = (card: number) => `${RANK_LABELS[rankOf(card)]}${SUITS[suitOf(card)].symbol}`
-const cardName = (card: number) => `${RANK_NAMES[rankOf(card)]} of ${SUITS[suitOf(card)].name}`
+const cardName = (card: number) => `${SUITS[suitOf(card)].term}${RANK_LABELS[rankOf(card)]}`
 
 export {
   DIAMOND3,

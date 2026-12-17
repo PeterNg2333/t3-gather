@@ -36,12 +36,14 @@ const hintFor = (
   options: BigTwoOptions,
   uid: string,
   cards: number[],
+  attempt = 0,
 ): { selected: Set<number>; note: string } => {
-  const first = legalPlays(game, options, uid, cards)[0]
+  const plays = legalPlays(game, options, uid, cards)
+  const first = plays[attempt % Math.max(plays.length, 1)]
   if (!first) {
     return {
       selected: new Set<number>(),
-      note: canPass(game, uid) ? 'No legal play. Pass.' : 'No legal play.',
+      note: canPass(game, uid) ? '冇牌出得，Pass 啦。' : '冇牌出得。',
     }
   }
   return { selected: new Set(first), note: '' }

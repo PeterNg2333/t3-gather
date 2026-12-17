@@ -4,7 +4,7 @@ import { openFarm } from '#e2e/support/farm.ts'
 import { farmFixture } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
-const GAME = '鋤大D Big Two'
+const GAME = '鋤大D'
 const ROOM = 'E2E Big Two'
 
 const openBigTwo = async (page: Page) => {
@@ -17,27 +17,27 @@ const openBigTwo = async (page: Page) => {
 const gameRegion = (page: Page) => page.getByRole('region', { name: GAME, exact: true })
 
 const seatOf = (game: Locator, name: string) =>
-  game.getByRole('list', { name: 'Seats' }).getByRole('listitem').filter({ hasText: name })
+  game.getByRole('list', { name: '座位' }).getByRole('listitem').filter({ hasText: name })
 
 const bind = async (game: Locator, name: string) => {
   const slot = game
-    .getByRole('list', { name: 'Big Two tables' })
+    .getByRole('list', { name: '鋤大D 牌枱' })
     .getByRole('listitem')
     .filter({ hasText: ROOM })
-  await slot.getByRole('button', { name: 'Watch or join' }).click()
+  await slot.getByRole('button', { name: '睇枱或者坐低' }).click()
   await expect(game.getByRole('heading', { name: ROOM })).toBeVisible()
-  await game.getByRole('button', { name: 'Sit here' }).first().click()
-  await game.getByRole('button', { name: /^Sit in seat/ }).click()
-  await expect(seatOf(game, name)).toContainText('52 coins')
+  await game.getByRole('button', { name: '坐低' }).first().click()
+  await game.getByRole('button', { name: /^坐 \d 號位$/ }).click()
+  await expect(seatOf(game, name)).toContainText('52 金幣')
 }
 
 const actIfTurn = async (page: Page): Promise<boolean> => {
-  const hand = gameRegion(page).getByRole('region', { name: 'Your hand' })
+  const hand = gameRegion(page).getByRole('region', { name: '你手上嘅牌' })
   if (!(await hand.isVisible())) return false
-  const hint = hand.getByRole('button', { name: 'Hint', exact: true })
+  const hint = hand.getByRole('button', { name: '提示', exact: true })
   if (!(await hint.isEnabled())) return false
   await hint.click()
-  const play = hand.getByRole('button', { name: 'Play', exact: true })
+  const play = hand.getByRole('button', { name: '出牌', exact: true })
   if (await play.isEnabled()) {
     await play.click()
     return true
@@ -54,7 +54,7 @@ const driveUntilResults = async (pages: Page[]) => {
   const deadline = Date.now() + 120_000
   while (Date.now() < deadline) {
     for (const page of pages) {
-      if (await gameRegion(page).getByRole('region', { name: 'Results' }).isVisible()) {
+      if (await gameRegion(page).getByRole('region', { name: '結算' }).isVisible()) {
         return
       }
       await actIfTurn(page)
@@ -80,7 +80,7 @@ const expectNoHorizontalScroll = async (page: Page) => {
 }
 
 const collectOwnCoins = async (game: Locator) => {
-  const collect = game.getByRole('button', { name: /^Collect / })
+  const collect = game.getByRole('button', { name: /^收返 / })
   if ((await collect.count()) > 0) await collect.first().click()
 }
 
@@ -98,9 +98,9 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
       const newcomer = await outsiderContext.newPage()
       await signInAs(newcomer, 'carol')
       const early = await openBigTwo(newcomer)
-      await expect(early.getByRole('status').filter({ hasText: 'No farm yet' })).toBeVisible()
-      await early.getByRole('button', { name: 'Open room' }).first().click()
-      await expect(early.getByRole('button', { name: 'Open room and sit' })).toBeDisabled()
+      await expect(early.getByRole('status').filter({ hasText: '未有農場' })).toBeVisible()
+      await early.getByRole('button', { name: '開枱' }).first().click()
+      await expect(early.getByRole('button', { name: '開枱坐低' })).toBeDisabled()
     } finally {
       await outsiderContext.close()
     }
@@ -135,11 +135,11 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
     const guestOne = await openBigTwo(bobPage)
     const guestTwo = await openBigTwo(legacyPage)
     const guestThree = await openBigTwo(maxedPage)
-    await expect(page.getByText('Farm coins: 1000 🪙')).toBeVisible()
-    await host.getByRole('button', { name: 'Open room' }).first().click()
-    await host.getByLabel('Room name').fill(ROOM)
+    await expect(page.getByText('農場金幣：1000 🪙')).toBeVisible()
+    await host.getByRole('button', { name: '開枱' }).first().click()
+    await host.getByLabel('枱名').fill(ROOM)
     await host.getByRole('button', { name: '1', exact: true }).click()
-    await host.getByRole('button', { name: 'Open room and sit' }).click()
+    await host.getByRole('button', { name: '開枱坐低' }).click()
     await expect(host.getByRole('heading', { name: ROOM })).toBeVisible()
     expect((await aliceFarm.read()).coins).toBe(948)
 
@@ -150,22 +150,22 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
     expect((await legacyFarm.read()).coins).toBe(948)
     expect((await maxedFarm.read()).coins).toBe(948)
 
-    await host.getByRole('button', { name: 'Start game', exact: true }).click()
+    await host.getByRole('button', { name: '開局', exact: true }).click()
     for (const player of [page, bobPage, legacyPage, maxedPage]) {
-      await expect(gameRegion(player).getByRole('region', { name: 'Your hand' })).toBeVisible({
+      await expect(gameRegion(player).getByRole('region', { name: '你手上嘅牌' })).toBeVisible({
         timeout: 45_000,
       })
     }
     await expect(
-      gameRegion(bobPage).getByRole('region', { name: 'Your hand' }).getByRole('img'),
+      gameRegion(bobPage).getByRole('region', { name: '你手上嘅牌' }).getByRole('img'),
     ).toHaveCount(13)
     await expect(seatOf(gameRegion(bobPage), 'Alice').getByRole('img')).toHaveCount(0)
 
     await legacyPage.close()
-    await expect(host.getByRole('alert', { name: 'Game paused' })).toBeVisible({
+    await expect(host.getByRole('alert', { name: '牌局暫停' })).toBeVisible({
       timeout: 30_000,
     })
-    await expect(host.getByRole('alert', { name: 'Game paused' })).toContainText('Legacy Player')
+    await expect(host.getByRole('alert', { name: '牌局暫停' })).toContainText('Legacy Player')
 
     const legacyBack = await legacyContext.newPage()
     await legacyBack.goto('/')
@@ -173,26 +173,26 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
       timeout: 30_000,
     })
     const legacyGame = await openBigTwo(legacyBack)
-    await legacyGame.getByRole('button', { name: /^Return \(/ }).click()
-    await expect(legacyGame.getByRole('region', { name: 'Your hand' })).toBeVisible({
+    await legacyGame.getByRole('button', { name: /^返回牌枱（/ }).click()
+    await expect(legacyGame.getByRole('region', { name: '你手上嘅牌' })).toBeVisible({
       timeout: 30_000,
     })
-    await expect(host.getByRole('alert', { name: 'Game paused' })).toBeHidden({ timeout: 30_000 })
+    await expect(host.getByRole('alert', { name: '牌局暫停' })).toBeHidden({ timeout: 30_000 })
 
     await expectNoHorizontalScroll(bobPage)
 
     await driveUntilResults([page, bobPage, legacyBack, maxedPage])
-    const results = host.getByRole('region', { name: 'Results' })
-    await expect(results).toContainText('wins')
-    await host.getByRole('button', { name: 'End room', exact: true }).click()
+    const results = host.getByRole('region', { name: '結算' })
+    await expect(results).toContainText('贏')
+    await host.getByRole('button', { name: '散枱', exact: true }).click()
     for (const player of [page, bobPage, legacyBack, maxedPage]) {
-      await expect(
-        gameRegion(player).getByText('This room has ended. Collect your coins in the lobby.'),
-      ).toBeVisible({ timeout: 15_000 })
+      await expect(gameRegion(player).getByText('呢張枱已經散咗，請返大堂收返啲錢。')).toBeVisible({
+        timeout: 15_000,
+      })
     }
     for (const player of [page, bobPage, legacyBack, maxedPage]) {
-      await gameRegion(player).getByRole('button', { name: 'Back to lobby' }).click()
-      await expect(gameRegion(player).getByRole('list', { name: 'Big Two tables' })).toBeVisible()
+      await gameRegion(player).getByRole('button', { name: '返大堂' }).click()
+      await expect(gameRegion(player).getByRole('list', { name: '鋤大D 牌枱' })).toBeVisible()
       await collectOwnCoins(gameRegion(player))
     }
     await expect
