@@ -1,29 +1,36 @@
-﻿import { signInAs } from '#e2e/support/auth.ts'
+﻿import { CHRISTMAS_SKIN_CONFIG } from '#client/plugins/skins/christmas/constants.ts'
+import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { dismissFarmSummary } from '#e2e/support/farm.ts'
 
 test('themes live in Settings and retired saved skins fall back cleanly to default', async ({
   page,
 }) => {
+  const seasonalActive = Date.now() < Date.parse(CHRISTMAS_SKIN_CONFIG.availableUntil)
+  const expectedDefaultSkin = seasonalActive ? CHRISTMAS_SKIN_CONFIG.id : 'default'
+  const expectedDefaultMenuLabel = seasonalActive
+    ? new RegExp(CHRISTMAS_SKIN_CONFIG.name)
+    : 'Sunlit 777 Campus'
   await signInAs(page, 'bob')
   const html = page.locator('html')
-  await expect(html).toHaveAttribute('data-skin', 'default')
+  await expect(html).toHaveAttribute('data-skin', expectedDefaultSkin)
   const settings = page.getByRole('button', { name: 'Settings', exact: true })
   await settings.click()
   await page.getByRole('button', { name: 'Skin' }).click()
-  await expect(page.getByRole('menuitemradio', { name: 'Sunlit 777 Campus' })).toHaveAttribute(
+  await expect(page.getByRole('menuitemradio', { name: expectedDefaultMenuLabel })).toHaveAttribute(
     'aria-checked',
     'true',
   )
   await expect(page.getByRole('menuitemradio', { name: 'Starlight Night' })).toHaveCount(0)
   await page.getByRole('menuitemradio', { name: 'Sunlit 777 Campus' }).click()
+  await expect(html).toHaveAttribute('data-skin', 'default')
   await expect(page.getByRole('menu', { name: 'Skin' })).toBeHidden()
   await expect(page.getByRole('navigation', { name: 'Settings' })).toBeHidden()
   await page.evaluate(() => {
     window.localStorage.setItem('t3-gather:skin', 'dev-night')
   })
   await page.reload()
-  await expect(html).toHaveAttribute('data-skin', 'default')
+  await expect(html).toHaveAttribute('data-skin', expectedDefaultSkin)
   await settings.click()
   await expect(page.getByRole('region', { name: 'Your profile' })).toContainText('Bob')
 })

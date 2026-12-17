@@ -230,6 +230,7 @@ class ThemeResolver {
         z.record(z.string(), AppearanceManifestSchema),
         fallbackTheme.appearancePackages,
         collector,
+        true,
       ),
       appearanceAssets: this.resolveOptionalField(
         'appearanceAssets',
@@ -237,6 +238,7 @@ class ThemeResolver {
         z.record(ArtKeySchema, AssetSourceSchema),
         fallbackTheme.appearanceAssets,
         collector,
+        true,
       ),
       zoom: this.resolveOptionalField(
         'zoom',
@@ -251,6 +253,7 @@ class ThemeResolver {
         CharacterActionsSchema,
         fallbackTheme.avatarActions,
         collector,
+        true,
       ),
       environment: this.resolveOptionalField(
         'environment',
@@ -329,9 +332,10 @@ class ThemeResolver {
     schema: z.ZodMiniType,
     fallbackValue: TValue | undefined,
     collector: ResolutionCollector,
+    inheritWhenMissing = false,
   ): TValue | undefined {
     if (candidateValue === undefined) {
-      return undefined
+      return inheritWhenMissing ? fallbackValue : undefined
     }
 
     const fieldProblems = formatSchemaProblems(schema, candidateValue, fieldName)

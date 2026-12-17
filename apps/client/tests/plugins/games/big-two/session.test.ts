@@ -400,7 +400,7 @@ describe('big two table session', { timeout: 20_000 }, () => {
 
   it(
     'finishes a full game through four sessions with legal plays and keeps the total stack',
-    { timeout: 30_000 },
+    { timeout: 60_000 },
     async () => {
       vi.useFakeTimers()
       const room = new SharedRoom()

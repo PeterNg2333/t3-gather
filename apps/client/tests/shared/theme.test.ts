@@ -344,4 +344,31 @@ describe('ThemeResolver office art', () => {
     expect(invalidEnv.fallbacks).toContain('environment')
     expect(invalidEnv.problems.length).toBeGreaterThan(0)
   })
+
+  test('inherits fallback official appearance packages and assets when omitted by a skin', () => {
+    const appearanceFallback: LobbyTheme = {
+      ...officeFallback,
+      appearanceAssets: {
+        'appearance-avatar-one-down': { kind: 'image', url: '/default/avatar-down.png' },
+      },
+      avatarActions: {
+        default: {
+          seated: { scaleY: 0.86, offsetY: 4 },
+        },
+      },
+    }
+    const seasonal = resolver.resolve(
+      {
+        manifest: validManifest,
+        tileSize: 32,
+        floor: { asset: 'floor' },
+        wall: { asset: 'wall' },
+        portal: { animation: 'portal-spin' },
+      },
+      appearanceFallback,
+    )
+    expect(seasonal.problems).toEqual([])
+    expect(seasonal.theme.appearanceAssets).toEqual(appearanceFallback.appearanceAssets)
+    expect(seasonal.theme.avatarActions).toEqual(appearanceFallback.avatarActions)
+  })
 })
