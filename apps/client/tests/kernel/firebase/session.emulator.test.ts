@@ -60,6 +60,7 @@ describe('SessionService', () => {
     const uid = await signInTestUser(alice.client, 'alice')
     await waitFor(() => alice.session.get() !== null)
     expect(alice.auth.get().access).toBe('granted')
+    expect(alice.session.get()?.needsSetup).toBe(true)
     expect(alice.session.get()?.me).toMatchObject({ uid, avatar: { presetId: 'default' } })
 
     await signInTestUser(bob.client, 'bob')
@@ -84,6 +85,7 @@ describe('SessionService', () => {
       },
     )
     await waitFor(() => alice.session.get()?.me.displayName === 'Alice Updated', 2000)
+    expect(alice.session.get()?.needsSetup).toBe(false)
     expect(alice.session.get()?.me.avatar.presetId).toBe('avatar-2')
     expect(alice.session.get()?.me.statusText).toBe('In the garden')
     expect(alice.session.get()?.data).toBe(before.data)
@@ -145,5 +147,6 @@ describe('SessionService', () => {
     await signInTestUser(alice.client, 'alice')
     await waitFor(() => alice.session.get() !== null)
     expect(alice.auth.get().access).toBe('granted')
+    expect(alice.session.get()?.needsSetup).toBe(false)
   })
 })

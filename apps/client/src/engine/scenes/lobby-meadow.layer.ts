@@ -1,4 +1,5 @@
-import { seasonAt, type Season } from '@/shared/lobby/seasons.catalog.ts'
+import { effectiveSeasonAt, type Season } from '@/shared/lobby/seasons.catalog.ts'
+import type { LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
 import type Phaser from 'phaser'
 import { LOBBY_AMBIENT_CONFIG } from '@/engine/constants.ts'
 import type { LobbyEntity, WorldMap } from '@/engine/types.ts'
@@ -15,6 +16,11 @@ interface GrassStrip {
   pressure: number
   pressedUntil: number
   lean: number
+}
+
+const leanSide = (dx: number, facing: string): number => {
+  if (Math.abs(dx) > 0.12) return Math.sign(dx)
+  return facing === 'left' ? -1 : 1
 }
 
 const grassAt = (world: WorldMap, x: number, y: number) =>
@@ -40,6 +46,8 @@ class LobbyMeadowLayer {
     private readonly scene: Phaser.Scene,
     private readonly world: WorldMap,
     private readonly size: number,
+    environment?: LobbyEnvironment,
+    private readonly visibilityAt?: (x: number, y: number) => number,
   ) {
     const { width, height } = world
     const palettes: Partial<Record<Season, string[]>> = {}
@@ -47,22 +55,29 @@ class LobbyMeadowLayer {
       const x = tile % width
       const y = Math.floor(tile / width)
       if (!grassAt(world, x, y) || world.objectAt(x, y)) continue
-      const season = seasonAt(x + 0.5, y + 0.5)
+      const season = effectiveSeasonAt(
+        x + 0.5,
+        y + 0.5,
+        environment?.seasonMap,
+        environment?.seasonOverride,
+      )
       const textures = (palettes[season] ??= meadowTextures(scene, season))
+      const rows = season === 'winter' ? 2 : MEADOW.rows
       const strips: GrassStrip[] = []
-      for (let row = 0; row < MEADOW.rows; row++) {
+      for (let row = 0; row < rows; row++) {
         const seed = (Math.imul(x + 1, 0x9e3779b1) ^ Math.imul(y + row * 41, 0x45d9f3b)) >>> 0
         const px = x + 0.32 + ((seed >>> 14) % 37) / 100
-        const py = y + (row + 0.12 + ((seed >>> 19) % 88) / 100) / MEADOW.rows
+        const py = y + (row + 0.12 + ((seed >>> 19) % 88) / 100) / rows
         const height =
           meadowHeight(world, px, py) *
           (0.84 + ((seed >>> 6) % 32) / 100) *
-          (season === 'winter' ? 0.74 : 1)
+          (season === 'winter' ? 0.62 : 1)
         const sprite = scene.add
           .image(px * size, py * size, textures[(seed >>> 9) % textures.length], 7)
           .setOrigin(0.5, 0.94)
           .setScale(size / 64, (height * size) / 64)
           .setDepth(sortDepth(py))
+        if (visibilityAt) sprite.setVisible(visibilityAt(px, py) > 0.02)
         strips.push({
           sprite,
           x: px,
@@ -94,7 +109,7 @@ class LobbyMeadowLayer {
           const dy = strip.y - py - 0.94
           const weight = Math.min(1, Math.max(0, 1.38 - dx * dx * 1.52 - dy * dy * 1.75))
           if (!weight) continue
-          const side = Math.abs(dx) > 0.12 ? Math.sign(dx) : facing === 'left' ? -1 : 1
+          const side = leanSide(dx, facing)
           const contact = weight * (moving ? 1 : 0.84)
           if (contact > 0.55) strip.pressedUntil = this.elapsed + 220
           strip.pressure += Math.max(0, contact - strip.pressure) * response
@@ -130,6 +145,12 @@ class LobbyMeadowLayer {
 
   private sway(strip: GrassStrip, time: number): void {
     const { phase, sprite, pressure, lean, height } = strip
+    const reveal = this.visibilityAt ? this.visibilityAt(strip.x, strip.y) : 1
+    if (this.visibilityAt) {
+      const visible = reveal > 0.02
+      sprite.setVisible(visible)
+      if (!visible) return
+    }
     const crest = (0.5 + 0.5 * Math.sin(time - phase)) ** 3
     const ripple = Math.sin(time * 2.73 - phase * 2.2) * 0.18
     const wind = 0.04 + 0.55 * crest + ripple
@@ -141,9 +162,9 @@ class LobbyMeadowLayer {
     const scale = this.size / 64
     sprite.setScale(
       scale * (1 + 0.14 * pressure),
-      scale * height * (1 - 0.9 * pressure) * (1 - 0.12 * crest),
+      scale * height * (0.45 + 0.55 * reveal) * (1 - 0.9 * pressure) * (1 - 0.12 * crest),
     )
-    sprite.setAlpha(Math.min(1, height + 0.12) * (0.84 + 0.16 * crest - pressure * 0.32))
+    sprite.setAlpha(Math.min(1, height + 0.12) * (0.84 + 0.16 * crest - pressure * 0.32) * reveal)
   }
 
   destroy(): void {

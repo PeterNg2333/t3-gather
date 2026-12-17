@@ -151,13 +151,23 @@ class LobbyScene extends Phaser.Scene {
         x: entity.motion.px,
         y: entity.motion.py,
       }))
-      layers.projectiles.update(clampedDelta, targets, this.config.onProjectileHit)
+      layers.projectiles.update(
+        clampedDelta,
+        targets,
+        this.config.onProjectileHit,
+        (from, to, kind, impacted) => layers.ambient.handleProjectile(from, to, kind, impacted),
+      )
     }
+    const floorEffects = this.activeTheme.environment?.floorEffects
     for (const entity of this.latestEntities) {
       const tileX = Math.round(entity.motion.px)
       const tileY = Math.round(entity.motion.py)
-      if (this.config.world.floorAt(tileX, tileY) === 'floor-river') {
-        layers.reactions.wade(entity.id, layers.entities.spriteOf(entity.id))
+      const floor = this.config.world.floorAt(tileX, tileY)
+      if (!floor) continue
+      const contact =
+        floorEffects?.[floor]?.contactReaction ?? (floor === 'floor-river' ? 'wet' : undefined)
+      if (contact && contact !== 'none') {
+        layers.reactions.contact(entity.id, layers.entities.spriteOf(entity.id), contact)
       }
     }
     layers.decor.fitLabels(this.latestEntities.find((entity) => entity.isSelf)?.motion)
@@ -270,7 +280,8 @@ class LobbyScene extends Phaser.Scene {
     layers.combat.clear()
     layers.tiles.render(theme, this.activeNamespace)
     layers.decor.render(theme, this.activeNamespace, zoom)
-    layers.ambient.render(layers.decor.swayingSprites())
+    layers.ambient.render(layers.decor.swayingSprites(), theme.environment, theme.chunks)
+    this.config.onThemeApplied?.(theme)
     layers.entities.setTheme(
       { ...this.config.avatarPresets, ...theme.avatars },
       theme.nameTag,

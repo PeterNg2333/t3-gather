@@ -1,6 +1,15 @@
 import type Phaser from 'phaser'
+import { LOBBY_AMBIENT_CONFIG as AMBIENT_CONFIG } from '@/engine/constants.ts'
 import type { MapObject } from '@/engine/types.ts'
-import { LOBBY_LAYOUT, objectPlacement } from '@/engine/scenes/lobby-layout.helper.ts'
+import type { LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
+import { hexToNumber } from './lobby-art.helper.ts'
+import { LOBBY_LAYOUT, objectPlacement, sortDepth } from './lobby-layout.helper.ts'
+
+interface LandmarkGlow {
+  sprite: Phaser.GameObjects.Image
+  phase: number
+  baseAlpha: number
+}
 
 type Art = Phaser.GameObjects.Graphics
 
@@ -43,21 +52,33 @@ const smoke = (art: Art, time: number) => {
   }
 }
 
-const createLandmarks = (scene: Phaser.Scene, objects: readonly MapObject[], tileSize: number) => {
+const landmarkAnchor = (fountain: boolean, tavern: boolean) => {
+  if (fountain) return { left: 0, height: 0, baseWidth: 64 }
+  if (tavern) return { left: 0.17, height: 1.06, baseWidth: 100 }
+  return { left: 0.21, height: 0.97, baseWidth: 100 }
+}
+
+const createLandmarks = (
+  scene: Phaser.Scene,
+  objects: readonly MapObject[],
+  tileSize: number,
+  environment?: LobbyEnvironment,
+) => {
   const features: { art: Art; draw: typeof spray }[] = []
+  const skipFountain = environment?.landmarkLights?.replaceFountainSpray === true
   for (const object of objects) {
     if (object.imageUrl) continue
     const fountain = object.asset === 'plaza-fountain'
+    if (fountain && skipFountain) continue
     const tavern = object.asset === 'slot-holdem-tavern'
     if (!fountain && !tavern && object.asset !== 'cottage-mushroom') continue
     const { x, y, depth } = objectPlacement(object, tileSize)
     const width = object.w * tileSize
-    const left = fountain ? 0 : tavern ? 0.17 : 0.21
-    const height = fountain ? 0 : tavern ? 1.06 : 0.97
+    const { left, height, baseWidth } = landmarkAnchor(fountain, tavern)
     const art = scene.add
       .graphics()
       .setPosition(x + left * width, y - height * width)
-      .setScale(width / (fountain ? 64 : 100))
+      .setScale(width / baseWidth)
       .setDepth(depth + LOBBY_LAYOUT.depth.overlayBias)
     features.push({ art, draw: fountain ? spray : smoke })
   }
@@ -77,4 +98,104 @@ const createLandmarks = (scene: Phaser.Scene, objects: readonly MapObject[], til
   }
 }
 
-export { createLandmarks }
+const addGlow = (
+  scene: Phaser.Scene,
+  glows: LandmarkGlow[],
+  x: number,
+  y: number,
+  tint: number,
+  scale: number,
+  baseAlpha: number,
+  depth: number,
+  phase: number,
+): void => {
+  const sprite = scene.add
+    .image(x, y, AMBIENT_CONFIG.textures.glow)
+    .setTint(tint)
+    .setScale(scale)
+    .setAlpha(baseAlpha)
+    .setDepth(depth)
+  glows.push({ sprite, phase, baseAlpha })
+}
+
+const createLandmarkGlows = (
+  scene: Phaser.Scene,
+  objects: readonly MapObject[],
+  tileSize: number,
+  environment?: LobbyEnvironment,
+): LandmarkGlow[] => {
+  const glows: LandmarkGlow[] = []
+  const lights = environment?.landmarkLights
+  const palette = lights?.palette.map(hexToNumber) ?? []
+  const treeAssets = new Set(lights?.treeAssets ?? [])
+  const ornamentOffsets = [
+    { dx: -0.55, dy: 0.95 },
+    { dx: 0.55, dy: 1.05 },
+    { dx: -0.35, dy: 1.55 },
+    { dx: 0.4, dy: 1.65 },
+    { dx: 0, dy: 1.95 },
+  ]
+  let treeLights = 0
+  objects.forEach((object, index) => {
+    const placement = objectPlacement(object, tileSize)
+    const depth = sortDepth(object.y + object.h) + LOBBY_LAYOUT.depth.overlayBias
+    if (object.asset === 'treehouse' || object.asset === 'plaza-fountain') {
+      const isTreehouse = object.asset === 'treehouse'
+      let spec = { offsetX: 0, offsetY: 1.05, alpha: 0.2, tint: 0xbae6fd, scale: 1.35 }
+      if (isTreehouse) {
+        spec = { offsetX: 0.62, offsetY: 1.95, alpha: 0.34, tint: 0xffd166, scale: 1.15 }
+      } else if (lights) {
+        spec = { offsetX: 0, offsetY: 2.45, alpha: 0.52, tint: 0xffe066, scale: 1.45 }
+      }
+      addGlow(
+        scene,
+        glows,
+        placement.x + tileSize * spec.offsetX,
+        placement.y - tileSize * spec.offsetY,
+        spec.tint,
+        spec.scale,
+        spec.alpha,
+        depth,
+        index * 1.3,
+      )
+      if (lights && !isTreehouse) {
+        ornamentOffsets.forEach((offset, idx) => {
+          addGlow(
+            scene,
+            glows,
+            placement.x + offset.dx * tileSize,
+            placement.y - offset.dy * tileSize,
+            palette[idx % palette.length],
+            0.75,
+            0.4,
+            depth,
+            idx * 1.4,
+          )
+        })
+      }
+      return
+    }
+    if (
+      lights &&
+      treeLights < AMBIENT_CONFIG.festiveMaxTreeLights &&
+      treeAssets.has(object.asset)
+    ) {
+      addGlow(
+        scene,
+        glows,
+        placement.x + ((treeLights % 3) - 1) * tileSize * 0.28,
+        placement.y - tileSize * (1.2 + (treeLights % 2) * 0.45),
+        palette[treeLights % palette.length],
+        0.72,
+        0.34,
+        depth,
+        treeLights * 1.1,
+      )
+      treeLights += 1
+    }
+  })
+  return glows
+}
+
+export { createLandmarkGlows, createLandmarks }
+export type { LandmarkGlow }

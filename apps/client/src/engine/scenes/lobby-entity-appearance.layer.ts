@@ -1,4 +1,4 @@
-import { chairAction, fabricTint } from './lobby-avatar.helper.ts'
+import { chairAction, effectiveAvatarSpec, fabricTint } from './lobby-avatar.helper.ts'
 import { personalKey, personalAssetKey, appearanceKey } from './personal-appearance-key.helper.ts'
 import { normalizeAvatarSpec } from '@/engine/avatar.ts'
 import { InterestTracker, type Point } from '@/engine/interest.helper.ts'
@@ -7,7 +7,7 @@ import type { AvatarSpec } from '@/shared/types.ts'
 import { hexToNumber } from './lobby-art.helper.ts'
 import { artScale, entityPlacement } from './lobby-layout.helper.ts'
 import { actionFrame, actionName } from '@/shared/assets/action-pattern.helper.ts'
-import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
+import type { AppearanceManifest, AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import { selectAppearanceFrame } from '@/shared/assets/appearance-timeline.helper.ts'
 import {
   APPEARANCE_SIZE,
@@ -20,7 +20,7 @@ import {
   type AppearanceBody,
 } from '@/shared/assets/appearance-size.helper.ts'
 import { findOfficialAppearance } from '@/shared/assets/official-appearance.catalog.ts'
-import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
+import { hasBuiltInAvatar, resolveModularVisual } from '@/engine/modular-avatar-texture.helper.ts'
 
 import {
   LobbyEntityBaseLayer,
@@ -44,7 +44,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       node.appearanceFrameKey = null
       node.animationAction = null
     }
-    const spec = normalizeAvatarSpec(ref ? { presetId: 'default' } : node.entity.spec)
+    const spec = normalizeAvatarSpec(effectiveAvatarSpec(node.entity.spec, ref))
     node.appearanceReady = !ref || ref.source === 'default'
     node.sprite.setVisible(node.appearanceReady)
     const { facing, moving, frame, mount } = node.entity.motion
@@ -115,7 +115,7 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
       this.syncOverlay(node, spec, true)
       return true
     }
-    if (this.presets[spec.presetId] || this.presets.default) return false
+    if (hasBuiltInAvatar(spec.presetId, this.presets)) return false
     node.sprite.setTexture(this.ensurePlaceholder()).setFlipX(facing === 'left')
     node.sprite.setScale(artScale(this.legacyTile(node)))
     this.syncOverlay(node, spec, false)
@@ -131,7 +131,10 @@ export abstract class LobbyEntityAppearanceLayer extends LobbyEntityBaseLayer {
     frame: number,
   ): void {
     const tile = this.legacyTile(node)
-    const resolved = this.avatarService.resolveVisual(spec, this.presets, namespace, facing)
+    const resolved =
+      resolveModularVisual(this.scene, spec, (key) =>
+        [...this.nodes.values()].some((entry) => entry.sprite.texture.key.startsWith(key)),
+      ) ?? this.avatarService.resolveVisual(spec, this.presets, namespace, facing)
     const visual = resolved.visual
     const isWalkSheet = this.isWalkSheet(visual)
     if (!walking && 'texture' in visual) {

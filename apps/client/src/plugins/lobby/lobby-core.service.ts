@@ -25,6 +25,8 @@ import { LOBBY_CONFIG } from './constants.ts'
 import {
   aimedAngle,
   facingAngle,
+  floorContactReaction,
+  floorSpeedMultiplier,
   initialSnapshot,
   nearbyPortal,
   positionSampleFor,
@@ -38,6 +40,7 @@ import { inArena, validArenaHp } from '@/shared/lobby/arena/arena.helper.ts'
 import { skillToEffect } from '@/shared/lobby/skill/skill-spec.dto.ts'
 import { ArenaCombat } from '@/plugins/lobby/arena/arena-combat.service.ts'
 import { skillAim } from '@/plugins/lobby/skill/skill-view.helper.ts'
+import type { LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
 import type {
   InteractionSession,
   ObjectPreset,
@@ -256,12 +259,15 @@ abstract class LobbyCoreService {
     return this.get().entities.find((entity) => entity.id === uid)
   }
 
+  protected activeEnvironment(): LobbyEnvironment | undefined {
+    const state = this.ctx.host.getState()
+    return state.skins[state.skinId]?.lobby.environment
+  }
+
   private stepWet(motion: MotionState, now: number): boolean {
-    const inRiver =
-      this.world.floorAt(Math.round(motion.px), Math.round(motion.py)) ===
-      LOBBY_CONFIG.riverFloorKey
-    if (inRiver) this.wetUntil = Math.max(this.wetUntil, now + LOBBY_CONFIG.riverWetDurationMs)
-    return inRiver || now < this.wetUntil
+    const gettingWet = floorContactReaction(this.world, motion, this.activeEnvironment()) === 'wet'
+    if (gettingWet) this.wetUntil = Math.max(this.wetUntil, now + LOBBY_CONFIG.riverWetDurationMs)
+    return gettingWet || now < this.wetUntil
   }
 
   protected frameMotion(
@@ -276,9 +282,11 @@ abstract class LobbyCoreService {
       this.action = undefined
       this.store.setState({ interaction: null, interfaceId: null })
     }
+    const effectiveDelta =
+      deltaMs * floorSpeedMultiplier(this.world, navigation.state, this.activeEnvironment())
     const motion: MotionState = blocked
       ? { ...navigation.state, moving: false, frame: 0 }
-      : navigation.update(deltaMs, direction)
+      : navigation.update(effectiveDelta, direction)
     const active = this.activeInteraction
     if (
       active &&

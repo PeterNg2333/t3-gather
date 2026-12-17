@@ -1,6 +1,10 @@
 import { campusSign } from '@/shared/lobby/campus.catalog.ts'
-import { fitOfficeArt, roomPlaque } from './lobby-furnishing.helper.ts'
-import { seasonAt } from '@/shared/lobby/seasons.catalog.ts'
+import {
+  applyCanopyTint,
+  canopyAsset,
+  fitOfficeArt,
+  roomPlaque,
+} from './lobby-furnishing.helper.ts'
 import type Phaser from 'phaser'
 import type { AssetLoader } from '@/engine/asset-loader.ts'
 import type {
@@ -21,15 +25,6 @@ import {
 } from './lobby-office-decor.helper.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import { isUploadedImage } from '@/shared/assets/upload.helper.ts'
-
-const canopyAsset = (object: MapObject) => {
-  if (object.imageUrl || (object.asset !== 'tree' && object.asset !== 'cherry-tree'))
-    return object.asset
-  const season = seasonAt(object.x + object.w / 2, object.y + object.h - 0.5)
-  if (season === 'winter') return 'tree-winter'
-  if (season === 'autumn' && (object.x + object.y) % 4 !== 0) return 'tree-autumn'
-  return season === 'spring' ? object.asset : 'tree'
-}
 
 class LobbyDecorLayer {
   private readonly scene: Phaser.Scene
@@ -171,7 +166,7 @@ class LobbyDecorLayer {
 
   private addObject(theme: LobbyTheme, namespace: string, object: MapObject): void {
     const placement = objectPlacement(object, this.tileSize)
-    const canopy = canopyAsset(object)
+    const canopy = canopyAsset(object, theme.environment)
     const reference = theme.objects?.[canopy] ?? theme.objects?.[object.asset]
     const sprite = reference
       ? addArtSprite(
@@ -193,11 +188,7 @@ class LobbyDecorLayer {
         : 1
     sprite.setOrigin(0.5, base).setScale(scale).setDepth(placement.depth)
     if (!object.imageUrl) fitOfficeArt(sprite, object, this.tileSize)
-    if (canopy === 'tree-autumn') {
-      const tone = [0xffeeb7, 0xe8bf8a, 0xecfad1, 0xf2c0a0, 0xffdd9e][(object.x + object.y * 3) % 5]
-      sprite.setTint(tone)
-      sprite.setFlipX(object.x % 2 === 1)
-    }
+    applyCanopyTint(sprite, object, canopy, theme.environment)
     this.items.push(sprite)
     if (
       !object.imageUrl &&

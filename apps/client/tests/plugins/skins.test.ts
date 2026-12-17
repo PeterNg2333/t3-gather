@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createKernel, defineSkin } from '@/kernel/sdk.ts'
+import christmasSkin from '@/plugins/skins/christmas/plugin.ts'
 import defaultSkin from '@/plugins/skins/default/plugin.ts'
 import { validateManifest } from '@/shared/assets/manifest.dto.ts'
 import { validateAppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
@@ -147,5 +148,54 @@ describe('skin plugins', () => {
       expect(legacyKernel.host.getState().skinId).toBe('default')
       legacyKernel.dispose()
     }
+  })
+
+  test('temporary Christmas skin resolves snow ground, inherited chunks, and retires after New Year', () => {
+    const resolver = new ThemeResolver()
+    expect(validateManifest(christmasSkin.lobby.manifest)).toEqual([])
+
+    const resolved = resolver.resolve(christmasSkin.lobby, defaultSkin.lobby)
+    expect(resolved.problems).toEqual([])
+    expect(validateManifest(resolved.theme.manifest)).toEqual([])
+    expect(resolved.theme.floors?.['floor-grass']).toEqual({ asset: 'tile-snow' })
+    expect(resolved.theme.floors?.['floor-carpet']).toEqual({ asset: 'fallback.floor-carpet' })
+    expect(resolved.theme.objects?.['plaza-fountain']).toEqual({ asset: 'christmas-plaza-tree' })
+    expect(resolved.theme.objects?.['tree-snow-pine']).toEqual({ asset: 'tree-snow-pine' })
+    expect(resolved.theme.objects?.['flower-planter']).toEqual({ asset: 'christmas-snowman' })
+    expect(resolved.theme.chunks?.length).toBe(defaultSkin.lobby.chunks?.length)
+    expect(resolved.theme.environment).toMatchObject({
+      seasonOverride: 'winter',
+      hideMeadowBlades: true,
+      terrain: { waterTint: '#4f8db8', freezeNearshore: true },
+      surface: {
+        roadDusting: { opacity: 0.72 },
+        seaIce: { enabled: true },
+        footprints: { enabled: true },
+        carve: { by: ['fire'], restoreBy: ['snow'] },
+      },
+      floorEffects: {
+        'floor-grass': { speedMultiplier: 0.72 },
+        'floor-river': { contactReaction: 'freeze' },
+      },
+      weather: { shape: 'dot', density: 96 },
+    })
+
+    const activeKernel = createKernel({
+      initialSkinId: null,
+      now: () => Date.parse('2026-12-25T10:00:00+08:00'),
+    })
+    activeKernel.host.boot([defaultSkin, christmasSkin])
+    expect(Object.keys(activeKernel.host.getState().skins)).toEqual(['default', 'christmas'])
+    expect(activeKernel.host.getState().skinId).toBe('christmas')
+    activeKernel.dispose()
+
+    const expiredKernel = createKernel({
+      initialSkinId: 'christmas',
+      now: () => Date.parse('2027-01-01T00:00:00+08:00'),
+    })
+    expiredKernel.host.boot([defaultSkin, christmasSkin])
+    expect(Object.keys(expiredKernel.host.getState().skins)).toEqual(['default'])
+    expect(expiredKernel.host.getState().skinId).toBe('default')
+    expiredKernel.dispose()
   })
 })

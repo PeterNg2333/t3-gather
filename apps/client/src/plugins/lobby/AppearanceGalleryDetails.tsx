@@ -1,7 +1,9 @@
-import type { SessionPort } from '@/kernel/sdk.ts'
+import type { LobbyTheme, SessionPort } from '@/kernel/sdk.ts'
 import type { AppearanceManifest, AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import type { AssetSource } from '@/shared/assets/manifest.dto.ts'
+import type { AvatarPresetOption } from '@/shared/lobby/avatar-presets.catalog.ts'
 import { AppearanceGalleryCache } from './AppearanceGalleryCache.tsx'
+import { AppearanceGalleryPresetDetails } from './AppearanceGalleryPresetDetails.tsx'
 import { AppearanceGalleryPreview } from './AppearanceGalleryPreview.tsx'
 import type { GalleryItem } from './AppearanceGalleryCards.tsx'
 import type { PersonalItem, PersonalRef } from './appearance-gallery-personal.hook.ts'
@@ -13,6 +15,11 @@ interface DetailBase {
   extraFrames: boolean
   busy: boolean
   onApply(ref: AppearanceRef): void
+}
+
+const personalSummary = (manifest: AppearanceManifest | null, personalError: boolean): string => {
+  if (manifest) return `${manifest.packageId} · ${manifest.versionId} · ${manifest.style}`
+  return personalError ? 'Package unavailable' : 'Checking package…'
 }
 
 const PersonalDetails = ({
@@ -48,13 +55,7 @@ const PersonalDetails = ({
         />
       )}
       <h3 className="font-medium">{manifest?.name ?? 'My appearance'}</h3>
-      <p className="text-sm opacity-70">
-        {manifest
-          ? `${manifest.packageId} · ${manifest.versionId} · ${manifest.style}`
-          : personalError
-            ? 'Package unavailable'
-            : 'Checking package…'}
-      </p>
+      <p className="text-sm opacity-70">{personalSummary(manifest, personalError)}</p>
       {personalError && (
         <p role="status" className="text-xs text-rose-300">
           Thumbnail unavailable. Select the card to retry.
@@ -125,9 +126,56 @@ const OfficialDetails = ({
   )
 }
 
+const DetailBody = ({
+  selectedId,
+  selected,
+  selectedPreset,
+  themes,
+  personalItem,
+  base,
+  onApplyPreset,
+}: {
+  selectedId: string
+  selected: GalleryItem | undefined
+  selectedPreset: AvatarPresetOption | null
+  themes: readonly (LobbyTheme | undefined)[]
+  personalItem: PersonalItem | null
+  base: DetailBase
+  onApplyPreset(presetId: string): void
+}) => {
+  if (selectedId.startsWith('personal/')) {
+    return (
+      <PersonalDetails
+        {...base}
+        manifest={personalItem?.manifest ?? null}
+        personalRef={personalItem?.ref ?? null}
+        personalError={personalItem?.error ?? false}
+      />
+    )
+  }
+  if (selectedPreset) {
+    return (
+      <AppearanceGalleryPresetDetails
+        key={selectedPreset.id}
+        preset={selectedPreset}
+        session={base.session}
+        themes={themes}
+        busy={base.busy}
+        onApplyPreset={onApplyPreset}
+      />
+    )
+  }
+  if (selected) {
+    return <OfficialDetails {...base} selected={selected} />
+  }
+  return <p className="text-sm opacity-70">Select an appearance.</p>
+}
+
 const AppearanceGalleryDetails = ({
   selectedId,
   selected,
+  selectedPreset,
+  themes,
   personalItem,
   session,
   assets,
@@ -136,12 +184,16 @@ const AppearanceGalleryDetails = ({
   busy,
   error,
   onApply,
+  onApplyPreset,
   onExtraFramesChange,
 }: DetailBase & {
   selectedId: string
   selected: GalleryItem | undefined
+  selectedPreset: AvatarPresetOption | null
+  themes: readonly (LobbyTheme | undefined)[]
   personalItem: PersonalItem | null
   error: string
+  onApplyPreset(presetId: string): void
   onExtraFramesChange(value: boolean): void
 }) => {
   const current = session.me.appearanceRef
@@ -151,18 +203,15 @@ const AppearanceGalleryDetails = ({
       className="space-y-3 border-t border-white/10 p-4 sm:border-t-0 sm:border-l"
       aria-label="Appearance details"
     >
-      {selectedId.startsWith('personal/') ? (
-        <PersonalDetails
-          {...base}
-          manifest={personalItem?.manifest ?? null}
-          personalRef={personalItem?.ref ?? null}
-          personalError={personalItem?.error ?? false}
-        />
-      ) : selected ? (
-        <OfficialDetails {...base} selected={selected} />
-      ) : (
-        <p className="text-sm opacity-70">Select an appearance.</p>
-      )}
+      <DetailBody
+        selectedId={selectedId}
+        selected={selected}
+        selectedPreset={selectedPreset}
+        themes={themes}
+        personalItem={personalItem}
+        base={base}
+        onApplyPreset={onApplyPreset}
+      />
       <button
         type="button"
         disabled={busy || current?.source === 'default'}

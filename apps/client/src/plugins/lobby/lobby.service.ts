@@ -12,7 +12,13 @@ import type {
 import { KUDOS_BADGES } from '@/shared/data/office.dto.ts'
 import type { LobbyLayout } from '@/shared/lobby/layout.dto.ts'
 import { LOBBY_CONFIG } from './constants.ts'
-import { initialSnapshot, nearbyPortal, selectBaseLayout, spawnFor } from './lobby.helper.ts'
+import {
+  NEARSHORE_ICE_LAYOUT,
+  initialSnapshot,
+  nearbyPortal,
+  selectBaseLayout,
+  spawnFor,
+} from './lobby.helper.ts'
 import { applyProjectileHit, enterLobbyPortal } from './lobby-interaction.helper.ts'
 import { syncLobbyOfficeVisuals, type OfficeVisualState } from './lobby-office.helper.ts'
 import { LobbyNavigation } from './navigation.service.ts'
@@ -141,7 +147,10 @@ class LobbyService
   }
 
   protected readLayout(): LobbyLayout {
-    const base = selectBaseLayout(this.ctx.host.getState(), DEFAULT_LAYOUT)
+    const fallback = this.activeEnvironment()?.terrain?.freezeNearshore
+      ? NEARSHORE_ICE_LAYOUT
+      : DEFAULT_LAYOUT
+    const base = selectBaseLayout(this.ctx.host.getState(), fallback)
     if (base === this.baseLayout) return this.layout
     this.baseLayout = base
     return this.artwork.apply(base)
@@ -218,6 +227,15 @@ class LobbyService
     this.renderer = null
   }
 
+  private sameSession(session: SessionPort | null): boolean {
+    return (
+      session === this.session ||
+      (session !== null &&
+        session.me.uid === this.session?.me.uid &&
+        session.presence === this.session?.presence)
+    )
+  }
+
   private followOffice(session: SessionPort | null): void {
     this.office.stopOffice()
     this.office.stopOffice = () => {}
@@ -227,7 +245,7 @@ class LobbyService
     this.office.snapshot = session.office.snapshot.get()
     this.entities.setOfficeSnapshot(this.office.snapshot)
     this.office.stopOffice = session.office.snapshot.subscribe((snapshot) => {
-      if (this.session !== session) return
+      if (!this.sameSession(session)) return
       this.office.snapshot = snapshot
       this.entities.setOfficeSnapshot(snapshot)
     })
@@ -249,10 +267,7 @@ class LobbyService
   }
 
   protected follow(session: SessionPort | null): void {
-    const same =
-      session === this.session ||
-      (session?.me.uid === this.session?.me.uid && session?.presence === this.session?.presence)
-    if (same) {
+    if (this.sameSession(session)) {
       const officeChanged = session?.office !== this.session?.office
       this.session = session
       if (this.office && officeChanged) this.followOffice(session)
@@ -301,7 +316,7 @@ class LobbyService
         limit: 64,
       },
       (documents) => {
-        if (this.session !== session || this.bindingSkinId !== skinId) return
+        if (!this.sameSession(session) || this.bindingSkinId !== skinId) return
         if (
           documents.length === this.presetBindings.size &&
           documents.every(
@@ -325,7 +340,7 @@ class LobbyService
       () => this.ctx.host.toast('Object interactions could not be loaded.', { tone: 'error' }),
     )
     this.stopInteractions = session.presence.watchInteractions(skinId, (sessions) => {
-      if (this.session !== session || this.bindingSkinId !== skinId) return
+      if (!this.sameSession(session) || this.bindingSkinId !== skinId) return
       this.interactions = sessions
       const active = this.activeInteraction
       if (!active) return

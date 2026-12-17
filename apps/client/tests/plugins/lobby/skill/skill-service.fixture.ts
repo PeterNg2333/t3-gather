@@ -108,6 +108,11 @@ const setupSkills = (own: SkillDoc | null = null, others: Others = {}, clock = {
     viewer,
     written,
     cast: (uid: string, cast: Cast) => feedHandlers.cast(uid, cast),
+    refreshSession: () => {
+      if (!session) return
+      session = { ...session }
+      sessionListeners.forEach((listener) => listener(session))
+    },
     signOut: () => {
       session = null
       sessionListeners.forEach((listener) => listener(null))

@@ -250,5 +250,5 @@ test('keeps one Profile editor when an edit finishes behind Gallery', async ({ p
   await gallery.getByRole('button', { name: 'Close gallery' }).click()
   await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
   await expect(page.getByRole('form', { name: 'Edit profile', exact: true })).toHaveCount(1)
-  await expect(page.getByRole('combobox', { name: 'Avatar', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('radiogroup', { name: 'Avatar', exact: true })).toHaveCount(1)
 })

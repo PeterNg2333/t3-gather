@@ -1,8 +1,12 @@
 import type { Facing, GridPosition, KernelContext, PositionSample } from '@/kernel/sdk.ts'
 import type { LobbyEntity, MotionState, WorldMap } from '@/engine/types.ts'
+import type { World } from '@/engine/world.ts'
 import { LobbyLayoutSchema, type LobbyLayout } from '@/shared/lobby/layout.dto.ts'
-import type { LobbySnapshot } from './types.ts'
+import type { FloorContactReaction, LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
 import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
+import { LOBBY_CONFIG } from './constants.ts'
+import { officeMap } from './office.map.ts'
+import type { LobbySnapshot } from './types.ts'
 
 const facingAngle = (facing: Facing): number => ({ right: 0, down: 90, left: 180, up: 270 })[facing]
 
@@ -86,6 +90,32 @@ const positionSampleFor = (
   ...(arena.active ? { arena: { hp: arena.hp, maxHp: arena.maxHp } } : {}),
 })
 
+const NEARSHORE_ICE_LAYOUT = officeMap({ frozenWater: true })
+
+const floorSpeedMultiplier = (
+  world: World,
+  motion: MotionState,
+  env?: LobbyEnvironment,
+): number => {
+  const effects = env?.floorEffects
+  if (!effects) return 1
+  const floor = world.floorAt(Math.round(motion.px), Math.round(motion.py))
+  if (!floor) return 1
+  return effects[floor]?.speedMultiplier ?? 1
+}
+
+const floorContactReaction = (
+  world: World,
+  motion: MotionState,
+  env?: LobbyEnvironment,
+): FloorContactReaction => {
+  const floor = world.floorAt(Math.round(motion.px), Math.round(motion.py))
+  if (!floor) return 'none'
+  const configured = env?.floorEffects?.[floor]?.contactReaction
+  if (configured) return configured
+  return floor === LOBBY_CONFIG.riverFloorKey ? 'wet' : 'none'
+}
+
 const selectBaseLayout = (
   state: ReturnType<KernelContext['host']['getState']>,
   fallback: LobbyLayout,
@@ -95,9 +125,12 @@ const selectBaseLayout = (
 }
 
 export {
+  NEARSHORE_ICE_LAYOUT,
   aimedAngle,
   describeLobby,
   facingAngle,
+  floorContactReaction,
+  floorSpeedMultiplier,
   initialSnapshot,
   nearbyPortal,
   positionSampleFor,

@@ -1,8 +1,16 @@
 import type { LobbyEntity } from '@/engine/types.ts'
 import { entityPlacement, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 import { actionName, avatarPose } from '@/shared/assets/action-pattern.helper.ts'
-import type { AppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
+import type { AppearanceManifest, AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import type { ArenaFrame } from '@/shared/lobby/arena/arena-life.helper.ts'
+import { stripLegacyAvatarMedia } from '@/shared/lobby/avatar-presets.catalog.ts'
+import type { AvatarSpec } from '@/shared/types.ts'
+
+const effectiveAvatarSpec = (spec: AvatarSpec, ref: AppearanceRef | undefined): AvatarSpec => {
+  if (!ref) return spec
+  if (ref.source === 'default') return stripLegacyAvatarMedia(spec, spec.presetId)
+  return { presetId: 'default' }
+}
 
 const chairAction = (
   event?: string,
@@ -14,6 +22,11 @@ const chairAction = (
   return manifest?.clips.sit ? 'sit' : 'idle'
 }
 
+const seatLiftOf = (chair: boolean, behindChair: boolean, tileSize: number): number => {
+  if (behindChair) return tileSize * 0.96
+  return chair ? tileSize * 0.43 : 0
+}
+
 const lobbyPlacement = (
   { action, motion }: Pick<LobbyEntity, 'action' | 'motion'>,
   tileSize: number,
@@ -21,7 +34,7 @@ const lobbyPlacement = (
   const position = entityPlacement({ x: motion.px, y: motion.py }, tileSize)
   const chair = action === 'working' && !motion.moving
   const behindChair = chair && motion.facing === 'up'
-  const seatLift = behindChair ? tileSize * 0.96 : chair ? tileSize * 0.43 : 0
+  const seatLift = seatLiftOf(chair, behindChair, tileSize)
   const depth = position.depth - (behindChair ? LOBBY_LAYOUT.depth.entityBias * 2 : 0)
   return { ...position, depth, seatLift }
 }
@@ -60,4 +73,4 @@ const fabricTint = (color: number): number => {
   return (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
 
-export { chairAction, fabricTint, lobbyPlacement, lobbyPose }
+export { chairAction, effectiveAvatarSpec, fabricTint, lobbyPlacement, lobbyPose }

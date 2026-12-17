@@ -1095,4 +1095,48 @@ describe('LobbyScene', () => {
 
     expect(assetLoader.unloadNamespace).toHaveBeenCalledWith(scene, 'theme:2')
   })
+
+  test('keeps the chosen preset avatar when appearanceRef uses default and suppresses legacy custom URLs', () => {
+    const baseTheme = createTheme('default', '#101820')
+    const theme = {
+      ...baseTheme,
+      manifest: {
+        ...baseTheme.manifest,
+        assets: {
+          ...baseTheme.manifest.assets,
+          'avatar-2': { kind: 'image' as const, url: '/avatar-2.png' },
+        },
+      },
+      avatars: {
+        ...baseTheme.avatars,
+        'avatar-2': { asset: 'avatar-2' },
+      },
+    }
+    const loader = createStubLoader()
+    const avatar = new AvatarService(loader)
+    const loadCustom = vi.spyOn(avatar, 'loadCustomImage')
+    const scene = new LobbyScene(
+      { world: createWorld(), theme, fallbackTheme: theme },
+      loader,
+      undefined,
+      avatar,
+    )
+    const runtime = attachFakePhaserRuntime(scene)
+    runtime.registerTexture('theme:1:avatar-2')
+    scene.create()
+    scene.setEntities([
+      createEntity('alice', 1, 1, {
+        spec: { presetId: 'avatar-2', customImageUrl: '/legacy.png' },
+        appearanceRef: { source: 'default' },
+      }),
+    ])
+    expect(loadCustom).not.toHaveBeenCalled()
+    expect(
+      runtime
+        .ofKind('sprite')
+        .some((sprite) =>
+          fn(sprite, 'setTexture').mock.calls.some((call) => call[0] === 'theme:1:avatar-2'),
+        ),
+    ).toBe(true)
+  })
 })

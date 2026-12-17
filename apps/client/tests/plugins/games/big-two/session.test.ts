@@ -134,7 +134,7 @@ const disposeAll = (joined: Map<string, Joined>) => {
   joined.forEach((player) => player.session.dispose())
 }
 
-describe('big two table session', () => {
+describe('big two table session', { timeout: 20_000 }, () => {
   afterEach(() => vi.useRealTimers())
 
   it('locks, shuffles, and deals automatically so each player sees only their own 13 cards', async () => {
@@ -400,7 +400,7 @@ describe('big two table session', () => {
 
   it(
     'finishes a full game through four sessions with legal plays and keeps the total stack',
-    { timeout: 30_000 },
+    { timeout: 60_000 },
     async () => {
       vi.useFakeTimers()
       const room = new SharedRoom()

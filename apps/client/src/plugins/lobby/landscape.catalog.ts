@@ -87,7 +87,22 @@ const CHUNKS = BANDS.flatMap((band, row) =>
 
 const terrainAt = (x: number, y: number): string => ROWS[y]?.[x] ?? TERRAIN.lawn
 
-const paintLandscape = (cells: string[][]) => {
+const isNearshoreSea = (col: number, row: number): boolean => {
+  if (col < 1 || col >= LANDSCAPE.width - 1 || row < 1 || row >= LANDSCAPE.height - 1) return false
+  if (terrainAt(col, row) !== TERRAIN.sea) return false
+  const wobble = Math.sin(col * 0.7 + row * 0.5) * 0.65
+  const reach = 2.6 + wobble
+  for (let dy = -3; dy <= 3; dy += 1) {
+    for (let dx = -3; dx <= 3; dx += 1) {
+      if (Math.hypot(dx, dy) > reach) continue
+      const neighbor = terrainAt(col + dx, row + dy)
+      if (neighbor !== TERRAIN.sea && neighbor !== TERRAIN.ridge) return true
+    }
+  }
+  return false
+}
+
+const paintLandscape = (cells: string[][], frozenWater = false) => {
   const plants: LobbyObject[] = []
   for (const { x, y } of CHUNKS) {
     for (let row = y; row < y + CHUNK_SIZE; row++) {
@@ -110,6 +125,10 @@ const paintLandscape = (cells: string[][]) => {
           })
           continue
         }
+        if (frozenWater && isNearshoreSea(col, row)) {
+          cells[row][col] = 'i'
+          continue
+        }
         cells[row][col] = [TERRAIN.meadow, TERRAIN.trail, TERRAIN.pier].some(
           (tile) => tile === cell,
         )
@@ -121,4 +140,4 @@ const paintLandscape = (cells: string[][]) => {
   return plants
 }
 
-export { CHUNK_SIZE, CHUNKS, LANDSCAPE, TERRAIN, terrainAt, paintLandscape }
+export { CHUNK_SIZE, CHUNKS, LANDSCAPE, TERRAIN, isNearshoreSea, terrainAt, paintLandscape }

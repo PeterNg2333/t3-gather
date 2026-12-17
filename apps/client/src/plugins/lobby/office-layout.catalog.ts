@@ -33,6 +33,7 @@ const WORLD_FLOORS: Readonly<Record<string, string>> = {
   '=': 'floor-pier',
   '~': 'floor-river',
   b: 'floor-bridge',
+  i: 'floor-sea-ice',
 }
 
 const WORLD_PORTALS = {

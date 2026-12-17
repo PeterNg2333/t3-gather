@@ -152,6 +152,12 @@
                 "/": {
                   "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }
                 }
+              },
+              "christmas": {
+                "$accepts": ["*.ts"],
+                "/": {
+                  "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }
+                }
               }
             }
           }
