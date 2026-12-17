@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "featureId": "big-two",
+  "ownerPaths": ["apps/client/src/plugins/games/big-two/"],
+  "userJourney": {
+    "entryPoint": "Sign in as four teammates with Farm coins and open Settings -> Games -> 鋤大D Big Two.",
+    "action": "Open a table with a point value of 1, sit all four players, start a game, play every turn from the Hint suggestion, drop and rejoin one player to observe the pause and resume, end the room, and collect the returned coins.",
+    "expectedObservation": "Each buy-in moves 52 coins from the Farm to the table stack. Every player sees only their own 13 cards, the game finishes with a winner and settlement, a dropped player pauses the table and rejoining resumes it, and the four Farms hold the original 4000 coins after collection."
+  },
+  "guardrails": {
+    "maxBounds": "At most 6 table documents with 4 seats each, point values from 1 to 1000, buy-ins from 1 to 10 times the 52-point cover, and stacks never above that limit. A player holds at most 13 cards. One Firestore transaction per action or card-lock step.",
+    "legacySaveBehavior": "Players without a Farm entry see 'No farm yet' and the open-room button stays disabled. Farm coin transfers change only the acting player's coins and keep other Farm fields. A player with a missing local card key cannot play that game and the room ends after the reconnect timeout.",
+    "otherPlayersView": "Other players see only the card count for every seat, never card faces. Hands are locked and shuffled by every browser, and each player publishes a key at scoring so every play can be checked. A failed check voids the game and names the offending seat in the table log.",
+    "viewportCheck": "The Big Two panel has no horizontal scroll at 1440x900, 900x500, 640x480, and 390x320."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/big-two.spec.ts",
+    "controlledFailureCase": "A signed-in player with no Farm entry sees 'No farm yet' and the 'Open room and sit' button stays disabled.",
+    "snapshotAccounts": [
+      "alice@example.com",
+      "bob@example.com",
+      "legacy@team.example.com",
+      "maxed@team.example.com"
+    ],
+    "status": "in-sync",
+    "changeNote": "Baseline verification contract for 鋤大D Big Two tables funded by Farm coins with player-locked hidden hands."
+  }
+}
