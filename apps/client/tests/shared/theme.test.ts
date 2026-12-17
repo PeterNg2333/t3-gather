@@ -267,4 +267,108 @@ describe('ThemeResolver office art', () => {
       ]),
     )
   })
+
+  test('inherits fallback chunks when explicitly opted in and validates environment config', () => {
+    const chunkedFallback: LobbyTheme = {
+      ...officeFallback,
+      chunks: [{ asset: { asset: 'floor' }, x: 1, y: 1, w: 9, h: 5 }],
+    }
+    const inherited = resolver.resolve(
+      {
+        manifest: validManifest,
+        tileSize: 32,
+        floor: { asset: 'floor' },
+        wall: { asset: 'wall' },
+        portal: { animation: 'portal-spin' },
+        inheritFallbackChunks: true,
+        environment: {
+          seasonOverride: 'winter',
+          hideMeadowBlades: true,
+          terrain: { waterTint: '#4f8db8', freezeNearshore: true },
+          surface: {
+            palette: { base: '#ebf4fc', shadow: '#b0cce8' },
+            footprints: { enabled: true },
+            carve: { by: ['fire'], restoreBy: ['snow'] },
+          },
+          floorEffects: {
+            'floor-grass': { speedMultiplier: 0.72 },
+            'floor-river': { contactReaction: 'freeze' },
+          },
+          weather: {
+            shape: 'streak',
+            density: 110,
+            splashColor: '#cfe8ff',
+            atmosphere: { tint: '#1e3a5f', opacity: 0.14 },
+          },
+        },
+      },
+      chunkedFallback,
+    )
+    expect(inherited.problems).toEqual([])
+    expect(inherited.theme.chunks).toEqual([
+      { asset: { asset: 'fallback.floor' }, x: 1, y: 1, w: 9, h: 5 },
+    ])
+    expect(inherited.theme.environment).toEqual({
+      seasonOverride: 'winter',
+      hideMeadowBlades: true,
+      terrain: { waterTint: '#4f8db8', freezeNearshore: true },
+      surface: {
+        palette: { base: '#ebf4fc', shadow: '#b0cce8' },
+        footprints: { enabled: true },
+        carve: { by: ['fire'], restoreBy: ['snow'] },
+      },
+      floorEffects: {
+        'floor-grass': { speedMultiplier: 0.72 },
+        'floor-river': { contactReaction: 'freeze' },
+      },
+      weather: {
+        shape: 'streak',
+        density: 110,
+        splashColor: '#cfe8ff',
+        atmosphere: { tint: '#1e3a5f', opacity: 0.14 },
+      },
+    })
+    expect(validateManifest(inherited.theme.manifest)).toEqual([])
+
+    const invalidEnv = resolver.resolve(
+      {
+        manifest: validManifest,
+        tileSize: 32,
+        floor: { asset: 'floor' },
+        wall: { asset: 'wall' },
+        portal: { animation: 'portal-spin' },
+        environment: { seasonOverride: 'monsoon' },
+      },
+      chunkedFallback,
+    )
+    expect(invalidEnv.fallbacks).toContain('environment')
+    expect(invalidEnv.problems.length).toBeGreaterThan(0)
+  })
+
+  test('inherits fallback official appearance packages and assets when omitted by a skin', () => {
+    const appearanceFallback: LobbyTheme = {
+      ...officeFallback,
+      appearanceAssets: {
+        'appearance-avatar-one-down': { kind: 'image', url: '/default/avatar-down.png' },
+      },
+      avatarActions: {
+        default: {
+          seated: { scaleY: 0.86, offsetY: 4 },
+        },
+      },
+    }
+    const seasonal = resolver.resolve(
+      {
+        manifest: validManifest,
+        tileSize: 32,
+        floor: { asset: 'floor' },
+        wall: { asset: 'wall' },
+        portal: { animation: 'portal-spin' },
+      },
+      appearanceFallback,
+    )
+    expect(seasonal.problems).toEqual([])
+    expect(seasonal.theme.appearanceAssets).toEqual(appearanceFallback.appearanceAssets)
+    expect(seasonal.theme.avatarActions).toEqual(appearanceFallback.avatarActions)
+  })
 })

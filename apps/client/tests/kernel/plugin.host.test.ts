@@ -48,11 +48,12 @@ const createFeatureFixture = (
   setup: (context) => setupCallback(context) ?? (() => {}),
 })
 
-const createTestHarness = (initialSkinId = 'default') => {
+const createTestHarness = (initialSkinId: string | null = 'default', now?: () => number) => {
   const events = new EventBus<KernelEvents>()
   const host = new PluginHost({
     events,
     initialSkinId,
+    now,
     session: readableOf(null),
     team: readableOf([]),
   })
@@ -134,6 +135,41 @@ describe('boot', () => {
     const { host } = createTestHarness('deleted-skin')
     host.boot([createSkinFixture('night'), createSkinFixture('default')])
     expect(host.getState().skinId).toBe('default')
+  })
+
+  test('activates seasonal skins before expiry, defaults for unset users, and retires them cleanly afterwards', () => {
+    const seasonal: SkinPlugin = {
+      ...createSkinFixture('christmas'),
+      availableUntil: '2027-01-01T00:00:00+08:00',
+      defaultWhileActive: true,
+    }
+    const beforeExpiry = () => Date.parse('2026-12-24T12:00:00+08:00')
+    const atExpiry = () => Date.parse('2027-01-01T00:00:00+08:00')
+
+    const unsetUser = createTestHarness(null, beforeExpiry)
+    unsetUser.host.boot([createSkinFixture('default'), seasonal])
+    expect(Object.keys(unsetUser.host.getState().skins)).toEqual(['default', 'christmas'])
+    expect(unsetUser.host.getState().skinId).toBe('christmas')
+    expect(unsetUser.host.getState().failed).toEqual([])
+
+    const explicitDefaultUser = createTestHarness('default', beforeExpiry)
+    explicitDefaultUser.host.boot([createSkinFixture('default'), seasonal])
+    expect(explicitDefaultUser.host.getState().skinId).toBe('default')
+
+    const expiredCachedUser = createTestHarness('christmas', atExpiry)
+    expiredCachedUser.host.boot([createSkinFixture('default'), seasonal])
+    expect(Object.keys(expiredCachedUser.host.getState().skins)).toEqual(['default'])
+    expect(expiredCachedUser.host.getState().skinId).toBe('default')
+    expect(expiredCachedUser.host.getState().failed).toEqual([])
+
+    const brokenDate = createTestHarness('default', beforeExpiry)
+    brokenDate.host.boot([
+      createSkinFixture('default'),
+      { ...createSkinFixture('bad-date'), availableUntil: 'not-a-date' },
+    ])
+    expect(brokenDate.host.getState().failed).toEqual([
+      { id: 'bad-date', error: 'invalid availableUntil timestamp' },
+    ])
   })
 
   test('runs only once', () => {

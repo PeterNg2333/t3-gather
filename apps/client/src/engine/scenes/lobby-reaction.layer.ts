@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { TilePoint } from '@/engine/types.ts'
+import type { FloorContactReaction } from '@/shared/lobby/theme.dto.ts'
 import type { ProjectileKind } from '@/shared/types.ts'
 import { resolveReaction, type ReactionKind } from '@/engine/elemental-reaction.helper.ts'
 import { destroyAll, ensureSparkTexture, retireLater } from './lobby-art.helper.ts'
@@ -68,21 +69,32 @@ class LobbyReactionLayer {
     this.tileSize = tileSize
   }
 
-  wade(entityId: string, sprite: Phaser.GameObjects.Sprite | null): void {
+  contact(
+    entityId: string,
+    sprite: Phaser.GameObjects.Sprite | null,
+    reaction: Exclude<FloorContactReaction, 'none'> = 'wet',
+  ): void {
     const now = this.scene.time.now
+    let incoming: ProjectileKind = 'water'
+    if (reaction === 'freeze') incoming = 'snow'
+    else if (reaction === 'burn') incoming = 'fire'
     const current = this.states.get(entityId)
     if (current && current.until > now) {
-      if (current.kind === 'fire') {
-        this.play(entityId, 'water', sprite, { hop: false })
+      if (current.kind === 'fire' && incoming !== 'fire') {
+        this.play(entityId, incoming, sprite, { hop: false })
         return
       }
-      if (current.kind === 'water') {
+      if (current.kind === incoming) {
         current.until = Math.max(current.until, now + REACTION_CONFIG.riverWetMs)
         return
       }
       return
     }
-    this.play(entityId, 'water', sprite, { hop: false, durationMs: REACTION_CONFIG.riverWetMs })
+    this.play(entityId, incoming, sprite, { hop: false, durationMs: REACTION_CONFIG.riverWetMs })
+  }
+
+  wade(entityId: string, sprite: Phaser.GameObjects.Sprite | null): void {
+    this.contact(entityId, sprite, 'wet')
   }
 
   play(

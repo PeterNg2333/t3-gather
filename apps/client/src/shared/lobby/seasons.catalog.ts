@@ -51,5 +51,16 @@ const SEASON_ART = {
   },
 } as const
 
-export { CHUNK_SIZE, REGIONS, SEASONS, SEASON_ART, seasonAt }
+const effectiveSeasonAt = (
+  x: number,
+  y: number,
+  seasonMap?: Partial<Record<Season, Season>>,
+  seasonOverride?: Season,
+): Season => {
+  if (seasonOverride) return seasonOverride
+  const base = seasonAt(x, y)
+  return seasonMap?.[base] ?? base
+}
+
+export { CHUNK_SIZE, REGIONS, SEASONS, SEASON_ART, effectiveSeasonAt, seasonAt }
 export type { Season }

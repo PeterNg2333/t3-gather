@@ -25,6 +25,11 @@ const SkinMenu = () => {
               }}
             />
             <span className="flex-1 font-medium">{skin.name}</span>
+            {skin.availableUntil && (
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/75">
+                Seasonal
+              </span>
+            )}
             {skin.id === skinId && <Check aria-hidden size={16} className="text-emerald-300" />}
           </DockMenuItem>
         ))

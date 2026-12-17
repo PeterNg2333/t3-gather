@@ -22,6 +22,7 @@ import {
 import type { ArtSlot } from './theme-art.helper.ts'
 import {
   ArtKeySchema,
+  EnvironmentSchema,
   FloorChunkSchema,
   NameTagSchema,
   ProjectileKindSchema,
@@ -159,7 +160,12 @@ class ThemeResolver {
         fallbackTheme.floors,
         collector,
       ),
-      chunks: this.resolveChunks(rawTheme.chunks, collector),
+      chunks: this.resolveChunks(
+        rawTheme.chunks,
+        fallbackTheme.chunks,
+        rawTheme.inheritFallbackChunks === true,
+        collector,
+      ),
       wallFace: this.resolveArtItem(
         'wallFace',
         REF_SLOT,
@@ -213,7 +219,10 @@ class ThemeResolver {
     rawTheme: Record<string, unknown>,
     fallbackTheme: LobbyTheme,
     collector: ResolutionCollector,
-  ): Pick<LobbyTheme, 'appearancePackages' | 'appearanceAssets' | 'zoom' | 'avatarActions'> {
+  ): Pick<
+    LobbyTheme,
+    'appearancePackages' | 'appearanceAssets' | 'zoom' | 'avatarActions' | 'environment'
+  > {
     return {
       appearancePackages: this.resolveOptionalField(
         'appearancePackages',
@@ -221,6 +230,7 @@ class ThemeResolver {
         z.record(z.string(), AppearanceManifestSchema),
         fallbackTheme.appearancePackages,
         collector,
+        true,
       ),
       appearanceAssets: this.resolveOptionalField(
         'appearanceAssets',
@@ -228,6 +238,7 @@ class ThemeResolver {
         z.record(ArtKeySchema, AssetSourceSchema),
         fallbackTheme.appearanceAssets,
         collector,
+        true,
       ),
       zoom: this.resolveOptionalField(
         'zoom',
@@ -242,23 +253,40 @@ class ThemeResolver {
         CharacterActionsSchema,
         fallbackTheme.avatarActions,
         collector,
+        true,
+      ),
+      environment: this.resolveOptionalField(
+        'environment',
+        rawTheme.environment,
+        EnvironmentSchema,
+        fallbackTheme.environment,
+        collector,
       ),
     }
   }
 
   private resolveChunks(
     candidateValue: unknown,
+    fallbackChunks: readonly LobbyFloorChunk[] | undefined,
+    inheritFallback: boolean,
     collector: ResolutionCollector,
   ): readonly LobbyFloorChunk[] | undefined {
+    const valid: LobbyFloorChunk[] = []
+    if (inheritFallback && fallbackChunks && fallbackChunks.length > 0) {
+      collector.borrowedArt = true
+      for (const chunk of fallbackChunks) {
+        valid.push({ ...chunk, asset: REF_SLOT.prefix(chunk.asset) })
+      }
+    }
+
     if (candidateValue === undefined) {
-      return undefined
+      return valid.length > 0 ? valid : undefined
     }
     if (!Array.isArray(candidateValue)) {
       collector.problems.push('chunks: expected an array')
-      return undefined
+      return valid.length > 0 ? valid : undefined
     }
 
-    const valid: LobbyFloorChunk[] = []
     candidateValue.forEach((entry, index) => {
       const path = `chunks.${index}`
       const shapeProblems = formatSchemaProblems(FloorChunkSchema, entry, path)
@@ -304,9 +332,10 @@ class ThemeResolver {
     schema: z.ZodMiniType,
     fallbackValue: TValue | undefined,
     collector: ResolutionCollector,
+    inheritWhenMissing = false,
   ): TValue | undefined {
     if (candidateValue === undefined) {
-      return undefined
+      return inheritWhenMissing ? fallbackValue : undefined
     }
 
     const fieldProblems = formatSchemaProblems(schema, candidateValue, fieldName)

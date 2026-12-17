@@ -274,6 +274,8 @@ interface SkinPlugin {
   name: string
   tokens: Readonly<Record<string, string>>
   loadStyles?(): Promise<unknown>
+  availableUntil?: string
+  defaultWhileActive?: boolean
   lobby: LobbyTheme
 }
 
@@ -281,7 +283,8 @@ type Plugin = FeaturePlugin | SkinPlugin | AnyGamePlugin
 
 interface PluginHostOptions extends KernelServices {
   events: EventBusContract<KernelEvents>
-  initialSkinId: string
+  initialSkinId?: string | null
+  now?: () => number
 }
 
 interface FeatureHostTarget extends Omit<HostApi, 'toast'> {
