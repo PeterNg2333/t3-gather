@@ -30,7 +30,7 @@ test('themes live in Settings and retired saved skins fall back cleanly to defau
     window.localStorage.setItem('t3-gather:skin', 'dev-night')
   })
   await page.reload()
-  await expect(html).toHaveAttribute('data-skin', expectedDefaultSkin)
+  await expect(html).toHaveAttribute('data-skin', 'default')
   await settings.click()
   await expect(page.getByRole('region', { name: 'Your profile' })).toContainText('Bob')
 })
