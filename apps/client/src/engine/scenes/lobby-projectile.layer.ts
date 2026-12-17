@@ -50,6 +50,13 @@ type HitListener = (
   launch?: ProjectileLaunch,
 ) => void
 
+type StepListener = (
+  from: TilePoint,
+  to: TilePoint,
+  kind: ProjectileKind,
+  impacted: boolean,
+) => void
+
 class LobbyProjectileLayer {
   private readonly scene: Phaser.Scene
   private readonly world: FlightBlocker
@@ -113,13 +120,25 @@ class LobbyProjectileLayer {
     this.active.push({ launch, flight, sprite, trail, color, impact })
   }
 
-  update(deltaMs: number, targets: readonly ProjectileTarget[], onHit?: HitListener): void {
+  update(
+    deltaMs: number,
+    targets: readonly ProjectileTarget[],
+    onHit?: HitListener,
+    onStep?: StepListener,
+  ): void {
     for (const projectile of [...this.active]) {
+      const from = { x: projectile.flight.x, y: projectile.flight.y }
       const outcome = advanceProjectile(projectile.flight, deltaMs, this.world, targets)
       const position = this.toWorld(projectile.flight)
       projectile.sprite
         .setPosition(position.x, position.y)
         .setDepth(this.depthOf(projectile.flight))
+      onStep?.(
+        from,
+        { x: projectile.flight.x, y: projectile.flight.y },
+        projectile.flight.kind,
+        outcome.status === 'blocked' || outcome.status === 'hit',
+      )
       if (outcome.status !== 'flying') {
         this.finish(projectile, outcome, onHit)
       }

@@ -12,12 +12,14 @@ interface KernelInstance {
   host: PluginHost
   team: TeamDirectory
   games: GameRuntimeService
+  session: Readable<SessionPort | null>
   dispose(): void
 }
 
 interface KernelOptions {
-  initialSkinId: string
+  initialSkinId?: string | null
   session?: Readable<SessionPort | null>
+  now?: () => number
 }
 
 const createEventBus = <TEvents>(): EventBus<TEvents> => new EventBus<TEvents>()
@@ -33,10 +35,11 @@ const defineSkin = (skin: SkinPlugin): SkinPlugin => skin
 const createKernel = ({
   initialSkinId,
   session = readableOf<SessionPort | null>(null),
+  now,
 }: KernelOptions): KernelInstance => {
   const events = new EventBus<KernelEvents>()
   const team = new TeamDirectory(session)
-  const host = new PluginHost({ events, initialSkinId, session, team })
+  const host = new PluginHost({ events, initialSkinId, session, team, now })
   const games = new GameRuntimeService({ host, events, session, team })
   let t3Active = false
   const publishT3Activity = () => {
@@ -58,6 +61,7 @@ const createKernel = ({
     host,
     team,
     games,
+    session,
     dispose: () => {
       stopT3Activity()
       stopT3Session()

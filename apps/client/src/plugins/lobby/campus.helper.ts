@@ -1,9 +1,10 @@
 import { dressOffice } from './office-interior.helper.ts'
 import { drawArenaStage } from './arena-stage.helper.ts'
-import { drawLandscape } from './landscape.helper.ts'
+import { drawLandscape, type LandscapeHandle } from './landscape.helper.ts'
 import type Phaser from 'phaser'
 import { LOBBY_LAYOUT } from '@/engine/scenes/lobby-layout.helper.ts'
 import { CAMPUS_SURFACES } from '@/shared/lobby/campus.catalog.ts'
+import type { LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
 
 const deckTrim = (scene: Phaser.Scene, tileSize: number) => {
   const art = scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.decorBase - 0.2)
@@ -125,13 +126,18 @@ const riverDelta = (scene: Phaser.Scene, size: number) => {
   })
 }
 
-const drawCampusPaths = (scene: Phaser.Scene, tileSize: number) => {
-  drawLandscape(scene, tileSize)
+const drawCampusPaths = (
+  scene: Phaser.Scene,
+  tileSize: number,
+  environment?: LobbyEnvironment,
+): LandscapeHandle => {
+  const landscape = drawLandscape(scene, tileSize, environment)
   drawArenaStage(scene, tileSize)
   riverDelta(scene, tileSize)
   deckTrim(scene, tileSize)
   creekMouth(scene, tileSize)
   dressOffice(scene, tileSize)
+  return landscape
 }
 
 export { drawCampusPaths }

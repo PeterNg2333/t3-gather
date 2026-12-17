@@ -39,10 +39,10 @@ const withDefaultInteraction = (object: LobbyObject): LobbyObject => {
   }
 }
 
-const officeMap = (): LobbyLayout => {
+const officeMap = (options: { frozenWater?: boolean } = {}): LobbyLayout => {
   const { width, height } = LOBBY_CONFIG
   const cells = Array.from({ length: height }, () => Array<string>(width).fill('.'))
-  const plants = paintLandscape(cells)
+  const plants = paintLandscape(cells, options.frozenWater === true)
   const fills = [
     { x: 0, y: 0, w: width, h: 1, symbol: '#' },
     { x: 0, y: height - 1, w: width, h: 1, symbol: '#' },

@@ -1,4 +1,5 @@
-import { SEASON_ART, seasonAt } from '@/shared/lobby/seasons.catalog.ts'
+import { SEASON_ART, effectiveSeasonAt } from '@/shared/lobby/seasons.catalog.ts'
+import type { LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
 import { CHUNK_SIZE, LANDSCAPE, terrainAt, TERRAIN } from './landscape.catalog.ts'
 
 const SAMPLES = 16
@@ -29,15 +30,23 @@ const sea = (x: number, y: number) => {
 
 const track = (x: number, y: number) => (terrainAt(x, y) === TERRAIN.trail ? 1 : 0)
 
-const coastPixel = (depth: number, light: number, wave: number) => {
+const parseColor = (hex: string | undefined): number | null => {
+  if (!hex) return null
+  const value = Number.parseInt(hex.replace('#', ''), 16)
+  return Number.isNaN(value) ? null : value
+}
+
+const coastPixel = (depth: number, light: number, wave: number, waterTint: number | null) => {
   if (depth < 0.27) return shade(0xb69962, light * 1.8)
   if (depth < 0.53) return shade(0xf1d699, light)
   if (depth < 0.61) return shade(0xcbb180, light)
   if (depth < 0.7) return shade(0xebfff0, light)
-  if (depth < 0.95) return shade(0x7fcabc, light)
-  if (depth < 1.2) return shade(0x54b5ae, light + wave)
-  if (depth < 1.56) return shade(0x3e9fa3, light + wave)
-  return shade(0x2e8696, light + wave)
+  let base = 0x2e8696
+  if (depth < 0.95) base = 0x7fcabc
+  else if (depth < 1.2) base = 0x54b5ae
+  else if (depth < 1.56) base = 0x3e9fa3
+  const tinted = waterTint !== null ? blend(base, waterTint, 0.36) : base
+  return shade(tinted, depth < 0.95 ? light : light + wave)
 }
 
 const blend = (a: number, b: number, t: number) => {
@@ -48,28 +57,54 @@ const blend = (a: number, b: number, t: number) => {
   return (r << 16) | (g << 8) | blue
 }
 
-const turf = (x: number, y: number) => SEASON_ART[seasonAt(x, y)].turf
 const smooth = (a: number, b: number, c: number) => blend(blend(a, c, 0.5), b, 0.5)
-const strip = (x: number, y: number) => smooth(turf(x - 1, y), turf(x, y), turf(x + 1, y))
-const palette = Array.from({ length: LANDSCAPE.height + 2 }, (_, j) =>
-  Array.from({ length: LANDSCAPE.width + 2 }, (_, i) => {
-    const x = i - 0.5,
-      y = j - 0.5
-    return smooth(strip(x, y - 1), strip(x, y), strip(x, y + 1))
-  }),
-)
 
-const turfAt = (u: number, v: number) => {
+const terrainThemeSignature = (environment?: LobbyEnvironment): string => {
+  if (!environment) return 'default'
+  const { seasonOverride, seasonMap, terrain } = environment
+  if (
+    !seasonOverride &&
+    !seasonMap &&
+    !terrain?.turfColor &&
+    !terrain?.trailColor &&
+    !terrain?.waterTint
+  ) {
+    return 'default'
+  }
+  return JSON.stringify([
+    seasonOverride ?? '',
+    seasonMap ?? null,
+    terrain?.turfColor ?? '',
+    terrain?.trailColor ?? '',
+    terrain?.waterTint ?? '',
+  ])
+}
+
+const paletteCache = new Map<string, number[][]>()
+
+const turfAt = (palette: number[][], u: number, v: number) => {
   const x = Math.floor(u) + 1
   const y = Math.floor(v) + 1
-  const dx = u - x + 1,
-    dy = v - y + 1
+  const dx = u - x + 1
+  const dy = v - y + 1
   const north = blend(palette[y][x], palette[y][x + 1], dx)
   const south = blend(palette[y + 1][x], palette[y + 1][x + 1], dx)
   return blend(north, south, dy)
 }
 
-const groundPixel = (x: number, y: number) => {
+interface TrailColors {
+  main: number
+  dark: number
+  edge: number
+}
+
+const groundPixel = (
+  x: number,
+  y: number,
+  palette: number[][],
+  trails: TrailColors,
+  waterTint: number | null,
+) => {
   const grain = noise(x, y) - 0.5
   const patch = sample(x / 5, y / 5, noise) - 0.5
   const sunlight = sample(x / 31, y / 31, noise) - 0.5
@@ -81,22 +116,57 @@ const groundPixel = (x: number, y: number) => {
   if (ocean > 0.09) {
     const swell = sample(u / 2, v / 2, seaDistance)
     const depth = ocean + edge + Math.max(0, swell - 0.5)
-    if (depth > 0.22) return coastPixel(depth, light, Math.sin(x / 22 + y / 5) * 2)
+    if (depth > 0.22) return coastPixel(depth, light, Math.sin(x / 22 + y / 5) * 2, waterTint)
   }
   const path = sample(u, v, track) + edge
-  if (path > 0.5) return shade(grain > 0.475 ? 0xcfad74 : 0xe6c68b, light * 1.45)
-  if (path > 0.44) return shade(0xb09758, light)
-  if (path > 0.39) return shade(turfAt(u, v), light - 15)
-  return shade(turfAt(u, v), light + Math.round(patch * 3) * 2)
+  if (path > 0.5) return shade(grain > 0.475 ? trails.dark : trails.main, light * 1.45)
+  if (path > 0.44) return shade(trails.edge, light)
+  if (path > 0.39) return shade(turfAt(palette, u, v), light - 15)
+  return shade(turfAt(palette, u, v), light + Math.round(patch * 3) * 2)
 }
 
 const seaDistance = (x: number, y: number) =>
   sea(2 * x, 2 * y) + sea(2 * x - 2, 2 * y) * 0.52 + sea(2 * x, 2 * y - 2) * 0.43
 
-const paintChunk = (pixels: Uint8ClampedArray, x: number, y: number) => {
+const paintChunk = (
+  pixels: Uint8ClampedArray,
+  x: number,
+  y: number,
+  environment?: LobbyEnvironment,
+) => {
+  const key = terrainThemeSignature(environment)
+  let palette = paletteCache.get(key)
+  if (!palette) {
+    const fixedTurf = parseColor(environment?.terrain?.turfColor)
+    const turf = (tx: number, ty: number) =>
+      fixedTurf ??
+      SEASON_ART[effectiveSeasonAt(tx, ty, environment?.seasonMap, environment?.seasonOverride)]
+        .turf
+    const strip = (tx: number, ty: number) =>
+      smooth(turf(tx - 1, ty), turf(tx, ty), turf(tx + 1, ty))
+    palette = Array.from({ length: LANDSCAPE.height + 2 }, (_, j) =>
+      Array.from({ length: LANDSCAPE.width + 2 }, (_, i) => {
+        const px = i - 0.5
+        const py = j - 0.5
+        return smooth(strip(px, py - 1), strip(px, py), strip(px, py + 1))
+      }),
+    )
+    if (paletteCache.size >= 4) {
+      const oldest = paletteCache.keys().next().value
+      if (oldest && oldest !== 'default') paletteCache.delete(oldest)
+    }
+    paletteCache.set(key, palette)
+  }
+  const trailOverride = parseColor(environment?.terrain?.trailColor)
+  const trails: TrailColors = {
+    main: trailOverride ?? 0xe6c68b,
+    dark: trailOverride !== null ? shade(trailOverride, -24) : 0xcfad74,
+    edge: trailOverride !== null ? shade(trailOverride, -45) : 0xb09758,
+  }
+  const waterTint = parseColor(environment?.terrain?.waterTint)
   for (let row = 0; row < CHUNK_PIXELS; row++) {
     for (let col = 0; col < CHUNK_PIXELS; col++) {
-      const color = groundPixel(x * SAMPLES + col, y * SAMPLES + row)
+      const color = groundPixel(x * SAMPLES + col, y * SAMPLES + row, palette, trails, waterTint)
       const index = (row * CHUNK_PIXELS + col) * 4
       pixels[index] = color >> 16
       pixels[index + 1] = (color >> 8) & 255
@@ -105,4 +175,4 @@ const paintChunk = (pixels: Uint8ClampedArray, x: number, y: number) => {
     }
   }
 }
-export { CHUNK_PIXELS, paintChunk, noise }
+export { CHUNK_PIXELS, noise, paintChunk, terrainThemeSignature }

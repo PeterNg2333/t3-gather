@@ -1,6 +1,47 @@
 import type Phaser from 'phaser'
 import type { MapObject, MapZoneSpec } from '@/engine/types.ts'
+import { effectiveSeasonAt } from '@/shared/lobby/seasons.catalog.ts'
+import type { LobbyEnvironment } from '@/shared/lobby/theme.dto.ts'
+import { hexToNumber } from './lobby-art.helper.ts'
 import { sortDepth } from './lobby-layout.helper.ts'
+
+const AUTUMN_CANOPY_TONES = [0xffeeb7, 0xe8bf8a, 0xecfad1, 0xf2c0a0, 0xffdd9e] as const
+
+const canopyAsset = (object: MapObject, environment?: LobbyEnvironment): string => {
+  if (object.imageUrl) return object.asset
+  const season = effectiveSeasonAt(
+    object.x + object.w / 2,
+    object.y + object.h - 0.5,
+    environment?.seasonMap,
+    environment?.seasonOverride,
+  )
+  if (season === 'winter') {
+    const mapped = environment?.treeMap?.[object.asset]
+    if (mapped) return mapped
+  }
+  if (object.asset !== 'tree' && object.asset !== 'cherry-tree') return object.asset
+  if (season === 'winter') return 'tree-winter'
+  if (season === 'autumn' && (object.x + object.y) % 4 !== 0) return 'tree-autumn'
+  return season === 'spring' ? object.asset : 'tree'
+}
+
+const applyCanopyTint = (
+  sprite: Phaser.GameObjects.Sprite,
+  object: MapObject,
+  canopy: string,
+  environment?: LobbyEnvironment,
+): void => {
+  const customTint = environment?.objectTints?.[object.asset]
+  if (customTint) {
+    sprite.setTint(hexToNumber(customTint))
+    return
+  }
+  if (canopy === 'tree-autumn') {
+    const tone = AUTUMN_CANOPY_TONES[(object.x + object.y * 3) % AUTUMN_CANOPY_TONES.length]
+    sprite.setTint(tone)
+    sprite.setFlipX(object.x % 2 === 1)
+  }
+}
 
 const fitOfficeArt = (sprite: Phaser.GameObjects.Sprite, object: MapObject, tile: number) => {
   if (object.asset === 'rug' && object.id?.startsWith('rug-')) {
@@ -50,4 +91,4 @@ const roomPlaque = (scene: Phaser.Scene, zone: MapZoneSpec, tile: number) => {
     .setDepth(sortDepth(Math.ceil(plate.y) + 0.1))
 }
 
-export { fitOfficeArt, roomPlaque }
+export { applyCanopyTint, canopyAsset, fitOfficeArt, roomPlaque }

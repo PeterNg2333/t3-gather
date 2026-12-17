@@ -26,6 +26,19 @@ const bindLobbyKeys = (input: DirectionInput, lobby: LobbyService, residents: Re
   })
 }
 
+const attachSceneToLobby = (scene: LobbyScene, lobby: LobbyService): Dispose =>
+  lobby.attach({
+    projectile: (launch) => scene.spawnProjectile(launch),
+    reaction: (uid, kind) => scene.playReaction(uid, kind),
+    damage: (uid, label, reduced) => scene.showDamage(uid, label, reduced),
+    badges: (uid, badges) => scene.showBadges(uid, badges),
+    effect: (spec, at, options) => scene.playEffect(spec, at, options),
+    confetti: (point) => scene.playConfetti(point),
+    floatingBadge: (entityId, text, color) => scene.playFloatingBadge(entityId, text, color),
+    setFootVoteZones: (active) => scene.setFootVoteZones(active),
+    setPortalBadges: (badges) => scene.setPortalBadges(badges),
+  })
+
 const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {
   container.dataset.sceneReady = 'false'
   const state = ctx.host.getState()
@@ -41,26 +54,17 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
   let ready = false
   let residents: ResidentNpcs | null = null
   let arenaLife: ArenaLifeLayer | null = null
+  let backdrop: ReturnType<typeof drawCampusPaths> | null = null
   class OfficeScene extends LobbyScene {
     override create(): void {
       installOfficeGlass(this)
       super.create()
-      drawCampusPaths(this, fallback.tileSize)
+      backdrop = drawCampusPaths(this, fallback.tileSize, theme.environment)
       residents = new ResidentNpcs(this, lobby.world, fallback.tileSize, ctx, lobby)
       arenaLife = new ArenaLifeLayer(this, fallback.tileSize)
       input = new DirectionInput(this)
       bindLobbyKeys(input, lobby, residents)
-      detach = lobby.attach({
-        projectile: (launch) => this.spawnProjectile(launch),
-        reaction: (uid, kind) => this.playReaction(uid, kind),
-        damage: (uid, label, reduced) => this.showDamage(uid, label, reduced),
-        badges: (uid, badges) => this.showBadges(uid, badges),
-        effect: (spec, at, options) => this.playEffect(spec, at, options),
-        confetti: (point) => this.playConfetti(point),
-        floatingBadge: (entityId, text, color) => this.playFloatingBadge(entityId, text, color),
-        setFootVoteZones: (active) => this.setFootVoteZones(active),
-        setPortalBadges: (badges) => this.setPortalBadges(badges),
-      })
+      detach = attachSceneToLobby(this, lobby)
     }
   }
   const sceneWorld = lobby.world
@@ -70,6 +74,7 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     fallbackTheme: fallback,
     getPersonalAppearance: () => ctx.session.get()?.personalAppearance,
     onEntityInterest: (change) => lobby.entityInterest(ResidentNpcs.playerInterest(change)),
+    onThemeApplied: (applied) => backdrop?.setEnvironment(applied.environment),
     onFrame: (delta) => {
       lobby.update(delta, input?.direction() ?? null)
       const now = ctx.session.get()?.presence.now() ?? 0
@@ -104,10 +109,11 @@ const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyServ
     if (skinId === next.skinId) return
     skinId = next.skinId
     const theme = next.skins[skinId]?.lobby
-    if (theme)
+    if (theme) {
       void scene.setTheme(theme).catch((error: Error) => {
         ctx.host.toast(`Office skin: ${error.message}`, { tone: 'error' })
       })
+    }
   }
   const stopHost = ctx.host.subscribe(syncHost)
   void handle.ready.then(
