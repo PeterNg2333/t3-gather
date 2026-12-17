@@ -5,12 +5,12 @@ import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 
 const tableStateLabel = (table: TableState | null): string => {
   if (!isActive(table))
-    return table && (table.log.length > 0 || table.unclaimed.length > 0) ? 'Ended' : 'Free'
-  if (table.pause) return 'Paused'
+    return table && (table.log.length > 0 || table.unclaimed.length > 0) ? '已散枱' : '空枱'
+  if (table.pause) return '暫停'
   if (table.game && ['shuffle', 'deal', 'play', 'scoring'].includes(table.game.phase)) {
-    return 'Playing'
+    return '開緊局'
   }
-  return 'Waiting'
+  return '等緊人'
 }
 
 const unclaimedFor = (table: TableState | null, uid: string): number =>
@@ -42,37 +42,35 @@ const formatClock = (ms: number) => {
 }
 
 const nameFor = (table: TableState, uid: string | null | undefined) => {
-  if (!uid) return 'A player'
-  return table.seats.find((seat) => seat?.uid === uid)?.name ?? 'A player'
+  if (!uid) return '有位玩家'
+  return table.seats.find((seat) => seat?.uid === uid)?.name ?? '有位玩家'
 }
 
 const statusLine = (table: TableState): string => {
-  if (!isActive(table)) return 'This room has ended.'
+  if (!isActive(table)) return '呢張枱已經散咗。'
   if (table.pause)
-    return `Paused — waiting for ${table.pause.dropped.map((uid) => nameFor(table, uid)).join(', ')}`
+    return `暫停 — 等緊 ${table.pause.dropped.map((uid) => nameFor(table, uid)).join('、')} 返嚟`
   const game = table.game
   if (!game) {
     const count = table.seats.filter((seat) => seat !== null).length
-    return count < MAX_SEATS
-      ? `Waiting for players (${count}/${MAX_SEATS}).`
-      : 'Ready to start a game.'
+    return count < MAX_SEATS ? `等緊玩家（${count}/${MAX_SEATS}）。` : '齊人，可以開局。'
   }
   switch (game.phase) {
     case 'shuffle':
-      return `Shuffling: ${nameFor(table, game.players[game.shuffleTurn]?.uid)} is locking the deck…`
+      return `洗牌中：${nameFor(table, game.players[game.shuffleTurn]?.uid)} 鎖緊副牌…`
     case 'deal':
-      return game.diamond3Holder ? 'Starting the first turn…' : 'Dealing and finding ♦3…'
+      return game.diamond3Holder ? '準備行頭…' : '派牌中，搵緊階磚3…'
     case 'play': {
       const actor = game.toAct === null ? null : game.players[game.toAct]?.uid
       const leader = game.topPlay
-        ? `${nameFor(table, game.topPlay.uid)} has the top play.`
-        : `${nameFor(table, actor)} leads.`
-      return `${nameFor(table, actor)} to act. ${leader}`
+        ? `枱面係 ${nameFor(table, game.topPlay.uid)} 嘅牌。`
+        : `${nameFor(table, actor)} 話事。`
+      return `輪到 ${nameFor(table, actor)}。${leader}`
     }
     case 'scoring':
-      return 'Checking every play with each player’s card key…'
+      return '用各家牌匙核緊每手牌…'
     default:
-      return game.summary || 'Game finished.'
+      return game.summary || '呢局完咗。'
   }
 }
 

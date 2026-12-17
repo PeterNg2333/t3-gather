@@ -197,11 +197,11 @@ const readTable = (value: unknown): TableState | null => {
   if (value === null || value === undefined) return null
   const version = z.safeParse(versionOnly, value)
   if (version.success && version.data.version > 1) {
-    throw new Error('This table uses a newer version. Please reload Gather.')
+    throw new Error('呢張枱用緊新版本，請重新載入 Gather。')
   }
   const result = z.safeParse(table, withDefaults(value))
   if (result.success) return result.data
-  throw new Error('This table could not be read.')
+  throw new Error('讀唔到呢張枱。')
 }
 
 export { readTable }

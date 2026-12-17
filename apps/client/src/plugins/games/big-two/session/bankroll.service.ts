@@ -73,12 +73,12 @@ class Bankroll {
       (view, turn) => {
         const coins = view.balance(uid, FARM_COINS)
         if (coins === null) {
-          throw new Error('Open the Farm once to get your starting coins, then come back.')
+          throw new Error('請先開一次農場攞起始金幣，再返嚟。')
         }
         const result = change(view.board.table, { uid, name: this.me.name, now: turn.now })
         const balance = coins + result.farmDelta
         if (!Number.isSafeInteger(balance) || balance < 0) {
-          throw new Error(`You only have ${coins} farm coins.`)
+          throw new Error(`你得返 ${coins} 個農場金幣。`)
         }
         return {
           board: { table: result.table },

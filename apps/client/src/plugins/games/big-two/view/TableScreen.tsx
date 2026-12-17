@@ -4,9 +4,7 @@ import { canEndRoom, canLeave, canStart, mySeat, startIssueText } from './big-tw
 import type { Bankroll } from '@/plugins/games/big-two/session/bankroll.service.ts'
 import { useClock, useTableSession } from './big-two.hooks.ts'
 import { GameTab } from './GameTab.tsx'
-import { HistoryTab } from './HistoryTab.tsx'
-import { RulesTab } from './RulesTab.tsx'
-import { EndedNotice, TableHeading, TableTabs } from './TableChrome.tsx'
+import { EndedNotice, TableHeading, TableMenu } from './TableChrome.tsx'
 
 interface TableScreenProps {
   runtime: BigTwoRuntime
@@ -40,14 +38,14 @@ const TableScreen = ({ runtime, tableId, coins, bankroll, onBack }: TableScreenP
   const { view, session } = useTableSession(runtime, tableId)
   const clock = useClock(runtime.now)
   const money = useMoneyAction()
-  const [tab, setTab] = useState<'game' | 'rules' | 'history'>('game')
+  const [menu, setMenu] = useState(false)
   const [sitAt, setSitAt] = useState<number | null>(null)
   const [topUp, setTopUp] = useState(false)
   const { table } = view
   if (view.loading) {
     return (
       <p className="big-two-notice" role="status">
-        Opening room…
+        開緊枱…
       </p>
     )
   }
@@ -86,47 +84,49 @@ const TableScreen = ({ runtime, tableId, coins, bankroll, onBack }: TableScreenP
 
   return (
     <div className="big-two-table">
-      <TableHeading table={table} game={game} seatIndex={seatIndex} onBack={onBack} />
-      <TableTabs tab={tab} onTab={setTab} />
+      <TableHeading
+        table={table}
+        game={game}
+        seatIndex={seatIndex}
+        onBack={onBack}
+        onMenu={() => setMenu(true)}
+      />
+      {menu && <TableMenu table={table} onClose={() => setMenu(false)} />}
       {errorText !== '' && (
         <p className="big-two-error" role="alert">
           {errorText}
         </p>
       )}
-      {tab === 'rules' && <RulesTab pointValue={table.pointValue} options={table.options} />}
-      {tab === 'history' && <HistoryTab table={table} />}
-      {tab === 'game' && (
-        <GameTab
-          table={table}
-          view={view}
-          uid={uid}
-          seat={seat}
-          seatIndex={seatIndex}
-          host={host}
-          paused={paused}
-          busy={busy}
-          liveGame={liveGame}
-          canEnd={canEndRoom(table)}
-          canLeaveNow={canLeave(table)}
-          startable={canStart(table, clock)}
-          issue={issue}
-          clock={clock}
-          coins={coins}
-          sitAt={sitAt}
-          topUp={topUp}
-          session={session}
-          onResume={() => void session.current?.resume()}
-          onPick={setSitAt}
-          onCancelPick={() => setSitAt(null)}
-          onSit={sit}
-          onStart={() => void session.current?.startGame()}
-          onEnd={() => void session.current?.endRoom()}
-          onLeave={leave}
-          onOpenTopUp={() => setTopUp(true)}
-          onCloseTopUp={() => setTopUp(false)}
-          onTopUp={addCoins}
-        />
-      )}
+      <GameTab
+        table={table}
+        view={view}
+        uid={uid}
+        seat={seat}
+        seatIndex={seatIndex}
+        host={host}
+        paused={paused}
+        busy={busy}
+        liveGame={liveGame}
+        canEnd={canEndRoom(table)}
+        canLeaveNow={canLeave(table)}
+        startable={canStart(table, clock)}
+        issue={issue}
+        clock={clock}
+        coins={coins}
+        sitAt={sitAt}
+        topUp={topUp}
+        session={session}
+        onResume={() => void session.current?.resume()}
+        onPick={setSitAt}
+        onCancelPick={() => setSitAt(null)}
+        onSit={sit}
+        onStart={() => void session.current?.startGame()}
+        onEnd={() => void session.current?.endRoom()}
+        onLeave={leave}
+        onOpenTopUp={() => setTopUp(true)}
+        onCloseTopUp={() => setTopUp(false)}
+        onTopUp={addCoins}
+      />
     </div>
   )
 }

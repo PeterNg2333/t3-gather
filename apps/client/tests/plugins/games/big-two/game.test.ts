@@ -226,7 +226,7 @@ describe('big two hidden deal', { timeout: 20_000 }, () => {
     })
     expect(scoring.game?.phase).toBe('done')
     expect(scoring.game?.results).toEqual([])
-    expect(scoring.game?.summary).toMatch(/card check failed/i)
+    expect(scoring.game?.summary).toMatch(/核牌唔過/)
     expect(scoring.game?.summary).toContain(offender.toUpperCase())
     expect(scoring.seats.map((seat) => seat?.stack)).toEqual([5_200, 5_200, 5_200, 5_200])
     expect(scoring.lastWinner).toBeNull()
@@ -246,7 +246,7 @@ describe('big two hidden deal', { timeout: 20_000 }, () => {
     expect(expireCrypto(table, actor('alice', 9_999)).game?.phase).toBe('shuffle')
     const expired = expireCrypto(table, actor('alice', 10_000))
     expect(expired.game?.phase).toBe('done')
-    expect(expired.game?.summary).toMatch(/timed out/i)
+    expect(expired.game?.summary).toMatch(/派牌超時/)
     expect(expired.seats.map((seat) => seat?.stack)).toEqual([5_200, 5_200, 5_200, 5_200])
   })
 })
@@ -254,7 +254,7 @@ describe('big two hidden deal', { timeout: 20_000 }, () => {
 describe('big two game flow', { timeout: 20_000 }, () => {
   it('refuses to start with fewer than four players or a short stack', () => {
     const three = seatedTable({ alice: 5_200, bob: 5_200, cara: 5_200 }, 1_000)
-    expect(() => startGame(three, actor('alice'))).toThrow(/Waiting for players/)
+    expect(() => startGame(three, actor('alice'))).toThrow(/等緊玩家/)
     const table = seatedTable({ alice: 5_200, bob: 5_200, cara: 5_200, dan: 5_200 }, 1_000)
     const short: TableState = {
       ...table,
@@ -262,8 +262,8 @@ describe('big two game flow', { timeout: 20_000 }, () => {
         index === 0 && seat ? { ...seat, stack: 100 } : seat,
       ),
     }
-    expect(() => startGame(short, actor('alice'))).toThrow(/needs at least 520/)
-    expect(() => startGame(table, actor('bob'))).toThrow(/host/)
+    expect(() => startGame(short, actor('alice'))).toThrow(/最少要有 520 金幣/)
+    expect(() => startGame(table, actor('bob'))).toThrow(/枱主/)
     const started = startGame(table, actor('alice'))
     expect(started.game?.phase).toBe('shuffle')
     expect(started.game?.stacksBefore).toEqual([5_200, 5_200, 5_200, 5_200])

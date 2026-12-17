@@ -25,13 +25,13 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
   const setPoints = (value: number) => setPointValue(Math.floor(Number.isFinite(value) ? value : 0))
   return (
     <section className="big-two-panel" aria-label="Open a room">
-      <h4>Open a room</h4>
+      <h4>開枱</h4>
       <label>
-        Room name
+        枱名
         <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
       </label>
       <fieldset className="big-two-points">
-        <legend>Point value (coins per point)</legend>
+        <legend>底分（每分幾多金幣）</legend>
         <div className="big-two-row">
           {POINT_PRESETS.map((preset) => (
             <button
@@ -45,7 +45,7 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
           ))}
         </div>
         <label>
-          Point value
+          每分金幣
           <input
             type="number"
             min={POINT_LIMITS.min}
@@ -56,12 +56,12 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
         </label>
         {range && (
           <p className="big-two-hint">
-            Point value cannot change after the room opens. Buy-in: {range.min}–{range.max} coins.
+            開咗枱之後唔可以改底分。買入：{range.min}–{range.max} 金幣。
           </p>
         )}
         {!valid && (
           <p className="big-two-error" role="alert">
-            Use a whole number from {POINT_LIMITS.min} to {POINT_LIMITS.max}.
+            請輸入 {POINT_LIMITS.min} 至 {POINT_LIMITS.max} 嘅整數。
           </p>
         )}
       </fieldset>
@@ -72,12 +72,12 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
           options={DEFAULT_OPTIONS}
           coins={coins}
           busy={busy}
-          label="Open room and sit"
+          label="開枱坐低"
           onSubmit={(buyIn) => onOpen({ name, pointValue, buyIn })}
         />
       )}
       <button type="button" className="big-two-quiet" onClick={onCancel}>
-        Cancel
+        取消
       </button>
     </section>
   )

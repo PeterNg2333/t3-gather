@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import {
   RANK_LABELS,
   SUITS,
@@ -6,36 +7,47 @@ import {
   suitOf,
 } from '@/plugins/games/big-two/model/cards.catalog.ts'
 
-const PlayingCard = ({
-  card,
-  small = false,
-  selected = false,
-}: {
+type CardSize = 'sm' | 'md' | 'lg'
+
+interface PlayingCardProps {
   card: number | null
-  small?: boolean
+  size?: CardSize
   selected?: boolean
-}) => {
-  const size = small ? ' big-two-card-small' : ''
-  if (card === null) {
-    return (
-      <span
-        className={`big-two-card big-two-card-back${size}`}
-        role="img"
-        aria-label="Hidden card"
-      />
-    )
-  }
-  const suit = SUITS[suitOf(card)]
-  return (
-    <span
-      className={`big-two-card${suit.red ? ' big-two-card-red' : ''}${size}${selected ? ' big-two-card-selected' : ''}`}
-      role="img"
-      aria-label={cardName(card)}
-    >
-      <span aria-hidden="true">{RANK_LABELS[rankOf(card)]}</span>
-      <span aria-hidden="true">{suit.symbol}</span>
-    </span>
-  )
+  decorative?: boolean
 }
 
+const PlayingCard = memo(function PlayingCard({
+  card,
+  size = 'md',
+  selected = false,
+  decorative = false,
+}: PlayingCardProps) {
+  const a11y = decorative
+    ? ({ 'aria-hidden': true } as const)
+    : ({ role: 'img', 'aria-label': card === null ? '蓋住嘅牌' : cardName(card) } as const)
+  if (card === null) {
+    return <span className={`big-two-card big-two-card-${size} big-two-card-back`} {...a11y} />
+  }
+  const suit = SUITS[suitOf(card)]
+  const rank = RANK_LABELS[rankOf(card)]
+  const classes = [
+    'big-two-card',
+    `big-two-card-${size}`,
+    suit.red ? 'big-two-card-red' : '',
+    selected ? 'big-two-card-selected' : '',
+  ]
+  return (
+    <span className={classes.filter(Boolean).join(' ')} {...a11y}>
+      <span className="big-two-card-index" aria-hidden="true">
+        <span className="big-two-card-rank">{rank}</span>
+        <span className="big-two-card-suit">{suit.symbol}</span>
+      </span>
+      <span className="big-two-card-pip" aria-hidden="true">
+        {suit.symbol}
+      </span>
+    </span>
+  )
+})
+
 export { PlayingCard }
+export type { CardSize }

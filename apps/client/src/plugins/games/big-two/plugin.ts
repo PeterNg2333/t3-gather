@@ -6,7 +6,7 @@ import { bigTwoSync } from './model/sync.dto.ts'
 const bigTwoPlugin = defineGame({
   kind: 'game',
   id: BIG_TWO_PLUGIN_ID,
-  name: '鋤大D Big Two',
+  name: '鋤大D',
   icon: '🀄',
   defaultRoomId: 'lobby',
   layout: 'panel',

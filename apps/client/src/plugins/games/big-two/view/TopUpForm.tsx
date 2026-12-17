@@ -30,7 +30,7 @@ const TopUpForm = ({ table, seat, coins, busy, onSubmit, onCancel }: TopUpFormPr
   return (
     <form className="big-two-buyin" onSubmit={submit}>
       <label>
-        Top-up amount (1–{Math.max(1, cap)} coins)
+        加錢金額（1–{Math.max(1, cap)} 金幣）
         <input
           type="range"
           min={1}
@@ -41,23 +41,21 @@ const TopUpForm = ({ table, seat, coins, busy, onSubmit, onCancel }: TopUpFormPr
           onChange={(event) => setAmount(Number(event.target.value))}
         />
       </label>
-      <output className="big-two-pot">{value} coins</output>
+      <output className="big-two-pot">{value} 金幣</output>
       <p className="big-two-hint">
-        Table stack {seat.stack} of {range.max} coins. You have {coins ?? 0} farm coins.
+        枱面錢 {seat.stack} / {range.max} 金幣。你有 {coins ?? 0} 農場金幣。
       </p>
       {!allowed && (
         <p className="big-two-error" role="alert">
-          {room < 1
-            ? 'Your table stack is already at the maximum.'
-            : 'You have no farm coins to add.'}
+          {room < 1 ? '你嘅枱面錢已經到上限。' : '你冇農場金幣可以加。'}
         </p>
       )}
       <div className="big-two-row">
         <button type="submit" disabled={!allowed || busy}>
-          Top up
+          加錢
         </button>
         <button type="button" className="big-two-quiet" onClick={onCancel}>
-          Cancel
+          取消
         </button>
       </div>
     </form>

@@ -13,7 +13,7 @@ const SAMPLE_CARDS = [0, 1, 2, 3, 43, 51]
 const RulesTab = ({ pointValue, options = DEFAULT_OPTIONS }: RulesTabProps) => {
   const sections = buildRulesSections(pointValue, options)
   return (
-    <div className="big-two-rules" aria-label="Rules">
+    <div className="big-two-rules" aria-label="規則">
       {sections.map((section) => (
         <section key={section.id} className="big-two-panel">
           <h4>{section.title}</h4>
@@ -23,9 +23,9 @@ const RulesTab = ({ pointValue, options = DEFAULT_OPTIONS }: RulesTabProps) => {
             ))}
           </ul>
           {section.id === 'cards' && (
-            <div className="big-two-board" aria-label="Card examples">
+            <div className="big-two-board" aria-label="牌例">
               {SAMPLE_CARDS.map((card) => (
-                <PlayingCard key={card} card={card} small />
+                <PlayingCard key={card} card={card} size="sm" />
               ))}
             </div>
           )}

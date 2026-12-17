@@ -6,27 +6,27 @@ const Results = ({ table }: { table: TableState }) => {
   if (!game || game.phase !== 'done') return null
   if (game.results.length === 0) {
     return (
-      <section className="big-two-panel" aria-label="Results">
-        <h4>Game void</h4>
+      <section className="big-two-panel" aria-label="結算">
+        <h4>呢局作廢</h4>
         <p>{game.summary}</p>
       </section>
     )
   }
   const ordered = [...game.results].sort((left, right) => right.coins - left.coins)
   return (
-    <section className="big-two-panel" aria-label="Results">
-      <h4>Results — {nameFor(table, game.winner)} wins</h4>
+    <section className="big-two-panel" aria-label="結算">
+      <h4>結算 — {nameFor(table, game.winner)} 贏</h4>
       <p className="big-two-hint">{game.summary}</p>
       <ol className="big-two-results">
         {ordered.map((result) => (
           <li key={result.uid}>
             <span>{nameFor(table, result.uid)}</span>
             <span>
-              {result.cardsLeft} cards · ×{result.multiplier} · {result.points} pts
+              剩 {result.cardsLeft} 張 · ×{result.multiplier} · {result.points} 分
             </span>
             <strong className={result.coins > 0 ? 'big-two-win' : ''}>
               {result.coins > 0 ? '+' : ''}
-              {result.coins} coins
+              {result.coins} 金幣
             </strong>
           </li>
         ))}
