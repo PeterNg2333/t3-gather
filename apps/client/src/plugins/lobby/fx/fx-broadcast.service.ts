@@ -35,9 +35,19 @@ class FxBroadcastService {
     this.follow(ctx.session.get())
   }
 
+  private sameSession(session: SessionPort | null): boolean {
+    return (
+      session !== null &&
+      session.presence === this.session?.presence &&
+      session.me.uid === this.session?.me.uid
+    )
+  }
+
   private follow(session: SessionPort | null): void {
-    if (session?.presence === this.session?.presence && session?.me.uid === this.session?.me.uid)
+    if (this.sameSession(session)) {
+      this.session = session
       return
+    }
     this.stopWatch()
     this.stopWatch = () => {}
     this.seen = new Map()
@@ -52,7 +62,7 @@ class FxBroadcastService {
         .load(`${uid}:${pointer.t}`, () => session.presence.readEffect(uid, pointer.t))
         .then((spec) => {
           const age = Math.max(0, session.presence.now() - pointer.t)
-          if (!spec || this.session !== session || this.prefs.get().muted) return
+          if (!spec || !this.sameSession(session) || this.prefs.get().muted) return
           if (age >= spec.durationMs + FX_RUNTIME.endGraceMs) return
           this.viewer.playEffectAt(
             spec,

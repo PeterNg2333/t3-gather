@@ -218,6 +218,15 @@ class LobbyService
     this.renderer = null
   }
 
+  private sameSession(session: SessionPort | null): boolean {
+    return (
+      session === this.session ||
+      (session !== null &&
+        session.me.uid === this.session?.me.uid &&
+        session.presence === this.session?.presence)
+    )
+  }
+
   private followOffice(session: SessionPort | null): void {
     this.office.stopOffice()
     this.office.stopOffice = () => {}
@@ -227,7 +236,7 @@ class LobbyService
     this.office.snapshot = session.office.snapshot.get()
     this.entities.setOfficeSnapshot(this.office.snapshot)
     this.office.stopOffice = session.office.snapshot.subscribe((snapshot) => {
-      if (this.session !== session) return
+      if (!this.sameSession(session)) return
       this.office.snapshot = snapshot
       this.entities.setOfficeSnapshot(snapshot)
     })
@@ -249,10 +258,7 @@ class LobbyService
   }
 
   protected follow(session: SessionPort | null): void {
-    const same =
-      session === this.session ||
-      (session?.me.uid === this.session?.me.uid && session?.presence === this.session?.presence)
-    if (same) {
+    if (this.sameSession(session)) {
       const officeChanged = session?.office !== this.session?.office
       this.session = session
       if (this.office && officeChanged) this.followOffice(session)
@@ -301,7 +307,7 @@ class LobbyService
         limit: 64,
       },
       (documents) => {
-        if (this.session !== session || this.bindingSkinId !== skinId) return
+        if (!this.sameSession(session) || this.bindingSkinId !== skinId) return
         if (
           documents.length === this.presetBindings.size &&
           documents.every(
@@ -325,7 +331,7 @@ class LobbyService
       () => this.ctx.host.toast('Object interactions could not be loaded.', { tone: 'error' }),
     )
     this.stopInteractions = session.presence.watchInteractions(skinId, (sessions) => {
-      if (this.session !== session || this.bindingSkinId !== skinId) return
+      if (!this.sameSession(session) || this.bindingSkinId !== skinId) return
       this.interactions = sessions
       const active = this.activeInteraction
       if (!active) return
