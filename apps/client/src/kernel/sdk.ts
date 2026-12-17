@@ -12,6 +12,7 @@ interface KernelInstance {
   host: PluginHost
   team: TeamDirectory
   games: GameRuntimeService
+  session: Readable<SessionPort | null>
   dispose(): void
 }
 
@@ -58,6 +59,7 @@ const createKernel = ({
     host,
     team,
     games,
+    session,
     dispose: () => {
       stopT3Activity()
       stopT3Session()

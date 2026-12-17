@@ -1,46 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { KernelContext, SessionPort } from '@/kernel/sdk.ts'
-import { resolveAvatarArt } from '@/shared/lobby/avatar-art.helper.ts'
-import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
-
-const usePortrait = (session: SessionPort | null, theme?: LobbyTheme, fallback?: LobbyTheme) => {
-  const ref = session?.me.appearanceRef
-  const personal = session?.personalAppearance
-  const [thumbnail, setThumbnail] = useState<{ key: typeof ref; url: string } | null>(null)
-  useEffect(() => {
-    if (ref?.source !== 'personal' || !personal) return
-    let disposed = false
-    let url: string | undefined
-    const load = async () => {
-      const manifest = await personal.manifest(ref)
-      if (!manifest || disposed) return
-      const blob = await personal.payload(ref, manifest.thumbnailId, 'gallery')
-      if (!blob || disposed) return
-      url = URL.createObjectURL(blob)
-      setThumbnail({ key: ref, url })
-    }
-    void load().catch(() => undefined)
-    return () => {
-      disposed = true
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [personal, ref])
-  if (ref?.source === 'personal' && thumbnail?.key === ref) return thumbnail
-  if (ref?.source === 'official') {
-    const pack =
-      theme?.appearancePackages?.[ref.packageId] ?? fallback?.appearancePackages?.[ref.packageId]
-    const key = pack?.payloads.find((item) => item.id === pack.thumbnailId)?.assetKey
-    if (key) {
-      const image =
-        theme?.appearanceAssets?.[key] ??
-        theme?.manifest.assets[key] ??
-        fallback?.appearanceAssets?.[key] ??
-        fallback?.manifest.assets[key]
-      if (image) return { url: image.url }
-    }
-  }
-  return session && resolveAvatarArt(session.me.avatar, 'down', [theme, fallback])
-}
+import { useSyncExternalStore } from 'react'
+import type { KernelContext } from '@/kernel/sdk.ts'
+import { usePortrait } from './lobby-portrait.hooks.ts'
 
 const LobbyPortrait = ({ ctx, open }: { ctx: KernelContext; open: () => void }) => {
   const session = useSyncExternalStore(ctx.session.subscribe, ctx.session.get)
@@ -67,12 +27,12 @@ const LobbyPortrait = ({ ctx, open }: { ctx: KernelContext; open: () => void }) 
               alt=""
               draggable={false}
               className={
-                'frame' in art && art.frame
+                art.frame
                   ? 'absolute top-0 left-0 max-w-none [image-rendering:pixelated]'
                   : 'size-full object-contain'
               }
               onLoad={({ currentTarget: image }) => {
-                if (!('frame' in art) || !art.frame) return
+                if (!art.frame) return
                 const { width, height, index } = art.frame
                 const columns = image.naturalWidth / width
                 const scale = width === height ? 1 : 1.35

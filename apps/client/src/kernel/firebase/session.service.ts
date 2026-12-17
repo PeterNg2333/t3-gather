@@ -9,9 +9,16 @@ import type { ContentStore } from '@/kernel/ports/content.port.ts'
 import { SERVER_TIME, type DataPort } from '@/kernel/ports/data.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import { DATA_VALUES } from '@/shared/constants.ts'
+import type { MemberDoc } from '@/shared/data/member.dto.ts'
 import type { Dispose, Readable, User } from '@/shared/types.ts'
 import { adoptCreatorHeight } from '@/kernel/host/appearance-height.service.ts'
 import { migrateLegacyAppearance } from '@/kernel/host/appearance-migration.service.ts'
+
+const isIncompleteInitialProfile = (member: MemberDoc): boolean =>
+  member.createdAt === member.updatedAt &&
+  member.avatar.presetId === SESSION_DEFAULTS.avatar.presetId &&
+  !member.appearanceRef &&
+  !member.statusText
 
 interface SessionOptions {
   client: FirebaseClient
@@ -83,10 +90,12 @@ class SessionService implements Readable<SessionPort | null> {
         content,
         player: () => me,
       })
-      me = await this.ensureMember(services.data, me).catch((error: unknown) => {
+      const ensured = await this.ensureMember(services.data, me).catch((error: unknown) => {
         services.feeds.dispose()
         throw error
       })
+      me = ensured.me
+      let needsSetup = ensured.needsSetup
       const live = new liveLayer.LiveAdapter(handles.database, user.uid, services.feeds)
       if (sequence !== this.openSequence) {
         services.feeds.dispose()
@@ -96,9 +105,16 @@ class SessionService implements Readable<SessionPort | null> {
       services.presence.start()
       services.office.start()
       auth.setAccess('granted')
+      const completeSetup = () => {
+        if (!needsSetup || this.active !== services) return
+        needsSetup = false
+        show()
+      }
       const show = (): SessionPort => {
         const session: SessionPort = {
           me,
+          needsSetup,
+          completeSetup,
           data: services.data,
           presence: services.presence,
           office: services.office,
@@ -116,38 +132,27 @@ class SessionService implements Readable<SessionPort | null> {
       void migrateLegacyAppearance(show()).catch((error: unknown) =>
         console.warn('Original appearance migration deferred', error),
       )
-      this.stopMember = services.data.watchDoc(
-        { collection: 'members', id: me.uid },
-        (member) => {
-          if (!member || this.active !== services) return
-          if (
-            member.displayName === me.displayName &&
-            (member.statusText ?? '') === (me.statusText ?? '') &&
-            JSON.stringify(member.avatar) === JSON.stringify(me.avatar) &&
-            JSON.stringify(member.appearanceRef) === JSON.stringify(me.appearanceRef) &&
-            member.appearanceHeightTiles === me.appearanceHeightTiles
-          )
-            return
-          me = {
-            uid: me.uid,
-            displayName: member.displayName,
-            statusText: member.statusText ?? '',
-            avatar: member.avatar,
-            appearanceRef: member.appearanceRef,
-            appearanceHeightTiles: member.appearanceHeightTiles,
-          }
-          show()
-        },
-        (error) => {
-          if (this.active !== services) return
-          if ((error as { code?: string }).code === FIRESTORE_ERRORS.permissionDenied) {
-            auth.setAccess('denied', error.message)
-            void this.close(true)
-          } else {
-            console.warn('Profile subscription failed', error)
-          }
-        },
-      )
+      this.stopMember = this.watchMember(services, me.uid, (member) => {
+        const nextNeedsSetup = needsSetup && isIncompleteInitialProfile(member)
+        const unchanged =
+          nextNeedsSetup === needsSetup &&
+          member.displayName === me.displayName &&
+          (member.statusText ?? '') === (me.statusText ?? '') &&
+          JSON.stringify(member.avatar) === JSON.stringify(me.avatar) &&
+          JSON.stringify(member.appearanceRef) === JSON.stringify(me.appearanceRef) &&
+          member.appearanceHeightTiles === me.appearanceHeightTiles
+        if (unchanged) return
+        needsSetup = nextNeedsSetup
+        me = {
+          uid: me.uid,
+          displayName: member.displayName,
+          statusText: member.statusText ?? '',
+          avatar: member.avatar,
+          appearanceRef: member.appearanceRef,
+          appearanceHeightTiles: member.appearanceHeightTiles,
+        }
+        show()
+      })
     } catch (error) {
       if (sequence !== this.openSequence) {
         return
@@ -158,19 +163,48 @@ class SessionService implements Readable<SessionPort | null> {
     }
   }
 
-  private ensureMember(data: DataPort, me: User): Promise<User> {
+  private watchMember(
+    services: DataServices,
+    uid: string,
+    onChange: (member: MemberDoc) => void,
+  ): Dispose {
+    return services.data.watchDoc(
+      { collection: 'members', id: uid },
+      (member) => {
+        if (!member || this.active !== services) return
+        onChange(member)
+      },
+      (error) => {
+        if (this.active !== services) return
+        if ((error as { code?: string }).code === FIRESTORE_ERRORS.permissionDenied) {
+          this.options.auth.setAccess('denied', error.message)
+          void this.close(true)
+        } else {
+          console.warn('Profile subscription failed', error)
+        }
+      },
+    )
+  }
+
+  private ensureMember(data: DataPort, me: User): Promise<{ me: User; needsSetup: boolean }> {
     const ref = { collection: 'members', id: me.uid } as const
     return data.transact(async (transaction) => {
       const existing = await transaction.get(ref)
       if (existing) {
-        transaction.merge(ref, { updatedAt: SERVER_TIME })
+        const needsSetup = isIncompleteInitialProfile(existing)
+        if (!needsSetup) {
+          transaction.merge(ref, { updatedAt: SERVER_TIME })
+        }
         return {
-          uid: me.uid,
-          displayName: existing.displayName,
-          statusText: existing.statusText ?? '',
-          avatar: existing.avatar,
-          appearanceRef: existing.appearanceRef,
-          appearanceHeightTiles: existing.appearanceHeightTiles,
+          needsSetup,
+          me: {
+            uid: me.uid,
+            displayName: existing.displayName,
+            statusText: existing.statusText ?? '',
+            avatar: existing.avatar,
+            appearanceRef: existing.appearanceRef,
+            appearanceHeightTiles: existing.appearanceHeightTiles,
+          },
         }
       }
       transaction.set(ref, {
@@ -179,7 +213,7 @@ class SessionService implements Readable<SessionPort | null> {
         createdAt: SERVER_TIME,
         updatedAt: SERVER_TIME,
       })
-      return me
+      return { me, needsSetup: true }
     })
   }
 
@@ -205,4 +239,4 @@ class SessionService implements Readable<SessionPort | null> {
   }
 }
 
-export { SessionService }
+export { SessionService, isIncompleteInitialProfile }
