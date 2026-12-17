@@ -191,7 +191,7 @@ describe('all crops and atomic batch farming', () => {
   })
 })
 describe('guard dog penalties and decorations', () => {
-  test.for(['shiba', 'spotted', 'husky'] as const)(
+  test.for(['shiba', 'spotted', 'dachshund', 'husky'] as const)(
     '%s catches proportionally and never makes a thief balance negative',
     (breed) => {
       let room = establishedRoom()

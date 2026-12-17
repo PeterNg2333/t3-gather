@@ -163,6 +163,10 @@
   right: 4%;
   top: 37%;
 }
+.farm-bank-building {
+  left: 16%;
+  top: 14%;
+}
 .farm-building:hover {
   transform: translateY(-4px);
 }
@@ -887,4 +891,128 @@
     opacity: 1;
     margin-top: 0;
   }
+}
+.farm-bank-subtitle {
+  margin: -4px 0 12px;
+  font-size: 12px;
+  color: #7a6649;
+}
+.farm-bank-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.farm-bank-card {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid #e4d8b6;
+  border-radius: 16px;
+  background: #fffdf7;
+  color: #49351f;
+}
+.farm-bank-card strong {
+  font-size: 18px;
+}
+.farm-bank-rule {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #7a6649;
+  line-height: 1.45;
+}
+.farm-bank-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e8dcbd;
+  border-radius: 16px;
+  background: #fffdf6;
+  margin-bottom: 12px;
+}
+.farm-bank-form h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #49351f;
+}
+.farm-bank-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: #5f4b32;
+}
+.farm-bank-field input,
+.farm-bank-field select {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #d7c39a;
+  border-radius: 10px;
+  background: #fffef9;
+  color: #49351f;
+  font: inherit;
+  box-sizing: border-box;
+}
+.farm-bank-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.farm-bank-actions > * {
+  flex: 1 1 110px;
+}
+.farm-bank-quote-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: #6f5b40;
+}
+.farm-bank-quote {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.farm-bank-trend {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: bold;
+  background: #eee6d1;
+  color: #644e2f;
+}
+.farm-bank-trend[data-trend='sale'] {
+  background: #dff2da;
+  color: #2f6927;
+}
+.farm-bank-trend[data-trend='hot'] {
+  background: #fde7d2;
+  color: #9c4a12;
+}
+.farm-bank-quote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.farm-bank-offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.farm-bank-fieldset {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #eadec2;
+  border-radius: 12px;
+  background: #fffcf3;
+}
+.farm-bank-fieldset strong {
+  font-size: 12px;
+  color: #5b452a;
 }

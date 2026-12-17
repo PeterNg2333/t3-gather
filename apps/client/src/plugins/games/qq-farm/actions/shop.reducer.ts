@@ -1,6 +1,6 @@
 import { GUARD_DOG_CONFIG, GUARD_DOG_CATALOG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { CROP_CATALOG, CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
-import { isDogOwned } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
+import { isDogOwned, ownedDogBreeds } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import { SHOP_ITEM_CATALOG, SHOP_ITEM_STOCK } from '@/plugins/games/qq-farm/model/shop.catalog.ts'
 import type { CurrencyKind } from '@/plugins/games/qq-farm/model/types.ts'
 import { spend } from './ledger.helper.ts'
@@ -30,7 +30,7 @@ const wholeQuantity = (raw: number, noun: string): number => {
 }
 
 const SHOP_HANDLERS: FarmActionHandlers<
-  'buy-seed' | 'buy-item' | 'adopt-dog' | 'feed-dog' | 'sell-crop' | 'sell-all'
+  'buy-seed' | 'buy-item' | 'adopt-dog' | 'switch-dog' | 'feed-dog' | 'sell-crop' | 'sell-all'
 > = {
   'buy-seed': ({ self }, action) => {
     const quantity = wholeQuantity(action.quantity, 'seed')
@@ -82,11 +82,8 @@ const SHOP_HANDLERS: FarmActionHandlers<
   'adopt-dog': ({ self, now }, { breed, currency = 'coins' }) => {
     const offer = GUARD_DOG_CATALOG[breed]
     if (!offer || self.level < offer.level) throw new Error('This guard dog is not unlocked.')
-    if (
-      self.dog.breed !== 'none' &&
-      GUARD_DOG_CATALOG[self.dog.breed].catchChancePercent >= offer.catchChancePercent
-    )
-      throw new Error('You already own this guard dog or a stronger breed.')
+    const owned = ownedDogBreeds(self.dog)
+    if (owned.includes(breed)) throw new Error('You already own this guard dog.')
     spend(
       self,
       currency,
@@ -95,6 +92,7 @@ const SHOP_HANDLERS: FarmActionHandlers<
     )
     self.dog = {
       breed,
+      ownedBreeds: [...owned, breed],
       fedUntil: Math.min(
         now + GUARD_DOG_CONFIG.maxStackedDurationMs,
         Math.max(now, self.dog.fedUntil) + GUARD_DOG_CONFIG.foodDurationMs,
@@ -104,6 +102,17 @@ const SHOP_HANDLERS: FarmActionHandlers<
       message: 'Adopted guard dog (' + offer.catchChancePercent + '% catch rate).',
       tone: 'success',
     }
+  },
+  'switch-dog': ({ self }, { breed }) => {
+    const owned = ownedDogBreeds(self.dog)
+    if (!owned.includes(breed)) throw new Error('Adopt this guard dog first.')
+    if (self.dog.breed === breed) throw new Error('This guard dog is already on duty.')
+    self.dog = {
+      ...self.dog,
+      breed,
+      ownedBreeds: owned,
+    }
+    return { message: 'Switched guard dog.', tone: 'success' }
   },
   'feed-dog': ({ self, now }, action) => {
     if (!isDogOwned(self.dog)) {

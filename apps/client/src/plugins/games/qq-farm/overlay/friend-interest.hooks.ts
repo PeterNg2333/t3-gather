@@ -4,7 +4,7 @@ import type { FarmRuntime } from '../farm.sync.ts'
 const useFriendInterest = <TElement extends HTMLElement>(
   channel: FarmRuntime['channel'],
   uid: string,
-  source: 'rail' | 'friends',
+  source: 'rail' | 'friends' | 'bank',
   enabled = true,
 ) =>
   useCallback(

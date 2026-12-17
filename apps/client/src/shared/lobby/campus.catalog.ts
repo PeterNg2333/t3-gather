@@ -5,6 +5,7 @@ const CAMPUS_SURFACES = [
   { material: 'paving', x: 10, y: 16, w: 4, h: 2 },
   { material: 'paving', x: 18, y: 20, w: 3, h: 2 },
   { material: 'paving', x: 26, y: 20, w: 2, h: 2 },
+  { material: 'paving', x: 36, y: 16, w: 3, h: 2 },
   { material: 'paving', x: 39, y: 16, w: 3, h: 2 },
   { material: 'paving', x: 39, y: 20, w: 2, h: 5 },
   { material: 'paving', x: 41, y: 23, w: 3, h: 2 },

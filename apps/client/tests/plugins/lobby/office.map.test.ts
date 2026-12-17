@@ -98,15 +98,23 @@ describe('office map', () => {
     for (const asset of [
       'plaza-fountain',
       'cherry-tree',
+      'tree-ginkgo',
       'cafe-umbrella',
       'gachapon',
       'notice-board',
       'flower-planter',
       'treehouse',
       'picnic-blanket',
+      'slot-water-balloon',
     ]) {
       expect(world.objects.some((object) => object.asset === asset)).toBe(true)
     }
+    expect(world.objects.find((object) => object.id === 'water-balloon-booth')).toMatchObject({
+      asset: 'slot-water-balloon',
+      solid: true,
+      interaction: { kind: 'game', label: 'Water Balloon', gameId: 'water-balloon-arena' },
+    })
+    expect(world.objects.filter((object) => object.asset === 'tree-ginkgo')).toHaveLength(3)
     for (const object of world.objects) {
       if (object.interaction?.kind === 'warp') {
         expect(world.isWalkable(object.interaction.to.x, object.interaction.to.y)).toBe(true)

@@ -103,6 +103,31 @@ const localizeLegacyProductionMessage = (
       return farmText(locale, 'decorationAdded', { name: farmItemName(locale, id) })
   return undefined
 }
+const localizeBankSeedName = (locale: FarmLocale, name: string): string => {
+  const id = CROP_IDS.find((candidate) => CROP_CATALOG[candidate].name === name)
+  return id ? cropName(locale, id) : name
+}
+const localizeBankMessage = (locale: FarmLocale, message: string): string | undefined => {
+  const deposit = /^Deposited (\d+) coins into the bank\.$/.exec(message)
+  if (deposit) return `已將 ${deposit[1]} 金幣存入銀行。`
+  const withdraw = /^Withdrew (\d+) coins from the bank\.$/.exec(message)
+  if (withdraw) return `已從銀行提取 ${withdraw[1]} 金幣。`
+  const interest = /^Claimed (\d+) coins in bank interest\.$/.exec(message)
+  if (interest) return `已領取 ${interest[1]} 金幣銀行利息。`
+  const bought = /^Bought (\d+)x (.+) seeds\.$/.exec(message)
+  if (bought)
+    return `已在交易所購買 ${bought[1]} 顆${localizeBankSeedName(locale, bought[2])}種子。`
+  const sold = /^Sold (\d+)x (.+) seeds for (\d+) coins\.$/.exec(message)
+  if (sold) {
+    return `已賣出 ${sold[1]} 顆${localizeBankSeedName(locale, sold[2])}種子，獲得 ${sold[3]} 金幣。`
+  }
+  const sentCoins = /^Sent (\d+) coins\.$/.exec(message)
+  if (sentCoins) return `已轉帳 ${sentCoins[1]} 金幣給隊友。`
+  const sentSeeds = /^Sent (\d+)x (.+) seeds\.$/.exec(message)
+  if (sentSeeds)
+    return `已送出 ${sentSeeds[1]} 顆${localizeBankSeedName(locale, sentSeeds[2])}種子給隊友。`
+  return undefined
+}
 const localizeFarmMessage = (
   locale: FarmLocale,
   message: string,
@@ -110,6 +135,8 @@ const localizeFarmMessage = (
 ): string => {
   if (locale === 'en') return message
   if (ERROR_TC[message]) return ERROR_TC[message]
+  const bank = localizeBankMessage(locale, message)
+  if (bank !== undefined) return bank
   const production = localizeProductionMessage(locale, message)
   if (production !== undefined) return production
   const batch = localizeBatchMessage(locale, message)

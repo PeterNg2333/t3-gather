@@ -1,8 +1,16 @@
 import { GUARD_DOG_CATALOG } from './constants.ts'
 import { hashString } from './growth.helper.ts'
-import type { GuardDogState, PlotState } from './types.ts'
+import type { ActiveDogBreed, GuardDogState, PlotState } from './types.ts'
 
 const isDogOwned = (dog: GuardDogState): boolean => dog.breed !== 'none'
+
+const ownedDogBreeds = (dog: GuardDogState): ActiveDogBreed[] => {
+  const breeds = dog.ownedBreeds ? [...dog.ownedBreeds] : []
+  if (dog.breed !== 'none' && !breeds.includes(dog.breed)) {
+    breeds.push(dog.breed)
+  }
+  return breeds
+}
 
 const isDogActive = (dog: GuardDogState, now: number): boolean =>
   dog.breed !== 'none' && dog.fedUntil > now
@@ -28,4 +36,11 @@ const rollsDogCatch = (
   return chance > 0 && (hashString(seed) >>> 8) % 100 < chance
 }
 
-export { dogCatchChancePercent, isDogActive, isDogOwned, rollsDogCatch, guardDogAsset }
+export {
+  dogCatchChancePercent,
+  guardDogAsset,
+  isDogActive,
+  isDogOwned,
+  ownedDogBreeds,
+  rollsDogCatch,
+}

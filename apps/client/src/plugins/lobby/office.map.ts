@@ -24,6 +24,7 @@ const withDefaultInteraction = (object: LobbyObject): LobbyObject => {
     'bamboo',
     'tree',
     'cherry-tree',
+    'tree-ginkgo',
   ].includes(object.asset)
   if (!plant && !reading) return object
   return {

@@ -199,7 +199,10 @@ class LobbyDecorLayer {
       sprite.setFlipX(object.x % 2 === 1)
     }
     this.items.push(sprite)
-    if (!object.imageUrl && ['tree', 'treehouse', 'cherry-tree', 'bamboo'].includes(object.asset)) {
+    if (
+      !object.imageUrl &&
+      ['tree', 'treehouse', 'cherry-tree', 'tree-ginkgo', 'bamboo'].includes(object.asset)
+    ) {
       this.swaying.push(sprite)
     }
     if (object.imageUrl && isUploadedImage(object.imageUrl)) {
@@ -266,13 +269,15 @@ class LobbyDecorLayer {
 
   private groundObject(object: MapObject, x: number, y: number): number {
     const { asset } = object
-    const building =
-      asset === 'cottage-wood' ||
-      asset === 'cottage-mushroom' ||
-      asset === 'cottage-tomato' ||
-      asset === 'slot-farm-barn' ||
-      asset === 'slot-holdem-tavern'
-    const tree = ['tree', 'cherry-tree', 'treehouse', 'bamboo'].includes(asset)
+    const building = [
+      'cottage-wood',
+      'cottage-mushroom',
+      'cottage-tomato',
+      'slot-farm-barn',
+      'slot-holdem-tavern',
+      'slot-water-balloon',
+    ].includes(asset)
+    const tree = ['tree', 'cherry-tree', 'tree-ginkgo', 'treehouse', 'bamboo'].includes(asset)
     if (!building && !tree) return 1
     const shadow = this.scene.add.graphics().setDepth(LOBBY_LAYOUT.depth.decorBase)
     this.items.push(shadow)

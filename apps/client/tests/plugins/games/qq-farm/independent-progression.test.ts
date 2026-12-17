@@ -37,7 +37,7 @@ describe('independent Farm activities', () => {
 
   test('guard dogs use the custom moderate per-plot catch rates', () => {
     expect(Object.values(GUARD_DOG_CATALOG).map((dog) => dog.catchChancePercent)).toEqual([
-      10, 15, 20,
+      10, 15, 18, 20,
     ])
   })
 
@@ -178,7 +178,7 @@ describe('independent Farm activities', () => {
     },
   )
 
-  test.each(['shiba', 'spotted', 'husky'] as const)(
+  test.each(['shiba', 'spotted', 'dachshund', 'husky'] as const)(
     '%s has measured moderate odds and positive theft value',
     (breed) => {
       const room = establishedRoom()
@@ -216,6 +216,28 @@ describe('independent Farm activities', () => {
     )
     expect(() => changeFarm(result.state, action, turn)).toThrow(/already visited/)
     expect(room).toEqual(original)
+  })
+
+  test('husky owners can adopt dachshund and switch freely between owned guard dogs', () => {
+    let room = establishedRoom()
+    room.players.alice.level = 20
+    room.players.alice.coins = 50_000
+    room = act(room, { type: 'adopt-dog', breed: 'husky' })
+    const fedAfterHusky = room.players.alice.dog.fedUntil
+    room = act(room, { type: 'adopt-dog', breed: 'dachshund' })
+    expect(room.players.alice.dog.breed).toBe('dachshund')
+    expect(room.players.alice.dog.ownedBreeds).toEqual(['husky', 'dachshund'])
+    expect(() => act(room, { type: 'adopt-dog', breed: 'dachshund' })).toThrow(/already own/)
+
+    const fedAfterDachshund = room.players.alice.dog.fedUntil
+    expect(fedAfterDachshund).toBeGreaterThanOrEqual(fedAfterHusky)
+    const coinsBeforeSwitch = room.players.alice.coins
+    room = act(room, { type: 'switch-dog', breed: 'husky' })
+    expect(room.players.alice.dog.breed).toBe('husky')
+    expect(room.players.alice.dog.fedUntil).toBe(fedAfterDachshund)
+    expect(room.players.alice.coins).toBe(coinsBeforeSwitch)
+    expect(() => act(room, { type: 'switch-dog', breed: 'shiba' })).toThrow(/Adopt/)
+    expect(() => act(room, { type: 'switch-dog', breed: 'husky' })).toThrow(/already on duty/)
   })
 
   test('domain unlock and level messages remain localized', () => {

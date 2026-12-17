@@ -8,6 +8,7 @@ export default defineGame({
   name: 'Water Balloon Arena',
   icon: '💧',
   defaultRoomId: 'arena',
+  lobbyPortal: { label: 'Water Balloon' },
   layout: 'panel',
   sync: arenaSync,
   View: lazy(() => import('./Arena.tsx')),

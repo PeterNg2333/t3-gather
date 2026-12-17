@@ -40,12 +40,14 @@ describe('Campus scenery', () => {
       expect(world.floorAt(x, y)).toBe('floor-deck')
     for (const [x, y] of [
       [18, 21],
-
+      [37, 17],
       [40, 21],
       [41, 24],
       [23, 22],
     ] as const)
       expect(world.floorAt(x, y)).toBe('floor-road-v')
+    expect(world.isWalkable(31, 20)).toBe(true)
+    expect(world.isWalkable(37, 17)).toBe(true)
     expect(world.floorAt(9, 22)).toBe('floor-trail')
     expect(world.floorAt(12, 30)).toBe(LOBBY_AMBIENT_CONFIG.meadowFloor)
     expect(world.floorAt(12, 18)).toBe('floor-road-h')
