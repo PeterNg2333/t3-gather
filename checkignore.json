@@ -87,6 +87,15 @@
                   "view": { "/": {} }
                 }
               },
+              "big-two": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "big-two.css": {},
+                  "model": { "/": {} },
+                  "session": { "/": {} },
+                  "view": { "/": {} }
+                }
+              },
               "water-balloon-arena": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
