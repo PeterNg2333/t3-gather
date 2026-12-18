@@ -59,8 +59,26 @@ const RuyiDrawButton = ({ label, disabled, showStickIcon, onClick }: RuyiDrawBut
       {showStickIcon && (
         <svg className="fortune-draw-icon" viewBox="0 0 28 32" aria-hidden="true">
           <g transform="translate(15 16) rotate(26)">
-            <rect x="-4" y="-14" width="8" height="28" rx="3" fill="#ebd09b" stroke="#7c471b" strokeWidth="1.1" />
-            <rect x="-4" y="-14" width="8" height="7" rx="3" fill="#d94932" stroke="#7c471b" strokeWidth="1" />
+            <rect
+              x="-4"
+              y="-14"
+              width="8"
+              height="28"
+              rx="3"
+              fill="#ebd09b"
+              stroke="#7c471b"
+              strokeWidth="1.1"
+            />
+            <rect
+              x="-4"
+              y="-14"
+              width="8"
+              height="7"
+              rx="3"
+              fill="#d94932"
+              stroke="#7c471b"
+              strokeWidth="1"
+            />
             <line x1="-3.5" y1="-5" x2="3.5" y2="-5" stroke="#a83220" strokeWidth="1.2" />
           </g>
         </svg>
@@ -99,7 +117,12 @@ const FortuneStage = ({
         />
       </button>
     </div>
-    <RuyiDrawButton label={buttonLabel} disabled={!canDraw} showStickIcon={showStickIcon} onClick={onDraw} />
+    <RuyiDrawButton
+      label={buttonLabel}
+      disabled={!canDraw}
+      showStickIcon={showStickIcon}
+      onClick={onDraw}
+    />
     <p className={warnNote ? 'fortune-cost-note is-warn' : 'fortune-cost-note'}>{note}</p>
   </div>
 )

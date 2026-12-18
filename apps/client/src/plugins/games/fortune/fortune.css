@@ -8,8 +8,7 @@
   color: #2a2320;
   font-family: 'Songti SC', 'Noto Serif TC', 'PingFang TC', 'STSong', serif;
   overflow: hidden;
-  background:
-    radial-gradient(90% 75% at 50% 44%, #fcf7ea 0%, #f5ecda 58%, #eadbc2 100%);
+  background: radial-gradient(90% 75% at 50% 44%, #fcf7ea 0%, #f5ecda 58%, #eadbc2 100%);
 }
 .fortune-bg-clouds {
   position: absolute;
@@ -122,7 +121,9 @@
   display: block;
   overflow: visible;
   transform-style: preserve-3d;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.28s ease;
   filter: drop-shadow(0 18px 26px rgba(72, 42, 16, 0.26));
 }
 .fortune-tube-btn:not(:disabled):hover .fortune-svg {
@@ -208,7 +209,9 @@
   border: none;
   background: transparent;
   filter: drop-shadow(0 8px 14px rgba(130, 26, 16, 0.28));
-  transition: transform 0.16s ease, filter 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    filter 0.16s ease;
 }
 .fortune-draw-plaque {
   position: absolute;
@@ -257,7 +260,13 @@
   border: 1px solid #dfd1b3;
   border-radius: 8px;
   background:
-    linear-gradient(135deg, rgba(194, 52, 34, 0.05) 0, transparent 24%, transparent 76%, rgba(194, 52, 34, 0.05) 100%),
+    linear-gradient(
+      135deg,
+      rgba(194, 52, 34, 0.05) 0,
+      transparent 24%,
+      transparent 76%,
+      rgba(194, 52, 34, 0.05) 100%
+    ),
     #fdfbf7;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.85) inset,
@@ -283,15 +292,21 @@
   font-size: 27px;
   font-weight: 800;
   transform: rotate(-5deg);
-  box-shadow: inset 0 0 0 2px #fdf6ec, 0 4px 10px rgba(194, 52, 34, 0.32);
+  box-shadow:
+    inset 0 0 0 2px #fdf6ec,
+    0 4px 10px rgba(194, 52, 34, 0.32);
 }
 .fortune-seal[data-tone='steady'] {
   background: #b9863a;
-  box-shadow: inset 0 0 0 2px #fdf6ec, 0 4px 10px rgba(185, 134, 58, 0.3);
+  box-shadow:
+    inset 0 0 0 2px #fdf6ec,
+    0 4px 10px rgba(185, 134, 58, 0.3);
 }
 .fortune-seal[data-tone='reminder'] {
   background: #5b7690;
-  box-shadow: inset 0 0 0 2px #fdf6ec, 0 4px 10px rgba(91, 118, 144, 0.3);
+  box-shadow:
+    inset 0 0 0 2px #fdf6ec,
+    0 4px 10px rgba(91, 118, 144, 0.3);
 }
 .fortune-level {
   font-size: 15px;
@@ -369,7 +384,9 @@
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  box-shadow: 0 0 0 2px #d4a546, 0 6px 14px rgba(169, 40, 26, 0.25);
+  box-shadow:
+    0 0 0 2px #d4a546,
+    0 6px 14px rgba(169, 40, 26, 0.25);
 }
 .fortune-again:not(:disabled):hover {
   filter: brightness(1.06);
@@ -431,13 +448,16 @@
     transform: translate(0, 0) rotate(0deg);
   }
   22% {
-    transform: translate(var(--stick-dx, 4px), var(--stick-hop, -22px)) rotate(var(--stick-tilt, 3deg));
+    transform: translate(var(--stick-dx, 4px), var(--stick-hop, -22px))
+      rotate(var(--stick-tilt, 3deg));
   }
   48% {
-    transform: translate(calc(var(--stick-dx, 4px) * -0.4), -3px) rotate(calc(var(--stick-tilt, 3deg) * -0.6));
+    transform: translate(calc(var(--stick-dx, 4px) * -0.4), -3px)
+      rotate(calc(var(--stick-tilt, 3deg) * -0.6));
   }
   74% {
-    transform: translate(calc(var(--stick-dx, 4px) * -0.85), calc(var(--stick-hop, -22px) * 0.65)) rotate(calc(var(--stick-tilt, 3deg) * -0.9));
+    transform: translate(calc(var(--stick-dx, 4px) * -0.85), calc(var(--stick-hop, -22px) * 0.65))
+      rotate(calc(var(--stick-tilt, 3deg) * -0.9));
   }
 }
 @keyframes winning-stick-rise {

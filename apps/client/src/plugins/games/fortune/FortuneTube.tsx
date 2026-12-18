@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { FortuneTubeDefs } from './FortuneTubeDefs.tsx'
 import type { FortuneTone } from './fortune.reducer.ts'
+import { BACK_STICKS, FRONT_STICKS, MID_STICKS, type StickSpec } from './fortune-sticks.catalog.ts'
 
 interface FortuneTubeProps {
   shaking?: boolean
@@ -8,44 +9,6 @@ interface FortuneTubeProps {
   revealSeal?: string
   revealTone?: FortuneTone
 }
-
-interface StickSpec {
-  x: number
-  baseY: number
-  angle: number
-  len: number
-  label: string
-  delay: number
-  dur: number
-  hop: number
-  dx: number
-  tilt: number
-  layer: 'back' | 'mid' | 'front'
-}
-
-const BACK_STICKS: readonly StickSpec[] = [
-  { x: 206, baseY: 300, angle: -12, len: 214, label: '', delay: 0.05, dur: 0.82, hop: 16, dx: 5, tilt: 3, layer: 'back' },
-  { x: 238, baseY: 298, angle: -4, len: 234, label: '', delay: 0.24, dur: 0.88, hop: 20, dx: -4, tilt: -2.6, layer: 'back' },
-  { x: 274, baseY: 296, angle: 1, len: 244, label: '', delay: 0.12, dur: 0.74, hop: 18, dx: 5, tilt: 2.4, layer: 'back' },
-  { x: 312, baseY: 297, angle: 6, len: 236, label: '', delay: 0.32, dur: 0.9, hop: 21, dx: -5, tilt: -3.2, layer: 'back' },
-  { x: 348, baseY: 300, angle: 11, len: 218, label: '', delay: 0.17, dur: 0.84, hop: 16, dx: -5, tilt: 2.8, layer: 'back' },
-]
-
-const MID_STICKS: readonly StickSpec[] = [
-  { x: 196, baseY: 306, angle: -14, len: 224, label: '甲子', delay: 0.14, dur: 0.85, hop: 21, dx: 6, tilt: 3.6, layer: 'mid' },
-  { x: 232, baseY: 304, angle: -6, len: 246, label: '丙寅', delay: 0.03, dur: 0.75, hop: 24, dx: -5, tilt: -3, layer: 'mid' },
-  { x: 278, baseY: 303, angle: 2, len: 254, label: '戊辰', delay: 0.27, dur: 0.89, hop: 26, dx: 4, tilt: 2.5, layer: 'mid' },
-  { x: 322, baseY: 304, angle: 7, len: 244, label: '庚午', delay: 0.09, dur: 0.79, hop: 23, dx: -6, tilt: -3.4, layer: 'mid' },
-  { x: 360, baseY: 307, angle: 14, len: 226, label: '壬申', delay: 0.29, dur: 0.92, hop: 20, dx: -5, tilt: 3.2, layer: 'mid' },
-]
-
-const FRONT_STICKS: readonly StickSpec[] = [
-  { x: 204, baseY: 312, angle: -11, len: 216, label: '甲子', delay: 0.08, dur: 0.8, hop: 22, dx: 5, tilt: 3.2, layer: 'front' },
-  { x: 238, baseY: 311, angle: -3, len: 238, label: '乙丑', delay: 0.24, dur: 0.72, hop: 26, dx: -5, tilt: -2.8, layer: 'front' },
-  { x: 272, baseY: 310, angle: 2, len: 248, label: '丁卯', delay: 0.04, dur: 0.87, hop: 25, dx: 4, tilt: 2.3, layer: 'front' },
-  { x: 308, baseY: 311, angle: -3, len: 236, label: '己巳', delay: 0.19, dur: 0.76, hop: 27, dx: -5, tilt: -3.1, layer: 'front' },
-  { x: 344, baseY: 312, angle: 9, len: 222, label: '癸酉', delay: 0.34, dur: 0.86, hop: 22, dx: 5, tilt: 3, layer: 'front' },
-]
 
 const stickCapFront = (tone: FortuneTone | undefined): string => {
   if (tone === 'steady') return 'url(#stickGoldFront)'
@@ -161,7 +124,7 @@ const Stick = ({ spec }: { spec: StickSpec }) => {
   )
 }
 
-const WinningStick = ({ seal, tone }: { seal: string; tone: FortuneTone }) => (
+const WinningStick = ({ seal, tone }: { seal: string; tone: FortuneTone }) =>
   <g transform="translate(280 302)">
     <g className="fortune-winning-stick">
       <ellipse cx="0" cy="-190" rx="38" ry="96" fill="url(#winningGlow)" />
@@ -179,9 +142,8 @@ const WinningStick = ({ seal, tone }: { seal: string; tone: FortuneTone }) => (
       </text>
     </g>
   </g>
-)
 
-const Tassel = () => (
+const Tassel = () =>
   <g transform="translate(364 378)">
     <g className="fortune-tassel">
       <ellipse cx="0" cy="6" rx="16" ry="9" fill="rgba(28, 10, 4, 0.36)" />
@@ -202,14 +164,13 @@ const Tassel = () => (
       </g>
     </g>
   </g>
-)
 
 const FortuneTube = ({
   shaking = false,
   revealing = false,
   revealSeal = '吉',
   revealTone = 'auspicious',
-}: FortuneTubeProps) => (
+}: FortuneTubeProps) =>
   <svg
     className="fortune-svg"
     viewBox="0 0 560 596"
@@ -331,7 +292,6 @@ const FortuneTube = ({
       <Tassel />
     </g>
   </svg>
-)
 
 export { FortuneTube }
 export default FortuneTube

@@ -6,7 +6,12 @@ import { useFortune, type Phase } from './fortune.hook.ts'
 import './fortune.css'
 
 const ParchmentClouds = () => (
-  <svg className="fortune-bg-clouds" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <svg
+    className="fortune-bg-clouds"
+    viewBox="0 0 1200 720"
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+  >
     <g fill="none" stroke="#DFD0B4" strokeWidth="2.2" strokeLinecap="round" opacity="0.65">
       <path d="M 900 220 c 22 -24 58 -22 72 4 c 24 -12 56 4 52 32 c 18 4 28 24 14 40 c -14 14 -102 16 -144 8 c -28 -6 -32 -36 -10 -50 c -8 -16 4 -34 16 -34 Z" />
       <path d="M 936 250 c 16 -14 42 -12 52 4 c 16 -8 36 4 32 22" />
@@ -34,7 +39,8 @@ const costNoteText = (options: {
   if (options.error) return options.error
   if (options.loading) return '讀取今日求籤紀錄中…'
   if (options.nextCost === 0) return ''
-  if (options.coins === null) return `本次需 ${options.nextCost} 金幣 · 請先開啟一次「QQ 農場」領取起始金幣`
+  if (options.coins === null)
+    return `本次需 ${options.nextCost} 金幣 · 請先開啟一次「QQ 農場」領取起始金幣`
   if (options.coins !== undefined && options.coins < options.nextCost) {
     return `金幣不足！本次需 ${options.nextCost} 金幣（目前 ${options.coins} 金幣）`
   }
@@ -61,7 +67,12 @@ const Fortune = (runtime: FortuneRuntime) => {
   return (
     <section className="fortune" aria-label="每日求籤">
       <ParchmentClouds />
-      <button type="button" className="fortune-exit" onClick={runtime.actions.exit} aria-label="回大廳">
+      <button
+        type="button"
+        className="fortune-exit"
+        onClick={runtime.actions.exit}
+        aria-label="回大廳"
+      >
         ← 大廳
       </button>
       <div className="fortune-hud">

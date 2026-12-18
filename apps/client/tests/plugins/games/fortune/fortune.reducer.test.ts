@@ -107,7 +107,11 @@ describe('fortune reducer', () => {
     expect(third.part.drawsToday).toBe(3)
     expect(third.stickIndex).not.toBe(second.stickIndex)
 
-    const nextDay = applyFortuneDraw(third.part, { uid: 'alice', now: day1 + 86_400_000, coins: null })
+    const nextDay = applyFortuneDraw(third.part, {
+      uid: 'alice',
+      now: day1 + 86_400_000,
+      coins: null,
+    })
     expect(nextDay.cost).toBe(0)
     expect(nextDay.part.drawsToday).toBe(1)
     expect(nextDay.part.utcDay).toBe('2026-12-19')
