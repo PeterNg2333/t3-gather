@@ -88,10 +88,17 @@ const applyFortuneDraw = (current: FortunePart | null, input: DrawInput): DrawOu
   }
 }
 
-const fortuneTone = (level: FortuneLevel): FortuneTone =>
-  level === '提醒' ? 'reminder' : level === '中吉' || level === '中平' ? 'steady' : 'auspicious'
+const fortuneTone = (level: FortuneLevel): FortuneTone => {
+  if (level === '提醒') return 'reminder'
+  if (level === '中吉' || level === '中平') return 'steady'
+  return 'auspicious'
+}
 
-const fortuneSeal = (tone: FortuneTone): string => (tone === 'reminder' ? '醒' : tone === 'steady' ? '平' : '吉')
+const fortuneSeal = (tone: FortuneTone): string => {
+  if (tone === 'reminder') return '醒'
+  if (tone === 'steady') return '平'
+  return '吉'
+}
 
 export {
   FORTUNE_DRAW_STEP_COINS,
