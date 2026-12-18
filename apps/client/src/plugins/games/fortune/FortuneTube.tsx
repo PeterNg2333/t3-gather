@@ -47,17 +47,29 @@ const FRONT_STICKS: readonly StickSpec[] = [
   { x: 344, baseY: 312, angle: 9, len: 222, label: '癸酉', delay: 0.34, dur: 0.86, hop: 22, dx: 5, tilt: 3, layer: 'front' },
 ]
 
-const stickCapFront = (tone: FortuneTone | undefined): string =>
-  tone === 'steady' ? 'url(#stickGoldFront)' : tone === 'reminder' ? 'url(#stickBlueFront)' : 'url(#stickRedFront)'
+const stickCapFront = (tone: FortuneTone | undefined): string => {
+  if (tone === 'steady') return 'url(#stickGoldFront)'
+  if (tone === 'reminder') return 'url(#stickBlueFront)'
+  return 'url(#stickRedFront)'
+}
 
-const stickCapSide = (tone: FortuneTone | undefined): string =>
-  tone === 'steady' ? '#7a5212' : tone === 'reminder' ? '#2c4258' : '#7b2016'
+const stickCapSide = (tone: FortuneTone | undefined): string => {
+  if (tone === 'steady') return '#7a5212'
+  if (tone === 'reminder') return '#2c4258'
+  return '#7b2016'
+}
+
+const STICK_LAYER: Record<StickSpec['layer'], { front: number; side: number; wood: string }> = {
+  back: { front: 14, side: 4.5, wood: 'url(#stickWoodBack)' },
+  mid: { front: 16, side: 5.5, wood: 'url(#stickWoodMid)' },
+  front: { front: 18, side: 6, wood: 'url(#stickWoodFront)' },
+}
 
 const Stick = ({ spec }: { spec: StickSpec }) => {
+  const layerSpec = STICK_LAYER[spec.layer]
   const isBack = spec.layer === 'back'
-  const isMid = spec.layer === 'mid'
-  const frontW = isBack ? 14 : isMid ? 16 : 18
-  const sideW = isBack ? 4.5 : isMid ? 5.5 : 6
+  const frontW = layerSpec.front
+  const sideW = layerSpec.side
   const totalH = spec.len + 74
   const half = frontW / 2
   const style = {
@@ -103,7 +115,7 @@ const Stick = ({ spec }: { spec: StickSpec }) => {
           width={frontW}
           height={totalH}
           rx={6}
-          fill={isBack ? 'url(#stickWoodBack)' : isMid ? 'url(#stickWoodMid)' : 'url(#stickWoodFront)'}
+          fill={STICK_LAYER[spec.layer].wood}
           stroke="#4a2810"
           strokeWidth={1.25}
         />
@@ -165,6 +177,29 @@ const WinningStick = ({ seal, tone }: { seal: string; tone: FortuneTone }) => (
       <text x="-2" y="-194" textAnchor="middle" className="fortune-winning-seal">
         {seal}
       </text>
+    </g>
+  </g>
+)
+
+const Tassel = () => (
+  <g transform="translate(364 378)">
+    <g className="fortune-tassel">
+      <ellipse cx="0" cy="6" rx="16" ry="9" fill="rgba(28, 10, 4, 0.36)" />
+      <path d="M -4 0 C -34 -12 -32 18 -6 6 Z" fill="none" stroke="#5b100d" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M -4 0 C -34 -12 -32 18 -6 6 Z" fill="none" stroke="url(#cordWrap3D)" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M 4 0 C 34 -12 32 18 6 6 Z" fill="none" stroke="#5b100d" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M 4 0 C 34 -12 32 18 6 6 Z" fill="none" stroke="url(#cordWrap3D)" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M -3 4 C -14 22 -14 38 -8 50" fill="none" stroke="#8d1e19" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M 3 4 C 14 22 14 38 8 50" fill="none" stroke="#b92a22" strokeWidth="4.5" strokeLinecap="round" />
+      <rect x="-8" y="-8" width="16" height="14" rx="6" fill="url(#cordWrap3D)" stroke="#4c100d" strokeWidth="1.4" />
+      <circle cx="0" cy="24" r="14" fill="url(#jadePendant)" stroke="#1d4d3a" strokeWidth="1.4" />
+      <ellipse cx="-4.5" cy="18" rx="4.2" ry="2.6" transform="rotate(-28 -4.5 18)" fill="rgba(255, 255, 255, 0.78)" />
+      <circle cx="0" cy="42" r="4.2" fill="url(#goldTrim)" stroke="#5c3d12" strokeWidth="1.2" />
+      <g stroke="#5b100d" strokeWidth="0.9">
+        <path d="M -3 46 L -14 114 Q -8 122 -2 114 L -1 46 Z" fill="url(#tasselStrand)" />
+        <path d="M -1 46 L -4 118 Q 1 125 6 117 L 2 46 Z" fill="url(#cordWrap3D)" />
+        <path d="M 2 46 L 6 115 Q 11 121 15 112 L 4 46 Z" fill="url(#tasselStrand)" />
+      </g>
     </g>
   </g>
 )
@@ -293,26 +328,7 @@ const FortuneTube = ({
       <path d="M 156 297 A 124 24 0 0 0 404 297" fill="none" stroke="rgba(255, 230, 188, 0.45)" strokeWidth="2.2" />
       <path d="M 224 316 L 222 325 M 334 316 L 336 325" stroke="#3f210d" strokeWidth="1.5" />
 
-      <g transform="translate(364 378)">
-        <g className="fortune-tassel">
-          <ellipse cx="0" cy="6" rx="16" ry="9" fill="rgba(28, 10, 4, 0.36)" />
-          <path d="M -4 0 C -34 -12 -32 18 -6 6 Z" fill="none" stroke="#5b100d" strokeWidth="6.5" strokeLinecap="round" />
-          <path d="M -4 0 C -34 -12 -32 18 -6 6 Z" fill="none" stroke="url(#cordWrap3D)" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M 4 0 C 34 -12 32 18 6 6 Z" fill="none" stroke="#5b100d" strokeWidth="6.5" strokeLinecap="round" />
-          <path d="M 4 0 C 34 -12 32 18 6 6 Z" fill="none" stroke="url(#cordWrap3D)" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M -3 4 C -14 22 -14 38 -8 50" fill="none" stroke="#8d1e19" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M 3 4 C 14 22 14 38 8 50" fill="none" stroke="#b92a22" strokeWidth="4.5" strokeLinecap="round" />
-          <rect x="-8" y="-8" width="16" height="14" rx="6" fill="url(#cordWrap3D)" stroke="#4c100d" strokeWidth="1.4" />
-          <circle cx="0" cy="24" r="14" fill="url(#jadePendant)" stroke="#1d4d3a" strokeWidth="1.4" />
-          <ellipse cx="-4.5" cy="18" rx="4.2" ry="2.6" transform="rotate(-28 -4.5 18)" fill="rgba(255, 255, 255, 0.78)" />
-          <circle cx="0" cy="42" r="4.2" fill="url(#goldTrim)" stroke="#5c3d12" strokeWidth="1.2" />
-          <g stroke="#5b100d" strokeWidth="0.9">
-            <path d="M -3 46 L -14 114 Q -8 122 -2 114 L -1 46 Z" fill="url(#tasselStrand)" />
-            <path d="M -1 46 L -4 118 Q 1 125 6 117 L 2 46 Z" fill="url(#cordWrap3D)" />
-            <path d="M 2 46 L 6 115 Q 11 121 15 112 L 4 46 Z" fill="url(#tasselStrand)" />
-          </g>
-        </g>
-      </g>
+      <Tassel />
     </g>
   </svg>
 )
