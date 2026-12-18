@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "fortune",
+  "ownerPaths": ["apps/client/src/plugins/games/fortune/"],
+  "userJourney": {
+    "entryPoint": "Sign in as a teammate and open the 每日求籤 game (via Settings -> Games, or the daily prompt that opens it automatically).",
+    "action": "Draw one free fortune stick, read the revealed card, then reload and reopen the game.",
+    "expectedObservation": "The first draw of the UTC day is free and shows a fortune card. After a reload the same card is restored and only the escalating paid re-draw remains."
+  },
+  "guardrails": {
+    "maxBounds": "Draws are capped at 10,000 per UTC day. The first draw is free; each later draw costs 100, 200, 300 coins drawn from the QQ Farm balance, and each player can only write their own fortune record.",
+    "legacySaveBehavior": "A player with no existing fortune record (for example a legacy save) starts from an empty state and still gets one free draw without needing a farm balance.",
+    "otherPlayersView": "Teammates each hold their own fortune record and never see another player's stick, and the panel stays inside the centered 16:9 frame.",
+    "viewportCheck": "The fortune panel keeps the tube, draw button, and card inside the frame with no horizontal scroll at 1280x800, 640x480, and 390x320."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/fortune.spec.ts",
+    "controlledFailureCase": "The free draw is available only once per day. After the first draw, the free-draw button is gone and only the paid re-draw (100 coins) remains, even after a reload.",
+    "snapshotAccounts": ["alice@example.com"],
+    "status": "in-sync",
+    "changeNote": "New daily fortune game with a first-free-then-escalating coin cost and a once-a-day auto-launch prompt feature."
+  }
+}
