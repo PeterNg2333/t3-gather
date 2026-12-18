@@ -4,6 +4,7 @@ import {
   DEFAULT_OPTIONS,
   HAND_SIZE,
   MAX_SEATS,
+  MIN_SEATS,
   POINT_LIMITS,
   TEXT_LIMITS,
 } from './constants.ts'
@@ -109,7 +110,7 @@ const pause = z.object({
 const game = z.object({
   no: points,
   phase: z.enum(['shuffle', 'deal', 'play', 'scoring', 'done']),
-  players: z.array(gamePlayer).check(z.length(MAX_SEATS)),
+  players: z.array(gamePlayer).check(z.minLength(MIN_SEATS), z.maxLength(MAX_SEATS)),
   deck: z.array(deckCard).check(z.maxLength(DECK_SIZE)),
   shuffleTurn: z.int().check(z.gte(0), z.lte(MAX_SEATS)),
   keys: z.record(z.string(), cipher),

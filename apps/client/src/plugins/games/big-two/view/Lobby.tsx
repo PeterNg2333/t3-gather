@@ -3,6 +3,7 @@ import {
   DEFAULT_OPTIONS,
   DEFAULT_POINT_VALUE,
   MAX_SEATS,
+  MIN_SEATS,
 } from '@/plugins/games/big-two/model/constants.ts'
 import { isActive, seatedCount } from '@/plugins/games/big-two/model/table.reducer.ts'
 import type { TableSlot } from './big-two.hooks.ts'
@@ -151,7 +152,9 @@ const Lobby = ({
       <header className="big-two-heading">
         <div>
           <h3>鋤大Dee</h3>
-          <p className="big-two-hint">用農場金幣嚟玩，每張枱最多 {MAX_SEATS} 人。</p>
+          <p className="big-two-hint">
+            用農場金幣嚟玩，每張枱 {MIN_SEATS} 至 {MAX_SEATS} 人。
+          </p>
         </div>
         <p className="big-two-coins" role="status">
           {coinStatusLabel(coins)}

@@ -1,7 +1,15 @@
+import { DIAMOND3 } from './cards.catalog.ts'
 import { DECK_SIZE, HAND_SIZE, MAX_SEATS, TIMING } from './constants.ts'
-import { PLAIN_DECK, applyKey, decodeCard, isPermutation, unlockKey } from './deck-lock.helper.ts'
+import {
+  PLAIN_DECK,
+  applyKey,
+  decodeCard,
+  isPermutation,
+  keyFromText,
+  unlockKey,
+} from './deck-lock.helper.ts'
 import { playerIndex } from './rules.helper.ts'
-import { StaleActionError, type Actor } from './table.reducer.ts'
+import { StaleActionError, withLog, type Actor } from './table.reducer.ts'
 import type { Game, TableState } from './table.dto.ts'
 
 type CryptoStep = 'shuffle' | 'unlock' | 'declare' | 'reveal'
@@ -14,18 +22,22 @@ interface OwnCard {
 const ownPositions = (index: number) =>
   Array.from({ length: HAND_SIZE }, (_, offset) => index * HAND_SIZE + offset)
 
+const dealtCount = (game: Game) => game.players.length * HAND_SIZE
+
 const positionsToUnlock = (game: Game, uid: string): number[] => {
   const index = playerIndex(game, uid)
   if (index < 0) return []
   const own = new Set(ownPositions(index))
+  const dealt = dealtCount(game)
   return game.deck.flatMap((card, position) =>
-    !own.has(position) && card.locks.includes(uid) ? [position] : [],
+    position < dealt && !own.has(position) && card.locks.includes(uid) ? [position] : [],
   )
 }
 
 const locksDone = (game: Game) =>
   game.deck.length === DECK_SIZE &&
   game.deck.every((card, position) => {
+    if (position >= dealtCount(game)) return true
     const owner = game.players[Math.floor(position / HAND_SIZE)]
     return card.locks.length === 1 && card.locks[0] === owner.uid
   })
@@ -81,7 +93,7 @@ const shuffleDeck = (
     locks: [...game.deck[from].locks, actor.uid],
   }))
   const shuffleTurn = game.shuffleTurn + 1
-  const phase = shuffleTurn === MAX_SEATS ? 'deal' : 'shuffle'
+  const phase = shuffleTurn === game.players.length ? 'deal' : 'shuffle'
   return {
     ...table,
     game: {
@@ -130,6 +142,17 @@ const unlockCards = (table: TableState, actor: Actor, key: bigint): TableState =
   return afterDeal(table, next, actor.now)
 }
 
+const leadWithoutDiamond3 = (table: TableState, game: Game, now: number): TableState => {
+  if (game.players.length === MAX_SEATS) throw new Error('派牌冇階磚3（♦3）。')
+  const winner = table.lastWinner ? playerIndex(game, table.lastWinner) : -1
+  const leader = winner >= 0 ? winner : 0
+  const name = table.seats[game.players[leader].seat]?.name ?? '有位玩家'
+  return withLog(
+    startPlay(table, { ...game, mustIncludeDiamond3: false }, leader, now),
+    `冇人攞到階磚3（♦3），由 ${name} 行頭，第一手出乜都得。`,
+  )
+}
+
 const declareDiamond3 = (table: TableState, actor: Actor, holds: boolean): TableState => {
   const game = table.game
   if (!game || game.phase !== 'deal' || !game.mustIncludeDiamond3) throw new StaleActionError()
@@ -137,11 +160,11 @@ const declareDiamond3 = (table: TableState, actor: Actor, holds: boolean): Table
     throw new StaleActionError()
   }
   const declared = { ...game.diamond3Declared, [actor.uid]: holds }
-  if (Object.keys(declared).length < MAX_SEATS) {
+  if (Object.keys(declared).length < game.players.length) {
     return { ...table, game: { ...game, diamond3Declared: declared }, updatedAt: actor.now }
   }
   const holder = game.players.find((player) => declared[player.uid])?.uid
-  if (!holder) throw new Error('派牌冇階磚3（♦3）。')
+  if (!holder) return leadWithoutDiamond3(table, { ...game, diamond3Declared: declared }, actor.now)
   return startPlay(
     table,
     { ...game, diamond3Declared: declared, diamond3Holder: holder },
@@ -179,6 +202,25 @@ const readHand = (table: TableState | null, uid: string, key: bigint): OwnCard[]
   }
 }
 
+const falseDeclaration = (game: Game): string | null => {
+  for (const [uid, holds] of Object.entries(game.diamond3Declared)) {
+    const index = playerIndex(game, uid)
+    const keyText = game.keys[uid]
+    const key = keyText ? keyFromText(keyText) : null
+    if (index < 0 || !key) return uid
+    const inverse = unlockKey(key)
+    try {
+      const hasDiamond3 = ownPositions(index).some(
+        (position) => decodeCard(applyKey(game.deck[position].c, inverse)) === DIAMOND3,
+      )
+      if (hasDiamond3 !== holds) return uid
+    } catch {
+      return uid
+    }
+  }
+  return null
+}
+
 const initialDeck = () => PLAIN_DECK.map((cipher) => ({ c: cipher, locks: [] as string[] }))
 
 const diamond3Required = (table: TableState) =>
@@ -187,6 +229,7 @@ const diamond3Required = (table: TableState) =>
 export {
   declareDiamond3,
   diamond3Required,
+  falseDeclaration,
   initialDeck,
   locksDone,
   ownPositions,
