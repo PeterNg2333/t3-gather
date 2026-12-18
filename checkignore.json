@@ -117,6 +117,20 @@
                   "view": { "/": {} }
                 }
               },
+              "hk-tycoon": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "hk-tycoon.css": {},
+                  "model": { "/": {} },
+                  "session": { "/": {} },
+                  "scene": { "/": {} },
+                  "overlay": { "/": {} },
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  }
+                }
+              },
               "qq-farm": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
