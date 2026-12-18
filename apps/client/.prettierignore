@@ -1,4 +1,5 @@
 dist
 test-results
 playwright-report
+flakiness-report
 src/plugins/games/fortune/FortuneTube.tsx
