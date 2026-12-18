@@ -46,7 +46,7 @@ const fortuneDailyFeature = defineFeature({
       }
       prompted = true
       writePromptDay(uid, today)
-      ctx.host.launchGame('fortune', 'daily')
+      ctx.host.toast('🎋 今日求籤已就緒，到大廳「求籤」入口抽一支籤吧！', { tone: 'info' })
     }
 
     const stopSession = ctx.session.subscribe(openToday)

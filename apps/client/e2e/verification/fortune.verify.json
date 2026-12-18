@@ -3,7 +3,7 @@
   "featureId": "fortune",
   "ownerPaths": ["apps/client/src/plugins/games/fortune/"],
   "userJourney": {
-    "entryPoint": "Sign in as a teammate and open the 每日求籤 game (via Settings -> Games, or the daily prompt that opens it automatically).",
+    "entryPoint": "Sign in as a teammate and open the 每日求籤 game from Settings -> Games or the lobby 求籤 portal (a daily toast hints that it is ready instead of auto-opening).",
     "action": "Draw one free fortune stick, read the revealed card, then reload and reopen the game.",
     "expectedObservation": "The first draw of the UTC day is free and shows a fortune card. After a reload the same card is restored and only the escalating paid re-draw remains."
   },
