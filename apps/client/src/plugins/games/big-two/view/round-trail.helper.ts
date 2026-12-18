@@ -1,4 +1,3 @@
-import { MAX_SEATS } from '@/plugins/games/big-two/model/constants.ts'
 import type { Game } from '@/plugins/games/big-two/model/table.dto.ts'
 
 type TrailEntry = { kind: 'play'; cards: number[] } | { kind: 'pass' }
@@ -15,7 +14,7 @@ const roundTrail = (game: Game | null): ReadonlyMap<string, TrailEntry> => {
     }
     passes += 1
     trail.set(record.uid, { kind: 'pass' })
-    if (passes >= MAX_SEATS - 1) {
+    if (passes >= game.players.length - 1) {
       passes = 0
       trail.clear()
     }

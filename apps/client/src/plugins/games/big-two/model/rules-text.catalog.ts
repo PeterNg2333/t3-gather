@@ -1,4 +1,4 @@
-import { POINT_LIMITS, TIMING } from './constants.ts'
+import { MAX_SEATS, MIN_SEATS, POINT_LIMITS, TIMING } from './constants.ts'
 import { coverPoints, multiplierFor } from './scoring.helper.ts'
 import type { BigTwoOptions } from './table.dto.ts'
 
@@ -139,9 +139,10 @@ const buildRulesSections = (
       id: 'flow',
       title: '點樣玩',
       lines: [
-        '四個人每人 13 張牌。邊個最快出晒手上啲牌就贏。',
+        `${MIN_SEATS} 至 ${MAX_SEATS} 個人玩，每人 13 張牌。邊個最快出晒手上啲牌就贏。`,
+        '唔夠四個人嘅話，派剩嘅牌會蓋住唔用。如果冇人攞到階磚3（♦3），就由上局贏家或者 1 號位玩家行頭，第一手出乜都得。',
         '輪到你，就要出同樣張數（1、2、3 或 5 張）而且更大嘅牌，或者叫 Pass。',
-        '連續三家 Pass，呢輪就完。最後出牌嗰家話事，出乜牌型都得。話事嗰陣唔可以 Pass。',
+        '其他玩家全部連續 Pass，呢輪就完。最後出牌嗰家話事，出乜牌型都得。話事嗰陣唔可以 Pass。',
         '有玩家得返 1 張牌，佢個位會顯示 Last Card，牌局照玩。',
         ...optionNote(options),
       ],

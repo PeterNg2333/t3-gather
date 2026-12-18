@@ -1,8 +1,9 @@
 import { classify } from './combo.helper.ts'
-import { DECK_SIZE, HAND_SIZE, MAX_SEATS, TEXT_LIMITS, TIMING } from './constants.ts'
+import { DECK_SIZE, HAND_SIZE, TEXT_LIMITS, TIMING } from './constants.ts'
 import {
   declareDiamond3,
   diamond3Required,
+  falseDeclaration,
   initialDeck,
   locksDone,
   ownPositions,
@@ -20,23 +21,15 @@ import { coverCoins, scoreGame } from './scoring.helper.ts'
 import { StaleActionError, isActive, startIssue, withLog, type Actor } from './table.reducer.ts'
 import type { Game, GameResult, TableState } from './table.dto.ts'
 
-const opponentIndexes = (index: number) =>
-  Array.from({ length: MAX_SEATS }, (_, at) => at).filter((at) => at !== index)
-
 const startGame = (table: TableState | null, actor: Actor): TableState => {
   if (!isActive(table)) throw new Error('呢張枱已經散咗。')
   if (table.hostUid !== actor.uid) throw new Error('只有枱主先可以開局。')
   const issue = startIssue(table, actor.now)
   if (issue) throw new Error(issue)
-  if (table.seats.some((seat) => seat === null)) throw new StaleActionError()
-  const seats = table.seats
-  const stacksBefore = seats.map((seat) => seat?.stack ?? 0)
-  const players = seats.map((seat, index) => ({
-    uid: seat?.uid ?? '',
-    seat: index,
-    cardCount: HAND_SIZE,
-    autoMoves: 0,
-  }))
+  const stacksBefore = table.seats.map((seat) => seat?.stack ?? 0)
+  const players = table.seats.flatMap((seat, index) =>
+    seat ? [{ uid: seat.uid, seat: index, cardCount: HAND_SIZE, autoMoves: 0 }] : [],
+  )
   const no = table.gameNo + 1
   const game: Game = {
     no,
@@ -183,7 +176,7 @@ const passTurn = (table: TableState, actor: Actor, auto = false): TableState => 
   const passedThisRound = game.passedThisRound.includes(actor.uid)
     ? game.passedThisRound
     : [...game.passedThisRound, actor.uid]
-  if (passesInRow >= MAX_SEATS - 1 && game.topPlay) {
+  if (passesInRow >= game.players.length - 1 && game.topPlay) {
     const leader = playerIndex(game, game.topPlay.uid)
     return {
       ...table,
@@ -287,7 +280,7 @@ const verifyPlays = (game: Game): string | null => {
     const offender = verifyPlay(game, play)
     if (offender) return offender
   }
-  return null
+  return falseDeclaration(game)
 }
 
 const settleSeats = (table: TableState, game: Game): TableState['seats'] =>
@@ -380,7 +373,6 @@ export {
   expireCrypto,
   locksDone,
   minStackFor,
-  opponentIndexes,
   ownPositions,
   passTurn,
   pendingStep,

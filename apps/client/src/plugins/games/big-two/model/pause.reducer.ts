@@ -1,5 +1,5 @@
 import { cancelVoid } from './game.reducer.ts'
-import { TIMING } from './constants.ts'
+import { MAX_SEATS, TIMING } from './constants.ts'
 import {
   StaleActionError,
   hasOpenGame,
@@ -93,7 +93,7 @@ const endRoomOnTimeout = (table: TableState | null, actor: Actor): TableState =>
   const ended: TableState = {
     ...cancelled,
     hostUid: null,
-    seats: Array.from({ length: 4 }, () => null),
+    seats: Array.from({ length: MAX_SEATS }, () => null),
     unclaimed: mergeUnclaimed(cancelled.unclaimed, additions),
     game: null,
     pause: null,
