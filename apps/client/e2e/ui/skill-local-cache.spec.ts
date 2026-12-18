@@ -13,12 +13,12 @@ import {
 
 const waitForSavedSkill = async (page: Page, name: string): Promise<void> => {
   await page.bringToFront()
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Arena', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Your skill' }).getByRole('heading')).toContainText(
-    name,
+  const effects = page.getByRole('button', { name: 'Effect shortcuts', exact: true })
+  await effects.click()
+  await expect(page.getByRole('button', { name: /^4 Skill/ })).toHaveAccessibleDescription(
+    new RegExp(name),
   )
-  await page.getByRole('button', { name: 'Close Arena', exact: true }).click()
+  await effects.click()
 }
 
 const expectArenaPair = async (caster: Page, recipient: Page): Promise<void> => {

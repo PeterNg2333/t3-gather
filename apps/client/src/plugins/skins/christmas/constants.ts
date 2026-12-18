@@ -1,7 +1,7 @@
 const CHRISTMAS_SKIN_CONFIG = {
   id: 'christmas',
   name: 'Snowy 777 Christmas',
-  availableUntil: '2027-01-01T00:00:00+08:00',
+  availableUntil: '2026-12-28T00:00:00+08:00',
   tileSize: 32,
   zoom: 1.5,
   background: '#dcebf5' as const,

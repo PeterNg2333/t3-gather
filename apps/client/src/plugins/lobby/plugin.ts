@@ -37,6 +37,7 @@ const lobbyPlugin = defineFeature({
       order: 26,
       label: 'Arena',
       icon: Swords,
+      showInDock: false,
       Component: () => createElement(ArenaPanel, { lobby, skills }),
     })
     ctx.slots.register('sidebar', {
@@ -70,6 +71,7 @@ const lobbyPlugin = defineFeature({
       order: 25,
       label: 'Scene artwork',
       icon: Image,
+      showInDock: false,
       Component: () => createElement(SceneObjectsPanel, { ctx, lobby }),
     })
     return () => {
