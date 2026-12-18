@@ -1,4 +1,11 @@
-import { DEFAULT_OPTIONS, MAX_SEATS, POINT_LIMITS, TEXT_LIMITS, TIMING } from './constants.ts'
+import {
+  DEFAULT_OPTIONS,
+  MAX_SEATS,
+  MIN_SEATS,
+  POINT_LIMITS,
+  TEXT_LIMITS,
+  TIMING,
+} from './constants.ts'
 import { buyInRange, coverCoins } from './scoring.helper.ts'
 import type { GamePhase, Seat, TableState, UnclaimedEntry } from './table.dto.ts'
 
@@ -94,6 +101,7 @@ const sitDown = (
 ): TableState => {
   if (!isActive(table)) throw new Error('開咗枱先可以坐低。')
   if (table.pause) throw new Error('牌局暫停緊，等陣先坐低。')
+  if (hasOpenGame(table)) throw new Error('呢局玩緊，等完咗先坐低。')
   const { min, max } = buyInRange(table.pointValue, table.options)
   if (!Number.isInteger(options.buyIn) || options.buyIn < min || options.buyIn > max) {
     throw new Error(`買入要 ${min} 至 ${max} 金幣。`)
@@ -217,8 +225,8 @@ const collectUnclaimed = (table: TableState | null, actor: Actor) => {
 const startIssue = (table: TableState, now: number): string | null => {
   if (!isActive(table)) return '呢張枱已經散咗。'
   if (table.pause) return '牌局暫停緊。'
-  if (seatedCount(table) < MAX_SEATS) {
-    return `等緊玩家（${seatedCount(table)}/${MAX_SEATS}）。`
+  if (seatedCount(table) < MIN_SEATS) {
+    return `等緊玩家（${seatedCount(table)}/${MAX_SEATS}，最少 ${MIN_SEATS} 人）。`
   }
   const min = coverCoins(table.pointValue, table.options)
   const short = table.seats.find((seat) => seat && seat.stack < min)

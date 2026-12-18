@@ -252,9 +252,9 @@ describe('big two hidden deal', { timeout: 20_000 }, () => {
 })
 
 describe('big two game flow', { timeout: 20_000 }, () => {
-  it('refuses to start with fewer than four players or a short stack', () => {
-    const three = seatedTable({ alice: 5_200, bob: 5_200, cara: 5_200 }, 1_000)
-    expect(() => startGame(three, actor('alice'))).toThrow(/等緊玩家/)
+  it('refuses to start with fewer than two players or a short stack', () => {
+    const one = seatedTable({ alice: 5_200 }, 1_000)
+    expect(() => startGame(one, actor('alice'))).toThrow(/等緊玩家/)
     const table = seatedTable({ alice: 5_200, bob: 5_200, cara: 5_200, dan: 5_200 }, 1_000)
     const short: TableState = {
       ...table,

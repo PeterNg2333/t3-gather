@@ -153,9 +153,9 @@ describe('big two room rules', () => {
     expect(ended.unclaimed).toEqual([{ uid: 'a', name: 'A', amount: 1_220 }])
   })
 
-  it('blocks starting until four players are seated with at least cover coins', () => {
+  it('blocks starting until two players are seated with at least cover coins', () => {
     let table = open(10)
-    expect(startIssue(table, 1_000)).toMatch(/等緊玩家（0\/4）/)
+    expect(startIssue(table, 1_000)).toMatch(/等緊玩家（0\/4，最少 2 人）/)
     const stacks = [520, 520, 519, 520]
     stacks.forEach((stack, seat) => {
       table = sitDown(table, { seat, buyIn: 520 }, actor(`p${seat}`))

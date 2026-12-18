@@ -1,6 +1,7 @@
 const BIG_TWO_PLUGIN_ID = 'big-two'
 const TABLE_IDS = ['table-1', 'table-2', 'table-3', 'table-4', 'table-5', 'table-6'] as const
 const MAX_SEATS = 4
+const MIN_SEATS = 2
 const HAND_SIZE = 13
 const DECK_SIZE = 52
 const POINT_LIMITS = { min: 1, max: 1_000 } as const
@@ -55,6 +56,7 @@ export {
   HAND_SIZE,
   KEY_STORAGE_PREFIX,
   MAX_SEATS,
+  MIN_SEATS,
   POINT_LIMITS,
   POINT_PRESETS,
   ROOM_DOC,

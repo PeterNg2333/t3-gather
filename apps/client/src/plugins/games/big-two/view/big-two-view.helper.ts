@@ -1,4 +1,9 @@
-import { BUY_IN_MULTIPLIER, MAX_SEATS, TIMING } from '@/plugins/games/big-two/model/constants.ts'
+import {
+  BUY_IN_MULTIPLIER,
+  MAX_SEATS,
+  MIN_SEATS,
+  TIMING,
+} from '@/plugins/games/big-two/model/constants.ts'
 import { hasOpenGame, isActive, startIssue } from '@/plugins/games/big-two/model/table.reducer.ts'
 import { buyInRange } from '@/plugins/games/big-two/model/scoring.helper.ts'
 import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
@@ -53,7 +58,9 @@ const statusLine = (table: TableState): string => {
   const game = table.game
   if (!game) {
     const count = table.seats.filter((seat) => seat !== null).length
-    return count < MAX_SEATS ? `等緊玩家（${count}/${MAX_SEATS}）。` : '齊人，可以開局。'
+    return count < MIN_SEATS
+      ? `等緊玩家（${count}/${MAX_SEATS}，最少 ${MIN_SEATS} 人）。`
+      : `${count} 人，可以開局。`
   }
   switch (game.phase) {
     case 'shuffle':

@@ -28,15 +28,16 @@ const seatResult = (game: Game | null, uid: string): GameResult | undefined =>
 
 const seatView = (table: TableState, seat: Seat, index: number) => {
   const game = table.game
-  const player = game?.players.find((entry) => entry.seat === index)
+  const at = game ? game.players.findIndex((entry) => entry.seat === index) : -1
+  const player = at >= 0 ? game?.players[at] : undefined
   const active = gameActive(game)
   return {
     player,
     active,
-    acting: gamePlaying(game) && game?.toAct === index,
+    acting: at >= 0 && gamePlaying(game) && game?.toAct === at,
     dropped: table.pause?.dropped.includes(seat.uid) ?? false,
     lastCard: active && player?.cardCount === 1,
-    leader: gamePlaying(game) && game?.leader === index,
+    leader: at >= 0 && gamePlaying(game) && game?.leader === at,
     result: seatResult(game, seat.uid),
   }
 }
