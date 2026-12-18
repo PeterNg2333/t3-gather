@@ -75,7 +75,9 @@ const applyFortuneDraw = (current: FortunePart | null, input: DrawInput): DrawOu
       throw new Error('請先進入一次「QQ 農場」領取起始金幣後，即可使用金幣加抽。')
     }
     if (input.coins < cost) {
-      throw new Error(`金幣不足！第 ${drawsToday + 1} 次求籤需要 ${cost} 金幣，目前餘額 ${input.coins} 金幣。`)
+      throw new Error(
+        `金幣不足！第 ${drawsToday + 1} 次求籤需要 ${cost} 金幣，目前餘額 ${input.coins} 金幣。`,
+      )
     }
   }
   const seed = `${input.uid}:${utcDay}:${drawsToday}:${input.now}:${current?.stickIndex ?? -1}`

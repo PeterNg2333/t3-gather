@@ -108,7 +108,11 @@ const commitFortuneDraw = async (
   try {
     return await runDrawTransaction(room, myPartKey, uid, fallbackIndex, requireTokens)
   } catch (failure) {
-    if (!requireTokens && failure instanceof Error && failure.message.includes('token balance was not read')) {
+    if (
+      !requireTokens &&
+      failure instanceof Error &&
+      failure.message.includes('token balance was not read')
+    ) {
       return runDrawTransaction(room, myPartKey, uid, fallbackIndex, true)
     }
     throw failure
@@ -122,7 +126,10 @@ const resetFortunePart = async (
 ): Promise<void> => {
   await room.transact([myPartKey], (view) => ({
     parts: new Map([
-      [myPartKey, { utcDay: '', drawsToday: 0, stickIndex: view.part(myPartKey)?.stickIndex ?? stickIndex }],
+      [
+        myPartKey,
+        { utcDay: '', drawsToday: 0, stickIndex: view.part(myPartKey)?.stickIndex ?? stickIndex },
+      ],
     ]),
   }))
 }
@@ -217,13 +224,22 @@ const useFortune = (runtime: FortuneRuntime): FortuneHookResult => {
   const [muted, setMuted] = useState<boolean>(readMuted)
   const audioRef = useRef<AudioContext | null>(null)
 
-  const { part, coins } = useFortuneRealtime(room, tokens, myPartKey, utcDay, setStickIndex, setPhase, setError)
+  const { part, coins } = useFortuneRealtime(
+    room,
+    tokens,
+    myPartKey,
+    utcDay,
+    setStickIndex,
+    setPhase,
+    setError,
+  )
   useStageTimers(phase, setPhase)
 
   const drawsToday = part ? drawsOnDay(part, utcDay) : 0
   const nextCost = drawCostForCount(drawsToday)
   const loading = part === undefined
-  const insufficientCoins = nextCost > 0 && coins !== undefined && (coins === null || coins < nextCost)
+  const insufficientCoins =
+    nextCost > 0 && coins !== undefined && (coins === null || coins < nextCost)
   const canDraw = phase === 'draw' && !loading && !busy && !insufficientCoins
 
   const startDraw = async (): Promise<void> => {
