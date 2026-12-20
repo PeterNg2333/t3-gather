@@ -169,15 +169,6 @@ interface LobbyEntity {
   gameActivity?: { gameId: string; description: string }
   arena?: { hp: number; maxHp: number }
   arenaFrame?: ArenaFrame
-  deskSign?: { emoji: string; text: string }
-  hasCrown?: boolean
-}
-
-interface FootVoteOverlay {
-  optionA: string
-  optionB: string
-  countA: number
-  countB: number
 }
 
 interface ProjectileLaunch {
@@ -232,7 +223,6 @@ export type {
   AvatarImageMetadata,
   AvatarVisual,
   DirectionInputContract,
-  FootVoteOverlay,
   FxAim,
   FxPlayOptions,
   LoadManifestOptions,
