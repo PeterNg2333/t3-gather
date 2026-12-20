@@ -2,7 +2,6 @@ import Phaser from 'phaser'
 import { AssetLoader } from '@/engine/asset-loader.ts'
 import { AvatarService } from '@/engine/avatar.ts'
 import type {
-  FootVoteOverlay,
   FxPlayOptions,
   LobbyEntity,
   LobbySceneConfig,
@@ -66,8 +65,6 @@ class LobbyScene extends Phaser.Scene {
 
   private layers: LobbyLayers | null = null
   private latestEntities: readonly LobbyEntity[] = []
-  private pendingFootVoteZones: FootVoteOverlay | null = null
-  private pendingPortalBadges: Readonly<Record<string, string>> = {}
   private isShutdown = false
 
   constructor(
@@ -122,12 +119,6 @@ class LobbyScene extends Phaser.Scene {
     }
 
     this.applyThemeVisuals(this.layers)
-    if (this.pendingFootVoteZones) {
-      this.layers.decor.setFootVoteZones(this.pendingFootVoteZones)
-    }
-    if (Object.keys(this.pendingPortalBadges).length > 0) {
-      this.layers.decor.setPortalBadges(this.pendingPortalBadges)
-    }
     this.layers.entities.sync(this.latestEntities, this.activeNamespace)
 
     this.input.on(LOBBY_SCENE_CONFIG.events.pointerDown, this.handlePointerDown)
@@ -194,24 +185,6 @@ class LobbyScene extends Phaser.Scene {
 
   playReaction(entityId: string, kind: ProjectileKind): void {
     this.layers?.reactions.play(entityId, kind, this.layers.entities.spriteOf(entityId))
-  }
-
-  playConfetti(point: TilePoint): void {
-    this.layers?.reactions.playConfetti(point)
-  }
-
-  playFloatingBadge(entityId: string, text: string, color?: string): void {
-    this.layers?.entities.playFloatingBadge(entityId, text, color)
-  }
-
-  setFootVoteZones(active: FootVoteOverlay | null): void {
-    this.pendingFootVoteZones = active
-    this.layers?.decor.setFootVoteZones(active)
-  }
-
-  setPortalBadges(badges: Readonly<Record<string, string>>): void {
-    this.pendingPortalBadges = badges
-    this.layers?.decor.setPortalBadges(badges)
   }
 
   showDamage(entityId: string, label: CombatLabel, reduced: boolean): void {

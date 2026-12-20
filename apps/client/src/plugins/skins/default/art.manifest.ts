@@ -60,13 +60,13 @@ const HD_OBJECT_KEYS = [
   'treehouse',
   'picnic-blanket',
   'slot-farm-barn',
+  'slot-fortune-shrine',
+  'slot-hk-tycoon',
   'slot-holdem-tavern',
   'slot-water-balloon',
   'cottage-wood',
   'cottage-mushroom',
-  'cottage-tomato',
   'warp-signpost',
-  'ship-it-bell',
 ] as const
 const PIXEL_OBJECT_KEYS = [
   'desk-plain',

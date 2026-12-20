@@ -1,17 +1,9 @@
 import type { MoveDirection } from '@/engine/movement.helper.ts'
-import type { MapObject, ProjectileLaunch, TilePoint } from '@/engine/types.ts'
+import type { ProjectileLaunch } from '@/engine/types.ts'
 import type { InterestChange } from '@/engine/interest.helper.ts'
 import { World } from '@/engine/world.ts'
-import type {
-  Dispose,
-  GridPosition,
-  KernelContext,
-  ProjectileKind,
-  SessionPort,
-} from '@/kernel/sdk.ts'
-import { KUDOS_BADGES } from '@/shared/data/office.dto.ts'
+import type { GridPosition, ProjectileKind, SessionPort } from '@/kernel/sdk.ts'
 import type { LobbyLayout } from '@/shared/lobby/layout.dto.ts'
-import { LOBBY_CONFIG } from './constants.ts'
 import {
   NEARSHORE_ICE_LAYOUT,
   initialSnapshot,
@@ -20,105 +12,26 @@ import {
   spawnFor,
 } from './lobby.helper.ts'
 import { applyProjectileHit, enterLobbyPortal } from './lobby-interaction.helper.ts'
-import { syncLobbyOfficeVisuals, type OfficeVisualState } from './lobby-office.helper.ts'
 import { LobbyNavigation } from './navigation.service.ts'
-import type { ArenaControls, LobbyRenderer, LobbyState, SkillArena, SkillViewer } from './types.ts'
+import type { ArenaControls, LobbyState, SkillArena, SkillViewer } from './types.ts'
 import { bindingMatchesObject, collisionBlocksTile } from '@/shared/lobby/object-presets.catalog.ts'
 import type { ObjectPresetBinding } from '@/shared/lobby/object-interaction.dto.ts'
 
 import { LobbyRegisteredInteractionService } from './lobby-registered-interaction.service.ts'
 import { DEFAULT_LAYOUT } from './lobby-core.service.ts'
 
-const SHIP_IT_BELL_TILE: TilePoint = { x: 26, y: 14 }
-
 class LobbyService
   extends LobbyRegisteredInteractionService
   implements LobbyState, ArenaControls, SkillViewer, SkillArena
 {
-  private readonly office: OfficeVisualState = {
-    stopOffice: () => {},
-    snapshot: null,
-    activePollId: null,
-    lastFootVoteEmitKey: null,
-    lastFootVoteZoneKey: null,
-    lastFootVoteTally: { countA: 0, countB: 0 },
-    lastVoterSides: new Map(),
-    lastPortalBadge: null,
-  }
-
-  constructor(ctx: KernelContext) {
-    super(ctx)
-    this.stops.push(
-      ctx.events.on('office:bell-rung', ({ ringerUid, message }) => {
-        if (!this.paused) this.renderer?.confetti?.(SHIP_IT_BELL_TILE)
-        const now = this.session?.presence.now() ?? Date.now()
-        const trimmed = message.trim()
-        this.entities.bubbles.set(ringerUid, {
-          text: trimmed ? `🔔 ${trimmed}` : 'Shipped! 🔔',
-          until: now + LOBBY_CONFIG.bubbleMs,
-        })
-      }),
-      ctx.events.on('office:kudos-received', ({ toUid, badge }) => {
-        if (this.paused) return
-        const badgeEmoji = KUDOS_BADGES.find((item) => item.id === badge)?.emoji ?? badge
-        this.renderer?.floatingBadge?.(toUid, badgeEmoji, '#fbbf24')
-      }),
-    )
-    this.followOffice(this.session)
-  }
-
-  override attach(renderer: LobbyRenderer): Dispose {
-    const detach = super.attach(renderer)
-    this.office.lastFootVoteZoneKey = null
-    if (this.office.lastPortalBadge) {
-      renderer.setPortalBadges?.({ 'tomato-kingdom': this.office.lastPortalBadge })
-    }
-    return detach
-  }
-
   override update(deltaMs: number, direction: MoveDirection | null): void {
     const { session, navigation } = this
     if (!session || !navigation || this.paused) return
-    const officeSnapshot = this.office.snapshot ?? session.office?.snapshot.get() ?? null
-    this.entities.setOfficeSnapshot(officeSnapshot)
     super.update(deltaMs, direction)
-    const now = session.presence.now()
-    const portal = nearbyPortal(this.world, navigation.tile)
-    const current = this.get()
-    const switched = syncLobbyOfficeVisuals({
-      office: this.office,
-      entities: current.entities,
-      bubbles: this.entities.bubbles,
-      snapshot: officeSnapshot,
-      ctx: this.ctx,
-      renderer: this.renderer,
-      now,
-    })
-    const nextPortalLabel = portal?.label ?? null
-    if (switched.size > 0 || current.portalLabel !== nextPortalLabel) {
-      this.store.setState({
-        portalLabel: nextPortalLabel,
-        ...(switched.size > 0
-          ? {
-              entities: current.entities.map((entity) =>
-                switched.has(entity.id) ? { ...entity, bubble: 'Switched sides! 🏃' } : entity,
-              ),
-            }
-          : {}),
-      })
-    }
+    const portalLabel = nearbyPortal(this.world, navigation.tile)?.label ?? null
+    if (this.get().portalLabel !== portalLabel) this.store.setState({ portalLabel })
   }
 
-  protected override interact(object: MapObject): void {
-    const bound = this.boundInteraction(object)
-    super.interact(object)
-    if (bound || !this.session || !object.interaction) return
-    if (object.id === 'ship-it-bell') {
-      this.ctx.events.emit('office:open-bell', { fromMap: true })
-    } else if (object.id === 'plaza-notice-board' || object.id === 'kudos-wall') {
-      this.ctx.events.emit('office:open-kudos', {})
-    }
-  }
   entityInterest(change: InterestChange<string>): void {
     this.entities.interest(change)
   }
@@ -219,8 +132,6 @@ class LobbyService
     this.leaveInteraction()
     this.stops.forEach((stop) => stop())
     this.stopPresence()
-    this.office.stopOffice()
-    this.office.lastVoterSides.clear()
     this.artwork.dispose()
     this.stopBindings()
     this.stopInteractions()
@@ -236,49 +147,15 @@ class LobbyService
     )
   }
 
-  private followOffice(session: SessionPort | null): void {
-    this.office.stopOffice()
-    this.office.stopOffice = () => {}
-    this.office.snapshot = null
-    this.entities.setOfficeSnapshot(null)
-    if (!session?.office) return
-    this.office.snapshot = session.office.snapshot.get()
-    this.entities.setOfficeSnapshot(this.office.snapshot)
-    this.office.stopOffice = session.office.snapshot.subscribe((snapshot) => {
-      if (!this.sameSession(session)) return
-      this.office.snapshot = snapshot
-      this.entities.setOfficeSnapshot(snapshot)
-    })
-  }
-
-  private resetOfficeTracking(): void {
-    this.office.activePollId = null
-    this.office.lastFootVoteEmitKey = null
-    this.office.lastFootVoteTally = { countA: 0, countB: 0 }
-    this.office.lastVoterSides.clear()
-    if (this.office.lastFootVoteZoneKey !== null) {
-      this.office.lastFootVoteZoneKey = null
-      this.renderer?.setFootVoteZones?.(null)
-    }
-    if (this.office.lastPortalBadge !== null) {
-      this.office.lastPortalBadge = null
-      this.renderer?.setPortalBadges?.({})
-    }
-  }
-
   protected follow(session: SessionPort | null): void {
     if (this.sameSession(session)) {
-      const officeChanged = session?.office !== this.session?.office
       this.session = session
-      if (this.office && officeChanged) this.followOffice(session)
       return
     }
     this.leaveInteraction()
     this.stopPresence()
     this.stopPresence = () => {}
-    if (this.office) this.resetOfficeTracking()
     this.session = session
-    if (this.office) this.followOffice(session)
     this.artwork.reset()
     this.bindingSkinId = null
     this.followLayout()

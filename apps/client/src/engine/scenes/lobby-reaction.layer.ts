@@ -1,10 +1,9 @@
 import type Phaser from 'phaser'
-import type { TilePoint } from '@/engine/types.ts'
 import type { FloorContactReaction } from '@/shared/lobby/theme.dto.ts'
 import type { ProjectileKind } from '@/shared/types.ts'
 import { resolveReaction, type ReactionKind } from '@/engine/elemental-reaction.helper.ts'
 import { destroyAll, ensureSparkTexture, retireLater } from './lobby-art.helper.ts'
-import { artScale, LOBBY_LAYOUT, tileToWorld } from './lobby-layout.helper.ts'
+import { artScale, LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 
 const REACTION_CONFIG = {
   fire: { durationMs: 2000, tint: 0xffac70 },
@@ -16,13 +15,6 @@ const REACTION_CONFIG = {
   hop: { heightPx: 7, durationMs: 140 },
   droplets: { color: 0x5aa7ff, frequencyMs: 70, lifespanMs: 450, gravityY: 320 },
   sparkles: { color: 0xf0fbff, count: 10, lifespanMs: 520 },
-  confetti: {
-    count: 36,
-    lifespanMs: 1500,
-    retireMs: 1650,
-    gravityY: 160,
-    colors: [0xf43f5e, 0xfbbf24, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c],
-  },
   avatarHeightPx: 48,
 } as const
 
@@ -186,27 +178,6 @@ class LobbyReactionLayer {
         .setDepth(sprite.depth + LOBBY_LAYOUT.depth.effectBias)
     }
     state.emitter = emitter
-  }
-
-  playConfetti(tilePoint: TilePoint): void {
-    const scale = artScale(this.tileSize)
-    const center = tileToWorld(tilePoint, this.tileSize)
-    const sparkKey = ensureSparkTexture(this.scene)
-    const { confetti } = REACTION_CONFIG
-    const emitter = this.scene.add.particles(center.x, center.y, sparkKey, {
-      speed: { min: 60 * scale, max: 180 * scale },
-      angle: { min: 0, max: 360 },
-      gravityY: confetti.gravityY * scale,
-      lifespan: { min: 900, max: confetti.lifespanMs },
-      scale: { start: 1.4 * scale, end: 0.3 * scale },
-      alpha: { start: 1, end: 0 },
-      rotate: { min: 0, max: 360 },
-      tint: [...confetti.colors],
-      emitting: false,
-    })
-    emitter.setDepth(LOBBY_LAYOUT.depth.bubbles + 1)
-    emitter.explode(confetti.count)
-    retireLater(this.scene, this.retired, emitter, confetti.retireMs)
   }
 
   styleOf(entityId: string): ReactionStyle | null {

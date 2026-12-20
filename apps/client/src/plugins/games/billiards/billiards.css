@@ -1,0 +1,180 @@
+.billiards {
+  container: billiards / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  overflow-y: auto;
+  color: #f3efe4;
+  background: #13211d;
+  border-radius: 12px;
+  overflow-x: hidden;
+}
+
+.billiards-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.billiards-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+@container billiards (min-width: 720px) {
+  .billiards-body {
+    flex: 1 1 0;
+    flex-direction: row;
+  }
+
+  .billiards-body .billiards-table {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .billiards-body .billiards-controls {
+    flex: 0 0 200px;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+  }
+}
+
+.billiards-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.billiards-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.billiards-chip img {
+  margin-right: 4px;
+}
+
+.billiards-chip:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.billiards-chip[aria-pressed='true'] {
+  background: #2f7d66;
+  border-color: #7fd6b7;
+}
+
+.billiards-player {
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  padding: 4px 10px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 10px;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.billiards-player[aria-current='true'] {
+  border-color: #f2c94c;
+  box-shadow: 0 0 0 1px #f2c94c inset;
+}
+
+.billiards-message {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.billiards-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #c9d6cf;
+}
+
+.billiards-table {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1840 / 1040;
+  border-radius: 10px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.billiards-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.billiards-control-stack {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.billiards-spin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.billiards-spin svg {
+  width: 88px;
+  height: 88px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.billiards-power {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.billiards-power input {
+  width: 100%;
+  accent-color: #f2c94c;
+}
+
+.billiards-shoot {
+  min-height: 40px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2c94c;
+  color: #1d1a10;
+  font-weight: 700;
+}
+
+.billiards-shoot:disabled {
+  opacity: 0.45;
+}

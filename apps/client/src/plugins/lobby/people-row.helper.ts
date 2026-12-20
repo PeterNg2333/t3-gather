@@ -6,8 +6,6 @@ const PEOPLE_ROW_METRICS = {
   minNameWidth: 148,
   avatarWidth: 32,
   t3BadgeWidth: 28,
-  crownBadgeWidth: 22,
-  deskSignBadgeWidth: 64,
 } as const
 
 interface ActionBudgetInput {
@@ -15,8 +13,6 @@ interface ActionBudgetInput {
   totalActions: number
   hasAvatar: boolean
   hasT3Badge: boolean
-  hasCrown?: boolean
-  hasDeskSign?: boolean
 }
 
 const computeVisibleActionCount = ({
@@ -24,8 +20,6 @@ const computeVisibleActionCount = ({
   totalActions,
   hasAvatar,
   hasT3Badge,
-  hasCrown = false,
-  hasDeskSign = false,
 }: ActionBudgetInput): number => {
   if (totalActions <= 0) return 0
   if (rowWidth <= 0) return totalActions
@@ -33,9 +27,7 @@ const computeVisibleActionCount = ({
     PEOPLE_ROW_METRICS.rowHorizontalChrome +
     PEOPLE_ROW_METRICS.minNameWidth +
     (hasAvatar ? PEOPLE_ROW_METRICS.avatarWidth : 0) +
-    (hasT3Badge ? PEOPLE_ROW_METRICS.t3BadgeWidth : 0) +
-    (hasCrown ? PEOPLE_ROW_METRICS.crownBadgeWidth : 0) +
-    (hasDeskSign ? PEOPLE_ROW_METRICS.deskSignBadgeWidth : 0)
+    (hasT3Badge ? PEOPLE_ROW_METRICS.t3BadgeWidth : 0)
   const available = rowWidth - reservedLeft
   if (totalActions * PEOPLE_ROW_METRICS.actionButtonWidth <= available) {
     return totalActions

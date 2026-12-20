@@ -12,7 +12,7 @@ const CAMPUS_SURFACES = [
 ] as const
 
 const DIRECTIONS = new Map([
-  ['warp-boulevard', '←  Farm · Poker'],
+  ['warp-boulevard', '←  Farm · Cards'],
   ['warp-cottages', 'My Base  →'],
   ['warp-arena', '↓  Arena'],
   ['warp-office', '↑  Office 777'],
