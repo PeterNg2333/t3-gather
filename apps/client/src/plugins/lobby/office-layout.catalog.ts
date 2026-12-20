@@ -466,9 +466,9 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
   {
     id: 'hk-tycoon-hall',
     asset: 'slot-hk-tycoon',
-    x: 36,
+    x: 37,
     y: 20,
-    w: 3,
+    w: 2,
     h: 2,
     solid: true,
     interaction: { kind: 'game', label: 'HK Tycoon', gameId: 'hk-tycoon' },
