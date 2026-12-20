@@ -24,6 +24,8 @@ test('a player breaks the rack with the aiming guide and the table fits a compac
     'true',
   )
   const shoot = game.getByRole('button', { name: 'Shoot', exact: true })
+  await expect(shoot).toBeInViewport()
+  await expect(game.locator('canvas.billiards-table')).toBeInViewport({ ratio: 0.95 })
   await shoot.click()
   await expect(shoot).toBeDisabled()
   await expect(game.getByText('Balls rolling…')).toBeVisible()

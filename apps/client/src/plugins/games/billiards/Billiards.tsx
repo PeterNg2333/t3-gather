@@ -20,26 +20,28 @@ const Billiards = (runtime: GameRuntimeContext) => {
   return (
     <section className="billiards" aria-label={VIEW_TEXT.title}>
       <Scoreboard game={game} onRestart={restart} />
-      <canvas
-        ref={canvasRef}
-        className="billiards-table"
-        aria-label="Pool table"
-        onPointerDown={pointer.onPointerDown}
-        onPointerMove={pointer.onPointerMove}
-        onPointerUp={pointer.onPointerUp}
-      />
-      <ShotControls
-        power={settings.power}
-        spin={settings.spin}
-        assist={settings.assist}
-        canShoot={game.phase === 'aiming' && !busy}
-        hint={hintFor(game, busy)}
-        onPower={settings.setPower}
-        onSpin={settings.setSpin}
-        onAssist={settings.setAssist}
-        onNudge={settings.nudgeAim}
-        onShoot={shoot}
-      />
+      <div className="billiards-body">
+        <canvas
+          ref={canvasRef}
+          className="billiards-table"
+          aria-label="Pool table"
+          onPointerDown={pointer.onPointerDown}
+          onPointerMove={pointer.onPointerMove}
+          onPointerUp={pointer.onPointerUp}
+        />
+        <ShotControls
+          power={settings.power}
+          spin={settings.spin}
+          assist={settings.assist}
+          canShoot={game.phase === 'aiming' && !busy}
+          hint={hintFor(game, busy)}
+          onPower={settings.setPower}
+          onSpin={settings.setSpin}
+          onAssist={settings.setAssist}
+          onNudge={settings.nudgeAim}
+          onShoot={shoot}
+        />
+      </div>
     </section>
   )
 }

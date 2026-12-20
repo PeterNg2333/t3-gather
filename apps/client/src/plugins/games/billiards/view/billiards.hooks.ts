@@ -52,8 +52,11 @@ const rotateAim = (aim: PathPoint, radians: number): PathPoint => ({
 
 const pointerOnTable = (event: PointerEvent<HTMLCanvasElement>): PathPoint => {
   const rect = event.currentTarget.getBoundingClientRect()
-  const px = ((event.clientX - rect.left) * CANVAS.width) / rect.width
-  const py = ((event.clientY - rect.top) * CANVAS.height) / rect.height
+  const scale = Math.min(rect.width / CANVAS.width, rect.height / CANVAS.height)
+  const offsetX = (rect.width - CANVAS.width * scale) / 2
+  const offsetY = (rect.height - CANVAS.height * scale) / 2
+  const px = (event.clientX - rect.left - offsetX) / scale
+  const py = (event.clientY - rect.top - offsetY) / scale
   return toMeters(px, py)
 }
 

@@ -1,10 +1,14 @@
 .billiards {
+  container: billiards / inline-size;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  box-sizing: border-box;
+  height: 100%;
   min-width: 0;
   max-width: 100%;
   padding: 8px;
+  overflow-y: auto;
   color: #f3efe4;
   background: #13211d;
   border-radius: 12px;
@@ -13,8 +17,38 @@
 
 .billiards-header {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.billiards-body {
+  display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-height: 0;
+}
+
+@container billiards (min-width: 720px) {
+  .billiards-body {
+    flex: 1 1 0;
+    flex-direction: row;
+  }
+
+  .billiards-body .billiards-table {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .billiards-body .billiards-controls {
+    flex: 0 0 200px;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+  }
 }
 
 .billiards-row {
