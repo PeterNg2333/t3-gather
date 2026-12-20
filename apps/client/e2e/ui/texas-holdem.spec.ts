@@ -132,9 +132,9 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
       { width: 390, height: 320 },
     ]) {
       await teammate.setViewportSize(viewport)
-      expect(await content.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
-        await content.evaluate((element) => element.clientWidth),
-      )
+      await expect
+        .poll(async () => content.evaluate((element) => element.scrollWidth <= element.clientWidth))
+        .toBe(true)
     }
     await teammate.setViewportSize({ width: 1440, height: 900 })
 
