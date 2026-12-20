@@ -3,13 +3,14 @@ import { FORTUNES } from '@/plugins/games/fortune/fortune.catalog.ts'
 import {
   applyFortuneDraw,
   drawCostForCount,
+  drawNeedsCoins,
   drawsOnDay,
+  fortuneDayText,
   fortuneIndex,
   fortuneOf,
   fortuneTone,
   pickFortuneIndex,
   stickOfIndex,
-  utcDayText,
 } from '@/plugins/games/fortune/fortune.reducer.ts'
 
 describe('fortune catalog', () => {
@@ -48,9 +49,32 @@ describe('fortune reducer', () => {
     }
   })
 
-  test('formats an epoch as a UTC day string', () => {
-    expect(utcDayText(0)).toBe('1970-01-01')
-    expect(utcDayText(Date.UTC(2026, 0, 1))).toBe('2026-01-01')
+  test('formats an epoch as a Hong Kong day string that starts at Hong Kong midnight', () => {
+    expect(fortuneDayText(-1)).toBe('1970-01-01')
+    expect(fortuneDayText(Date.UTC(2026, 0, 1, 15, 59, 59, 999))).toBe('2026-01-01')
+    expect(fortuneDayText(Date.UTC(2026, 0, 1, 16))).toBe('2026-01-02')
+  })
+
+  test('drawNeedsCoins is false for the first draw of a Hong Kong day and true after it', () => {
+    const hongKongNoon = Date.UTC(2026, 11, 18, 4)
+    const afterFree = { utcDay: '2026-12-18', drawsToday: 1, stickIndex: 5 }
+    expect(drawNeedsCoins(null, hongKongNoon)).toBe(false)
+    expect(drawNeedsCoins(afterFree, hongKongNoon)).toBe(true)
+    expect(drawNeedsCoins(afterFree, Date.UTC(2026, 11, 18, 16))).toBe(false)
+  })
+
+  test('applyFortuneDraw grants a new free draw at Hong Kong midnight, not at UTC midnight', () => {
+    const lateHongKongNight = Date.UTC(2026, 11, 18, 15, 30)
+    const first = applyFortuneDraw(null, { uid: 'alice', now: lateHongKongNight, coins: null })
+    expect(first.part.utcDay).toBe('2026-12-18')
+
+    const afterMidnight = applyFortuneDraw(first.part, {
+      uid: 'alice',
+      now: Date.UTC(2026, 11, 18, 16, 30),
+      coins: null,
+    })
+    expect(afterMidnight.cost).toBe(0)
+    expect(afterMidnight.part).toMatchObject({ utcDay: '2026-12-19', drawsToday: 1 })
   })
 
   test('maps the reminder level to a reminder tone and top levels to auspicious', () => {
@@ -84,7 +108,7 @@ describe('fortune reducer', () => {
     expect(drawCostForCount(3)).toBe(300)
   })
 
-  test('drawsOnDay resets counts across UTC day boundaries', () => {
+  test('drawsOnDay resets counts across day boundaries', () => {
     expect(drawsOnDay(null, '2026-12-18')).toBe(0)
     expect(drawsOnDay({ utcDay: '2026-12-17', drawsToday: 3, stickIndex: 4 }, '2026-12-18')).toBe(0)
     expect(drawsOnDay({ utcDay: '2026-12-18', drawsToday: 2, stickIndex: 4 }, '2026-12-18')).toBe(2)
