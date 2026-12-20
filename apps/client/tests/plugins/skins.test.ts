@@ -100,6 +100,12 @@ describe('skin plugins', () => {
     expect(defaultResolved.theme.objects?.['slot-water-balloon']).toEqual({
       asset: 'slot-water-balloon',
     })
+    expect(defaultResolved.theme.objects?.['slot-hk-tycoon']).toEqual({
+      asset: 'slot-hk-tycoon',
+    })
+    expect(defaultResolved.theme.objects?.['slot-fortune-shrine']).toEqual({
+      asset: 'slot-fortune-shrine',
+    })
     const chunkAssets = new Set(
       defaultResolved.theme.chunks?.map((chunk) =>
         'asset' in chunk.asset ? chunk.asset.asset : '',

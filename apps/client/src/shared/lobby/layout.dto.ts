@@ -12,7 +12,7 @@ interface LobbyTileRect {
 type LobbyInteraction = { action?: string; facing?: Facing; durationMs?: number } & (
   | { kind: 'seat'; label: string }
   | { kind: 'reaction'; label: string; text: string; reaction?: ProjectileKind }
-  | { kind: 'game'; label: string; gameId: string }
+  | { kind: 'game'; label: string; gameId: string; gameIds?: readonly string[] }
   | { kind: 'warp'; label: string; to: GridPosition }
 )
 
@@ -65,6 +65,7 @@ const InteractionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('game'),
     label: z.string(),
     gameId: z.string(),
+    gameIds: z.optional(z.array(z.string())),
     action: z.optional(z.string()),
     facing: z.optional(z.enum(DATA_VALUES.facings)),
     durationMs: z.optional(z.number().check(z.positive())),
