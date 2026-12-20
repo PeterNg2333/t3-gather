@@ -13,7 +13,6 @@ import hkTycoonPlugin from '@/plugins/games/hk-tycoon/plugin.ts'
 import personalBasePlugin from '@/plugins/games/personal-base/plugin.ts'
 import qqFarmPlugin from '@/plugins/games/qq-farm/plugin.ts'
 import texasHoldemPlugin from '@/plugins/games/texas-holdem/plugin.ts'
-import tomatoKingdomPlugin from '@/plugins/games/tomato-kingdom/plugin.ts'
 import waterBalloonPlugin from '@/plugins/games/water-balloon-arena/plugin.ts'
 import { launchCardHallGame, resolveCardHallGames } from '@/plugins/lobby/card-hall.helper.ts'
 import { CardHallDialog } from '@/plugins/lobby/CardHallDialog.tsx'
@@ -46,7 +45,7 @@ const bootGamesKernel = (plugins: readonly AnyGamePlugin[]) => {
 }
 
 describe('LobbyGames thumbnails and fallback', () => {
-  test('installed game plugins provide thumbnail assets except tomato-kingdom', () => {
+  test('installed game plugins provide thumbnail assets', () => {
     for (const plugin of [
       bigTwoPlugin,
       texasHoldemPlugin,
@@ -59,7 +58,6 @@ describe('LobbyGames thumbnails and fallback', () => {
       expect(typeof plugin.thumbnail).toBe('string')
       expect(plugin.thumbnail?.length).toBeGreaterThan(0)
     }
-    expect(tomatoKingdomPlugin.thumbnail).toBeUndefined()
   })
 
   test('renders thumbnail images when provided and falls back to emoji when absent', () => {
