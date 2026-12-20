@@ -96,7 +96,7 @@ const Fortune = (runtime: FortuneRuntime) => {
           stickIndex={fortune.stickIndex}
           tone={tone}
           seal={seal}
-          utcDay={fortune.utcDay}
+          day={fortune.day}
           drawsToday={fortune.drawsToday}
           nextCost={fortune.nextCost}
           busy={fortune.busy}

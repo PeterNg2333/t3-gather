@@ -2,7 +2,10 @@ import { defineFeature } from '@/kernel/sdk.ts'
 
 const promptKey = (uid: string): string => `gather:fortune-daily:v1:${uid}`
 
-const utcDayText = (now: number): string => new Date(Math.max(0, now)).toISOString().slice(0, 10)
+const HONG_KONG_UTC_OFFSET_MS = 8 * 60 * 60 * 1000
+
+const fortuneDayText = (now: number): string =>
+  new Date(Math.max(0, now) + HONG_KONG_UTC_OFFSET_MS).toISOString().slice(0, 10)
 
 const readPromptDay = (uid: string): string | null => {
   try {
@@ -15,9 +18,9 @@ const readPromptDay = (uid: string): string | null => {
   }
 }
 
-const writePromptDay = (uid: string, utcDay: string): void => {
+const writePromptDay = (uid: string, day: string): void => {
   try {
-    window.localStorage.setItem(promptKey(uid), JSON.stringify({ utcDay }))
+    window.localStorage.setItem(promptKey(uid), JSON.stringify({ utcDay: day }))
   } catch {
     return
   }
@@ -39,14 +42,14 @@ const fortuneDailyFeature = defineFeature({
         prompted = false
       }
       if (prompted) return
-      const today = utcDayText(Date.now())
+      const today = fortuneDayText(Date.now())
       if (readPromptDay(uid) === today) {
         prompted = true
         return
       }
       prompted = true
       writePromptDay(uid, today)
-      ctx.host.toast('🎋 今日求籤已就緒，到大廳「求籤」入口抽一支籤吧！', { tone: 'info' })
+      ctx.host.toast('🎋 記得到大廳「求籤」入口抽今日的籤！', { tone: 'info' })
     }
 
     const stopSession = ctx.session.subscribe(openToday)
