@@ -9,7 +9,7 @@ const CUE = {
   mass: 0.54,
   tipRestitution: 0.75,
   maxSpeed: 7,
-  maxTipOffset: 0.5,
+  maxTipOffset: 0.6,
   squirtPerOffset: 0.06,
 } as const
 
@@ -34,10 +34,10 @@ const COLLISION = {
 const TABLE = {
   width: 2.54,
   height: 1.27,
-  cornerJaw: 0.081,
+  cornerJaw: 0.0826,
   cornerThroat: 0.045,
   cornerPocketRadius: 0.0635,
-  sideJaw: 0.0635,
+  sideJaw: 0.0778,
   sideThroatX: 0.055,
   sideThroatY: 0.05,
   sidePocketRadius: 0.07,

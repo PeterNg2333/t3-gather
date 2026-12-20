@@ -6,6 +6,8 @@ import type {
 } from '@/plugins/games/billiards/model/billiards.types.ts'
 import { CUE_BALL_ID, SIMULATION } from '@/plugins/games/billiards/model/constants.ts'
 import { FRAME_STRIDE } from '@/plugins/games/billiards/model/simulate.helper.ts'
+import { ART_SIZE } from '@/plugins/games/billiards/assets.manifest.ts'
+import { artImage } from './art-loader.helper.ts'
 import { drawBall } from './ball-sprite.helper.ts'
 import { integrateSpin, startingOrientation, type Quaternion } from './orientation.helper.ts'
 import { drawCue, drawPlacement, drawPrediction } from './overlay.helper.ts'
@@ -56,8 +58,8 @@ class TableRenderer {
 
   draw(snapshot: SceneSnapshot, now: number): void {
     const poses = this.poses(snapshot, now)
-    const art = tableArt()
-    if (art) this.context.drawImage(art, 0, 0)
+    const art = artImage('table') ?? tableArt()
+    if (art) this.context.drawImage(art, 0, 0, CANVAS.width, CANVAS.height)
     this.drawShadows(poses)
     for (const pose of poses) {
       if (pose.pocketed) continue
@@ -120,20 +122,20 @@ class TableRenderer {
   }
 
   private drawShadows(poses: readonly BallPose[]): void {
+    const shadow = artImage('ballShadow')
+    const size = BALL_RADIUS_PX * 2 * ART_SIZE.shadowScale
     this.context.fillStyle = TABLE_COLORS.shadow
     for (const pose of poses) {
       if (pose.pocketed) continue
       const centre = toPx(pose.x, pose.y)
+      const x = centre.x + BALL_MARKS.shadowOffset
+      const y = centre.y + BALL_MARKS.shadowOffset
+      if (shadow) {
+        this.context.drawImage(shadow, x - size / 2, y - size / 2, size, size)
+        continue
+      }
       this.context.beginPath()
-      this.context.ellipse(
-        centre.x + BALL_MARKS.shadowOffset,
-        centre.y + BALL_MARKS.shadowOffset,
-        BALL_RADIUS_PX,
-        BALL_RADIUS_PX * 0.9,
-        0,
-        0,
-        Math.PI * 2,
-      )
+      this.context.ellipse(x, y, BALL_RADIUS_PX, BALL_RADIUS_PX * 0.9, 0, 0, Math.PI * 2)
       this.context.fill()
     }
   }

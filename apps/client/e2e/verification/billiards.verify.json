@@ -8,7 +8,7 @@
     "expectedObservation": "While the balls roll the Shoot button is disabled. After they stop the shot counter shows 1 and the status message changes. Two-player mode racks a new table with both players on an open table."
   },
   "guardrails": {
-    "maxBounds": "Cue speed is capped at 7 m/s, the cue tip offset at half a ball radius, and one simulated shot at 40 seconds of table time. The game makes no Firebase reads or writes.",
+    "maxBounds": "Cue speed is capped at 7 m/s, the cue tip offset at 0.6 of a ball radius, and one simulated shot at 40 seconds of table time. The game makes no Firebase reads or writes.",
     "legacySaveBehavior": "The game stores nothing. A legacy player opens a fresh practice rack, and a reload starts a new rack.",
     "otherPlayersView": "Each teammate plays a local table on their own device. The two-player mode shares one device. Other teammates see nothing.",
     "viewportCheck": "The billiards panel has no horizontal scroll at 1280x800, 640x480, and 390x320, and the table keeps its 1840:1040 ratio."

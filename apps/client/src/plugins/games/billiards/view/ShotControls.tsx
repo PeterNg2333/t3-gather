@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ASSIST_ICONS } from '@/plugins/games/billiards/assets.manifest.ts'
 import type { AssistLevel } from '@/plugins/games/billiards/model/billiards.types.ts'
 import { ASSIST_LEVELS } from '@/plugins/games/billiards/model/constants.ts'
 import type { Spin } from './billiards.hooks.ts'
@@ -42,6 +43,7 @@ const ShotControls = (props: ShotControlsProps) => (
             title={ASSIST_LABELS[level].hint}
             onClick={() => props.onAssist(level)}
           >
+            <img src={ASSIST_ICONS[level]} alt="" width={22} height={22} />
             {ASSIST_LABELS[level].label}
           </button>
         ))}

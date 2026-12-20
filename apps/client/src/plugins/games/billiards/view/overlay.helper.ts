@@ -1,6 +1,8 @@
 import type { PathPoint, Prediction } from '@/plugins/games/billiards/model/billiards.types.ts'
 import { CUE_BALL_ID } from '@/plugins/games/billiards/model/constants.ts'
-import { OVERLAY_COLORS, PLAYBACK } from './render.constants.ts'
+import { ART_SIZE } from '@/plugins/games/billiards/assets.manifest.ts'
+import { artImage } from './art-loader.helper.ts'
+import { BALL_MARKS, OVERLAY_COLORS, PLAYBACK } from './render.constants.ts'
 import { BALL_RADIUS_PX, toPx } from './table-art.helper.ts'
 
 const pathColor = (ball: number, firstHit: number | null): string => {
@@ -40,17 +42,7 @@ const drawPrediction = (context: CanvasRenderingContext2D, prediction: Predictio
   context.restore()
 }
 
-const drawCue = (
-  context: CanvasRenderingContext2D,
-  cue: PathPoint,
-  aim: PathPoint,
-  power: number,
-): void => {
-  const origin = toPx(cue.x, cue.y)
-  const back = BALL_RADIUS_PX + PLAYBACK.cueGap + PLAYBACK.maxPull * power
-  context.save()
-  context.translate(origin.x, origin.y)
-  context.rotate(Math.atan2(-aim.y, aim.x))
+const drawCueShape = (context: CanvasRenderingContext2D, back: number): void => {
   const half = PLAYBACK.cueWidth / 2
   const gradient = context.createLinearGradient(-back - PLAYBACK.cueLength, 0, -back, 0)
   gradient.addColorStop(0, OVERLAY_COLORS.cueButt)
@@ -67,6 +59,36 @@ const drawCue = (
   context.fill()
   context.fillStyle = OVERLAY_COLORS.cueTip
   context.fillRect(-back - 6, -half * 0.55, 6, half * 1.1)
+}
+
+const drawCueArt = (
+  context: CanvasRenderingContext2D,
+  back: number,
+  images: { cue: HTMLImageElement; shadow: HTMLImageElement | null },
+): void => {
+  const height = (PLAYBACK.cueLength * ART_SIZE.cueHeight) / ART_SIZE.cueWidth
+  const left = -back - PLAYBACK.cueLength
+  if (images.shadow) {
+    const offset = BALL_MARKS.shadowOffset * 2
+    context.drawImage(images.shadow, left + offset, offset - height / 2, PLAYBACK.cueLength, height)
+  }
+  context.drawImage(images.cue, left, -height / 2, PLAYBACK.cueLength, height)
+}
+
+const drawCue = (
+  context: CanvasRenderingContext2D,
+  cue: PathPoint,
+  aim: PathPoint,
+  power: number,
+): void => {
+  const origin = toPx(cue.x, cue.y)
+  const back = BALL_RADIUS_PX + PLAYBACK.cueGap + PLAYBACK.maxPull * power
+  context.save()
+  context.translate(origin.x, origin.y)
+  context.rotate(Math.atan2(-aim.y, aim.x))
+  const cueImage = artImage('cue')
+  if (cueImage) drawCueArt(context, back, { cue: cueImage, shadow: artImage('cueShadow') })
+  else drawCueShape(context, back)
   context.restore()
 }
 

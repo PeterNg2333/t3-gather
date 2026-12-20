@@ -1,12 +1,12 @@
 import type { PointerEvent } from 'react'
-import { CUE } from '@/plugins/games/billiards/model/constants.ts'
+import { ART_SIZE, SPIN_PICKER_URL } from '@/plugins/games/billiards/assets.manifest.ts'
 import { clampTip } from '@/plugins/games/billiards/model/cue.helper.ts'
 import type { Spin } from './billiards.hooks.ts'
 
 const spinFromPointer = (event: PointerEvent<SVGSVGElement>): Spin => {
   const rect = event.currentTarget.getBoundingClientRect()
-  const side = ((event.clientX - rect.left) / rect.width) * 2 - 1
-  const vertical = 1 - ((event.clientY - rect.top) / rect.height) * 2
+  const side = (((event.clientX - rect.left) / rect.width) * 2 - 1) / ART_SIZE.spinFace
+  const vertical = (1 - ((event.clientY - rect.top) / rect.height) * 2) / ART_SIZE.spinFace
   const [clampedSide, clampedVertical] = clampTip(side, vertical)
   return { side: clampedSide, vertical: clampedVertical }
 }
@@ -30,18 +30,10 @@ const SpinPicker = ({ spin, onChange }: { spin: Spin; onChange: (spin: Spin) => 
         onPointerMove={update}
         onDoubleClick={() => onChange({ side: 0, vertical: 0 })}
       >
-        <circle r="0.96" fill="#f7f3e8" stroke="#c9c2b2" strokeWidth="0.04" />
+        <image href={SPIN_PICKER_URL} x="-1" y="-1" width="2" height="2" />
         <circle
-          r={CUE.maxTipOffset}
-          fill="none"
-          stroke="#9aa3ad"
-          strokeWidth="0.02"
-          strokeDasharray="0.06 0.05"
-        />
-        <path d="M -0.96 0 H 0.96 M 0 -0.96 V 0.96" stroke="#d8d1c2" strokeWidth="0.02" />
-        <circle
-          cx={spin.side}
-          cy={-spin.vertical}
+          cx={spin.side * ART_SIZE.spinFace}
+          cy={-spin.vertical * ART_SIZE.spinFace}
           r="0.12"
           fill="#2f6fd6"
           stroke="#fff"
