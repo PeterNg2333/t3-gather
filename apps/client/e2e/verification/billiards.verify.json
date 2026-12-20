@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "billiards",
+  "ownerPaths": ["apps/client/src/plugins/games/billiards/"],
+  "userJourney": {
+    "entryPoint": "Sign in as a teammate and open Settings -> Games -> Billiards.",
+    "action": "Turn on the level 3 aiming guide, break the rack in practice mode, wait for the balls to stop, then switch to the two-player mode.",
+    "expectedObservation": "While the balls roll the Shoot button is disabled. After they stop the shot counter shows 1 and the status message changes. Two-player mode racks a new table with both players on an open table."
+  },
+  "guardrails": {
+    "maxBounds": "Cue speed is capped at 7 m/s, the cue tip offset at half a ball radius, and one simulated shot at 40 seconds of table time. The game makes no Firebase reads or writes.",
+    "legacySaveBehavior": "The game stores nothing. A legacy player opens a fresh practice rack, and a reload starts a new rack.",
+    "otherPlayersView": "Each teammate plays a local table on their own device. The two-player mode shares one device. Other teammates see nothing.",
+    "viewportCheck": "The billiards panel has no horizontal scroll at 1280x800, 640x480, and 390x320, and the table keeps its 1840:1040 ratio."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/billiards.spec.ts",
+    "controlledFailureCase": "A second shot cannot start while balls are still rolling: the Shoot button is disabled until the table is at rest.",
+    "snapshotAccounts": ["alice@example.com"],
+    "status": "in-sync",
+    "changeNote": "New local billiards game with spin physics, 8-ball rules, and three aiming-guide levels."
+  }
+}
