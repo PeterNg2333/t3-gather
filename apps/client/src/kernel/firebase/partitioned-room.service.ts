@@ -1,4 +1,4 @@
-import { FIRESTORE_ERRORS, GAME_ROOMS } from '@/kernel/firebase/constants.ts'
+import { GAME_ROOMS } from '@/kernel/firebase/constants.ts'
 import type { DataPort, DataTransaction } from '@/kernel/ports/data.port.ts'
 import type {
   PartitionedRoom,
@@ -19,6 +19,7 @@ import type { Dispose, Uid } from '@/shared/types.ts'
 import { applyTokenBalance, assertTokenChange, tokenPart } from './room-token-changes.helper.ts'
 import { PartitionedRoomCodec } from './partitioned-room-codec.service.ts'
 import { PartitionedRoomWriter } from './partitioned-room-writer.service.ts'
+import { retryRoomTurn, type RoomTurnAttempt } from './room-retry.helper.ts'
 import { scopeKey, walletKey } from './partitioned-room.helper.ts'
 import type {
   PartRead,
@@ -133,34 +134,40 @@ class PartitionedRoomService<TBoard, TPart> implements PartitionedRoom<TBoard, T
     }
     if (requests.size > GAME_ROOMS.maxTokenReads)
       throw new Error(`A room turn reads at most ${GAME_ROOMS.maxTokenReads} extra token balances`)
-    return this.attemptTurn(unique, [...requests.values()], change, 1)
+    const tokenRequests = [...requests.values()]
+    return retryRoomTurn(() => this.startTurn(unique, tokenRequests, change), this.options.backoff)
   }
 
-  private async attemptTurn(
+  private startTurn(
     keys: readonly PartKey[],
     requests: readonly TokenBalanceRequest[],
     change: RoomChange<TBoard, TPart>,
-    attempt: number,
-  ): Promise<void> {
+  ): RoomTurnAttempt {
     const revisions: ReadRevisions = new Map()
-    try {
-      await this.data.transact(async (transaction) => {
-        revisions.clear()
-        const read = await this.readTurn(transaction, keys, revisions)
-        const foreign = await this.readForeign(transaction, requests, revisions)
-        const balances = this.balancesFor(read, foreign, requests)
-        const turn: Turn = { player: this.options.player(), now: this.options.now() }
-        const patch = change(this.viewOf(read, balances), turn)
-        this.applyTokens(read, foreign, balances, patch, turn)
-        this.writer.write(transaction, read, patch, turn)
-        for (const entry of foreign.values())
-          entry.service.writer.write(transaction, entry.read, {}, turn)
-      })
-    } catch (error) {
-      if (attempt < GAME_ROOMS.maxAttempts && (await this.wasOvertaken(error, revisions)))
-        return this.attemptTurn(keys, requests, change, attempt + 1)
-      throw error
+    return {
+      run: () => this.runTurn(keys, requests, change, revisions),
+      wasOvertaken: () => this.wasOvertaken(revisions),
     }
+  }
+
+  private runTurn(
+    keys: readonly PartKey[],
+    requests: readonly TokenBalanceRequest[],
+    change: RoomChange<TBoard, TPart>,
+    revisions: ReadRevisions,
+  ): Promise<void> {
+    return this.data.transact(async (transaction) => {
+      revisions.clear()
+      const read = await this.readTurn(transaction, keys, revisions)
+      const foreign = await this.readForeign(transaction, requests, revisions)
+      const balances = this.balancesFor(read, foreign, requests)
+      const turn: Turn = { player: this.options.player(), now: this.options.now() }
+      const patch = change(this.viewOf(read, balances), turn)
+      this.applyTokens(read, foreign, balances, patch, turn)
+      this.writer.write(transaction, read, patch, turn)
+      for (const entry of foreign.values())
+        entry.service.writer.write(transaction, entry.read, {}, turn)
+    })
   }
 
   private async readTurn(
@@ -332,12 +339,8 @@ class PartitionedRoomService<TBoard, TPart> implements PartitionedRoom<TBoard, T
     })
   }
 
-  private async wasOvertaken(error: unknown, revisions: ReadRevisions): Promise<boolean> {
-    if (
-      (error as { code?: unknown } | null)?.code !== FIRESTORE_ERRORS.permissionDenied ||
-      revisions.size === 0
-    )
-      return false
+  private async wasOvertaken(revisions: ReadRevisions): Promise<boolean> {
+    if (revisions.size === 0) return false
     return this.data.transact(async (transaction) => {
       const entries = [...revisions.values()]
       const current = await Promise.all(entries.map(({ ref }) => transaction.get(ref)))
