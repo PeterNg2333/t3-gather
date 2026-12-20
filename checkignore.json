@@ -77,12 +77,22 @@
             "/": {
               "personal-base": {
                 "$accepts": ["*.ts", "*.tsx"],
-                "/": { "personal-base.css": {} }
+                "/": {
+                  "personal-base.css": {},
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  }
+                }
               },
               "texas-holdem": {
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
                   "holdem.css": {},
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  },
                   "model": { "/": {} },
                   "session": { "/": {} },
                   "view": { "/": {} }
@@ -92,6 +102,10 @@
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
                   "big-two.css": {},
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  },
                   "model": { "/": {} },
                   "session": { "/": {} },
                   "view": { "/": {} }
@@ -101,6 +115,10 @@
                 "$accepts": ["*.ts", "*.tsx"],
                 "/": {
                   "arena.css": {},
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  },
                   "model": { "/": {} },
                   "session": { "/": {} },
                   "view": { "/": {} }
@@ -148,7 +166,13 @@
               },
               "fortune": {
                 "$accepts": ["*.ts", "*.tsx"],
-                "/": { "fortune.css": {} }
+                "/": {
+                  "fortune.css": {},
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  }
+                }
               }
             }
           },

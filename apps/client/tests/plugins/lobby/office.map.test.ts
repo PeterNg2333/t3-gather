@@ -110,6 +110,26 @@ describe('office map', () => {
       solid: true,
       interaction: { kind: 'game', label: 'Water Balloon', gameId: 'water-balloon-arena' },
     })
+    expect(world.objects.find((object) => object.id === 'holdem-tavern')).toMatchObject({
+      asset: 'slot-holdem-tavern',
+      solid: true,
+      interaction: {
+        kind: 'game',
+        label: 'Card Hall',
+        gameId: 'card-hall',
+        gameIds: ['big-two', 'texas-holdem'],
+      },
+    })
+    expect(world.objects.find((object) => object.id === 'hk-tycoon-hall')).toMatchObject({
+      asset: 'slot-hk-tycoon',
+      solid: true,
+      interaction: { kind: 'game', label: 'HK Tycoon', gameId: 'hk-tycoon' },
+    })
+    expect(world.objects.find((object) => object.id === 'fortune-shrine')).toMatchObject({
+      asset: 'slot-fortune-shrine',
+      solid: true,
+      interaction: { kind: 'game', label: 'Fortune', gameId: 'fortune' },
+    })
     expect(world.objects.filter((object) => object.asset === 'tree-ginkgo')).toHaveLength(3)
     for (const object of world.objects) {
       if (object.interaction?.kind === 'warp') {

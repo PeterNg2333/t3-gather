@@ -176,6 +176,8 @@ class LobbyDecorLayer {
       'cottage-wood',
       'cottage-mushroom',
       'slot-farm-barn',
+      'slot-fortune-shrine',
+      'slot-hk-tycoon',
       'slot-holdem-tavern',
       'slot-water-balloon',
     ].includes(asset)

@@ -181,6 +181,7 @@ interface GameBase {
   id: string
   name: string
   icon: string
+  thumbnail?: string
   defaultRoomId: string
   visitLabel?: string
   supportsInvite?: boolean

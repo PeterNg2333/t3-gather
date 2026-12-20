@@ -1,8 +1,10 @@
+import { createElement } from 'react'
 import type { LobbyEntity, MapObject, ProjectileLaunch } from '@/engine/types.ts'
 import type { GridPosition, KernelContext, ProjectileKind, SessionPort } from '@/kernel/sdk.ts'
 import { PROJECTILE_RULES } from '@/shared/constants.ts'
 import { ARENA } from '@/shared/lobby/arena/arena.helper.ts'
 import type { ArenaCombat, ArenaState } from '@/plugins/lobby/arena/arena-combat.service.ts'
+import { CardHallDialog } from './CardHallDialog.tsx'
 import { LOBBY_CONFIG } from './constants.ts'
 import type { LobbyEntities } from './lobby-entities.service.ts'
 import type { LobbyNavigation } from './navigation.service.ts'
@@ -18,6 +20,23 @@ interface InteractionContext {
   setPose: (action: string | undefined, until: number) => void
 }
 
+const openGameInteraction = (
+  ctx: KernelContext,
+  action: { label: string; gameId: string; gameIds?: readonly string[] },
+): void => {
+  if (action.gameIds && action.gameIds.length > 0) {
+    const gameIds = action.gameIds
+    ctx.host.openModal({
+      id: action.gameId,
+      title: action.label,
+      Component: () => createElement(CardHallDialog, { ctx, gameIds }),
+    })
+    return
+  }
+  const game = ctx.host.getState().games[action.gameId]
+  if (game) ctx.host.launchGame(game.id, game.defaultRoomId)
+}
+
 const runObjectInteraction = (object: MapObject, state: InteractionContext): void => {
   const action = object.interaction
   if (!action) return
@@ -25,8 +44,7 @@ const runObjectInteraction = (object: MapObject, state: InteractionContext): voi
   state.setLabel(action.label)
   if (action.kind === 'game') {
     state.setPose(undefined, 0)
-    const game = state.ctx.host.getState().games[action.gameId]
-    if (game) state.ctx.host.launchGame(game.id, game.defaultRoomId)
+    openGameInteraction(state.ctx, action)
     return
   }
   if (action.kind === 'warp') {
