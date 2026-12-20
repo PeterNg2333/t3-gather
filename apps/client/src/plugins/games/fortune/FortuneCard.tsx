@@ -5,7 +5,7 @@ interface FortuneCardProps {
   stickIndex: number
   tone: FortuneTone
   seal: string
-  utcDay: string
+  day: string
   drawsToday: number
   nextCost: number
   busy: boolean
@@ -18,7 +18,7 @@ const FortuneCard = ({
   stickIndex,
   tone,
   seal,
-  utcDay,
+  day,
   drawsToday,
   nextCost,
   busy,
@@ -43,7 +43,7 @@ const FortuneCard = ({
     <p className="fortune-meaning">{stick.meaning}</p>
     {stick.advice && <p className="fortune-advice">{stick.advice}</p>}
     <p className="fortune-meta">
-      第 {stickIndex + 1} 籤 · {utcDay} · 今日第 {Math.max(1, drawsToday)} 抽
+      第 {stickIndex + 1} 籤 · {day} · 今日第 {Math.max(1, drawsToday)} 抽
     </p>
     <button type="button" className="fortune-again" onClick={onDrawAgain} disabled={busy}>
       {nextCost === 0 ? '免費求籤' : `再求一籤（${nextCost} 金幣）`}
