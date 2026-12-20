@@ -251,13 +251,20 @@ test('training consumes crops once, home returns to the field, and the shared pa
       await page.setViewportSize(size)
       const home = farm.getByRole('button', { name: 'Back to my farm', exact: true })
       await expect(home).toBeVisible()
-      const bounds = await home.boundingBox()
-      expect(bounds!.x).toBeGreaterThanOrEqual(0)
-      expect(bounds!.y).toBeGreaterThanOrEqual(0)
-      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(size.width)
-      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(size.height)
       await expect
         .poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        .toBe(true)
+      await expect
+        .poll(async () => {
+          const bounds = await home.boundingBox()
+          return (
+            bounds !== null &&
+            bounds.x >= 0 &&
+            bounds.y >= 0 &&
+            bounds.x + bounds.width <= size.width &&
+            bounds.y + bounds.height <= size.height
+          )
+        })
         .toBe(true)
     }
     await page.screenshot({ path: 'output/playwright/farm-balance-compact.png' })
