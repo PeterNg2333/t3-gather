@@ -20,6 +20,7 @@ interface DrawOutcome {
 }
 
 const FORTUNE_DRAW_STEP_COINS = 100
+const HONG_KONG_UTC_OFFSET_MS = 8 * 60 * 60 * 1000
 
 const hashString = (seed: string): number => {
   let hash = 2166136261
@@ -30,12 +31,13 @@ const hashString = (seed: string): number => {
   return hash >>> 0
 }
 
-const utcDayText = (now: number): string => new Date(Math.max(0, now)).toISOString().slice(0, 10)
+const fortuneDayText = (now: number): string =>
+  new Date(Math.max(0, now) + HONG_KONG_UTC_OFFSET_MS).toISOString().slice(0, 10)
 
-const fortuneIndex = (uid: string, utcDay: string): number =>
-  hashString(`${uid}:${utcDay}`) % FORTUNES.length
+const fortuneIndex = (uid: string, day: string): number =>
+  hashString(`${uid}:${day}`) % FORTUNES.length
 
-const fortuneOf = (uid: string, utcDay: string): FortuneStick => FORTUNES[fortuneIndex(uid, utcDay)]
+const fortuneOf = (uid: string, day: string): FortuneStick => FORTUNES[fortuneIndex(uid, day)]
 
 const stickOfIndex = (index: number): FortuneStick => {
   const count = FORTUNES.length
@@ -60,15 +62,18 @@ const pickFortuneIndex = (random: number, excludeIndex?: number | null): number 
   return Math.floor(normalized * count)
 }
 
-const drawsOnDay = (part: FortunePart | null, utcDay: string): number =>
-  part && part.utcDay === utcDay ? part.drawsToday : 0
+const drawsOnDay = (part: FortunePart | null, day: string): number =>
+  part && part.utcDay === day ? part.drawsToday : 0
 
 const drawCostForCount = (drawsToday: number): number =>
   drawsToday <= 0 ? 0 : drawsToday * FORTUNE_DRAW_STEP_COINS
 
+const drawNeedsCoins = (current: FortunePart | null, now: number): boolean =>
+  drawCostForCount(drawsOnDay(current, fortuneDayText(now))) > 0
+
 const applyFortuneDraw = (current: FortunePart | null, input: DrawInput): DrawOutcome => {
-  const utcDay = utcDayText(input.now)
-  const drawsToday = drawsOnDay(current, utcDay)
+  const day = fortuneDayText(input.now)
+  const drawsToday = drawsOnDay(current, day)
   const cost = drawCostForCount(drawsToday)
   if (cost > 0) {
     if (input.coins === null) {
@@ -80,11 +85,11 @@ const applyFortuneDraw = (current: FortunePart | null, input: DrawInput): DrawOu
       )
     }
   }
-  const seed = `${input.uid}:${utcDay}:${drawsToday}:${input.now}:${current?.stickIndex ?? -1}`
+  const seed = `${input.uid}:${day}:${drawsToday}:${input.now}:${current?.stickIndex ?? -1}`
   const fraction = hashString(seed) / 4294967296
   const stickIndex = pickFortuneIndex(fraction, current?.stickIndex ?? null)
   return {
-    part: { utcDay, drawsToday: drawsToday + 1, stickIndex },
+    part: { utcDay: day, drawsToday: drawsToday + 1, stickIndex },
     cost,
     stickIndex,
   }
@@ -106,13 +111,14 @@ export {
   FORTUNE_DRAW_STEP_COINS,
   applyFortuneDraw,
   drawCostForCount,
+  drawNeedsCoins,
   drawsOnDay,
+  fortuneDayText,
   fortuneIndex,
   fortuneOf,
   fortuneSeal,
   fortuneTone,
   pickFortuneIndex,
   stickOfIndex,
-  utcDayText,
 }
 export type { DrawInput, DrawOutcome, FortuneLevel, FortunePart, FortuneStick, FortuneTone }

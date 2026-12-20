@@ -3,14 +3,19 @@ import { toPartKey, type PartKey } from '@/kernel/sdk.ts'
 import {
   applyFortuneDraw,
   drawCostForCount,
+  drawNeedsCoins,
   drawsOnDay,
+  fortuneDayText,
   fortuneIndex,
-  utcDayText,
   type FortunePart,
 } from './fortune.reducer.ts'
 import { FARM_COINS, type FortuneRuntime } from './fortune.sync.ts'
 
 type Phase = 'draw' | 'shaking' | 'revealing' | 'revealed'
+
+type FortuneRoom = Pick<FortuneRuntime['room'], 'transact'>
+
+class StaleFreeDrawError extends Error {}
 
 const promptKey = (uid: string): string => `gather:fortune-daily:v1:${uid}`
 
@@ -19,6 +24,14 @@ const muteKey = 'gather:fortune-mute:v1'
 const clearDailyPrompt = (uid: string): void => {
   try {
     window.localStorage.removeItem(promptKey(uid))
+  } catch {
+    return
+  }
+}
+
+const markDailyPromptSeen = (uid: string, day: string): void => {
+  try {
+    window.localStorage.setItem(promptKey(uid), JSON.stringify({ utcDay: day }))
   } catch {
     return
   }
@@ -71,7 +84,7 @@ const playClacks = (ref: { current: AudioContext | null }): void => {
 }
 
 const runDrawTransaction = async (
-  room: FortuneRuntime['room'],
+  room: FortuneRoom,
   myPartKey: PartKey,
   uid: string,
   fallbackIndex: number,
@@ -82,6 +95,7 @@ const runDrawTransaction = async (
     [myPartKey],
     (view, turn) => {
       const current = view.part(myPartKey)
+      if (!withTokens && drawNeedsCoins(current, turn.now)) throw new StaleFreeDrawError()
       const currentCoins = withTokens ? view.balance(uid, FARM_COINS) : null
       const outcome = applyFortuneDraw(current, { uid, now: turn.now, coins: currentCoins })
       drawnIndex = outcome.stickIndex
@@ -99,7 +113,7 @@ const runDrawTransaction = async (
 }
 
 const commitFortuneDraw = async (
-  room: FortuneRuntime['room'],
+  room: FortuneRoom,
   myPartKey: PartKey,
   uid: string,
   fallbackIndex: number,
@@ -108,13 +122,8 @@ const commitFortuneDraw = async (
   try {
     return await runDrawTransaction(room, myPartKey, uid, fallbackIndex, requireTokens)
   } catch (failure) {
-    if (
-      !requireTokens &&
-      failure instanceof Error &&
-      failure.message.includes('token balance was not read')
-    ) {
+    if (failure instanceof StaleFreeDrawError)
       return runDrawTransaction(room, myPartKey, uid, fallbackIndex, true)
-    }
     throw failure
   }
 }
@@ -146,7 +155,7 @@ const useFortuneRealtime = (
   room: FortuneRuntime['room'],
   tokens: FortuneRuntime['tokens'],
   myPartKey: PartKey,
-  utcDay: string,
+  day: string,
   setStickIndex: (next: number) => void,
   setPhase: (next: Phase) => void,
   setError: (message: string) => void,
@@ -163,7 +172,7 @@ const useFortuneRealtime = (
         setPart(nextPart)
         if (!initializedRef.current) {
           initializedRef.current = true
-          if (nextPart && nextPart.utcDay === utcDay && nextPart.drawsToday > 0) {
+          if (nextPart && nextPart.utcDay === day && nextPart.drawsToday > 0) {
             setStickIndex(nextPart.stickIndex)
             setPhase('revealed')
           }
@@ -176,7 +185,7 @@ const useFortuneRealtime = (
       stopPart()
       stopTokens()
     }
-  }, [room, tokens, myPartKey, utcDay, setStickIndex, setPhase, setError])
+  }, [room, tokens, myPartKey, day, setStickIndex, setPhase, setError])
 
   return { part, coins }
 }
@@ -195,7 +204,7 @@ const useStageTimers = (phase: Phase, setPhase: (next: Phase) => void): void => 
 }
 
 interface FortuneHookResult {
-  utcDay: string
+  day: string
   coins: number | null | undefined
   stickIndex: number
   phase: Phase
@@ -215,9 +224,9 @@ interface FortuneHookResult {
 
 const useFortune = (runtime: FortuneRuntime): FortuneHookResult => {
   const { me, now, room, tokens } = runtime
-  const utcDay = utcDayText(now())
+  const day = fortuneDayText(now())
   const myPartKey = toPartKey(me.uid)
-  const [stickIndex, setStickIndex] = useState<number>(() => fortuneIndex(me.uid, utcDay))
+  const [stickIndex, setStickIndex] = useState<number>(() => fortuneIndex(me.uid, day))
   const [phase, setPhase] = useState<Phase>('draw')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -228,14 +237,14 @@ const useFortune = (runtime: FortuneRuntime): FortuneHookResult => {
     room,
     tokens,
     myPartKey,
-    utcDay,
+    day,
     setStickIndex,
     setPhase,
     setError,
   )
   useStageTimers(phase, setPhase)
 
-  const drawsToday = part ? drawsOnDay(part, utcDay) : 0
+  const drawsToday = part ? drawsOnDay(part, day) : 0
   const nextCost = drawCostForCount(drawsToday)
   const loading = part === undefined
   const insufficientCoins =
@@ -248,6 +257,7 @@ const useFortune = (runtime: FortuneRuntime): FortuneHookResult => {
     setError('')
     try {
       const drawnIndex = await commitFortuneDraw(room, myPartKey, me.uid, stickIndex, nextCost > 0)
+      markDailyPromptSeen(me.uid, day)
       setStickIndex(drawnIndex)
       setPhase('shaking')
       if (!muted) playClacks(audioRef)
@@ -287,7 +297,7 @@ const useFortune = (runtime: FortuneRuntime): FortuneHookResult => {
   }
 
   return {
-    utcDay,
+    day,
     coins,
     stickIndex,
     phase,
@@ -306,5 +316,5 @@ const useFortune = (runtime: FortuneRuntime): FortuneHookResult => {
   }
 }
 
-export { useFortune }
+export { commitFortuneDraw, useFortune }
 export type { FortuneHookResult, Phase }
