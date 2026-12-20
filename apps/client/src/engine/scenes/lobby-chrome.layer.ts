@@ -22,23 +22,6 @@ const CHROME_CONFIG = {
     offline: 0x94a3b8,
     gap: 3,
   },
-  deskSign: {
-    fontSize: '10px',
-    color: '#fef3c7',
-    fill: 0x1e293b,
-    alpha: 0.9,
-    stroke: 0xfbbf24,
-    strokeAlpha: 0.65,
-    paddingX: 6,
-    paddingY: 2,
-    maxChars: 28,
-    gap: 3,
-  },
-  crown: {
-    fontSize: '14px',
-    height: 16,
-    gap: 2,
-  },
   bubble: {
     fontSize: '11px',
     color: '#0f172a',
@@ -59,11 +42,6 @@ interface ChromeNode {
   nameTag: Phaser.GameObjects.Container | null
   nameKey: string
   nameHeight: number
-  deskSign: Phaser.GameObjects.Container | null
-  deskSignKey: string
-  deskSignHeight: number
-  crown: Phaser.GameObjects.Text | null
-  hasCrown: boolean
   bubble: Phaser.GameObjects.Container | null
   bubbleText: string
 }
@@ -83,18 +61,11 @@ class LobbyChromeLayer {
     this.zoom = zoom
     for (const node of this.nodes.values()) {
       node.nameTag?.destroy()
-      node.deskSign?.destroy()
-      node.crown?.destroy()
       node.bubble?.destroy()
       Object.assign(node, {
         nameTag: null,
         nameKey: '',
         nameHeight: 0,
-        deskSign: null,
-        deskSignKey: '',
-        deskSignHeight: 0,
-        crown: null,
-        hasCrown: false,
         bubble: null,
         bubbleText: '',
       })
@@ -104,18 +75,7 @@ class LobbyChromeLayer {
   sync(entity: LobbyEntity): void {
     let node = this.nodes.get(entity.id)
     if (!node) {
-      node = {
-        nameTag: null,
-        nameKey: '',
-        nameHeight: 0,
-        deskSign: null,
-        deskSignKey: '',
-        deskSignHeight: 0,
-        crown: null,
-        hasCrown: false,
-        bubble: null,
-        bubbleText: '',
-      }
+      node = { nameTag: null, nameKey: '', nameHeight: 0, bubble: null, bubbleText: '' }
       this.nodes.set(entity.id, node)
     }
 
@@ -133,8 +93,6 @@ class LobbyChromeLayer {
       if (!label) node.nameHeight = 0
     }
 
-    this.syncDeskSign(node, entity.deskSign)
-    this.syncCrown(node, entity.hasCrown === true)
     this.syncBubble(node, entity.bubble?.trim() ?? '', Boolean(entity.isSelf))
   }
 
@@ -153,81 +111,33 @@ class LobbyChromeLayer {
       : -Infinity
     const bubbleHeight = (node.bubble?.height ?? 0) * scale
     const nameHeight = node.nameHeight * scale
-    const stackHeight = this.measureStackHeight(node, scale)
+    const stackHeight =
+      nameHeight + (node.bubble ? CHROME_CONFIG.bubble.gap * scale + bubbleHeight : 0)
     const crowded = nameBottom - stackHeight < top
     const hideName = !entity.arena && crowded && (node.bubble !== null || !!entity.motion.mount)
     node.nameTag
       ?.setVisible(!hideName)
       .setPosition(x, Math.max(nameBottom, top + nameHeight))
       .setDepth(LOBBY_LAYOUT.depth.nameTags + row)
-    let cursorY =
+    const bubbleBottom =
       node.nameTag && !hideName
         ? nameBottom - nameHeight - CHROME_CONFIG.bubble.gap * scale
         : nameBottom
-    cursorY = this.placeDeskSign(node, x, cursorY, top, scale, row, hideName)
-    cursorY = this.placeCrown(node, x, cursorY, top, scale, row)
     node.bubble
       ?.setVisible(!entity.arena || !crowded)
-      .setPosition(x, Math.max(cursorY, top + bubbleHeight))
+      .setPosition(x, Math.max(bubbleBottom, top + bubbleHeight))
       .setDepth(LOBBY_LAYOUT.depth.bubbles + row)
-  }
-
-  private measureStackHeight(node: ChromeNode, scale: number): number {
-    let total = node.nameHeight * scale
-    if (node.deskSign) total += (CHROME_CONFIG.deskSign.gap + node.deskSignHeight) * scale
-    if (node.crown) total += (CHROME_CONFIG.crown.gap + CHROME_CONFIG.crown.height) * scale
-    if (node.bubble) total += (CHROME_CONFIG.bubble.gap + node.bubble.height) * scale
-    return total
-  }
-
-  private placeDeskSign(
-    node: ChromeNode,
-    x: number,
-    cursorY: number,
-    top: number,
-    scale: number,
-    row: number,
-    hideName: boolean,
-  ): number {
-    if (!node.deskSign) return cursorY
-    const deskSignHeight = node.deskSignHeight * scale
-    node.deskSign
-      .setVisible(!hideName)
-      .setPosition(x, Math.max(cursorY, top + deskSignHeight))
-      .setDepth(LOBBY_LAYOUT.depth.nameTags + row + 0.1)
-    return hideName ? cursorY : cursorY - (node.deskSignHeight + CHROME_CONFIG.deskSign.gap) * scale
-  }
-
-  private placeCrown(
-    node: ChromeNode,
-    x: number,
-    cursorY: number,
-    top: number,
-    scale: number,
-    row: number,
-  ): number {
-    if (!node.crown) return cursorY
-    const crownHeight = CHROME_CONFIG.crown.height * scale
-    node.crown
-      .setVisible(true)
-      .setPosition(x, Math.max(cursorY, top + crownHeight))
-      .setDepth(LOBBY_LAYOUT.depth.nameTags + row + 0.2)
-    return cursorY - (CHROME_CONFIG.crown.height + CHROME_CONFIG.crown.gap) * scale
   }
 
   setVisible(entityId: string, visible: boolean): void {
     const node = this.nodes.get(entityId)
     node?.nameTag?.setVisible(visible)
-    node?.deskSign?.setVisible(visible)
-    node?.crown?.setVisible(visible)
     node?.bubble?.setVisible(visible)
   }
 
   remove(entityId: string): void {
     const node = this.nodes.get(entityId)
     node?.nameTag?.destroy()
-    node?.deskSign?.destroy()
-    node?.crown?.destroy()
     node?.bubble?.destroy()
     this.nodes.delete(entityId)
   }
@@ -271,60 +181,6 @@ class LobbyChromeLayer {
 
     node.nameHeight = height
     return this.scene.add.container(0, 0, [background, text]).setScale(1 / this.zoom)
-  }
-
-  private syncDeskSign(node: ChromeNode, deskSign: LobbyEntity['deskSign']): void {
-    const raw = deskSign ? `${deskSign.emoji} ${deskSign.text}`.trim() : ''
-    const { maxChars } = CHROME_CONFIG.deskSign
-    const signText = raw.length > maxChars ? `${raw.slice(0, maxChars - 1).trimEnd()}…` : raw
-    if (signText === node.deskSignKey) {
-      return
-    }
-    node.deskSign?.destroy()
-    node.deskSign = signText ? this.buildDeskSign(node, signText) : null
-    node.deskSignKey = signText
-    if (!signText) node.deskSignHeight = 0
-  }
-
-  private buildDeskSign(node: ChromeNode, label: string): Phaser.GameObjects.Container {
-    const config = CHROME_CONFIG.deskSign
-    const text = this.scene.add
-      .text(0, 0, label, {
-        fontFamily: CHROME_CONFIG.fontFamily,
-        fontSize: config.fontSize,
-        color: config.color,
-      })
-      .setOrigin(0.5, 0.5)
-
-    const width = text.width + config.paddingX * 2
-    const height = text.height + config.paddingY * 2
-    text.setPosition(0, -height / 2)
-
-    const background = this.scene.add.graphics()
-    background.fillStyle(config.fill, config.alpha)
-    background.fillRoundedRect(-width / 2, -height, width, height, height / 2)
-    background.lineStyle(1, config.stroke, config.strokeAlpha)
-    background.strokeRoundedRect(-width / 2, -height, width, height, height / 2)
-
-    node.deskSignHeight = height
-    return this.scene.add.container(0, 0, [background, text]).setScale(1 / this.zoom)
-  }
-
-  private syncCrown(node: ChromeNode, hasCrown: boolean): void {
-    if (hasCrown === node.hasCrown) {
-      return
-    }
-    node.crown?.destroy()
-    node.crown = hasCrown
-      ? this.scene.add
-          .text(0, 0, '👑', {
-            fontFamily: CHROME_CONFIG.fontFamily,
-            fontSize: CHROME_CONFIG.crown.fontSize,
-          })
-          .setOrigin(0.5, 1)
-          .setScale(1 / this.zoom)
-      : null
-    node.hasCrown = hasCrown
   }
 
   private syncBubble(node: ChromeNode, rawText: string, self: boolean): void {

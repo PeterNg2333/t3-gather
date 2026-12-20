@@ -140,7 +140,7 @@ for (const viewport of [
       await lastSetting.scrollIntoViewIfNeeded()
       await expectUsable(lastSetting, area)
       await lastSetting.click({ trial: true })
-      for (const name of ['Preview mode', 'Office Hub', 'Kudos Wall', 'Scene artwork', 'Arena']) {
+      for (const name of ['Preview mode', 'Scene artwork', 'Arena']) {
         await expect(menu.getByRole('button', { name, exact: true })).toHaveCount(0)
       }
       await settings.click()

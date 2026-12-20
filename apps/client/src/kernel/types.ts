@@ -6,7 +6,6 @@ import type { PeerOptions, PeerRequirement, PeerSession } from '@/kernel/ports/p
 import type { PartitionedRoom, RoomSpec } from '@/kernel/ports/room.port.ts'
 import type { GameTokensPort, TokenManifest } from '@/kernel/ports/tokens.port.ts'
 import type { Interest } from '@/kernel/ports/feed.port.ts'
-import type { OfficePort } from '@/kernel/ports/office.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
 import type { GameActivityAction, PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
@@ -89,7 +88,6 @@ interface GameLocation {
 interface GameRuntimeContext<TChannel = NoChannel> {
   me: User
   assets: GameAssetsPort
-  office?: OfficePort
   teammates: Readable<readonly Teammate[]>
   readonly entryCount: Readable<number>
   location: GameLocation

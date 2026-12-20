@@ -39,7 +39,6 @@ const WORLD_FLOORS: Readonly<Record<string, string>> = {
 const WORLD_PORTALS = {
   F: { id: 'qq-farm', label: 'Farm' },
   B: { id: 'personal-base', label: 'My base' },
-  T: { id: 'tomato-kingdom', label: 'Tomato Kingdom' },
 } as const
 
 const OFFICE_FRONT = {
@@ -88,7 +87,6 @@ const CAMPUS_FILLS: readonly TileFillSpec[] = [
   { x: 23, y: 15, w: 1, h: 1, symbol: 'S' },
   { x: 11, y: 17, w: 2, h: 1, symbol: 'F' },
   { x: 39, y: 17, w: 2, h: 1, symbol: 'B' },
-  { x: 10, y: 26, w: 2, h: 1, symbol: 'T' },
   { ...STAGE, symbol: 'd' },
 ]
 
@@ -234,22 +232,6 @@ const OFFICE_INTERIOR_OBJECTS: readonly LobbyObject[] = [
 
 const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
   {
-    id: 'ship-it-bell',
-    asset: 'ship-it-bell',
-    x: 26,
-    y: 14,
-    w: 1,
-    h: 1,
-    solid: true,
-    interaction: {
-      kind: 'reaction',
-      label: 'Ring Ship-It Bell',
-      text: 'Shipped! 🔔',
-      action: 'celebrate',
-      durationMs: 3000,
-    },
-  },
-  {
     id: 'plaza-fountain',
     asset: 'plaza-fountain',
     x: 23,
@@ -327,9 +309,8 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
     solid: true,
     interaction: {
       kind: 'reaction',
-      label: 'Open Kudos Wall',
-      text: 'Checking Kudos Wall 🏆',
-      durationMs: 1500,
+      label: 'Read notice board',
+      text: 'Welcome to 777 Campus! 📌',
     },
   },
   {
@@ -415,16 +396,6 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
     h: 3,
     solid: true,
     interaction: { kind: 'game', label: 'Farm', gameId: 'qq-farm' },
-  },
-  {
-    id: 'tomato-cottage',
-    asset: 'cottage-tomato',
-    x: 10,
-    y: 24,
-    w: 3,
-    h: 2,
-    solid: true,
-    interaction: { kind: 'game', label: 'Tomato Kingdom', gameId: 'tomato-kingdom' },
   },
   {
     id: 'warp-west-plaza',

@@ -33,10 +33,6 @@ const attachSceneToLobby = (scene: LobbyScene, lobby: LobbyService): Dispose =>
     damage: (uid, label, reduced) => scene.showDamage(uid, label, reduced),
     badges: (uid, badges) => scene.showBadges(uid, badges),
     effect: (spec, at, options) => scene.playEffect(spec, at, options),
-    confetti: (point) => scene.playConfetti(point),
-    floatingBadge: (entityId, text, color) => scene.playFloatingBadge(entityId, text, color),
-    setFootVoteZones: (active) => scene.setFootVoteZones(active),
-    setPortalBadges: (badges) => scene.setPortalBadges(badges),
   })
 
 const mountLobby = (container: HTMLElement, ctx: KernelContext, lobby: LobbyService): Dispose => {

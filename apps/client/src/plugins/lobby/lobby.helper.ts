@@ -31,7 +31,6 @@ const OPEN_PORTAL_LABELS: Readonly<Record<string, string>> = {
 const ENTER_PORTAL_LABELS: Readonly<Record<string, string>> = {
   'personal-base': 'My base',
   'qq-farm': 'Farm',
-  'tomato-kingdom': 'Tomato Kingdom',
 }
 
 const describeLobby = (state: LobbySnapshot): string => {

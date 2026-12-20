@@ -4,7 +4,6 @@ import type { LobbyEntity, ResolvedAvatarVisual, TilePoint } from '@/engine/type
 import type { AvatarSpec } from '@/shared/types.ts'
 import { DEFAULT_CHARACTER_ACTIONS, type CharacterAction } from '@/shared/lobby/actions.catalog.ts'
 import { DRAWN_TEXTURES, ensureDrawnTexture } from './lobby-art.helper.ts'
-import { LOBBY_LAYOUT } from './lobby-layout.helper.ts'
 import { actionFrame, actionName } from '@/shared/assets/action-pattern.helper.ts'
 
 import { LobbyEntityPersonalLayer } from './lobby-entity-personal.layer.ts'
@@ -16,31 +15,6 @@ class LobbyEntityLayer extends LobbyEntityPersonalLayer {
     if (!node) return null
     const { x, y, displayHeight } = node.sprite
     return { x, y: y - (node.headHeight ?? displayHeight) }
-  }
-
-  playFloatingBadge(entityId: string, text: string, color = '#fbbf24'): void {
-    const node = this.nodes.get(entityId)
-    if (!node || this.isDestroyed) return
-    const badge = this.scene.add
-      .text(node.sprite.x, node.sprite.y - this.tileSize * 1.2, text, {
-        fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-        fontSize: '20px',
-        color,
-      })
-      .setOrigin(0.5)
-      .setDepth(LOBBY_LAYOUT.depth.bubbles + 2)
-    this.effects.add(badge)
-    this.scene.tweens.add({
-      targets: badge,
-      y: badge.y - this.tileSize * 1.2,
-      alpha: 0,
-      duration: 1400,
-      ease: 'Cubic.easeOut',
-      onComplete: () => {
-        badge.destroy()
-        this.effects.delete(badge)
-      },
-    })
   }
 
   protected isWalkSheet(
