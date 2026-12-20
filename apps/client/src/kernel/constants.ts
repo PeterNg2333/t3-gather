@@ -34,7 +34,10 @@ const LIVE_CONFIG = {
 const GAME_ROOMS = {
   idSeparator: '__',
   schemaVersion: 1,
-  maxAttempts: 5,
+  maxAttempts: 12,
+  retryBaseDelayMs: 20,
+  retryMaxDelayMs: 320,
+  busyErrorCode: 'room-busy',
   maxTurnKeys: 4,
   maxPartStateKeys: 64,
   maxPartChars: 65_536,

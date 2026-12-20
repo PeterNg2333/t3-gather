@@ -1,5 +1,6 @@
 import * as z from 'zod/mini'
 import { describe, expect, test, vi } from 'vitest'
+import { GAME_ROOMS } from '@/kernel/firebase/constants.ts'
 import { GameRoomService } from '@/kernel/firebase/game-room.service.ts'
 import { PartitionedRoomService } from '@/kernel/firebase/partitioned-room.service.ts'
 import type { PartitionedRoom, RoomSpec, RoomView } from '@/kernel/ports/room.port.ts'
@@ -50,6 +51,7 @@ const openRoom = (
     spec: roomSpec,
     player: () => ({ uid, displayName: uid, avatar: { presetId: 'default' } }),
     now,
+    backoff: () => Promise.resolve(),
   })
 
 const parts = (entries: [PartKey, Part][]) => new Map(entries)
@@ -140,7 +142,7 @@ describe('PartitionedRoomService transactions', () => {
     expect(store.docs.get(partPath('alice'))).toMatchObject({ revision: 3, state: { coins: 101 } })
   })
 
-  test('stops retrying after the configured attempts', async () => {
+  test('reports a busy room after the configured attempts', async () => {
     const store = createRoomStore()
     const room = openRoom(store)
     await room.transact([alice], () => ({ parts: parts([[alice, { coins: 1 }]]) }))
@@ -156,9 +158,10 @@ describe('PartitionedRoomService transactions', () => {
     })
 
     await expect(room.transact([alice], change)).rejects.toMatchObject({
-      code: 'permission-denied',
+      code: 'room-busy',
+      cause: { code: 'permission-denied' },
     })
-    expect(change).toHaveBeenCalledTimes(5)
+    expect(change).toHaveBeenCalledTimes(GAME_ROOMS.maxAttempts)
   })
 
   test('does not retry a rejection that no other client caused', async () => {

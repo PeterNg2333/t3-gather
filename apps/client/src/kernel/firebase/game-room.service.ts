@@ -1,14 +1,16 @@
-import { FIRESTORE_ERRORS, GAME_ROOMS } from '@/kernel/firebase/constants.ts'
+import { GAME_ROOMS } from '@/kernel/firebase/constants.ts'
 import { SERVER_TIME, type DataPort, type DocRef } from '@/kernel/ports/data.port.ts'
 import type { GameRoom } from '@/kernel/ports/data.port.ts'
 import { SHARED_PATTERNS } from '@/shared/constants.ts'
 import type { Dispose, User } from '@/shared/types.ts'
+import { retryRoomTurn, type RoomBackoff, type RoomTurnAttempt } from './room-retry.helper.ts'
 
 interface GameRoomOptions {
   gameId: string
   roomId: string
   player(): User
   now(): number
+  backoff?: RoomBackoff
 }
 
 type GameRoomChange<TState> = (state: TState | null, turn: { player: User; now: number }) => TState
@@ -42,41 +44,36 @@ class GameRoomService<TState> implements GameRoom<TState> {
   }
 
   transact(change: GameRoomChange<TState>): Promise<void> {
-    return this.attemptTurn(change, 1)
+    return retryRoomTurn(() => this.startTurn(change), this.options.backoff)
   }
 
-  private async attemptTurn(change: GameRoomChange<TState>, attempt: number): Promise<void> {
+  private startTurn(change: GameRoomChange<TState>): RoomTurnAttempt {
     const { gameId, roomId, player, now } = this.options
-    let readRevision = 0
-    try {
-      await this.data.transact(async (transaction) => {
-        const current = await transaction.get(this.ref)
-        readRevision = current?.revision ?? 0
-        const turn = { player: player(), now: now() }
-        const state = change(current ? (current.state as TState) : null, turn)
-        transaction.set(this.ref, {
-          gameId,
-          roomId,
-          schemaVersion: GAME_ROOMS.schemaVersion,
-          revision: readRevision + 1,
-          updatedAt: SERVER_TIME,
-          updatedBy: turn.player.uid,
-          state: state as Record<string, unknown>,
-        })
-      })
-    } catch (error) {
-      if (attempt < GAME_ROOMS.maxAttempts && (await this.wasOvertaken(error, readRevision))) {
-        return this.attemptTurn(change, attempt + 1)
-      }
-      throw error
+    let readRevision: number | null = null
+    return {
+      run: () =>
+        this.data.transact(async (transaction) => {
+          const current = await transaction.get(this.ref)
+          const revision = current?.revision ?? 0
+          readRevision = revision
+          const turn = { player: player(), now: now() }
+          const state = change(current ? (current.state as TState) : null, turn)
+          transaction.set(this.ref, {
+            gameId,
+            roomId,
+            schemaVersion: GAME_ROOMS.schemaVersion,
+            revision: revision + 1,
+            updatedAt: SERVER_TIME,
+            updatedBy: turn.player.uid,
+            state: state as Record<string, unknown>,
+          })
+        }),
+      wasOvertaken: () => this.wasOvertaken(readRevision),
     }
   }
 
-  private async wasOvertaken(error: unknown, readRevision: number): Promise<boolean> {
-    const code = (error as { code?: unknown } | null)?.code
-    if (code !== FIRESTORE_ERRORS.permissionDenied) {
-      return false
-    }
+  private async wasOvertaken(readRevision: number | null): Promise<boolean> {
+    if (readRevision === null) return false
     const latest = await this.data.transact((transaction) => transaction.get(this.ref))
     return (latest?.revision ?? 0) !== readRevision
   }
