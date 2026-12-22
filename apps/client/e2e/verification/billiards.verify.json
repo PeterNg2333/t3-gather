@@ -4,13 +4,13 @@
   "ownerPaths": ["apps/client/src/plugins/games/billiards/"],
   "userJourney": {
     "entryPoint": "Sign in as a teammate and open Settings -> Games -> Billiards.",
-    "action": "Turn on the level 3 aiming guide, break the rack in practice mode, wait for the balls to stop, then switch to the two-player mode.",
-    "expectedObservation": "While the balls roll the Shoot button is disabled. After they stop the shot counter shows 1 and the status message changes. Two-player mode racks a new table with both players on an open table."
+    "action": "Turn on the level 3 aiming guide, pick cue ball spin or pull-back power, break the rack in practice mode, wait for the balls to stop, switch to two-player or online mode, press Jump to hop the cue ball over a blocker, and open Rules to pick 8-Ball, 9-Ball, or 6-Ball.",
+    "expectedObservation": "While the balls roll the Shoot button is disabled. After they stop the shot counter shows 1 and the status message changes. Two-player mode racks a new table with both players on an open table. Online mode lets the host configure rules and replays deterministic shots for both players."
   },
   "guardrails": {
-    "maxBounds": "Cue speed is capped at 7 m/s, the cue tip offset at 0.6 of a ball radius, and one simulated shot at 40 seconds of table time. The game makes no Firebase reads or writes.",
-    "legacySaveBehavior": "The game stores nothing. A legacy player opens a fresh practice rack, and a reload starts a new rack.",
-    "otherPlayersView": "Each teammate plays a local table on their own device. The two-player mode shares one device. Other teammates see nothing.",
+    "maxBounds": "Cue speed is capped at 7 m/s, the cue tip offset at 0.6 of a ball radius, and one simulated shot at 40 seconds of table time. Practice and local 2-player modes make zero Firebase reads or writes. Online mode uses a single bounded turn-based room board (max 16 compact balls, 2 seats, 40-char names).",
+    "legacySaveBehavior": "Practice and local 2-player store nothing. Online room documents default missing rule fields safely and treat null boards as an empty lobby.",
+    "otherPlayersView": "Practice and local 2-player stay on the player's device. In Online mode, seated teammates and spectators see the shared rules, seats, and deterministic 60fps shot replay.",
     "viewportCheck": "The billiards panel has no horizontal scroll at 1280x800, 640x480, and 390x320, and the table keeps its 1840:1040 ratio."
   },
   "verification": {
@@ -18,6 +18,6 @@
     "controlledFailureCase": "A second shot cannot start while balls are still rolling: the Shoot button is disabled until the table is at rest.",
     "snapshotAccounts": ["alice@example.com"],
     "status": "in-sync",
-    "changeNote": "New local billiards game with spin physics, 8-ball rules, and three aiming-guide levels."
+    "changeNote": "Overhauled billiards aiming (relative orbital drag without snap-jump), pull-back cue power bar, 9-point cue tip spin controls with post-impact preview, procedural SFX, 8-Ball/9-Ball/6-Ball configurable rules, turn-based online multiplayer rooms, jump shots with real flight, off-table fouls, and 3D pockets that balls fall into."
   }
 }

@@ -14,6 +14,7 @@ import {
 const outcome = (patch: Partial<ShotOutcome> = {}): ShotOutcome => ({
   firstHit: 1,
   pocketed: [],
+  offTable: [],
   cuePocketed: false,
   railAfterContact: true,
   ...patch,
@@ -44,6 +45,7 @@ describe('reading a shot', () => {
     expect(read).toEqual({
       firstHit: 3,
       pocketed: [11],
+      offTable: [],
       cuePocketed: true,
       railAfterContact: false,
     })

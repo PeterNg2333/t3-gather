@@ -1,8 +1,14 @@
-import type { PathPoint, Prediction } from '@/plugins/games/billiards/model/billiards.types.ts'
-import { CUE_BALL_ID } from '@/plugins/games/billiards/model/constants.ts'
 import { ART_SIZE } from '@/plugins/games/billiards/assets.manifest.ts'
+import type {
+  BallState,
+  PathPoint,
+  Prediction,
+  SpinTip,
+} from '@/plugins/games/billiards/model/billiards.types.ts'
+import { CUE, CUE_BALL_ID, RACK, TABLE } from '@/plugins/games/billiards/model/constants.ts'
+import { POCKETS } from '@/plugins/games/billiards/model/table.helper.ts'
 import { artImage } from './art-loader.helper.ts'
-import { BALL_MARKS, OVERLAY_COLORS, PLAYBACK } from './render.constants.ts'
+import { BALL_MARKS, CANVAS, OVERLAY_COLORS, PLAYBACK, POWER } from './render.constants.ts'
 import { BALL_RADIUS_PX, toPx } from './table-art.helper.ts'
 
 const pathColor = (ball: number, firstHit: number | null): string => {
@@ -20,7 +26,55 @@ const strokePath = (context: CanvasRenderingContext2D, points: readonly PathPoin
   context.stroke()
 }
 
-const drawPrediction = (context: CanvasRenderingContext2D, prediction: Prediction): void => {
+const drawArrowHead = (
+  context: CanvasRenderingContext2D,
+  from: PathPoint,
+  to: PathPoint,
+  color: string,
+): void => {
+  const start = toPx(from.x, from.y)
+  const end = toPx(to.x, to.y)
+  const angle = Math.atan2(end.y - start.y, end.x - start.x)
+  const size = 12
+  context.save()
+  context.fillStyle = color
+  context.translate(end.x, end.y)
+  context.rotate(angle)
+  context.beginPath()
+  context.moveTo(0, 0)
+  context.lineTo(-size, -size * 0.48)
+  context.lineTo(-size, size * 0.48)
+  context.closePath()
+  context.fill()
+  context.restore()
+}
+
+const drawSpinAftermath = (context: CanvasRenderingContext2D, prediction: Prediction): void => {
+  if (prediction.objectStub) {
+    const [from, to] = prediction.objectStub
+    context.setLineDash([])
+    context.lineWidth = 3.5
+    context.strokeStyle = OVERLAY_COLORS.objectPath
+    strokePath(context, [from, to])
+    drawArrowHead(context, from, to, OVERLAY_COLORS.objectPath)
+  }
+  const cueAfter = prediction.cueAfter
+  if (cueAfter && cueAfter.length >= 2) {
+    context.setLineDash([7, 7])
+    context.lineWidth = 3
+    context.strokeStyle = OVERLAY_COLORS.cueAfterPath
+    strokePath(context, cueAfter)
+    const tip = cueAfter[cueAfter.length - 1]
+    const prev = cueAfter[cueAfter.length - 2]
+    drawArrowHead(context, prev, tip, OVERLAY_COLORS.cueAfterPath)
+  }
+}
+
+const drawPrediction = (
+  context: CanvasRenderingContext2D,
+  prediction: Prediction,
+  legalFirstHit = true,
+): void => {
   context.save()
   context.lineWidth = 3
   context.lineCap = 'round'
@@ -30,13 +84,67 @@ const drawPrediction = (context: CanvasRenderingContext2D, prediction: Predictio
     context.strokeStyle = pathColor(path.ball, prediction.firstHit)
     strokePath(context, path.points)
   }
+  drawSpinAftermath(context, prediction)
   context.setLineDash([])
   if (prediction.ghost) {
     const ghost = toPx(prediction.ghost.x, prediction.ghost.y)
-    context.strokeStyle = OVERLAY_COLORS.ghost
-    context.lineWidth = 2
+    context.strokeStyle = legalFirstHit ? OVERLAY_COLORS.ghost : OVERLAY_COLORS.ghostIllegal
+    context.lineWidth = legalFirstHit ? 2.5 : 3.5
     context.beginPath()
     context.arc(ghost.x, ghost.y, BALL_RADIUS_PX, 0, Math.PI * 2)
+    context.stroke()
+  }
+  context.restore()
+}
+
+const drawLowestHighlight = (
+  context: CanvasRenderingContext2D,
+  balls: readonly BallState[],
+  lowestId: number | null,
+): void => {
+  if (lowestId === null) return
+  const target = balls.find((ball) => ball.id === lowestId && !ball.pocketed)
+  if (!target) return
+  const px = toPx(target.x, target.y)
+  context.save()
+  context.strokeStyle = OVERLAY_COLORS.lowestRing
+  context.lineWidth = 3
+  context.setLineDash([8, 6])
+  context.beginPath()
+  context.arc(px.x, px.y, BALL_RADIUS_PX + 7, 0, Math.PI * 2)
+  context.stroke()
+  context.restore()
+}
+
+const drawKitchenZone = (context: CanvasRenderingContext2D): void => {
+  const headX = toPx(TABLE.width * RACK.headStringRatio, 0).x
+  const topY = toPx(0, TABLE.height).y
+  const bottomY = toPx(0, 0).y
+  context.save()
+  context.fillStyle = OVERLAY_COLORS.kitchenFill
+  context.fillRect(CANVAS.originX, topY, headX - CANVAS.originX, bottomY - topY)
+  context.strokeStyle = OVERLAY_COLORS.kitchenLine
+  context.lineWidth = 3
+  context.setLineDash([10, 8])
+  context.beginPath()
+  context.moveTo(headX, topY)
+  context.lineTo(headX, bottomY)
+  context.stroke()
+  context.restore()
+}
+
+const drawPocketTargets = (
+  context: CanvasRenderingContext2D,
+  calledPocket: number | null,
+): void => {
+  context.save()
+  for (const pocket of POCKETS) {
+    const px = toPx(pocket.x, pocket.y)
+    const active = calledPocket === pocket.id
+    context.strokeStyle = active ? OVERLAY_COLORS.pocketCalled : OVERLAY_COLORS.pocketCall
+    context.lineWidth = active ? 6 : 4
+    context.beginPath()
+    context.arc(px.x, px.y, pocket.radius * CANVAS.pxPerMeter + 12, 0, Math.PI * 2)
     context.stroke()
   }
   context.restore()
@@ -80,12 +188,15 @@ const drawCue = (
   cue: PathPoint,
   aim: PathPoint,
   power: number,
+  spin?: SpinTip,
 ): void => {
   const origin = toPx(cue.x, cue.y)
   const back = BALL_RADIUS_PX + PLAYBACK.cueGap + PLAYBACK.maxPull * power
+  const sideShift = spin ? (spin.side / CUE.maxTipOffset) * BALL_RADIUS_PX * 0.45 : 0
   context.save()
   context.translate(origin.x, origin.y)
   context.rotate(Math.atan2(-aim.y, aim.x))
+  context.translate(0, sideShift)
   const cueImage = artImage('cue')
   if (cueImage) drawCueArt(context, back, { cue: cueImage, shadow: artImage('cueShadow') })
   else drawCueShape(context, back)
@@ -99,7 +210,7 @@ const drawPlacement = (
   const px = toPx(spot.x, spot.y)
   context.save()
   context.strokeStyle = spot.ok ? OVERLAY_COLORS.placementOk : OVERLAY_COLORS.placementBad
-  context.lineWidth = 3
+  context.lineWidth = 3.5
   context.setLineDash([6, 6])
   context.beginPath()
   context.arc(px.x, px.y, BALL_RADIUS_PX, 0, Math.PI * 2)
@@ -107,4 +218,69 @@ const drawPlacement = (
   context.restore()
 }
 
-export { drawCue, drawPlacement, drawPrediction }
+const drawCueBallRing = (context: CanvasRenderingContext2D, cue: PathPoint): void => {
+  const origin = toPx(cue.x, cue.y)
+  context.save()
+  context.strokeStyle = 'rgba(127, 214, 183, 0.55)'
+  context.lineWidth = 2
+  context.setLineDash([5, 5])
+  context.beginPath()
+  context.arc(origin.x, origin.y, BALL_RADIUS_PX * 1.9, 0, Math.PI * 2)
+  context.stroke()
+  context.restore()
+}
+
+const drawBridge2D = (context: CanvasRenderingContext2D, cue: PathPoint, aim: PathPoint): void => {
+  const origin = toPx(cue.x, cue.y)
+  const back = BALL_RADIUS_PX + 110
+  context.save()
+  context.translate(origin.x, origin.y)
+  context.rotate(Math.atan2(-aim.y, aim.x))
+  context.strokeStyle = '#d4af5a'
+  context.lineWidth = 5
+  context.lineCap = 'round'
+  context.beginPath()
+  context.moveTo(-back, -20)
+  context.lineTo(-back, 20)
+  context.moveTo(-back, 0)
+  context.lineTo(-back - 160, 70)
+  context.stroke()
+  context.restore()
+}
+
+const drawPullBadge = (
+  context: CanvasRenderingContext2D,
+  cue: PathPoint,
+  pullPercent: number,
+): void => {
+  const origin = toPx(cue.x, cue.y)
+  const label = pullPercent < POWER.cancelThreshold ? 'Cancel' : `${pullPercent}%`
+  const x = Math.min(CANVAS.width - 110, Math.max(110, origin.x))
+  const y = origin.y > 160 ? origin.y - 68 : origin.y + 68
+  context.save()
+  context.fillStyle = OVERLAY_COLORS.pullBadgeBg
+  context.beginPath()
+  context.roundRect(x - 54, y - 22, 108, 44, 14)
+  context.fill()
+  context.fillStyle =
+    pullPercent < POWER.cancelThreshold
+      ? OVERLAY_COLORS.pullCancelText
+      : OVERLAY_COLORS.pullBadgeText
+  context.font = '700 24px system-ui, sans-serif'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(label, x, y)
+  context.restore()
+}
+
+export {
+  drawBridge2D,
+  drawCue,
+  drawCueBallRing,
+  drawKitchenZone,
+  drawLowestHighlight,
+  drawPlacement,
+  drawPocketTargets,
+  drawPrediction,
+  drawPullBadge,
+}
