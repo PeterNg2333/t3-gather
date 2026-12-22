@@ -1,18 +1,19 @@
 import type { BallState, Shot, ShotResult, SimEvent } from './billiards.types.ts'
 import { collideBalls, collideCushion } from './collision.helper.ts'
-import { BALL, COLLISION, CUE_BALL_ID, SIMULATION, TABLE } from './constants.ts'
+import { BALL, COLLISION, CUE_BALL_ID, FLIGHT, SIMULATION, TABLE } from './constants.ts'
 import { strikeCueBall } from './cue.helper.ts'
-import { advanceBall, isMoving } from './motion.helper.ts'
+import { advanceBall, isAirborne, isMoving, outsideBy } from './motion.helper.ts'
 import { cloneBalls } from './rack.helper.ts'
 import { CUSHIONS, pocketAt } from './table.helper.ts'
 
-const FRAME_STRIDE = 6
+const FRAME_STRIDE = 7
 const RAIL_ZONE = BALL.radius * 3
-const ESCAPE_MARGIN = BALL.radius * 6
+const OFF_TABLE_POCKET = -1
 const MAX_STEPS = Math.ceil(SIMULATION.maxSeconds / SIMULATION.stepSeconds)
 
 interface SimulateOptions {
   recordFrames: boolean
+  pocketScale?: number
 }
 
 const recordFrame = (balls: readonly BallState[]): Float32Array => {
@@ -25,6 +26,7 @@ const recordFrame = (balls: readonly BallState[]): Float32Array => {
     frame[offset + 3] = ball.wy
     frame[offset + 4] = ball.wz
     frame[offset + 5] = ball.pocketed ? 1 : 0
+    frame[offset + 6] = ball.z
   })
   return frame
 }
@@ -36,13 +38,12 @@ const nearRail = (ball: BallState): boolean =>
   ball.y > TABLE.height - RAIL_ZONE
 
 const escaped = (ball: BallState): boolean =>
-  ball.x < -ESCAPE_MARGIN ||
-  ball.y < -ESCAPE_MARGIN ||
-  ball.x > TABLE.width + ESCAPE_MARGIN ||
-  ball.y > TABLE.height + ESCAPE_MARGIN
+  outsideBy(ball) > FLIGHT.railWidth && (ball.z <= -FLIGHT.floorDrop || ball.z === 0)
 
 const dropBall = (ball: BallState): void => {
   ball.pocketed = true
+  ball.z = 0
+  ball.vz = 0
   ball.vx = 0
   ball.vy = 0
   ball.wx = 0
@@ -69,24 +70,35 @@ const resolvePairs = (balls: BallState[], step: number, events: SimEvent[]): voi
   }
 }
 
-const resolveRails = (ball: BallState, step: number, events: SimEvent[]): void => {
+const resolveRails = (
+  ball: BallState,
+  step: number,
+  events: SimEvent[],
+  pocketScale: number,
+): void => {
   if (!nearRail(ball)) return
   let hit = false
   for (const cushion of CUSHIONS) {
     if (collideCushion(ball, cushion)) hit = true
   }
   if (hit) events.push({ kind: 'cushion', step, ball: ball.id })
-  const pocket = pocketAt(ball.x, ball.y)
+  const pocket =
+    ball.z < FLIGHT.railTop ? pocketAt(ball.x, ball.y, isAirborne(ball) ? 1 : pocketScale) : null
   if (pocket) {
     dropBall(ball)
     events.push({ kind: 'pocket', step, ball: ball.id, pocket: pocket.id })
   } else if (escaped(ball)) {
     dropBall(ball)
-    events.push({ kind: 'pocket', step, ball: ball.id, pocket: -1 })
+    events.push({ kind: 'pocket', step, ball: ball.id, pocket: OFF_TABLE_POCKET })
   }
 }
 
-const stepTable = (balls: BallState[], step: number, events: SimEvent[]): boolean => {
+const stepTable = (
+  balls: BallState[],
+  step: number,
+  events: SimEvent[],
+  pocketScale: number,
+): boolean => {
   let moving = false
   for (const ball of balls) {
     if (!isMoving(ball)) continue
@@ -96,7 +108,7 @@ const stepTable = (balls: BallState[], step: number, events: SimEvent[]): boolea
   if (!moving) return false
   resolvePairs(balls, step, events)
   for (const ball of balls) {
-    if (!ball.pocketed) resolveRails(ball, step, events)
+    if (!ball.pocketed) resolveRails(ball, step, events, pocketScale)
   }
   return true
 }
@@ -104,8 +116,9 @@ const stepTable = (balls: BallState[], step: number, events: SimEvent[]): boolea
 const runTable = (balls: BallState[], options: SimulateOptions): ShotResult => {
   const events: SimEvent[] = []
   const frames: Float32Array[] = options.recordFrames ? [recordFrame(balls)] : []
+  const pocketScale = options.pocketScale ?? 1
   let step = 0
-  while (step < MAX_STEPS && stepTable(balls, step, events)) {
+  while (step < MAX_STEPS && stepTable(balls, step, events, pocketScale)) {
     step += 1
     if (options.recordFrames && step % SIMULATION.stepsPerFrame === 0) {
       frames.push(recordFrame(balls))
@@ -126,5 +139,5 @@ const simulateShot = (
   return runTable(balls, options)
 }
 
-export { FRAME_STRIDE, simulateShot }
+export { FRAME_STRIDE, OFF_TABLE_POCKET, simulateShot }
 export type { SimulateOptions }

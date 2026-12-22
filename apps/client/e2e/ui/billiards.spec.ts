@@ -37,6 +37,13 @@ test('a player breaks the rack with the aiming guide and the table fits a compac
   await expect(game.getByRole('status')).toHaveText('Break! Aim at the rack and shoot.')
   await expect(game.getByText('Open table')).toHaveCount(2)
 
+  const jump = game.getByRole('button', { name: 'Jump', exact: true })
+  await jump.click()
+  await expect(jump).toHaveAttribute('aria-pressed', 'true')
+  await expect(game.getByText(/^Jump \d+ cm · clears a ball$/)).toBeVisible()
+  const controls = game.locator('.billiards-controls')
+  expect(await controls.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+
   for (const size of [
     { width: 640, height: 480 },
     { width: 390, height: 320 },

@@ -35,11 +35,12 @@ const POCKETS: readonly Pocket[] = [
   { id: 5, x: W, y: H, radius: TABLE.cornerPocketRadius },
 ]
 
-const pocketAt = (x: number, y: number): Pocket | null => {
+const pocketAt = (x: number, y: number, pocketScale = 1): Pocket | null => {
   for (const pocket of POCKETS) {
     const dx = x - pocket.x
     const dy = y - pocket.y
-    if (dx * dx + dy * dy < pocket.radius * pocket.radius) return pocket
+    const radius = pocket.radius * pocketScale
+    if (dx * dx + dy * dy < radius * radius) return pocket
   }
   return null
 }

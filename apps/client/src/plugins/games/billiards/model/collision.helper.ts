@@ -1,5 +1,6 @@
 import type { BallState, Segment } from './billiards.types.ts'
-import { BALL, COLLISION } from './constants.ts'
+import { BALL, COLLISION, FLIGHT } from './constants.ts'
+import { isAirborne } from './motion.helper.ts'
 
 const R = BALL.radius
 const DIAMETER_SQUARED = 4 * R * R
@@ -72,7 +73,26 @@ interface BallContact {
   by: number
 }
 
+const collideInAir = (a: BallState, b: BallState): BallContact | null => {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const dz = b.z - a.z
+  const distanceSquared = dx * dx + dy * dy + dz * dz
+  if (distanceSquared >= DIAMETER_SQUARED || distanceSquared === 0) return null
+  const closing = (a.vx - b.vx) * dx + (a.vy - b.vy) * dy + (a.vz - b.vz) * dz
+  if (closing <= 0) return null
+  const push = (((1 + COLLISION.ballRestitution) / 2) * closing) / distanceSquared
+  a.vx -= push * dx
+  a.vy -= push * dy
+  a.vz -= push * dz
+  b.vx += push * dx
+  b.vy += push * dy
+  b.vz += push * dz
+  return { ax: a.x, ay: a.y, bx: b.x, by: b.y }
+}
+
 const collideBalls = (a: BallState, b: BallState, stepSeconds: number): BallContact | null => {
+  if (isAirborne(a) || isAirborne(b)) return collideInAir(a, b)
   const dx = b.x - a.x
   const dy = b.y - a.y
   if (dx * dx + dy * dy >= DIAMETER_SQUARED) return null
@@ -147,6 +167,7 @@ const applyCushionImpulse = (ball: BallState, nx: number, ny: number): void => {
 }
 
 const collideCushion = (ball: BallState, segment: Segment): boolean => {
+  if (ball.z >= FLIGHT.railTop) return false
   const [cx, cy] = closestOnSegment(segment, ball.x, ball.y)
   const dx = ball.x - cx
   const dy = ball.y - cy
