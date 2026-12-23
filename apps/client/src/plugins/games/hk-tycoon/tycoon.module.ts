@@ -14,7 +14,7 @@ const hkTycoonModule: GameModule<HkTycoonChannel, typeof hkTycoonSync> = {
 
     const mountScene = mountPhaser<HkTycoonRuntime>({
       label: 'HK Tycoon Monopoly board. Click the center dice to roll or click a tile to inspect.',
-      background: '#0f1c22',
+      background: '#d8c29d',
       fixedSize: HK_TYCOON_CANVAS,
       scenes: (ctx) => {
         const next = new HkTycoonScene(ctx, () => {
@@ -35,7 +35,7 @@ const hkTycoonModule: GameModule<HkTycoonChannel, typeof hkTycoonSync> = {
       aspectRatio: '16 / 9',
     })
     const previousBackground = container.style.background
-    container.style.background = '#0f1c22'
+    container.style.background = '#d8c29d'
     container.append(canvas)
 
     const resize = (): void => {

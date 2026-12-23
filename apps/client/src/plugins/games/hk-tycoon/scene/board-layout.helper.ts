@@ -19,12 +19,12 @@ interface TileGeometry extends RectBox {
 }
 
 const BOARD_METRICS = {
-  cornerSize: 72,
-  sideWidth: 46,
-  bandThickness: 14,
-  boardSize: 72 * 2 + 46 * 9,
-  originX: Math.floor((HK_TYCOON_CANVAS.width - (72 * 2 + 46 * 9)) / 2),
-  originY: 76,
+  cornerSize: 86,
+  sideWidth: 57,
+  bandThickness: 18,
+  boardSize: 86 * 2 + 57 * 9,
+  originX: Math.floor((HK_TYCOON_CANVAS.width - (86 * 2 + 57 * 9)) / 2),
+  originY: Math.floor((HK_TYCOON_CANVAS.height - (86 * 2 + 57 * 9)) / 2),
 } as const
 
 const INNER_BOARD: RectBox = {
@@ -34,15 +34,20 @@ const INNER_BOARD: RectBox = {
   h: BOARD_METRICS.sideWidth * 9,
 }
 
-const CENTER_DICE_POS = {
-  x: INNER_BOARD.x + INNER_BOARD.w / 2,
-  y: INNER_BOARD.y + INNER_BOARD.h - 84,
+const DECK_POSITIONS = {
+  chest: { x: INNER_BOARD.x + 76, y: INNER_BOARD.y + 56, angle: -0.32 },
+  chance: { x: INNER_BOARD.x + INNER_BOARD.w - 76, y: INNER_BOARD.y + 56, angle: 0.32 },
 } as const
 
 const CENTER_DIORAMA_POS = {
   x: INNER_BOARD.x + INNER_BOARD.w / 2,
-  y: INNER_BOARD.y + INNER_BOARD.h / 2 - 42,
-  maxWidth: 256,
+  y: INNER_BOARD.y + 206,
+  maxWidth: 300,
+} as const
+
+const CENTER_DICE_POS = {
+  x: INNER_BOARD.x + INNER_BOARD.w / 2,
+  y: INNER_BOARD.y + 448,
 } as const
 
 const computeBand = (edge: BoardEdge, box: RectBox): RectBox | null => {
@@ -112,10 +117,10 @@ const playerSlotOffset = (
 ): { readonly dx: number; readonly dy: number } => {
   if (count <= 1) return { dx: 0, dy: 0 }
   const offsets = [
-    { dx: -10, dy: -6 },
-    { dx: 10, dy: -6 },
-    { dx: -10, dy: 8 },
-    { dx: 10, dy: 8 },
+    { dx: -13, dy: -9 },
+    { dx: 13, dy: -9 },
+    { dx: -13, dy: 9 },
+    { dx: 13, dy: 9 },
   ] as const
   return offsets[slotIndex % offsets.length] ?? { dx: 0, dy: 0 }
 }
@@ -142,6 +147,7 @@ export {
   BOARD_METRICS,
   CENTER_DICE_POS,
   CENTER_DIORAMA_POS,
+  DECK_POSITIONS,
   INNER_BOARD,
   TILE_GEOMETRIES,
   facingForTile,

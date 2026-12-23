@@ -18,9 +18,14 @@ import type {
   PluginHostContract,
   SyncManifest,
 } from '@/kernel/types.ts'
+import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
+import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { PresenceLocation } from '@/shared/data/presence.dto.ts'
+import type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
 import { resolveAvatarArt } from '@/shared/lobby/avatar-art.helper.ts'
-import type { Dispose, KernelEvents } from '@/shared/types.ts'
+import { stripLegacyAvatarMedia } from '@/shared/lobby/avatar-presets.catalog.ts'
+import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
+import type { Dispose, Facing, KernelEvents } from '@/shared/types.ts'
 
 interface GameRuntimeOptions extends KernelServices {
   host: PluginHostContract
@@ -33,6 +38,42 @@ const connectBrowserPeer: ConnectPeer = (config) => new RTCPeerConnection(config
 const LOBBY: PresenceLocation = { area: 'lobby' }
 const entryKey = (uid: string, active: ActiveGameSession): string =>
   JSON.stringify([uid, active.gameId, active.roomId, active.playerId ?? uid])
+
+const readOnlyPersonalAppearance = (
+  reader: PersonalAppearanceReader | undefined,
+): PersonalAppearanceReader | undefined => {
+  if (!reader) return undefined
+  return {
+    manifest: (ref) => reader.manifest(ref),
+    payload: (ref, payloadId, priority) => reader.payload(ref, payloadId, priority),
+    useExtraFrames: () => reader.useExtraFrames(),
+  }
+}
+
+const resolveOfficialAppearanceArt = (
+  ref: AppearanceRef | undefined,
+  facing: Facing,
+  themes: readonly (LobbyTheme | undefined)[],
+): AvatarArt | null => {
+  if (ref?.source !== 'official') return null
+  const pack = themes.map((theme) => theme?.appearancePackages?.[ref.packageId]).find(Boolean)
+  if (!pack) return null
+  const idleDirections = pack.clips.idle
+  const rawClip = idleDirections?.[facing]
+  const flipX = Boolean(rawClip && 'mirrorOf' in rawClip)
+  const clip = rawClip && 'mirrorOf' in rawClip ? idleDirections?.[rawClip.mirrorOf] : rawClip
+  const payloadId =
+    clip && 'base' in clip ? (clip.base[0]?.payloadId ?? pack.thumbnailId) : pack.thumbnailId
+  const key = pack.payloads.find((item) => item.id === payloadId)?.assetKey
+  if (!key) return null
+  for (const theme of themes) {
+    const asset = theme?.appearanceAssets?.[key] ?? theme?.manifest.assets[key]
+    if (asset && asset.kind !== 'atlas') {
+      return { url: asset.url, frame: null, flipX, pixel: pack.style === 'pixel', tint: null }
+    }
+  }
+  return null
+}
 
 class GameRuntimeService {
   private readonly options: GameRuntimeOptions
@@ -121,9 +162,17 @@ class GameRuntimeService {
       beforeDispose: (callback) => resources.beforeDispose(callback),
       openRoom: (targetRoomId) => session.data.openGameRoom(gameId, targetRoomId),
       ...createGameTransports({ session, active, sync, resources, connectPeer: this.connectPeer }),
-      avatarArt: (spec, facing = 'down') => {
+      personalAppearance: readOnlyPersonalAppearance(session.personalAppearance),
+      avatarArt: (spec, facing = 'down', appearanceRef) => {
         const { skins, skinId } = host.getState()
-        return resolveAvatarArt(spec, facing, [skins[skinId]?.lobby, skins.default?.lobby])
+        const themes = [skins[skinId]?.lobby, skins.default?.lobby]
+        if (appearanceRef?.source === 'official') {
+          const official = resolveOfficialAppearanceArt(appearanceRef, facing, themes)
+          if (official) return official
+        }
+        const effectiveSpec =
+          appearanceRef?.source === 'default' ? stripLegacyAvatarMedia(spec, spec.presetId) : spec
+        return resolveAvatarArt(effectiveSpec, facing, themes)
       },
       events: {
         emit: (eventType, payload) => {

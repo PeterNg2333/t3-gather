@@ -1,15 +1,27 @@
 import { describe, expect, it } from 'vitest'
+import type { Teammate } from '@/kernel/sdk.ts'
 import type { User } from '@/shared/types.ts'
+import {
+  computeCashDeltas,
+  describeTransition,
+  explainBuildBlock,
+  groupProgressForTile,
+  listBuildableTileIds,
+  standingsByNetWorth,
+} from '@/plugins/games/hk-tycoon/model/activity.helper.ts'
 import { BOARD_TILES, GROUP_TILE_IDS } from '@/plugins/games/hk-tycoon/model/board.catalog.ts'
 import { stepBotTurn } from '@/plugins/games/hk-tycoon/model/bot.helper.ts'
 import { CHANCE_CARDS, CHEST_CARDS } from '@/plugins/games/hk-tycoon/model/cards.catalog.ts'
 import { applyCardEffect } from '@/plugins/games/hk-tycoon/model/card-effect.helper.ts'
 import {
+  FREE_PARKING_TILE_ID,
   GO_SALARY,
+  HK_TYCOON_CANVAS,
   HOTEL_LEVEL,
   JAIL_BAIL,
   JAIL_TILE_ID,
   MAX_PLAYERS,
+  PIECE_IDS,
   QUICK_MODE_MAX_ROUNDS,
   STARTING_CASH_STANDARD,
 } from '@/plugins/games/hk-tycoon/model/constants.ts'
@@ -56,10 +68,23 @@ import {
   unmortgageTile,
 } from '@/plugins/games/hk-tycoon/model/turn.reducer.ts'
 import {
+  appearanceRefKey,
+  resolveLiveAppearance,
+} from '@/plugins/games/hk-tycoon/overlay/tycoon-overlay.hooks.ts'
+import {
+  BOARD_METRICS,
+  CENTER_DICE_POS,
+  CENTER_DIORAMA_POS,
+  INNER_BOARD,
   TILE_GEOMETRIES,
   facingForTile,
   tycoonCanvasLayout,
 } from '@/plugins/games/hk-tycoon/scene/board-layout.helper.ts'
+import {
+  PIXEL_BUILDING_SPRITES,
+  PIXEL_PALETTE,
+  PIXEL_PIECE_SPRITES,
+} from '@/plugins/games/hk-tycoon/scene/pixel-art.catalog.ts'
 
 const makeUser = (uid: string, displayName: string): User => ({
   uid,
@@ -92,6 +117,24 @@ describe('hk-tycoon model', () => {
     expect(facingForTile(35)).toBe('down')
     expect(tycoonCanvasLayout(390, 320).scale).toBeGreaterThan(0)
     expect(tycoonCanvasLayout(0, 0).scale).toBe(1)
+
+    expect(BOARD_METRICS.originX).toBeGreaterThanOrEqual(0)
+    expect(BOARD_METRICS.originY).toBeGreaterThanOrEqual(0)
+    expect(BOARD_METRICS.originX + BOARD_METRICS.boardSize).toBeLessThanOrEqual(
+      HK_TYCOON_CANVAS.width,
+    )
+    expect(BOARD_METRICS.originY + BOARD_METRICS.boardSize).toBeLessThanOrEqual(
+      HK_TYCOON_CANVAS.height,
+    )
+    for (const geo of TILE_GEOMETRIES) {
+      expect(geo.x).toBeGreaterThanOrEqual(0)
+      expect(geo.y).toBeGreaterThanOrEqual(0)
+      expect(geo.x + geo.w).toBeLessThanOrEqual(HK_TYCOON_CANVAS.width)
+      expect(geo.y + geo.h).toBeLessThanOrEqual(HK_TYCOON_CANVAS.height)
+    }
+    expect(CENTER_DIORAMA_POS.y).toBeGreaterThan(INNER_BOARD.y)
+    expect(CENTER_DICE_POS.y + 42).toBeLessThanOrEqual(INNER_BOARD.y + INNER_BOARD.h)
+    expect(CENTER_DIORAMA_POS.y + 110).toBeLessThan(CENTER_DICE_POS.y - 42)
   })
 
   it('handles lobby join, loadout customization, bot limits, leave, and start', () => {
@@ -282,5 +325,251 @@ describe('hk-tycoon model', () => {
     expect(readGameState(null)).toBeNull()
     expect(readGameState(botTurn)?.status).toBe('playing')
     expect(() => readGameState({ status: 'playing', players: 'bad' })).toThrow()
+  })
+
+  it('computes cash deltas, bilingual activity entries, build hints, and standings', () => {
+    const alice = makeUser('alice', 'Alice')
+    const bob = makeUser('bob', 'Bob')
+    const lobby = joinLobby(createLobbyGame(alice, 6000), bob, 6010)
+    const started = startGame(lobby, alice.uid, 6020)
+
+    const startLog = describeTransition(lobby, started, 'en')
+    expect(startLog[0]?.text).toContain('Match started')
+    expect(describeTransition(lobby, started, 'tc')[0]?.text).toContain('正式開局')
+
+    const landedBuy: GameState = {
+      ...started,
+      phase: 'buy-prompt',
+      players: started.players.map((p, i) => (i === 0 ? { ...p, pos: 1 } : p)),
+    }
+    const bought = buyCurrentTile(landedBuy, 'alice', 6030)
+    expect(computeCashDeltas(landedBuy, bought)).toEqual([{ uid: 'alice', delta: -60, tilePos: 1 }])
+    expect(describeTransition(landedBuy, bought, 'en')[0]?.text).toContain('Cheung Chau')
+
+    const taxPrev: GameState = {
+      ...started,
+      phase: 'roll',
+      players: started.players.map((p, i) => (i === 0 ? { ...p, pos: 0 } : p)),
+    }
+    const taxNext: GameState = {
+      ...taxPrev,
+      revision: taxPrev.revision + 1,
+      phase: 'action',
+      lastRoll: { d1: 1, d2: 3, isDoubles: false },
+      pot: 200,
+      players: taxPrev.players.map((p, i) => (i === 0 ? { ...p, pos: 4, cash: p.cash - 200 } : p)),
+    }
+    expect(
+      describeTransition(taxPrev, taxNext, 'en').some((item) => item.text.includes('Stamp Duty')),
+    ).toBe(true)
+
+    const potPrev: GameState = {
+      ...taxNext,
+      phase: 'roll',
+      pot: 200,
+      players: taxNext.players.map((p, i) => (i === 0 ? { ...p, pos: 8 } : p)),
+    }
+    const potNext: GameState = {
+      ...potPrev,
+      revision: potPrev.revision + 1,
+      phase: 'action',
+      lastRoll: { d1: 6, d2: 6, isDoubles: true },
+      pot: 0,
+      players: potPrev.players.map((p, i) =>
+        i === 0 ? { ...p, pos: FREE_PARKING_TILE_ID, cash: p.cash + 200 } : p,
+      ),
+    }
+    expect(
+      describeTransition(potPrev, potNext, 'en').some((item) => item.text.includes('Break Pot')),
+    ).toBe(true)
+
+    const rentPrev: GameState = {
+      ...started,
+      phase: 'roll',
+      owned: { '39': { ownerUid: 'bob', houses: 0, mortgaged: false } },
+    }
+    const rentNext: GameState = {
+      ...rentPrev,
+      revision: rentPrev.revision + 1,
+      phase: 'action',
+      lastRoll: { d1: 3, d2: 4, isDoubles: false },
+      players: rentPrev.players.map((p, i) => {
+        if (i === 0) return { ...p, pos: 39, cash: p.cash - 50 }
+        return { ...p, cash: p.cash + 50 }
+      }),
+    }
+    expect(
+      describeTransition(rentPrev, rentNext, 'en').some((item) => item.text.includes('rent')),
+    ).toBe(true)
+
+    const soloOwned: GameState = {
+      ...started,
+      phase: 'action',
+      owned: { '1': { ownerUid: 'alice', houses: 0, mortgaged: false } },
+    }
+    expect(explainBuildBlock(soloOwned, 'alice', 0)).toBe('not-property')
+    expect(explainBuildBlock(soloOwned, 'alice', 3)).toBe('not-owner')
+    expect(explainBuildBlock(soloOwned, 'alice', 1)).toBe('not-monopoly')
+    expect(listBuildableTileIds(soloOwned, 'alice')).toEqual([])
+    expect(groupProgressForTile(soloOwned, 'alice', 3)).toEqual({
+      owned: 1,
+      total: 2,
+      isMonopoly: false,
+      willCompleteMonopoly: true,
+    })
+
+    const monopolyState: GameState = {
+      ...soloOwned,
+      owned: {
+        '1': { ownerUid: 'alice', houses: 1, mortgaged: false },
+        '3': { ownerUid: 'alice', houses: 0, mortgaged: false },
+      },
+    }
+    expect(explainBuildBlock(monopolyState, 'alice', 1)).toBe('uneven')
+    expect(explainBuildBlock(monopolyState, 'alice', 3)).toBe('ok')
+    expect(listBuildableTileIds(monopolyState, 'alice')).toEqual([3])
+
+    const lowCashState: GameState = {
+      ...monopolyState,
+      players: monopolyState.players.map((p, i) => (i === 0 ? { ...p, cash: 10 } : p)),
+    }
+    expect(explainBuildBlock(lowCashState, 'alice', 3)).toBe('low-cash')
+
+    const ranked = standingsByNetWorth({
+      ...monopolyState,
+      players: monopolyState.players.map((p, i) =>
+        i === 0 ? { ...p, cash: 100, bankrupt: true } : { ...p, cash: 50 },
+      ),
+    })
+    expect(ranked[0]?.player.uid).toBe('bob')
+    expect(ranked[1]?.player.uid).toBe('alice')
+
+    const boughtBuilt = buildHouse(monopolyState, 'alice', 3, 6040)
+    expect(describeTransition(monopolyState, boughtBuilt, 'en')[0]?.text).toContain('built a house')
+
+    const traded = respondTrade(
+      proposeTrade(
+        {
+          ...started,
+          phase: 'action',
+          owned: {
+            '1': { ownerUid: 'alice', houses: 0, mortgaged: false },
+            '6': { ownerUid: 'bob', houses: 0, mortgaged: false },
+          },
+        },
+        'alice',
+        { toUid: 'bob', offerTileIds: [1], requestTileIds: [6], offerCash: 0, requestCash: 0 },
+        6050,
+      ),
+      'bob',
+      true,
+      6060,
+    )
+    expect(
+      describeTransition(
+        proposeTrade(
+          {
+            ...started,
+            phase: 'action',
+            owned: {
+              '1': { ownerUid: 'alice', houses: 0, mortgaged: false },
+              '6': { ownerUid: 'bob', houses: 0, mortgaged: false },
+            },
+          },
+          'alice',
+          { toUid: 'bob', offerTileIds: [1], requestTileIds: [6], offerCash: 0, requestCash: 0 },
+          6050,
+        ),
+        traded,
+        'en',
+      )[0]?.text,
+    ).toContain('traded with')
+  })
+
+  it('resolves live custom player appearances and keeps pixel sprite grids rectangular', () => {
+    const staleAvatar = { presetId: 'avatar-1' }
+    const customAvatar = {
+      presetId: 'avatar-1',
+      customImageUrl: 'https://example.com/alice-custom.png',
+    }
+    const personalRef = {
+      source: 'personal' as const,
+      ownerUid: 'alice',
+      packageId: 'pkg-1',
+      versionId: 'v1',
+    }
+    const teammate: Teammate = {
+      uid: 'alice',
+      displayName: 'Alice',
+      avatar: customAvatar,
+      appearanceRef: personalRef,
+      online: true,
+      location: null,
+      isSelf: true,
+    }
+    const liveSelf = resolveLiveAppearance(
+      { me: { uid: 'alice', displayName: 'Alice', avatar: staleAvatar } },
+      [teammate],
+      { uid: 'alice', isBot: false, avatar: staleAvatar },
+    )
+    expect(liveSelf.avatar.customImageUrl).toBe('https://example.com/alice-custom.png')
+    expect(liveSelf.appearanceRef).toEqual(personalRef)
+
+    const fallbackSelf = resolveLiveAppearance(
+      {
+        me: {
+          uid: 'alice',
+          displayName: 'Alice',
+          avatar: customAvatar,
+          appearanceRef: personalRef,
+        },
+      },
+      [],
+      { uid: 'alice', isBot: false, avatar: staleAvatar },
+    )
+    expect(fallbackSelf.avatar.customImageUrl).toBe('https://example.com/alice-custom.png')
+    expect(fallbackSelf.appearanceRef).toEqual(personalRef)
+
+    const botResult = resolveLiveAppearance(
+      { me: { uid: 'alice', displayName: 'Alice', avatar: customAvatar } },
+      [teammate],
+      { uid: 'bot-t3', isBot: true, avatar: { presetId: 'avatar-2' } },
+    )
+    expect(botResult.appearanceRef).toBeUndefined()
+    expect(botResult.avatar.presetId).toBe('avatar-2')
+
+    expect(
+      appearanceRefKey({ source: 'personal', ownerUid: 'alice', packageId: 'p1', versionId: 'v1' }),
+    ).toBe(
+      appearanceRefKey({ source: 'personal', ownerUid: 'alice', packageId: 'p1', versionId: 'v1' }),
+    )
+    expect(appearanceRefKey({ source: 'official', packageId: 'hero', versionId: 'v2' })).toBe(
+      appearanceRefKey({ source: 'official', packageId: 'hero', versionId: 'v2' }),
+    )
+    expect(appearanceRefKey({ source: 'default' })).toBe('default')
+
+    const nonAvatarPieces = PIECE_IDS.filter((piece) => piece !== 'avatar')
+    for (const piece of nonAvatarPieces) {
+      const grid = PIXEL_PIECE_SPRITES[piece]
+      expect(grid.length).toBeGreaterThan(0)
+      const width = grid[0]!.length
+      for (const row of grid) {
+        expect(row.length).toBe(width)
+        for (const ch of row) {
+          expect(ch === '.' || ch in PIXEL_PALETTE).toBe(true)
+        }
+      }
+    }
+    for (const key of ['house', 'hotel', 't3hq', 'mtr'] as const) {
+      const grid = PIXEL_BUILDING_SPRITES[key]
+      expect(grid.length).toBeGreaterThan(0)
+      const width = grid[0]!.length
+      for (const row of grid) {
+        expect(row.length).toBe(width)
+        for (const ch of row) {
+          expect(ch === '.' || ch in PIXEL_PALETTE).toBe(true)
+        }
+      }
+    }
   })
 })

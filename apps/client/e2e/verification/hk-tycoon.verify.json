@@ -4,20 +4,20 @@
   "ownerPaths": ["apps/client/src/plugins/games/hk-tycoon/"],
   "userJourney": {
     "entryPoint": "Sign in as a teammate in the office lobby and open Settings -> Games -> HK Tycoon (or walk into the HK Tycoon portal).",
-    "action": "Verify Start stays disabled with 1 player, add an AI bot, choose a totem/avatar piece and Classic or HK Deluxe home style, start the match, switch EN/TC language, hover an opponent avatar to inspect detailed status, roll the center dice, and verify compact viewports.",
-    "expectedObservation": "The centered 40-tile Monopoly board renders cleanly with the Victoria Harbour x T3 diorama, center clickable dice, compact opponent pills at the top with hover status tooltips, and a compact self-dock with readable text stats at the bottom."
+    "action": "Verify Start stays disabled with 1 player, add an AI bot, choose a totem/avatar piece and Classic or HK Deluxe home style, start the match, open and close Quick Rules, click Roll Dice to take a turn, hover an opponent card to inspect detailed deeds, switch EN/TC language, and verify compact viewports.",
+    "expectedObservation": "The sunlit daylight 3-column abstract pixel-art HK Tycoon tabletop displays a large centered 685px board on a pixel oak table with stepped brass-riveted walnut frame, procedural pixel Victoria Harbour x T3 centerpiece, pixel buildings/totems, and square-pip dice tray; square pixel-framed player portraits display live custom teammate appearances (including personal and official appearance packages); the right rail shows minimal-text actions and a compact 1-2 line bottom-right activity log dock that expands upward on hover or focus."
   },
   "guardrails": {
     "maxBounds": "4 players maximum per room, 40 board tiles, cash bounded to [-100000, 1000000], houses capped at 5 (hotel), single Firestore room board document under turn-based archetype.",
     "legacySaveBehavior": "Empty or missing room documents initialize cleanly into a fresh HK Tycoon lobby with default settings and zero impact on other games or live saves.",
-    "otherPlayersView": "Other teammates joining the same room see synced lobby loadouts, live dice rolls, board token movement, property ownership borders, and weather overlays.",
-    "viewportCheck": "HK Tycoon overlay controls and centered board stay contained without horizontal overflow at 1440x900, 900x500, 640x480, and 390x320."
+    "otherPlayersView": "Other teammates joining the same room see synced lobby loadouts, live dice rolls, board token movement, property ownership ribbons, floating cash delta popups, and weather overlays.",
+    "viewportCheck": "HK Tycoon 3-column rails, modals, tooltips, and centered board stay contained without horizontal overflow at 1440x900, 900x500, 640x480, and 390x320."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/hk-tycoon.spec.ts",
     "controlledFailureCase": "When only 1 player is in the HK Tycoon lobby, the Start button stays disabled until at least 2 players (or a bot) join.",
     "snapshotAccounts": ["alice@example.com"],
     "status": "updated",
-    "changeNote": "Added the HK Tycoon (Hong Kong x T3 Edition) 40-tile Monopoly game plugin with moveable T3 avatars, selectable HK totems and home styles, bilingual EN/TC toggle, hover opponent status details, and AI bots."
+    "changeNote": "Added live custom player portrait support via read-only kernel personalAppearance and official appearance resolution, upgraded HK Tycoon to a cohesive sunlit abstract pixel-art tabletop aesthetic with procedural pixel sprites and Victoria Harbour centerpiece, and collapsed the bottom-right activity log to 1-2 preview lines with hover-to-expand history."
   }
 }

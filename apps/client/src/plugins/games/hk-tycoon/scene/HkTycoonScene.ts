@@ -1,9 +1,9 @@
 import Phaser from 'phaser'
 import type { Dispose } from '@/kernel/sdk.ts'
-import { HK_TYCOON_ASSETS, PIECE_ASSET_URLS } from '../assets.manifest.ts'
+import { computeCashDeltas } from '../model/activity.helper.ts'
 import { BOARD_SIZE, HK_TYCOON_CANVAS } from '../model/constants.ts'
 import type { GameState, PieceId, PlayerState } from '../model/game.dto.ts'
-import { readHkLocale, type HkTycoonLocale } from '../model/locale.helper.ts'
+import { formatCash, readHkLocale, type HkTycoonLocale } from '../model/locale.helper.ts'
 import type { HkTycoonRuntime } from '../model/sync.dto.ts'
 import { activePlayerOf } from '../model/turn.reducer.ts'
 import { AvatarTextureCache } from './avatar-texture.helper.ts'
@@ -14,14 +14,18 @@ import {
   playerSlotOffset,
 } from './board-layout.helper.ts'
 import { BoardRenderer } from './board-renderer.helper.ts'
+import { BOARD_PALETTE, BOARD_TEXT_COLORS } from './board-theme.catalog.ts'
 import { CenterDiceControl } from './dice-center.helper.ts'
+import { registerPixelTextures } from './pixel-art.helper.ts'
 
 const pieceTextureKey = (piece: Exclude<PieceId, 'avatar'>): string => `hk:piece:${piece}`
 
 interface PieceVisual {
   readonly container: Phaser.GameObjects.Container
+  readonly halo: Phaser.GameObjects.Graphics
   readonly ring: Phaser.GameObjects.Graphics
   readonly sprite: Phaser.GameObjects.Image
+  readonly tag: Phaser.GameObjects.Text
   tilePos: number
   hopping: boolean
 }
@@ -39,7 +43,7 @@ class HkTycoonScene extends Phaser.Scene {
   private readonly rainDrops: RainDrop[] = Array.from({ length: 48 }, (_, i) => ({
     x: ((i * 73) % HK_TYCOON_CANVAS.width) + 20,
     y: (i * 59) % HK_TYCOON_CANVAS.height,
-    len: 14 + (i % 10),
+    len: 6 + (i % 5),
     speed: 0.45 + (i % 5) * 0.08,
   }))
   private board: BoardRenderer | null = null
@@ -47,6 +51,7 @@ class HkTycoonScene extends Phaser.Scene {
   private avatars: AvatarTextureCache | null = null
   private weatherLayer: Phaser.GameObjects.Graphics | null = null
   private state: GameState | null = null
+  private prevState: GameState | null = null
   private selectedTileId: number | null = null
   private lastRollRevision = -1
   private locale: HkTycoonLocale = readHkLocale()
@@ -59,48 +64,40 @@ class HkTycoonScene extends Phaser.Scene {
     super({ key: 'hk-tycoon-scene' })
   }
 
-  preload(): void {
-    this.load.image('hk:centerpiece', HK_TYCOON_ASSETS.centerpiece)
-    this.load.image('hk:house', HK_TYCOON_ASSETS.house)
-    this.load.image('hk:hotel', HK_TYCOON_ASSETS.hotel)
-    this.load.image('hk:mtr', HK_TYCOON_ASSETS.mtr)
-    this.load.image('hk:t3hq', HK_TYCOON_ASSETS.t3hq)
-    for (const [piece, url] of Object.entries(PIECE_ASSET_URLS)) {
-      this.load.image(pieceTextureKey(piece as Exclude<PieceId, 'avatar'>), url)
-    }
-  }
-
   create(): void {
+    registerPixelTextures(this)
     this.drawTableBackdrop()
     this.board = new BoardRenderer(this, (tileId) => {
       if (this.state?.status !== 'playing') return
       this.selectedTileId = this.selectedTileId === tileId ? null : tileId
       this.runtime.channel.emit('tile:selected', { tileId: this.selectedTileId })
-      this.board?.renderDynamic(this.state, this.selectedTileId)
+      this.board?.renderDynamic(this.state, this.selectedTileId, this.runtime.me.uid)
     })
     this.board.buildStaticBoard(this.locale)
 
-    const diorama = this.add
+    this.add
       .image(CENTER_DIORAMA_POS.x, CENTER_DIORAMA_POS.y, 'hk:centerpiece')
+      .setDisplaySize(288, 192)
       .setDepth(6)
-    const scale = CENTER_DIORAMA_POS.maxWidth / Math.max(1, diorama.width)
-    diorama.setScale(scale)
 
     this.dice = new CenterDiceControl(this, () => {
       this.runtime.channel.emit('dice:clicked', { at: this.runtime.now() })
     })
+    this.dice.setLocale(this.locale)
     this.avatars = new AvatarTextureCache(this, this.runtime, () => this.syncPieces())
     this.weatherLayer = this.add.graphics().setDepth(35)
 
     this.disposers.push(
+      this.runtime.teammates.subscribe(() => this.syncPieces()),
       this.runtime.channel.on('state:changed', (next) => this.handleState(next)),
       this.runtime.channel.on('tile:selected', ({ tileId }) => {
         this.selectedTileId = tileId
-        this.board?.renderDynamic(this.state, this.selectedTileId)
+        this.board?.renderDynamic(this.state, this.selectedTileId, this.runtime.me.uid)
       }),
       this.runtime.channel.on('locale:changed', ({ locale }) => {
         this.locale = locale
         this.board?.updateLocale(locale)
+        this.dice?.setLocale(locale)
       }),
     )
 
@@ -112,21 +109,64 @@ class HkTycoonScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     this.elapsed += delta
     this.dice?.tick(delta)
-    this.animateActivePieceBob()
+    this.animateActivePiece()
     this.renderWeather(delta)
   }
 
   private drawTableBackdrop(): void {
     const g = this.add.graphics().setDepth(0)
-    g.fillStyle(0x0f1c22, 1)
-    g.fillRect(0, 0, HK_TYCOON_CANVAS.width, HK_TYCOON_CANVAS.height)
-    g.fillStyle(0x1b343b, 0.45)
-    g.fillCircle(HK_TYCOON_CANVAS.width / 2, HK_TYCOON_CANVAS.height / 2, 460)
+    const { width, height } = HK_TYCOON_CANVAS
+    const plankH = 36
+    for (let row = 0; row * plankH < height; row += 1) {
+      g.fillStyle(row % 2 === 0 ? BOARD_PALETTE.tableBg : BOARD_PALETTE.tablePlankAlt, 1)
+      g.fillRect(0, row * plankH, width, plankH)
+      g.fillStyle(BOARD_PALETTE.tablePlank, 0.55)
+      g.fillRect(0, (row + 1) * plankH - 2, width, 2)
+      g.fillStyle(BOARD_PALETTE.tableGrain, 0.4)
+      for (let col = 0; col < 10; col += 1) {
+        const gx = (col * 149 + row * 71) % (width - 28)
+        const gy = row * plankH + 8 + ((col * 13 + row * 7) % 18)
+        g.fillRect(gx, gy, 20, 3)
+      }
+    }
+    g.lineStyle(2, BOARD_PALETTE.tableBorder, 0.65)
+    g.strokeRect(10, 10, width - 20, height - 20)
+  }
+
+  private spawnCashPopups(prev: GameState | null, next: GameState): void {
+    const deltas = computeCashDeltas(prev, next)
+    for (const event of deltas) {
+      const geo = TILE_GEOMETRIES[event.tilePos]
+      if (!geo) continue
+      const label = `${event.delta > 0 ? '+' : ''}${formatCash(event.delta)}`
+      const color = event.delta > 0 ? BOARD_TEXT_COLORS.positive : BOARD_TEXT_COLORS.negative
+      const popup = this.add
+        .text(geo.cx, geo.cy - 28, label, {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '15px',
+          fontStyle: 'bold',
+          color,
+          stroke: '#fffdf7',
+          strokeThickness: 5,
+        })
+        .setOrigin(0.5)
+        .setDepth(32)
+      this.tweens.add({
+        targets: popup,
+        y: geo.cy - 68,
+        alpha: 0,
+        duration: 1250,
+        ease: 'Cubic.easeOut',
+        onComplete: () => popup.destroy(),
+      })
+    }
   }
 
   private handleState(next: GameState | null): void {
+    const prev = this.prevState
     this.state = next
-    this.board?.renderDynamic(next, this.selectedTileId)
+    this.prevState = next
+    this.board?.renderDynamic(next, this.selectedTileId, this.runtime.me.uid)
     const active = next ? activePlayerOf(next) : null
     const canRoll = Boolean(
       next &&
@@ -136,11 +176,12 @@ class HkTycoonScene extends Phaser.Scene {
       !active.isBot &&
       active.uid === this.runtime.me.uid,
     )
-    this.dice?.render(next?.lastRoll ?? null, canRoll)
+    this.dice?.render(next?.lastRoll ?? null, canRoll, this.locale)
     if (next?.lastRoll && next.revision !== this.lastRollRevision) {
       this.lastRollRevision = next.revision
       this.dice?.playRollBounce(next.lastRoll)
     }
+    if (next) this.spawnCashPopups(prev, next)
     this.syncPieces()
   }
 
@@ -158,20 +199,23 @@ class HkTycoonScene extends Phaser.Scene {
         this.pieces.delete(uid)
       }
     }
+    const activePlayer = state.status === 'playing' ? activePlayerOf(state) : null
     for (const player of state.players) {
       if (player.bankrupt) continue
-      if (player.piece === 'avatar') {
-        this.avatars?.ensurePlayerAvatars(player.uid, player.avatar)
-      }
+      const signature =
+        player.piece === 'avatar' ? (this.avatars?.ensurePlayerAvatars(player) ?? '') : ''
       const sameTile = state.players.filter((p) => !p.bankrupt && p.pos === player.pos)
       const slotIndex = sameTile.findIndex((p) => p.uid === player.uid)
       const offset = playerSlotOffset(slotIndex, sameTile.length)
       const visual = this.ensurePieceVisual(player)
-      this.applyPieceTexture(visual, player, player.pos)
+      const isActive = activePlayer?.uid === player.uid
+      visual.tag.setVisible(isActive)
+      visual.halo.setVisible(isActive)
+      this.applyPieceTexture(visual, player, signature, player.pos)
       const targetGeo = TILE_GEOMETRIES[player.pos]
       if (!targetGeo) continue
       if (visual.tilePos !== player.pos && !visual.hopping) {
-        this.hopPiece(visual, player, visual.tilePos, player.pos, offset.dx, offset.dy)
+        this.hopPiece(visual, player, signature, visual.tilePos, player.pos, offset.dx, offset.dy)
       } else if (!visual.hopping) {
         visual.container.setPosition(targetGeo.cx + offset.dx, targetGeo.cy + offset.dy)
       }
@@ -183,29 +227,67 @@ class HkTycoonScene extends Phaser.Scene {
     if (existing) return existing
     const geo = TILE_GEOMETRIES[player.pos] ?? TILE_GEOMETRIES[0]
     const container = this.add.container(geo.cx, geo.cy).setDepth(26)
+    const halo = this.add.graphics().setVisible(false)
     const ring = this.add.graphics()
-    ring.fillStyle(0x0f172a, 0.35)
-    ring.fillEllipse(0, 12, 26, 10)
-    ring.lineStyle(2, Number.parseInt(player.color.replace('#', ''), 16), 1)
-    ring.strokeEllipse(0, 12, 26, 10)
-    const fallbackKey = pieceTextureKey('taxi')
-    const sprite = this.add.image(0, -2, fallbackKey).setDisplaySize(32, 32)
-    container.add([ring, sprite])
-    const visual: PieceVisual = { container, ring, sprite, tilePos: player.pos, hopping: false }
+    const colorNum = Number.parseInt(player.color.replace('#', ''), 16)
+    ring.fillStyle(BOARD_PALETTE.pixelInk, 0.35)
+    ring.fillRect(-13, 12, 28, 7)
+    ring.fillStyle(colorNum, 1)
+    ring.fillRect(-14, 10, 28, 6)
+    ring.fillStyle(0xffffff, 0.7)
+    ring.fillRect(-14, 10, 28, 2)
+    ring.lineStyle(1.5, BOARD_PALETTE.pixelInk, 1)
+    ring.strokeRect(-14, 10, 28, 6)
+    const sprite = this.add.image(0, -5, pieceTextureKey('taxi')).setDisplaySize(32, 32)
+    const tag = this.add
+      .text(0, -29, player.name.slice(0, 10), {
+        fontFamily: 'Consolas, "Microsoft JhengHei", monospace',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#1f2933',
+        backgroundColor: '#fffaf0',
+        padding: { x: 4, y: 1 },
+      })
+      .setOrigin(0.5)
+      .setVisible(false)
+    container.add([halo, ring, sprite, tag])
+    const visual: PieceVisual = {
+      container,
+      halo,
+      ring,
+      sprite,
+      tag,
+      tilePos: player.pos,
+      hopping: false,
+    }
     this.pieces.set(player.uid, visual)
     return visual
   }
 
-  private applyPieceTexture(visual: PieceVisual, player: PlayerState, tileId: number): void {
+  private applyPieceTexture(
+    visual: PieceVisual,
+    player: PlayerState,
+    signature: string,
+    tileId: number,
+  ): void {
     const facing = facingForTile(tileId)
     if (player.piece === 'avatar') {
-      const key = this.avatars?.resolveKey(player.uid, facing)
-      if (key && visual.sprite.texture.key !== key) {
-        visual.sprite.setTexture(key)
+      const key = this.avatars?.resolveKey(player.uid, signature, facing)
+      if (!key) {
+        visual.sprite.setVisible(false)
+        return
       }
-      visual.sprite.setDisplaySize(30, 38)
+      visual.sprite.setVisible(true)
+      if (visual.sprite.texture.key !== key) visual.sprite.setTexture(key)
+      const frame = visual.sprite.frame
+      const scale = Math.min(34 / Math.max(1, frame.width), 40 / Math.max(1, frame.height))
+      visual.sprite.setDisplaySize(
+        Math.max(16, Math.round(frame.width * scale)),
+        Math.max(16, Math.round(frame.height * scale)),
+      )
       return
     }
+    visual.sprite.setVisible(true)
     const key = pieceTextureKey(player.piece)
     if (visual.sprite.texture.key !== key && this.textures.exists(key)) {
       visual.sprite.setTexture(key)
@@ -216,6 +298,7 @@ class HkTycoonScene extends Phaser.Scene {
   private hopPiece(
     visual: PieceVisual,
     player: PlayerState,
+    signature: string,
     fromTile: number,
     toTile: number,
     endDx: number,
@@ -233,7 +316,7 @@ class HkTycoonScene extends Phaser.Scene {
         visual.hopping = false
         return
       }
-      this.applyPieceTexture(visual, player, nextTile)
+      this.applyPieceTexture(visual, player, signature, nextTile)
       const isLast = stepIndex + 1 >= steps
       const destX = geo.cx + (isLast ? endDx : 0)
       const destY = geo.cy + (isLast ? endDy : 0)
@@ -245,16 +328,13 @@ class HkTycoonScene extends Phaser.Scene {
         ease: 'Quad.easeOut',
         onComplete: () => {
           visual.tilePos = nextTile
-          if (isLast) {
-            visual.hopping = false
-          } else {
-            runStep(stepIndex + 1, nextTile)
-          }
+          if (isLast) visual.hopping = false
+          else runStep(stepIndex + 1, nextTile)
         },
       })
       this.tweens.add({
         targets: visual.sprite,
-        y: -16,
+        y: -18,
         duration: 62,
         yoyo: true,
         ease: 'Sine.easeOut',
@@ -263,13 +343,20 @@ class HkTycoonScene extends Phaser.Scene {
     runStep(0, fromTile)
   }
 
-  private animateActivePieceBob(): void {
+  private animateActivePiece(): void {
     if (!this.state || this.state.status !== 'playing') return
     const active = activePlayerOf(this.state)
     if (!active) return
     const visual = this.pieces.get(active.uid)
-    if (!visual || visual.hopping) return
-    visual.sprite.setY(-2 - Math.abs(Math.sin(this.elapsed * 0.005)) * 4)
+    if (!visual) return
+    const pulse = (Math.sin(this.elapsed * 0.006) + 1) * 0.5
+    const pad = Math.round(pulse * 3)
+    visual.halo.clear()
+    visual.halo.lineStyle(2, BOARD_PALETTE.goldBright, 0.55 + pulse * 0.45)
+    visual.halo.strokeRect(-18 - pad, 6 - pad, 36 + pad * 2, 13 + pad * 2)
+    if (!visual.hopping) {
+      visual.sprite.setY(-5 - Math.round(Math.abs(Math.sin(this.elapsed * 0.005)) * 4))
+    }
   }
 
   private renderWeather(deltaMs: number): void {
@@ -277,9 +364,9 @@ class HkTycoonScene extends Phaser.Scene {
     if (!g) return
     g.clear()
     if (!this.state || this.state.weather !== 'typhoon8') return
-    g.fillStyle(0x0b1f2e, 0.24)
+    g.fillStyle(BOARD_PALETTE.rainOverlay, 0.16)
     g.fillRect(0, 0, HK_TYCOON_CANVAS.width, HK_TYCOON_CANVAS.height)
-    g.lineStyle(1.4, 0xbae6fd, 0.55)
+    g.fillStyle(BOARD_PALETTE.rainDrop, 0.7)
     for (const drop of this.rainDrops) {
       drop.x -= drop.speed * deltaMs * 0.45
       drop.y += drop.speed * deltaMs
@@ -287,7 +374,7 @@ class HkTycoonScene extends Phaser.Scene {
         drop.y = -12
         drop.x = (drop.x + HK_TYCOON_CANVAS.width + 120) % (HK_TYCOON_CANVAS.width + 120)
       }
-      g.lineBetween(drop.x, drop.y, drop.x - drop.len * 0.45, drop.y + drop.len)
+      g.fillRect(Math.round(drop.x), Math.round(drop.y), 2, drop.len)
     }
   }
 
