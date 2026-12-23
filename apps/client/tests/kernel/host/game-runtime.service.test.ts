@@ -330,6 +330,182 @@ describe('GameRuntimeService', () => {
     }
   })
 
+  test('exposes read-only personalAppearance and resolves official and default appearanceRefs', async () => {
+    const fake = createFakeSession('alice')
+    const kernel = createKernel({ initialSkinId: 'default', session: fake.readable })
+    const manifest = vi.fn(async () => null)
+    const payload = vi.fn(async () => null)
+    const useExtraFrames = vi.fn(() => true)
+    const publish = vi.fn(async () => ({ source: 'default' as const }))
+    const clear = vi.fn(async () => {})
+    fake.session.personalAppearance = {
+      manifest,
+      payload,
+      useExtraFrames,
+      active: vi.fn(async () => null),
+      imports: vi.fn(async () => []),
+      archive: vi.fn(async () => ({
+        source: 'personal' as const,
+        ownerUid: 'alice',
+        packageId: 'p',
+        versionId: 'v',
+      })),
+      publish,
+      cacheEnabled: vi.fn(() => false),
+      setCacheEnabled: vi.fn(async () => {}),
+      clearCache: vi.fn(async () => {}),
+      cacheUsageBytes: vi.fn(async () => 0),
+      setUseExtraFrames: vi.fn(),
+      clear,
+    }
+    kernel.host.boot([
+      {
+        kind: 'skin',
+        id: 'default',
+        name: 'Default',
+        tokens: {},
+        lobby: {
+          tileSize: 32,
+          floor: { asset: 'fallback-avatar' },
+          wall: { asset: 'fallback-avatar' },
+          portal: { asset: 'fallback-avatar' },
+          manifest: {
+            assets: {
+              'fallback-avatar': { kind: 'image', url: 'https://example.com/fallback.png' },
+            },
+          },
+          avatars: {
+            default: { asset: 'fallback-avatar' },
+          },
+          appearanceAssets: {
+            'hero-down': { kind: 'image', url: 'https://example.com/down.png', filter: 'pixel' },
+            'hero-right': { kind: 'image', url: 'https://example.com/right.png', filter: 'pixel' },
+          },
+          appearancePackages: {
+            hero: {
+              schemaVersion: 1,
+              source: 'official',
+              packageId: 'hero',
+              versionId: 'v1',
+              style: 'pixel',
+              renderer: 'sprite',
+              canvasSize: { w: 32, h: 32 },
+              displayHeightTiles: 1,
+              thumbnailId: 'down-img',
+              payloads: [
+                {
+                  id: 'down-img',
+                  layer: 'thumbnail',
+                  assetKey: 'hero-down',
+                  mime: 'image/png',
+                  byteLength: 10,
+                  width: 32,
+                  height: 32,
+                  sha256: 'a'.repeat(64),
+                },
+                {
+                  id: 'right-img',
+                  layer: 'base',
+                  assetKey: 'hero-right',
+                  mime: 'image/png',
+                  byteLength: 10,
+                  width: 32,
+                  height: 32,
+                  sha256: 'b'.repeat(64),
+                },
+              ],
+              clips: {
+                idle: {
+                  down: {
+                    loop: true,
+                    base: [
+                      {
+                        payloadId: 'down-img',
+                        cropRect: { x: 0, y: 0, w: 32, h: 32 },
+                        sourceSize: { w: 32, h: 32 },
+                        sourceOffset: { x: 0, y: 0 },
+                        footAnchor: { x: 16, y: 30 },
+                        durationMs: 200,
+                      },
+                    ],
+                  },
+                  right: {
+                    loop: true,
+                    base: [
+                      {
+                        payloadId: 'right-img',
+                        cropRect: { x: 0, y: 0, w: 32, h: 32 },
+                        sourceSize: { w: 32, h: 32 },
+                        sourceOffset: { x: 0, y: 0 },
+                        footAnchor: { x: 16, y: 30 },
+                        durationMs: 200,
+                      },
+                    ],
+                  },
+                  left: { mirrorOf: 'right' },
+                  up: {
+                    loop: true,
+                    base: [
+                      {
+                        payloadId: 'down-img',
+                        cropRect: { x: 0, y: 0, w: 32, h: 32 },
+                        sourceSize: { w: 32, h: 32 },
+                        sourceOffset: { x: 0, y: 0 },
+                        footAnchor: { x: 16, y: 30 },
+                        durationMs: 200,
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      farm,
+    ])
+    const runtime = kernel.games.create({ gameId: 'qq-farm', roomId: 'team-farm' })!
+    expect(runtime.personalAppearance).toBeDefined()
+    expect('publish' in runtime.personalAppearance!).toBe(false)
+    expect('clear' in runtime.personalAppearance!).toBe(false)
+    expect(runtime.personalAppearance!.useExtraFrames()).toBe(true)
+    const ref = { source: 'personal' as const, ownerUid: 'alice', packageId: 'p', versionId: 'v' }
+    await runtime.personalAppearance!.manifest(ref)
+    await runtime.personalAppearance!.payload(ref, 'thumb', 'gallery')
+    expect(manifest).toHaveBeenCalledWith(ref)
+    expect(payload).toHaveBeenCalledWith(ref, 'thumb', 'gallery')
+
+    const officialRef = { source: 'official' as const, packageId: 'hero', versionId: 'v1' }
+    expect(runtime.avatarArt({ presetId: 'default' }, 'down', officialRef)).toEqual({
+      url: 'https://example.com/down.png',
+      frame: null,
+      flipX: false,
+      pixel: true,
+      tint: null,
+    })
+    expect(runtime.avatarArt({ presetId: 'default' }, 'left', officialRef)).toEqual({
+      url: 'https://example.com/right.png',
+      frame: null,
+      flipX: true,
+      pixel: true,
+      tint: null,
+    })
+    expect(
+      runtime.avatarArt(
+        { presetId: 'default', customImageUrl: 'https://example.com/legacy.png' },
+        'down',
+        { source: 'default' },
+      )?.url,
+    ).toBe('https://example.com/fallback.png')
+    expect(
+      runtime.avatarArt(
+        { presetId: 'default', customImageUrl: 'https://example.com/legacy.png' },
+        'down',
+      )?.url,
+    ).toBe('https://example.com/legacy.png')
+    kernel.dispose()
+  })
+
   test.each(['exit', 'sign-out', 'dispose'] as const)(
     'closes every runtime asset, peer and live resource on %s',
     async (event) => {

@@ -7,6 +7,8 @@ import type { PartitionedRoom, RoomSpec } from '@/kernel/ports/room.port.ts'
 import type { GameTokensPort, TokenManifest } from '@/kernel/ports/tokens.port.ts'
 import type { Interest } from '@/kernel/ports/feed.port.ts'
 import type { SessionPort } from '@/kernel/ports/session.port.ts'
+import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
+import type { PersonalAppearanceReader } from '@/shared/assets/personal-appearance.reader.ts'
 import type { GameActivityAction, PresenceLocation } from '@/shared/data/presence.dto.ts'
 import type { AvatarArt } from '@/shared/lobby/avatar-art.dto.ts'
 import type { LobbyTheme } from '@/shared/lobby/theme.dto.ts'
@@ -94,7 +96,8 @@ interface GameRuntimeContext<TChannel = NoChannel> {
   now(): number
   beforeDispose(callback: () => void | Promise<void>): Dispose
   openRoom<TState>(roomId: string): GameRoom<TState>
-  avatarArt(spec: AvatarSpec, facing?: Facing): AvatarArt | null
+  personalAppearance?: PersonalAppearanceReader
+  avatarArt(spec: AvatarSpec, facing?: Facing, appearanceRef?: AppearanceRef): AvatarArt | null
   events: KernelEventsApi
   actions: GameActions
   channel: GameChannel<TChannel>
