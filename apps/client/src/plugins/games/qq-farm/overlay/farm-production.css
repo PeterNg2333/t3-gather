@@ -1803,6 +1803,13 @@
   background: url('../assets/fish-swim.webp') 0 var(--fish-row) / 300% 1000%;
   animation: farm-fish-tail 0.9s steps(1, end) infinite;
 }
+.farm-pond-swimmer-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: farm-fish-bob 1.4s ease-in-out infinite;
+}
 .farm-pond-swimmer[data-state='ready']::after {
   content: '';
   position: absolute;
@@ -1921,7 +1928,17 @@
     background-position-x: 100%;
   }
 }
-.farm-pond-school[data-moving='false'] i {
+@keyframes farm-fish-bob {
+  0%,
+  100% {
+    transform: translateY(-4%) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(4%) rotate(2deg);
+  }
+}
+.farm-pond-school[data-moving='false'] i,
+.farm-pond-school[data-moving='false'] img {
   animation-play-state: paused;
 }
 .farm-fish-catalog {

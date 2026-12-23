@@ -94,9 +94,9 @@ const invalidCases: { name: string; alter: (farm: PlayerFarm) => void }[] = [
     },
   },
   {
-    name: 'seventh machine',
+    name: 'ninth machine',
     alter: (farm) => {
-      farm.production!.machines!.push({ ...farm.production!.machines![0], slot: 6 })
+      farm.production!.machines!.push({ ...farm.production!.machines![0], slot: 8 })
     },
   },
   {
@@ -108,7 +108,7 @@ const invalidCases: { name: string; alter: (farm: PlayerFarm) => void }[] = [
   {
     name: 'machine beyond workshop upgrade',
     alter: (farm) => {
-      farm.production!.workshop = 5
+      farm.production!.workshop = 7
     },
   },
   {
@@ -162,25 +162,25 @@ const invalidCases: { name: string; alter: (farm: PlayerFarm) => void }[] = [
   {
     name: 'overflowing crop book',
     alter: (farm) => {
-      farm.production!.cropBook = 2 ** 24
+      farm.production!.cropBook = 2 ** 36
     },
   },
   {
     name: 'overflowing animal book',
     alter: (farm) => {
-      farm.production!.animalBook = 2 ** 18
+      farm.production!.animalBook = 2 ** 24
     },
   },
   {
     name: 'overflowing fish book',
     alter: (farm) => {
-      farm.production!.fishBook = 2 ** 10
+      farm.production!.fishBook = 2 ** 16
     },
   },
   {
     name: 'overflowing recipe book',
     alter: (farm) => {
-      farm.production!.recipeBook = 2 ** 21
+      farm.production!.recipeBook = 2 ** 33
     },
   },
   {

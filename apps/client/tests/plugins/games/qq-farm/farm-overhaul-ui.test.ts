@@ -86,7 +86,7 @@ describe('CP-4 production scenes use the real catalogs and game actions', () => 
           overlay: overlayFor(room, { panel: 'workshop', locale }),
         }),
       )
-      expect(workshop.html.match(/data-machine=/g) ?? []).toHaveLength(6)
+      expect(workshop.html.match(/data-machine=/g) ?? []).toHaveLength(8)
       expect(workshop.html.match(/data-state="idle"/g) ?? []).toHaveLength(6)
       expect(workshop.html).toContain('workshop-scene-v2.webp')
       expect(workshop.html).toContain(farmText(locale, 'hotOrders'))
@@ -138,10 +138,11 @@ describe('CP-4 production scenes use the real catalogs and game actions', () => 
     '%s renders translated ingredients and collects the actual recipe output',
     (id) => {
       let room = populatedRoom()
+      const recipe = WORKSHOP_RECIPES[id]
+      stockOf(room).workshop = Math.max(stockOf(room).workshop, recipe.workshop)
       provisionRecipe(room, id)
       const overlay = overlayFor(room)
       const stock = projectProduction(overlay.myFarm, BASE_TIME)
-      const recipe = WORKSHOP_RECIPES[id]
       const before = outputHeld(overlay.myFarm, stock, recipe)
       for (const locale of ['en', 'tc'] as const) {
         const rendered = renderFarm(
@@ -340,10 +341,10 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
     expect(() => act(room, { type: 'check-in' })).toThrow('Already checked in today')
   })
 
-  test('six decorations and three guard-dog breeds use their own generated illustrations', () => {
+  test('ten decorations and eight guard-dog breeds use their own generated illustrations', () => {
     const overlay = overlayFor(populatedRoom())
     const decorations = renderFarm('tc', createElement(FarmDecorations, { overlay })).html
-    expect(decorations.match(/data-decoration=/g) ?? []).toHaveLength(6)
+    expect(decorations.match(/data-decoration=/g) ?? []).toHaveLength(10)
     const dogs = renderFarm(
       'tc',
       createElement(FarmDogModal, {
@@ -355,9 +356,10 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
         onClose: overlay.close,
       }),
     ).html
-    expect(dogs.match(/data-breed=/g) ?? []).toHaveLength(4)
+    expect(dogs.match(/data-breed=/g) ?? []).toHaveLength(8)
     expect(dogs).toContain('dog-dachshund-awake.webp')
     expect(dogs).toContain('dog-husky-awake.webp')
+    expect(dogs).toContain('dog-panda-guard-awake.webp')
   })
 
   test('context text is counter-scaled and long names retain their complete accessible label', () => {
@@ -387,7 +389,6 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
         ownerName: name,
         isOwnFarm: false,
         onOpenMenu: overlay.close,
-        onOpenRewards: overlay.close,
       }),
     )
     expect(hud.html).toContain(name)

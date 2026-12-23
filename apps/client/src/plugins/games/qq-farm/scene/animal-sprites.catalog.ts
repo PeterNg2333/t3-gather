@@ -16,6 +16,12 @@ import squirrel from '../assets/actor-squirrel-walk.webp?url'
 import flamingo from '../assets/actor-flamingo-walk.webp?url'
 import horse from '../assets/actor-horse-walk.webp?url'
 import elephant from '../assets/actor-elephant-walk.webp?url'
+import fox from '../assets/actor-fox-walk.webp?url'
+import raccoon from '../assets/actor-raccoon-walk.webp?url'
+import crane from '../assets/actor-crane-walk.webp?url'
+import panda from '../assets/actor-panda-walk.webp?url'
+import giraffe from '../assets/actor-giraffe-walk.webp?url'
+import unicorn from '../assets/actor-unicorn-walk.webp?url'
 import type { AnimalId } from '../model/types.ts'
 
 const ANIMAL_WALK_SHEETS: Readonly<Record<AnimalId, string>> = {
@@ -37,6 +43,12 @@ const ANIMAL_WALK_SHEETS: Readonly<Record<AnimalId, string>> = {
   flamingo,
   horse,
   elephant,
+  fox,
+  raccoon,
+  crane,
+  panda,
+  giraffe,
+  unicorn,
 }
 
 const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
@@ -58,6 +70,12 @@ const ANIMAL_VISUAL_SIZES: Readonly<Record<AnimalId, number>> = {
   flamingo: 92,
   horse: 116,
   elephant: 128,
+  fox: 66,
+  raccoon: 62,
+  crane: 90,
+  panda: 108,
+  giraffe: 122,
+  unicorn: 118,
 }
 
 interface AnimalGrounding {
@@ -85,6 +103,12 @@ const ANIMAL_GROUNDING: Readonly<Record<AnimalId, AnimalGrounding>> = {
   flamingo: { walkFoot: 0.188, actionFeet: [0.121, 0.121, 0.113, 0.109], shadowWidth: 0.46 },
   horse: { walkFoot: 0.227, actionFeet: [0.145, 0.16, 0.148, 0.148], shadowWidth: 0.64 },
   elephant: { walkFoot: 0.27, actionFeet: [0.184, 0.195, 0.168, 0.191], shadowWidth: 0.76 },
+  fox: { walkFoot: 0.086, actionFeet: [0.086, 0.086, 0.086, 0.086], shadowWidth: 0.62 },
+  raccoon: { walkFoot: 0.086, actionFeet: [0.086, 0.086, 0.086, 0.086], shadowWidth: 0.62 },
+  crane: { walkFoot: 0.086, actionFeet: [0.086, 0.086, 0.086, 0.086], shadowWidth: 0.48 },
+  panda: { walkFoot: 0.086, actionFeet: [0.086, 0.086, 0.086, 0.086], shadowWidth: 0.72 },
+  giraffe: { walkFoot: 0.086, actionFeet: [0.086, 0.086, 0.086, 0.086], shadowWidth: 0.56 },
+  unicorn: { walkFoot: 0.086, actionFeet: [0.086, 0.086, 0.086, 0.086], shadowWidth: 0.66 },
 }
 
 export { ANIMAL_WALK_SHEETS, ANIMAL_VISUAL_SIZES, ANIMAL_GROUNDING }

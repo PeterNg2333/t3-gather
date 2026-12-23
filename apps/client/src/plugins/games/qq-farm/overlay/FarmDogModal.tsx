@@ -67,24 +67,14 @@ const DogBreedRow = ({
             </button>
           )}
           {!active && !isOwned && (
-            <>
-              <button
-                type="button"
-                className="farm-button"
-                disabled={busy || !farm || locked || farm.coins < offer.cost}
-                onClick={() => onDispatch({ type: 'adopt-dog', breed: id, currency: 'coins' })}
-              >
-                {t('adopt')} · {offer.cost} 🪙
-              </button>
-              <button
-                type="button"
-                className="farm-button voucher"
-                disabled={busy || !farm || locked || farm.vouchers < offer.voucherCost}
-                onClick={() => onDispatch({ type: 'adopt-dog', breed: id, currency: 'vouchers' })}
-              >
-                {t('adopt')} · {offer.voucherCost} 🎟
-              </button>
-            </>
+            <button
+              type="button"
+              className="farm-button"
+              disabled={busy || !farm || locked || farm.coins < offer.cost}
+              onClick={() => onDispatch({ type: 'adopt-dog', breed: id, currency: 'coins' })}
+            >
+              {t('adopt')} · {offer.cost} 🪙
+            </button>
           )}
         </div>
       </div>
@@ -126,18 +116,6 @@ const FarmDogModal = ({ farm, own, busy, now, onDispatch, onClose }: FarmDogModa
                 onClick={() => onDispatch({ type: 'feed-dog', currency: 'coins' })}
               >
                 {farm.items.dogFood ? t('feedStock') : t('feedCost', { n: DOG.foodCoinCost })}
-              </button>
-              <button
-                type="button"
-                className="farm-button voucher"
-                disabled={
-                  busy ||
-                  farm.vouchers < DOG.foodVoucherCost ||
-                  farm.dog.fedUntil >= now + DOG.maxStackedDurationMs
-                }
-                onClick={() => onDispatch({ type: 'feed-dog', currency: 'vouchers' })}
-              >
-                {t('feedVoucher', { n: DOG.foodVoucherCost })}
               </button>
             </div>
           )}

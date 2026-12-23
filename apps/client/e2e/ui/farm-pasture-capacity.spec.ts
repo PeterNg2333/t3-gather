@@ -13,19 +13,19 @@ const fillEnclosure = async (
   await expect(badge).toHaveText(`${name} · 6/6`)
   await badge.click()
   const panel = farm.getByRole('dialog', { name, exact: true })
-  for (const slots of [7, 8, 9, 10]) {
+  for (const slots of [7, 8, 9, 10, 11, 12]) {
     await panel.getByRole('button', { name: `Upgrade ${name}`, exact: true }).click()
     await expect(badge).toHaveText(`${name} · 6/${slots}`)
   }
   await expect(panel.getByText('Fully upgraded', { exact: true })).toBeVisible()
   const buy = panel.locator(`[data-species="${species}"] .farm-market-select`)
-  for (const used of [7, 8, 9, 10]) {
+  for (const used of [7, 8, 9, 10, 11, 12]) {
     await buy.click()
     await panel
       .getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
       .getByRole('button', { name: 'Buy', exact: true })
       .click()
-    await expect(badge).toHaveText(`${name} · ${used}/10`)
+    await expect(badge).toHaveText(`${name} · ${used}/12`)
   }
   await expect(buy).toBeDisabled()
   await page.keyboard.press('Escape')
@@ -73,7 +73,7 @@ test('a full pasture keeps each animal and the cat clickable between the mobile 
   }
 })
 
-test('both enclosures upgrade to ten slots, hold twenty animals and keep them after a reload', async ({
+test('both enclosures upgrade to twelve slots, hold twenty-four animals and keep them after a reload', async ({
   page,
   request,
 }, testInfo) => {
@@ -83,20 +83,25 @@ test('both enclosures upgrade to ten slots, hold twenty animals and keep them af
   const fixture = await farmFixture(request, 'Heidi')
   const farm = page.getByRole('region', { name: 'Farm', exact: true })
   try {
-    await fixture.update((state) => populateFarm(state))
-    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await fixture.update((state) => {
+      populateFarm(state)
+      state.level = 100
+      state.pastureProgress = { level: 100, xp: 0 }
+      state.coins = 5_000_000
+    })
+    await expect(farm.getByLabel('Coins: 5000000', { exact: true })).toBeVisible()
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
     await fillEnclosure(page, { name: 'Nest', species: 'chicken' })
     await fillEnclosure(page, { name: 'Pen', species: 'cow' })
-    expect((await fixture.read()).production).toMatchObject({ nestLevel: 7, penLevel: 7 })
+    expect((await fixture.read()).production).toMatchObject({ nestLevel: 9, penLevel: 9 })
     await page.reload()
     await openFarm(page)
     await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
-    await expect(farm.locator('.farm-enclosure-nest')).toHaveText('Nest · 10/10')
-    await expect(farm.locator('.farm-enclosure-pen')).toHaveText('Pen · 10/10')
-    await expect(farm.locator('.farm-world-animal[data-species]')).toHaveCount(20)
-    expect(objects(record((await fixture.read()).production).animals)).toHaveLength(20)
-    await page.screenshot({ path: testInfo.outputPath('pasture-twenty-animals.png') })
+    await expect(farm.locator('.farm-enclosure-nest')).toHaveText('Nest · 12/12')
+    await expect(farm.locator('.farm-enclosure-pen')).toHaveText('Pen · 12/12')
+    await expect(farm.locator('.farm-world-animal[data-species]')).toHaveCount(24)
+    expect(objects(record((await fixture.read()).production).animals)).toHaveLength(24)
+    await page.screenshot({ path: testInfo.outputPath('pasture-twenty-four-animals.png') })
   } finally {
     await page.close()
     await fixture.restore()

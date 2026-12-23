@@ -3,7 +3,12 @@ import { FARM_SCHEMA_VERSION, ROOM_LIMITS } from './constants.ts'
 import { CROP_IDS } from './crops.catalog.ts'
 import { FarmBankSchema } from './bank.dto.ts'
 import { FarmProductionSchema } from './production.dto.ts'
-import { TRAINING_CREDIT_FLOOR, nonNegInt, timestampInt } from './schema-primitives.dto.ts'
+import {
+  MAX_OWNED_DOGS,
+  TRAINING_CREDIT_FLOOR,
+  nonNegInt,
+  timestampInt,
+} from './schema-primitives.dto.ts'
 import type {
   ActiveDogBreed,
   ActivityKind,
@@ -16,18 +21,38 @@ import type {
 import { PRODUCT_IDS } from './workshop.catalog.ts'
 
 const MAX_TRAINING_CREDIT = TRAINING_CREDIT_FLOOR
-const SOIL_TIERS: [SoilTier, ...SoilTier[]] = ['ordinary', 'red', 'black', 'gold']
+const SOIL_TIERS: [SoilTier, ...SoilTier[]] = [
+  'ordinary',
+  'red',
+  'black',
+  'gold',
+  'amethyst',
+  'sapphire',
+]
 
 const CropIdSchema = z.enum(CROP_IDS)
 const SoilTierSchema = z.enum(SOIL_TIERS)
-const ActiveDogBreedSchema = z.enum(['shiba', 'spotted', 'dachshund', 'husky'] as [
-  ActiveDogBreed,
-  ...ActiveDogBreed[],
-])
-const DogBreedSchema = z.enum(['none', 'shiba', 'spotted', 'dachshund', 'husky'] as [
-  DogBreed,
-  ...DogBreed[],
-])
+const ActiveDogBreedSchema = z.enum([
+  'shiba',
+  'spotted',
+  'dachshund',
+  'husky',
+  'shepherd',
+  'bulldog',
+  'mastiff',
+  'panda-guard',
+] as [ActiveDogBreed, ...ActiveDogBreed[]])
+const DogBreedSchema = z.enum([
+  'none',
+  'shiba',
+  'spotted',
+  'dachshund',
+  'husky',
+  'shepherd',
+  'bulldog',
+  'mastiff',
+  'panda-guard',
+] as [DogBreed, ...DogBreed[]])
 
 const TrainingStateSchema = z.object({
   dayKey: timestampInt,
@@ -102,7 +127,7 @@ const PLAYER_FARM_PART_SHAPE = {
     fedUntil: timestampInt,
     ownedBreeds: z.optional(
       z.array(ActiveDogBreedSchema).check(
-        z.maxLength(4),
+        z.maxLength(MAX_OWNED_DOGS),
         z.refine((values) => new Set(values).size === values.length),
       ),
     ),

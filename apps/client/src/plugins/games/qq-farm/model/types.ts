@@ -25,16 +25,29 @@ type CropId =
   | 'dragonfruit'
   | 'ginseng'
   | 'golden-lotus'
+  | 'jasmine'
+  | 'coconut'
+  | 'kiwi'
+  | 'cherry'
+  | 'mango'
+  | 'snow-lotus'
+  | 'loquat'
+  | 'pomegranate'
+  | 'baobab'
+  | 'peony'
+  | 'jade-melon'
+  | 'treasure-bowl'
 
-type SoilTier = 'ordinary' | 'red' | 'black' | 'gold'
+type SoilTier = 'ordinary' | 'red' | 'black' | 'gold' | 'amethyst' | 'sapphire'
 
 type GrowthStage = 'empty' | 'seed' | 'sprout' | 'growing' | 'mature' | 'withered'
 
 type FertilizerKind = 'normal' | 'fast' | 'instant'
 
-type CurrencyKind = 'coins' | 'vouchers'
+type CurrencyKind = 'coins'
 
-type ActiveDogBreed = 'shiba' | 'spotted' | 'dachshund' | 'husky'
+type ActiveDogBreed =
+  'shiba' | 'spotted' | 'dachshund' | 'husky' | 'shepherd' | 'bulldog' | 'mastiff' | 'panda-guard'
 type DogBreed = 'none' | ActiveDogBreed
 type LegacyDogBreed = 'shiba' | 'spotted'
 
@@ -101,27 +114,25 @@ interface SoilTierSpec {
   name: string
   unlockLevel: number
   upgradeCost: number
-  voucherCost: number
   yieldMultiplier: number
   growthTimeMultiplier: number
   xpMultiplier: number
   badgeColor: string
   requiredUnlockedPlots: number
-  requiredBlackPlots: number
+  requiredMinSoil: SoilTier | null
+  requiredMinSoilPlots: number
 }
 
 interface LandExpansionSpec {
   plotIndex: number
   unlockLevel: number
   cost: number
-  voucherCost: number
 }
 
 interface ShopItemSpec {
   id: ShopItemId
   name: string
-  coinCost: number | null
-  voucherCost: number | null
+  coinCost: number
   description: string
 }
 
@@ -181,11 +192,6 @@ interface T3TimeTracker {
   accruedMs: number
   dailyEarned: number
   dailyDayKey: string
-}
-
-interface T3ActivityInterval {
-  activeSince: number
-  observedAt: number
 }
 
 interface ActivityEntry {
@@ -280,12 +286,43 @@ type ProductId =
   | 'reef-tank'
   | 'seafood-rice'
   | 'dragon-tank'
+  | 'jasmine-tea'
+  | 'bamboo-feast'
+  | 'amber-elixir'
+  | 'celestial-banquet'
+  | 'seahorse-lantern'
+  | 'manta-platter'
+  | 'king-crab-hotpot'
+  | 'jelly-lamp'
+  | 'sailfish-steak'
+  | 'ocean-sanctuary'
 type LegacyFishId = 'carp' | 'trout' | 'koi'
 type FishId =
-  LegacyFishId | 'crab' | 'salmon' | 'arowana' | 'goldfish' | 'discus' | 'catfish' | 'clownfish'
+  | LegacyFishId
+  | 'crab'
+  | 'salmon'
+  | 'arowana'
+  | 'goldfish'
+  | 'discus'
+  | 'catfish'
+  | 'clownfish'
+  | 'seahorse'
+  | 'manta'
+  | 'king-crab'
+  | 'crystal-jelly'
+  | 'sailfish'
+  | 'whale-shark'
 type LegacyDecorationId = 'windmill' | 'gazebo'
 type DecorationId =
-  LegacyDecorationId | 'stone-fence' | 'flower-arch' | 'wooden-cottage' | 'golden-fountain'
+  | LegacyDecorationId
+  | 'stone-fence'
+  | 'flower-arch'
+  | 'wooden-cottage'
+  | 'golden-fountain'
+  | 'sakura-pavilion'
+  | 'amethyst-greenhouse'
+  | 'sky-observatory'
+  | 'celestial-arch'
 type AnimalId =
   | 'chicken'
   | 'rabbit'
@@ -305,6 +342,12 @@ type AnimalId =
   | 'flamingo'
   | 'horse'
   | 'elephant'
+  | 'fox'
+  | 'raccoon'
+  | 'crane'
+  | 'panda'
+  | 'giraffe'
+  | 'unicorn'
 type ByproductId =
   | 'egg'
   | 'rabbit-fur'
@@ -322,6 +365,12 @@ type ByproductId =
   | 'flamingo-feather'
   | 'horsehair'
   | 'forage-basket'
+  | 'fox-fur'
+  | 'berry-stash'
+  | 'crane-feather'
+  | 'bamboo-shoot'
+  | 'acacia-leaf'
+  | 'star-horn'
 type WorkshopRecipeId =
   | ProductId
   | 'craft-fert-normal'
@@ -331,6 +380,8 @@ type WorkshopRecipeId =
   | 'seed-crystal-berry'
   | 'seed-starfruit'
   | 'seed-golden-lotus'
+  | 'seed-snow-lotus'
+  | 'seed-treasure-bowl'
 type Enclosure = 'nest' | 'pen'
 
 interface PastureAnimalSlot {
@@ -492,8 +543,6 @@ type FarmAction =
   | { type: 'fish' }
   | { type: 'sell-fish'; fishId: FishId; quantity?: number }
   | { type: 'buy-decoration'; decorationId: DecorationId }
-  | { type: 't3-heartbeat'; intervals: readonly T3ActivityInterval[] }
-  | { type: 'claim-t3-vouchers'; intervals?: readonly T3ActivityInterval[] }
   | { type: 'buy-seed'; cropId: CropId; quantity: number }
   | { type: 'buy-item'; itemId: ShopItemId; quantity: number; currency?: CurrencyKind }
   | { type: 'adopt-dog'; breed: ActiveDogBreed; currency?: CurrencyKind }
@@ -578,7 +627,6 @@ export type {
   SoilTier,
   SoilTierSpec,
   T3TimeTracker,
-  T3ActivityInterval,
   FarmProduction,
   FarmSocial,
   FarmEntrySummary,

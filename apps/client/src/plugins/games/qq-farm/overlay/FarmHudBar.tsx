@@ -14,7 +14,6 @@ interface FarmHudBarProps {
   viewHasFarm?: boolean | null
   domain?: 'farm' | 'pasture' | 'workshop'
   onOpenMenu(): void
-  onOpenRewards(): void
 }
 const FarmProfile = ({
   viewedFarm,
@@ -64,14 +63,9 @@ const FarmProfile = ({
   )
 }
 
-const FarmWallet = ({
-  myFarm,
-  onOpenRewards,
-  onOpenMenu,
-}: Pick<FarmHudBarProps, 'myFarm' | 'onOpenRewards' | 'onOpenMenu'>) => {
+const FarmWallet = ({ myFarm, onOpenMenu }: Pick<FarmHudBarProps, 'myFarm' | 'onOpenMenu'>) => {
   const { locale, t } = useFarmLocale()
   const coins = myFarm?.coins
-  const vouchers = myFarm?.vouchers
   return (
     <div className="farm-wallet">
       <span
@@ -82,17 +76,6 @@ const FarmWallet = ({
         <img src={FARM_ASSET_URLS.coin} alt="" />
         {coins === undefined ? '…' : farmBalance(locale, coins)}
       </span>
-      <button
-        className="farm-currency"
-        type="button"
-        onClick={onOpenRewards}
-        disabled={!myFarm}
-        aria-label={t('vouchers') + ': ' + (vouchers ?? t('loading'))}
-        title={vouchers?.toLocaleString() ?? t('loading')}
-      >
-        <img src={FARM_ASSET_URLS['icon-voucher']} alt="" />
-        {vouchers === undefined ? '…' : farmBalance(locale, vouchers)}
-      </button>
       <button
         className="farm-icon-button"
         type="button"
@@ -115,11 +98,7 @@ const FarmHudBar = (props: FarmHudBarProps) => (
       domain={props.domain}
       viewHasFarm={props.viewHasFarm}
     />
-    <FarmWallet
-      myFarm={props.myFarm}
-      onOpenRewards={props.onOpenRewards}
-      onOpenMenu={props.onOpenMenu}
-    />
+    <FarmWallet myFarm={props.myFarm} onOpenMenu={props.onOpenMenu} />
   </header>
 )
 export { FarmHudBar }

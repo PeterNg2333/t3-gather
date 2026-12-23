@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { hasBit } from '@/plugins/games/qq-farm/model/bitmask.helper.ts'
 import { POND_CATALOG, FISH_IDS } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { CROP_CATALOG, CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { computeReadyAt, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
@@ -66,7 +67,7 @@ describe('pond lifecycles and stocking by total capacity', () => {
     ).toThrow(/ready/)
     room = act(room, { type: 'harvest-fish', slot: 5 }, BASE_TIME + POND_CATALOG[fishId].growMs)
     expect(stockOf(room).fish[fishId]).toBe(4)
-    expect(stockOf(room).fishBook & (2 ** FISH_IDS.indexOf(fishId))).not.toBe(0)
+    expect(hasBit(stockOf(room).fishBook, FISH_IDS.indexOf(fishId))).toBe(true)
     room = act(room, { type: 'sell-fish', fishId })
     expect(room.players.alice.coins).toBe(
       before - POND_CATALOG[fishId].fryCost + 4 * POND_CATALOG[fishId].sellPrice,
@@ -134,7 +135,7 @@ describe('all crops and atomic batch farming', () => {
       expect(room.players.alice.plots[0].season).toBe(season < crop.seasons - 1 ? season + 2 : 0)
     }
     expect(room.players.alice.barn[cropId]).toBeGreaterThan(initial)
-    expect(stockOf(room).cropBook & (2 ** CROP_IDS.indexOf(cropId))).not.toBe(0)
+    expect(hasBit(stockOf(room).cropBook, CROP_IDS.indexOf(cropId))).toBe(true)
     room = act(room, { type: 'plow-all' }, now)
     expect(room.players.alice.plots[0].cropId).toBeNull()
     expect(room.players.alice.plots[0].withered).toBe(false)
@@ -176,18 +177,28 @@ describe('all crops and atomic batch farming', () => {
     ).toThrow(/corrupt/)
     expect(room).toEqual(before)
   })
-  test('soil upgrades enforce their fixed land and black-soil prerequisites', () => {
+  test('soil upgrades enforce their fixed land and previous-tier prerequisites', () => {
     let room = establishedRoom()
     expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
     for (const plot of room.players.alice.plots.slice(0, 12)) plot.unlocked = true
     room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
     expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
-    for (const plot of room.players.alice.plots) plot.unlocked = true
+    for (const plot of room.players.alice.plots.slice(0, 18)) plot.unlocked = true
     room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
     expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
     for (const plot of room.players.alice.plots.slice(0, 12)) plot.soil = 'black'
     room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
     expect(room.players.alice.plots[0].soil).toBe('gold')
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
+    for (const plot of room.players.alice.plots) plot.unlocked = true
+    for (const plot of room.players.alice.plots.slice(0, 12)) plot.soil = 'gold'
+    room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
+    expect(room.players.alice.plots[0].soil).toBe('amethyst')
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
+    for (const plot of room.players.alice.plots.slice(0, 12)) plot.soil = 'amethyst'
+    room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
+    expect(room.players.alice.plots[0].soil).toBe('sapphire')
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/maximum Sapphire Soil/)
   })
 })
 describe('guard dog penalties and decorations', () => {
@@ -224,9 +235,9 @@ describe('guard dog penalties and decorations', () => {
       }
     },
   )
-  test('all six decorations award buy XP once and cap actual harvest bonuses at 25 percent', () => {
+  test('all ten decorations award buy XP once and cap actual harvest bonuses at 50 percent', () => {
     let room = establishedRoom()
-    room.players.alice.level = 100
+    room.players.alice.level = 150
     for (const decorationId of DECORATION_IDS) {
       const before = room.players.alice.xp
       room = act(room, { type: 'buy-decoration', decorationId })
@@ -240,7 +251,7 @@ describe('guard dog penalties and decorations', () => {
       { type: 'harvest-all' },
       BASE_TIME + CROP_CATALOG.radish.growthSeconds * 1000 + 1,
     )
-    expect(room.players.alice.xp - before).toBe(Math.round(CROP_CATALOG.radish.harvestXp * 1.25))
+    expect(room.players.alice.xp - before).toBe(Math.round(CROP_CATALOG.radish.harvestXp * 1.5))
   })
 })
 describe('daily progression and rolling check-in', () => {

@@ -1,3 +1,4 @@
+import { hasBit } from '../model/bitmask.helper.ts'
 import { CROP_IDS } from '../model/crops.catalog.ts'
 import { ANIMAL_IDS } from '../model/pasture.catalog.ts'
 import { FISH_IDS } from '../model/pond.catalog.ts'
@@ -24,27 +25,27 @@ const bookEntries = (
       id,
       name: cropName(locale, id),
       asset: `${id}-mature`,
-      discovered: Boolean(stock.cropBook & (2 ** index)),
+      discovered: hasBit(stock.cropBook, index),
     }))
   if (category === 'animals')
     return ANIMAL_IDS.map((id, index) => ({
       id,
       name: farmText(locale, id),
       asset: `actor-${id}`,
-      discovered: Boolean(stock.animalBook & (2 ** index)),
+      discovered: hasBit(stock.animalBook, index),
     }))
   if (category === 'fish')
     return FISH_IDS.map((id, index) => ({
       id,
       name: farmText(locale, id),
       asset: `fish-${id}`,
-      discovered: Boolean(stock.fishBook & (2 ** index)),
+      discovered: hasBit(stock.fishBook, index),
     }))
   return RECIPE_IDS.map((id, index) => ({
     id,
     name: farmText(locale, id),
     asset: RECIPE_ASSETS[id],
-    discovered: Boolean(stock.recipeBook & (2 ** index)),
+    discovered: hasBit(stock.recipeBook, index),
   }))
 }
 export { bookEntries }

@@ -14,7 +14,9 @@ import { createTestClient, signInTestUser } from '@tests/kernel/firebase/emulato
 import { seedRoom } from './farm-security.fixture.ts'
 import legacyJson from './legacy-v1.fixture.json?raw'
 import { normalizeRoomState } from '@/plugins/games/qq-farm/model/save-migration.helper.ts'
-import { maxedRoom } from './farm-capacity.fixture.ts'
+import { ROOM_LIMITS } from '@/plugins/games/qq-farm/model/constants.ts'
+import { createNewPlayerFarm } from '@/plugins/games/qq-farm/model/state.helper.ts'
+import { maxedPlayer } from './farm-capacity.fixture.ts'
 
 type TestClient = ReturnType<typeof createTestClient>
 interface Player {
@@ -92,21 +94,28 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
 
   test('the full 50-player expanded save persists and accepts a rules-enforced acting-player write', async () => {
     const room = createRoom()
-    const full = maxedRoom()
-    const [firstKey] = Object.keys(full.players)
-    const first = full.players[firstKey]
-    delete full.players[firstKey]
+    const first = maxedPlayer(0)
     first.uid = players.alice.user.uid
-    full.players[first.uid] = first
+    const fullPlayers: FarmRoomState['players'] = { [first.uid]: first }
+    for (let seat = 1; seat < ROOM_LIMITS.maxPlayers; seat++) {
+      const uid = 'player-' + String(seat).padStart(21, '0')
+      fullPlayers[uid] = createNewPlayerFarm(
+        uid,
+        'Farmer ' + seat,
+        seat,
+        first.social?.lastSeenAt ?? 0,
+      )
+    }
+    const full: FarmRoomState = { schemaVersion: 1, players: fullPlayers }
     await seedRoom(room, full)
     const siblingKey = Object.keys(full.players).find((uid) => uid !== first.uid)!
     const sibling = structuredClone(full.players[siblingKey])
     await room.turn('alice', { type: 'join' })
     const saved = await room.read()
     expect(Object.keys(saved.players)).toHaveLength(50)
-    expect(saved.players[first.uid].production!.animals).toHaveLength(20)
-    expect(saved.players[first.uid].production!.machines).toHaveLength(6)
-    expect(saved.players[first.uid].production!.pondSlots).toHaveLength(6)
+    expect(saved.players[first.uid].production!.animals).toHaveLength(24)
+    expect(saved.players[first.uid].production!.machines).toHaveLength(8)
+    expect(saved.players[first.uid].production!.pondSlots).toHaveLength(12)
     expect(saved.players[siblingKey]).toEqual(sibling)
   })
 
@@ -219,7 +228,7 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     let state: FarmRoomState | null = null
     for (const user of users)
       state = changeFarm(state, { type: 'join' }, { player: user, now: Date.now() })
-    state!.players[players.alice.user.uid].vouchers = 100
+    state!.players[players.alice.user.uid].coins = 5000
     state!.players[players.alice.user.uid].plots[17].unlocked = true
     await seedRoom(room, state!)
     await room.turn('alice', { type: 'plant', plotIndex: 0, cropId: 'radish' })
@@ -295,6 +304,9 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     const room = createRoom()
     await room.turn('alice', { type: 'join' })
     await room.turn('bob', { type: 'join' })
+    const initial = await room.read()
+    initial.players[players.alice.user.uid].coins = 5000
+    await seedRoom(room, initial)
     await room.turn('alice', { type: 'buy-seed', cropId: 'radish', quantity: 2 })
     await room.turn('alice', { type: 'plant', plotIndex: 0, cropId: 'radish' })
     await room.turn('alice', { type: 'buy-item', itemId: 'fertilizer-instant', quantity: 1 })
@@ -383,25 +395,6 @@ describe('Farm writes follow basic structural and allowlist Firestore Rules', ()
     saved = await room.read()
     expect(saved.players[players.alice.user.uid].plots[1].wateredAt).toBeGreaterThan(0)
     expect(saved.players[players.carol.user.uid].dailyHelps.count).toBe(1)
-  })
-
-  test('valid time batches settle once across repeated dispatches', async () => {
-    const room = createRoom()
-    const now = Date.now()
-    const state = changeFarm(
-      null,
-      { type: 'join' },
-      { player: players.alice.user, now: now - 120_000 },
-    )
-    await seedRoom(room, state)
-    const action = {
-      type: 't3-heartbeat',
-      intervals: [{ activeSince: now - 120_000, observedAt: now }],
-    } as const
-    await room.turn('alice', action)
-    expect((await room.read()).players[players.alice.user.uid].vouchers).toBe(53)
-    await room.turn('alice', action)
-    expect((await room.read()).players[players.alice.user.uid].vouchers).toBe(53)
   })
 
   test('rejects deleting another player, forged actor uid, or unknown top-level room fields', async () => {

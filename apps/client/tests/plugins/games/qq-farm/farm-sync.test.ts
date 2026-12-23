@@ -169,7 +169,10 @@ describe('Farm lazy legacy parsing', () => {
       const balances = legacyFarmBalances(input, uid)
       expect(part).not.toBeNull()
       expect(balances).not.toBeNull()
-      expect(hydrateFarmPart(part!, balances!)).toEqual(farm)
+      const hydrated = hydrateFarmPart(part!, balances!)
+      expect({ ...hydrated, plots: hydrated.plots.slice(0, farm.plots.length) }).toEqual(farm)
+      expect(hydrated.plots).toHaveLength(24)
+      expect(hydrated.plots.slice(farm.plots.length).every((plot) => !plot.unlocked)).toBe(true)
     }
     expect(JSON.stringify(input)).toBe(before)
   })

@@ -172,12 +172,21 @@ const renderFarmPlot = (
     new Phaser.Math.Vector2(-64, 0),
   ]
   if (plot.unlocked) {
-    const soilColors = { ordinary: 0xa86f3d, red: 0xa9553b, black: 0x51473f, gold: 0xc69a43 }
+    const soilColors = {
+      ordinary: 0xa86f3d,
+      red: 0xa9553b,
+      black: 0x51473f,
+      gold: 0xc69a43,
+      amethyst: 0x7c4dbd,
+      sapphire: 0x2b6cb0,
+    }
+    const lightFurrow =
+      plot.soil === 'black' || plot.soil === 'amethyst' || plot.soil === 'sapphire'
     tile
       .fillStyle(conditions.dry ? 0xb78d59 : soilColors[plot.soil])
       .fillPoints(diamondPoints, true)
     tile.lineStyle(1.5, 0x69462b, 0.75).strokePoints(diamondPoints, true)
-    tile.lineStyle(1.2, plot.soil === 'black' ? 0x9b866b : 0x6e482c, 0.4)
+    tile.lineStyle(1.2, lightFurrow ? 0x9b866b : 0x6e482c, 0.4)
     for (const offset of [0.2, 0.4, 0.6, 0.8]) {
       tile.lineBetween(-64 + offset * 64, -offset * 32, offset * 64, 32 - offset * 32)
     }

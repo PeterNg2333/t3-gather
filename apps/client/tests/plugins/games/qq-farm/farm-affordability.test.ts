@@ -41,68 +41,59 @@ describe('farm purchase affordability', () => {
     }
   })
 
-  test.each(
-    LAND_EXPANSION_TABLE.flatMap((spec) => [
-      { spec, currency: 'coins' as const, price: spec.cost },
-      { spec, currency: 'vouchers' as const, price: spec.voucherCost },
-    ]),
-  )('charges exactly $price $currency for plot $spec.plotIndex', ({ spec, currency, price }) => {
-    const room = seedRoomWithPlayers(alice)
-    const farm = room.players.alice
-    farm.level = spec.unlockLevel
-    farm.plots.forEach((plot) => {
-      plot.unlocked = plot.index < spec.plotIndex
-    })
-    farm[currency] = price - 1
-    const action = { type: 'expand-plot', plotIndex: spec.plotIndex, currency } as const
-    const before = structuredClone(room)
-    expect(() => changeFarm(room, action, turn)).toThrow(/Need/)
-    expect(room).toEqual(before)
+  test.each(LAND_EXPANSION_TABLE.map((spec) => ({ spec, price: spec.cost })))(
+    'charges exactly $price coins for plot $spec.plotIndex',
+    ({ spec, price }) => {
+      const room = seedRoomWithPlayers(alice)
+      const farm = room.players.alice
+      farm.level = spec.unlockLevel
+      farm.plots.forEach((plot) => {
+        plot.unlocked = plot.index < spec.plotIndex
+      })
+      farm.coins = price - 1
+      const action = { type: 'expand-plot', plotIndex: spec.plotIndex, currency: 'coins' } as const
+      const before = structuredClone(room)
+      expect(() => changeFarm(room, action, turn)).toThrow(/Need/)
+      expect(room).toEqual(before)
 
-    farm[currency] = price
-    const expanded = changeFarm(room, action, turn)
-    expect(expanded.players.alice[currency]).toBe(0)
-    expect(expanded.players.alice.plots[spec.plotIndex].unlocked).toBe(true)
-    expect(() => changeFarm(expanded, action, turn)).toThrow(/already unlocked/)
-    expect(changeFarm(room, action, turn)).toEqual(expanded)
-    expect(farm[currency]).toBe(price)
-  })
+      farm.coins = price
+      const expanded = changeFarm(room, action, turn)
+      expect(expanded.players.alice.coins).toBe(0)
+      expect(expanded.players.alice.plots[spec.plotIndex].unlocked).toBe(true)
+      expect(() => changeFarm(expanded, action, turn)).toThrow(/already unlocked/)
+      expect(changeFarm(room, action, turn)).toEqual(expanded)
+      expect(farm.coins).toBe(price)
+    },
+  )
 
-  test('keeps expansion prices increasing within the reduced late-game budget', () => {
-    expect(LAND_EXPANSION_TABLE[0]).toMatchObject({ cost: 1000, voucherCost: 80 })
-    expect(LAND_EXPANSION_TABLE.at(-1)).toMatchObject({ cost: 42000, voucherCost: 720 })
+  test('keeps expansion prices increasing through plot 24', () => {
+    expect(LAND_EXPANSION_TABLE[0]).toMatchObject({ cost: 1000 })
+    expect(LAND_EXPANSION_TABLE.at(-1)).toMatchObject({ plotIndex: 23, cost: 175000 })
     for (let index = 1; index < LAND_EXPANSION_TABLE.length; index++) {
       expect(LAND_EXPANSION_TABLE[index].cost).toBeGreaterThan(LAND_EXPANSION_TABLE[index - 1].cost)
-      expect(LAND_EXPANSION_TABLE[index].voucherCost).toBeGreaterThan(
-        LAND_EXPANSION_TABLE[index - 1].voucherCost,
-      )
     }
   })
 
   test.each([
-    { from: 'ordinary', to: 'red', coins: 4000, vouchers: 160 },
-    { from: 'red', to: 'black', coins: 15000, vouchers: 360 },
-    { from: 'black', to: 'gold', coins: 40000, vouchers: 640 },
-  ] as const)(
-    'upgrades $from soil to $to at the reduced price',
-    ({ from, to, coins, vouchers }) => {
-      expect(SOIL_CATALOG[to]).toMatchObject({ upgradeCost: coins, voucherCost: vouchers })
-      for (const currency of ['coins', 'vouchers'] as const) {
-        const room = seedRoomWithPlayers(alice)
-        const farm = room.players.alice
-        farm.level = 55
-        farm.coins = coins
-        farm.vouchers = vouchers
-        farm.plots.forEach((plot) => {
-          plot.unlocked = true
-          plot.soil = from
-        })
-        const action = { type: 'upgrade-soil', plotIndex: 0, currency } as const
-        const upgraded = changeFarm(room, action, turn)
-        expect(upgraded.players.alice.plots[0].soil).toBe(to)
-        expect(upgraded.players.alice[currency]).toBe(0)
-        expect(farm.plots[0].soil).toBe(from)
-      }
-    },
-  )
+    { from: 'ordinary', to: 'red', coins: 4000 },
+    { from: 'red', to: 'black', coins: 15000 },
+    { from: 'black', to: 'gold', coins: 40000 },
+    { from: 'gold', to: 'amethyst', coins: 120000 },
+    { from: 'amethyst', to: 'sapphire', coins: 300000 },
+  ] as const)('upgrades $from soil to $to at the coin price', ({ from, to, coins }) => {
+    expect(SOIL_CATALOG[to]).toMatchObject({ upgradeCost: coins })
+    const room = seedRoomWithPlayers(alice)
+    const farm = room.players.alice
+    farm.level = 100
+    farm.coins = coins
+    farm.plots.forEach((plot) => {
+      plot.unlocked = true
+      plot.soil = from
+    })
+    const action = { type: 'upgrade-soil', plotIndex: 0, currency: 'coins' } as const
+    const upgraded = changeFarm(room, action, turn)
+    expect(upgraded.players.alice.plots[0].soil).toBe(to)
+    expect(upgraded.players.alice.coins).toBe(0)
+    expect(farm.plots[0].soil).toBe(from)
+  })
 })

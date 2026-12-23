@@ -37,20 +37,20 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
     await dog.getByRole('button', { name: 'Close', exact: true }).click()
     await farm.getByRole('button', { name: 'Farm decorations', exact: true }).click()
     const decorations = farm.getByRole('dialog', { name: 'Farm decorations', exact: true })
-    for (let index = 0; index < 6; index++) {
+    for (let index = 0; index < 10; index++) {
       await decorations.getByRole('button', { name: 'Add to garden', exact: true }).first().click()
       await expect(decorations.getByRole('button', { name: 'Placed', exact: true })).toHaveCount(
         index + 1,
       )
     }
-    await expect(decorations).toContainText('Harvest experience bonus: +25%')
+    await expect(decorations).toContainText('Harvest experience bonus: +50%')
     await decorations.getByRole('button', { name: 'Close', exact: true }).click()
     await fixture.update((state) =>
       Object.assign(record(state.production), {
-        cropBook: 2 ** 24 - 1,
+        cropBook: 2 ** 36 - 1,
         animalBook: 2 ** animalBookIds.length - 1,
-        recipeBook: 2 ** 21 - 1,
-        fishBook: 2 ** 10 - 1,
+        recipeBook: 2 ** 33 - 1,
+        fishBook: 2 ** 16 - 1,
       }),
     )
     const before = (await fixture.read()).coins as number
@@ -69,7 +69,7 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
     await openFarm(page)
     expect(record((await fixture.read()).dog).breed).toBe('husky')
     expect(record((await fixture.read()).production).bookRewards).toBe(15)
-    expect(record((await fixture.read()).production).decorations).toHaveLength(6)
+    expect(record((await fixture.read()).production).decorations).toHaveLength(10)
   } finally {
     await page.close()
     await fixture.restore()

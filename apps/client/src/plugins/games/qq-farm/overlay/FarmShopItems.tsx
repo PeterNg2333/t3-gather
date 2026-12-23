@@ -47,13 +47,9 @@ const FarmShopItems = ({
 }) => {
   const { locale, t } = useFarmLocale()
   const [pending, setPending] = useState<ShopItemId | null>(null)
-  const offersFor = (id: ShopItemId): MarketCurrencyOffer[] => {
-    const item = SHOP_ITEM_CATALOG[id]
-    return (['coins', 'vouchers'] as const).flatMap((currency) => {
-      const unitPrice = currency === 'coins' ? item.coinCost : item.voucherCost
-      return unitPrice === null ? [] : [{ currency, unitPrice, balance: myFarm?.[currency] ?? 0 }]
-    })
-  }
+  const offersFor = (id: ShopItemId): MarketCurrencyOffer[] => [
+    { currency: 'coins', unitPrice: SHOP_ITEM_CATALOG[id].coinCost, balance: myFarm?.coins ?? 0 },
+  ]
   const reasonFor = (id: ShopItemId): string => {
     if (busy || !myFarm) return t('actionBusy')
     if (myFarm.items[SHOP_ITEM_STOCK[id]] >= 999) return t('marketStockFull')

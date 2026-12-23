@@ -3,7 +3,8 @@ import { createSocial } from '@/plugins/games/qq-farm/model/production.catalog.t
 import { appendLog } from './ledger.helper.ts'
 import type { FarmActionHandlers } from './types.ts'
 
-const SOCIAL_HANDLERS: FarmActionHandlers<'enter-farm' | 'leave-farm' | 'visit-farm'> = {
+const SOCIAL_HANDLERS: FarmActionHandlers<'join' | 'enter-farm' | 'leave-farm' | 'visit-farm'> = {
+  join: () => ({ message: 'Welcome to Farm!', tone: 'info', silent: true }),
   'enter-farm': ({ self, now }) => {
     const social = (self.social ??= createSocial())
     self.log = self.log

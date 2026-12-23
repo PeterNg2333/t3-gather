@@ -18,15 +18,28 @@ import { appendLog } from '@/plugins/games/qq-farm/actions/ledger.helper.ts'
 const maxedPlayer = (seat: number): PlayerFarm => {
   const uid = 'player-' + String(seat).padStart(21, '0')
   const farm = createNewPlayerFarm(uid, 'Farmer ' + seat, seat, BASE_TIME)
-  farm.level = 55
+  farm.level = 100
   const training = { dayKey: 20_000, count: 3, lastAt: BASE_TIME, sessionXp: 3202 }
-  farm.pastureProgress = { level: 55, xp: 40031, training: { ...training } }
-  farm.workshopProgress = { level: 55, xp: 40031, training: { ...training } }
+  farm.pastureProgress = { level: 100, xp: 40031, training: { ...training } }
+  farm.workshopProgress = { level: 100, xp: 40031, training: { ...training } }
   farm.coins = 10_000_000
   farm.trainingCredit = 1
   farm.vouchers = 1_000_000
   farm.xp = 1759
-  farm.dog = { breed: 'husky', fedUntil: BASE_TIME + 72 * 3_600_000 }
+  farm.dog = {
+    breed: 'panda-guard',
+    fedUntil: BASE_TIME + 72 * 3_600_000,
+    ownedBreeds: [
+      'shiba',
+      'spotted',
+      'dachshund',
+      'husky',
+      'shepherd',
+      'bulldog',
+      'mastiff',
+      'panda-guard',
+    ],
+  }
   for (const id of CROP_IDS) farm.seeds[id] = farm.barn[id] = 999
   farm.items = { fertilizerNormal: 999, fertilizerFast: 999, fertilizerInstant: 999, dogFood: 999 }
   farm.dailyHelps = { dayKey: 19675, count: 150 }
@@ -39,8 +52,8 @@ const maxedPlayer = (seat: number): PlayerFarm => {
   for (const plot of farm.plots)
     Object.assign(plot, {
       unlocked: true,
-      soil: 'gold',
-      cropId: 'golden-lotus',
+      soil: 'sapphire',
+      cropId: 'treasure-bowl',
       season: 4,
       plantedAt: BASE_TIME,
       timingVersion: 2,
@@ -59,17 +72,17 @@ const maxedPlayer = (seat: number): PlayerFarm => {
   Object.assign(stock, {
     cow: true,
     cat: true,
-    nestLevel: 7,
-    penLevel: 7,
+    nestLevel: 9,
+    penLevel: 9,
     fodder: 1000,
     poop: 999,
     animalSeq: 999999,
-    workshop: 6,
-    pondLevel: 3,
+    workshop: 8,
+    pondLevel: 6,
     ordersCompletedToday: 10,
     orderRefreshAt: BASE_TIME,
-    cropBook: 2 ** 24 - 1,
-    animalBook: 2 ** 18 - 1,
+    cropBook: 2 ** CROP_IDS.length - 1,
+    animalBook: 2 ** ANIMAL_IDS.length - 1,
     fishBook: 2 ** FISH_IDS.length - 1,
     recipeBook: 2 ** RECIPE_IDS.length - 1,
     bookRewards: 15,
@@ -77,8 +90,8 @@ const maxedPlayer = (seat: number): PlayerFarm => {
     casts: 1_000_000,
   })
   stock.decorations = [...DECORATION_IDS]
-  stock.animals = [...ANIMAL_IDS, 'chicken' as const, 'cow' as const].map((species, index) => ({
-    id: 'a-' + (999980 + index),
+  stock.animals = ANIMAL_IDS.map((species, index) => ({
+    id: 'a-' + (999976 + index),
     species,
     enclosure: ANIMAL_CATALOG[species].enclosure,
     placedAt: BASE_TIME,
@@ -93,12 +106,12 @@ const maxedPlayer = (seat: number): PlayerFarm => {
   stock.byproducts = Object.fromEntries(BYPRODUCT_IDS.map((id) => [id, 999]))
   for (const id of PRODUCT_IDS) stock.products[id] = 999
   for (const id of FISH_IDS) stock.fish[id] = 999
-  stock.machines = Array.from({ length: 6 }, (_, slot) => ({
+  stock.machines = Array.from({ length: 8 }, (_, slot) => ({
     slot,
     recipeId: RECIPE_IDS[slot],
     readyAt: BASE_TIME + 3_600_000,
   }))
-  stock.pondSlots = FISH_IDS.slice(0, 6).map((fishId, slot) => ({
+  stock.pondSlots = FISH_IDS.slice(0, 12).map((fishId, slot) => ({
     slot,
     fishId,
     placedAt: BASE_TIME,

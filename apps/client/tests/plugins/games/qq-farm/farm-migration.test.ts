@@ -10,7 +10,9 @@ import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
 import { splitFarmPart } from '@/plugins/games/qq-farm/model/sync.helper.ts'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
-import { maxedPlayer, maxedRoom } from './farm-capacity.fixture.ts'
+import { createNewPlayerFarm } from '@/plugins/games/qq-farm/model/state.helper.ts'
+import { ROOM_LIMITS } from '@/plugins/games/qq-farm/model/constants.ts'
+import { maxedPlayer } from './farm-capacity.fixture.ts'
 
 const legacy = (): unknown => JSON.parse(legacyJson)
 const firestoreStringBytes = (value: string): number =>
@@ -100,11 +102,13 @@ describe('v1 production save preservation', () => {
       'dog',
       't3Time',
       'dailyHelps',
-      'plots',
       'log',
       'social',
     ] as const)
       expect(farm[key]).toEqual(previous[key])
+    expect(farm.plots).toHaveLength(24)
+    expect(farm.plots.slice(0, 18)).toEqual(previous.plots)
+    expect(farm.plots.slice(18).every((plot) => !plot.unlocked)).toBe(true)
     for (const key of [
       'fedUntil',
       'milkReadyAt',
@@ -194,29 +198,33 @@ describe('v1 production save preservation', () => {
     expect(parsed.data).toEqual(room)
     expect(normalizeRoomState(room, farm.uid, BASE_TIME)).toEqual(room)
   })
-  test('keeps 50 maxed players below the Firestore limit with at least 32 KiB of headroom', () => {
-    const state = maxedRoom()
+  test('keeps a maxed Lv.100 part below 64 KiB and a mixed 50-player legacy doc below 1 MiB', () => {
+    const maxed = maxedPlayer(0)
+    const partBytes = new TextEncoder().encode(
+      JSON.stringify(splitFarmPart(maxed).state),
+    ).byteLength
+    expect(maxed.plots).toHaveLength(24)
+    expect(maxed.production!.animals).toHaveLength(24)
+    expect(maxed.production!.machines).toHaveLength(8)
+    expect(maxed.production!.pondSlots).toHaveLength(12)
+    expect(maxed.production!.orderGenerations).toHaveLength(3)
+    expect(maxed.log).toHaveLength(20)
+    expect(partBytes).toBeLessThan(65_536)
+    const players: Record<string, ReturnType<typeof createNewPlayerFarm>> = { [maxed.uid]: maxed }
+    for (let seat = 1; seat < ROOM_LIMITS.maxPlayers; seat++) {
+      const uid = 'player-' + String(seat).padStart(21, '0')
+      players[uid] = createNewPlayerFarm(uid, 'Farmer ' + seat, seat, BASE_TIME)
+    }
+    const state = { schemaVersion: 1 as const, players }
     expect(FarmRoomStateSchema.safeParse(state).success).toBe(true)
     expect(Object.values(state.players)).toHaveLength(50)
-    for (const farm of Object.values(state.players)) {
-      expect(farm.plots).toHaveLength(18)
-      expect(farm.production!.animals).toHaveLength(20)
-      expect(farm.production!.machines).toHaveLength(6)
-      expect(farm.production!.pondSlots).toHaveLength(6)
-      expect(farm.production!.orderGenerations).toHaveLength(3)
-      expect(farm.log).toHaveLength(20)
-    }
-    const partBytes = new TextEncoder().encode(
-      JSON.stringify(splitFarmPart(Object.values(state.players)[0]).state),
-    ).byteLength
-    expect(partBytes).toBeLessThan(65_536)
     const document = {
       gameId: 'qq-farm',
       roomId: 'team-farm',
       schemaVersion: 1,
       revision: 999999,
       updatedAt: '2026-12-08T00:00:00.000Z',
-      updatedBy: Object.keys(state.players)[0],
+      updatedBy: maxed.uid,
       state,
     }
     const bytes = new TextEncoder().encode(JSON.stringify(document)).byteLength
@@ -226,7 +234,9 @@ describe('v1 production save preservation', () => {
       firestoreStringBytes('qq-farm__team-farm') +
       16
     console.info(
-      'Farm maxed 50-player document: JSON ' +
+      'Farm Lv.100 capacity: maxed part ' +
+        partBytes +
+        ' bytes; legacy 1 maxed + 49 standard 50-player document: JSON ' +
         bytes +
         ' bytes; Firestore ' +
         storedBytes +

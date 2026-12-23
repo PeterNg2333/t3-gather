@@ -37,7 +37,7 @@ describe('independent Farm activities', () => {
 
   test('guard dogs use the custom moderate per-plot catch rates', () => {
     expect(Object.values(GUARD_DOG_CATALOG).map((dog) => dog.catchChancePercent)).toEqual([
-      10, 15, 18, 20,
+      10, 15, 18, 20, 24, 28, 34, 40,
     ])
   })
 
@@ -178,24 +178,32 @@ describe('independent Farm activities', () => {
     },
   )
 
-  test.each(['shiba', 'spotted', 'dachshund', 'husky'] as const)(
-    '%s has measured moderate odds and positive theft value',
-    (breed) => {
-      const room = establishedRoom()
-      const plot = room.players.alice.plots[0]
-      const dog = { breed, fedUntil: BASE_TIME + 1_000_000 }
-      let caught = 0
-      for (let index = 0; index < 10_000; index++) {
-        caught += Number(rollsDogCatch(alice.uid, 'visitor-' + index, plot, dog, BASE_TIME + index))
-      }
-      expect(Math.abs(caught / 100 - GUARD_DOG_CATALOG[breed].catchChancePercent)).toBeLessThan(1)
-      for (const crop of Object.values(CROP_CATALOG)) {
-        const chance = GUARD_DOG_CATALOG[breed].catchChancePercent / 100
-        const penalty = Math.max(1, crop.sellPrice)
-        expect((1 - chance) * crop.sellPrice - chance * penalty).toBeGreaterThan(0)
-      }
-    },
-  )
+  test.each([
+    'shiba',
+    'spotted',
+    'dachshund',
+    'husky',
+    'shepherd',
+    'bulldog',
+    'mastiff',
+    'panda-guard',
+  ] as const)('%s has measured moderate odds and positive theft value', (breed) => {
+    const room = establishedRoom()
+    const plot = room.players.alice.plots[0]
+    const dog = { breed, fedUntil: BASE_TIME + 1_000_000 }
+    let caught = 0
+    for (let index = 0; index < 10_000; index++) {
+      caught += Number(rollsDogCatch(alice.uid, 'visitor-' + index, plot, dog, BASE_TIME + index))
+    }
+    expect(Math.abs(caught / 100 - GUARD_DOG_CATALOG[breed].catchChancePercent)).toBeLessThan(1)
+    for (const crop of Object.values(CROP_CATALOG).filter(
+      (entry) => entry.sellPrice >= GUARD_DOG_CATALOG[breed].minimumBite,
+    )) {
+      const chance = GUARD_DOG_CATALOG[breed].catchChancePercent / 100
+      const penalty = Math.max(GUARD_DOG_CATALOG[breed].minimumBite, crop.sellPrice)
+      expect((1 - chance) * crop.sellPrice - chance * penalty).toBeGreaterThan(0)
+    }
+  })
 
   test('a bite transfers one crop value, consumes the attempt and remains deterministic', () => {
     let room = establishedRoom()

@@ -1,3 +1,4 @@
+import { hasAllBits } from './bitmask.helper.ts'
 import { CROP_IDS } from './crops.catalog.ts'
 import { ANIMAL_IDS } from './pasture.catalog.ts'
 import { FISH_IDS } from './pond.catalog.ts'
@@ -14,8 +15,7 @@ const BOOK_MILESTONES = {
 } as const
 const bookComplete = (stock: FarmProduction, category: BookCategory): boolean => {
   const milestone = BOOK_MILESTONES[category]
-  const mask = 2 ** milestone.count - 1
-  return ((stock[milestone.field] ?? 0) & mask) === mask
+  return hasAllBits(stock[milestone.field] ?? 0, milestone.count)
 }
 export { BOOK_CATEGORIES, BOOK_MILESTONES, bookComplete }
 export type { BookCategory }

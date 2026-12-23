@@ -105,7 +105,7 @@ describe('Farm Bank: savings, interest, and validation', () => {
 
   test('enforces savings bounds and interest caps', () => {
     const state = seedRoomWithPlayers(alice)
-    state.players.alice.coins = 500_000
+    state.players.alice.coins = BANK_CONFIG.maxVaultCoins + 100
     expect(() =>
       changeFarm(state, { type: 'bank-deposit', amount: 49 }, { player: alice, now: BASE_TIME }),
     ).toThrow('Minimum deposit is 50 coins.')
@@ -236,17 +236,17 @@ describe('Farm Bank: seed exchange quotes and bounds', () => {
 describe('Farm Bank: teammate transfers, escrow offers, sync & UI', () => {
   test('supports coin and seed transfers with daily limit and rollback safety', () => {
     let state = seedRoomWithPlayers(alice, bob)
-    state.players.alice.coins = 100_000
+    state.players.alice.coins = 300_000
     state.players.alice.seeds.carrot = 12
     const bobInitialCoins = state.players.bob.coins
 
     state = changeFarm(
       state,
-      { type: 'bank-transfer', ownerId: bob.uid, asset: { kind: 'coins', amount: 25_000 } },
+      { type: 'bank-transfer', ownerId: bob.uid, asset: { kind: 'coins', amount: 125_000 } },
       { player: alice, now: BASE_TIME },
     )
-    expect(state.players.alice.coins).toBe(75_000)
-    expect(state.players.bob.coins).toBe(bobInitialCoins + 25_000)
+    expect(state.players.alice.coins).toBe(175_000)
+    expect(state.players.bob.coins).toBe(bobInitialCoins + 125_000)
     expect(state.players.bob.log[0]?.kind).toBe('bank-transfer')
 
     state = changeFarm(
@@ -272,7 +272,7 @@ describe('Farm Bank: teammate transfers, escrow offers, sync & UI', () => {
     expect(() =>
       changeFarm(
         state,
-        { type: 'bank-transfer', ownerId: bob.uid, asset: { kind: 'coins', amount: 25_001 } },
+        { type: 'bank-transfer', ownerId: bob.uid, asset: { kind: 'coins', amount: 125_001 } },
         { player: alice, now: BASE_TIME },
       ),
     ).toThrow('Daily coin transfer limit reached.')

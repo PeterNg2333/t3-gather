@@ -1,5 +1,6 @@
 import { CARE_REWARDS, FERTILIZER_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
+import { withBit } from '../model/bitmask.helper.ts'
 import { CROP_IDS } from '../model/crops.catalog.ts'
 import { decorationXpBonus } from '../model/decorations.catalog.ts'
 import { productionFor } from '../model/production.helper.ts'
@@ -44,7 +45,7 @@ const FERTILIZERS: Readonly<Record<FertilizerKind, FertilizerSpec>> = {
   },
   fast: {
     stock: 'fertilizerFast',
-    missingMessage: 'Buy Fast Fertilizer with T3 Vouchers in the Market first.',
+    missingMessage: 'Buy Fast Fertilizer in the Market first.',
     exhaustedMessage: () => null,
     apply: (plot) => {
       plot.reducedMs += FERTILIZER_CONFIG.fastReductionMs
@@ -54,7 +55,7 @@ const FERTILIZERS: Readonly<Record<FertilizerKind, FertilizerSpec>> = {
   },
   instant: {
     stock: 'fertilizerInstant',
-    missingMessage: 'Buy Instant Fertilizer with T3 Vouchers in the Market first.',
+    missingMessage: 'Buy Instant Fertilizer in the Market first.',
     exhaustedMessage: () => null,
     apply: (plot) => {
       plot.reducedMs = computeGrowthDurationMs(plot)
@@ -118,7 +119,7 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
         SOIL_CATALOG[plot.soil].xpMultiplier *
         (1 + decorationXpBonus(stock.decorations)),
     )
-    stock.cropBook |= 2 ** CROP_IDS.indexOf(cropId)
+    stock.cropBook = withBit(stock.cropBook, CROP_IDS.indexOf(cropId))
     progressDaily(self, now, 'harvested')
     const season = conditions.season
     const hasMoreSeasons = season < crop.seasons

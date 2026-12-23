@@ -75,13 +75,12 @@ describe('qq-farm farm-social', () => {
 
   test('supports configured guard dog catch mechanics and transaction retry determinism', async () => {
     let state = seedRoomWithPlayers(alice, bob)
-    state.players[alice.uid].vouchers = 400
-    state.players[alice.uid].coins = 1000
+    state.players[alice.uid].coins = 5000
 
     state.players[alice.uid].level = 6
     state = changeFarm(
       state,
-      { type: 'adopt-dog', breed: 'spotted', currency: 'vouchers' },
+      { type: 'adopt-dog', breed: 'spotted', currency: 'coins' },
       { player: alice, now: BASE_TIME },
     )
     expect(state.players[alice.uid].dog.breed).toBe('spotted')

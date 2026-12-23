@@ -90,7 +90,7 @@ const FarmTradeCurrencies = ({
           aria-pressed={entry.currency === selected}
           onClick={() => onSelect(entry.currency)}
         >
-          {currencySymbol(entry.currency)} {entry.unitPrice}
+          {currencySymbol()} {entry.unitPrice}
         </button>
       ))}
     </div>
@@ -109,7 +109,7 @@ const FarmTradeSummary = ({
   issue: string
 }) => {
   const { t } = useFarmLocale()
-  const symbol = currencySymbol(offer?.currency)
+  const symbol = currencySymbol()
   return (
     <>
       <p className="farm-trade-total" aria-live="polite">

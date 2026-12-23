@@ -101,9 +101,11 @@ import toolBankUrl from '@/plugins/games/qq-farm/assets/tool-bank.webp?url'
 import cowUrl from '@/plugins/games/qq-farm/assets/actor-cow.webp?url'
 import catUrl from '@/plugins/games/qq-farm/assets/actor-cat.webp?url'
 import { OVERHAUL_ASSET_URLS } from './assets-overhaul.catalog.ts'
+import { LV100_ASSET_URLS } from './assets-lv100.catalog.ts'
 
 const FARM_ASSET_URLS = {
   ...OVERHAUL_ASSET_URLS,
+  ...LV100_ASSET_URLS,
   'actor-cow': cowUrl,
   'actor-cat': catUrl,
   'tool-water': toolWaterUrl,

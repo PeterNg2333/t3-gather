@@ -55,7 +55,6 @@ type FarmPanel =
   | 'tools'
   | 'dog'
   | 'menu'
-  | 'rewards'
   | 'plot'
   | 'confirm-clear'
   | 'pasture'

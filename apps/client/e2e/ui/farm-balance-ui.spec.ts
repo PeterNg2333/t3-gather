@@ -86,7 +86,7 @@ test('market confirms purchases, seeds plant repeatedly, and real pond fish swim
       expect((await offer.boundingBox())!.width).toBeGreaterThan(100)
     await page.screenshot({ path: '../../output/playwright/farm-pond-nursery.png' })
     await pond.getByRole('button', { name: 'Ornamental', exact: true }).click()
-    await expect(pond.locator('.farm-fish-offer')).toHaveCount(4)
+    await expect(pond.locator('.farm-fish-offer')).toHaveCount(6)
     await pond.getByRole('button', { name: 'Freshwater', exact: true }).click()
     await pond.locator('[data-fish="carp"] button').click()
     confirm = pond.getByRole('alertdialog', { name: 'Confirm purchase', exact: true })
@@ -132,7 +132,7 @@ test('market confirms purchases, seeds plant repeatedly, and real pond fish swim
     await farm.getByRole('button', { name: 'Workshop', exact: true }).click()
     await farm.locator('[data-machine="0"][data-state="idle"]').click()
     await farm.getByRole('button', { name: 'Aquatics', exact: true }).click()
-    await expect(farm.locator('[data-recipe]')).toHaveCount(7)
+    await expect(farm.locator('[data-recipe]')).toHaveCount(13)
     await farm.locator('[data-recipe="carp-soup"]').click()
     await farm.getByRole('button', { name: 'Make Carp Soup', exact: true }).click()
     await expect

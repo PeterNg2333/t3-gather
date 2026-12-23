@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { hasBit } from '@/plugins/games/qq-farm/model/bitmask.helper.ts'
 import {
   ANIMAL_IDS,
   ANIMAL_CATALOG,
@@ -121,7 +122,7 @@ describe('every pasture animal has a complete real lifecycle', () => {
       room = act(room, { type: 'harvest-animal', animalId }, lastReady)
       expect(room.players.alice.coins).toBe(beforeCoins + spec.wholeHarvestCoins)
       expect(stockOf(room).animals).toEqual([])
-      expect(stockOf(room).animalBook & (2 ** ANIMAL_IDS.indexOf(species))).not.toBe(0)
+      expect(hasBit(stockOf(room).animalBook, ANIMAL_IDS.indexOf(species))).toBe(true)
       expect(() => act(room, { type: 'harvest-animal', animalId }, lastReady)).toThrow(/no longer/)
       expect(FarmRoomStateSchema.safeParse(room).success).toBe(true)
     },

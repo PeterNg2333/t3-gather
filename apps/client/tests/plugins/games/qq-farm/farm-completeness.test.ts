@@ -6,7 +6,10 @@ import {
   matureCropUrl,
   type FarmAssetKey,
 } from '@/plugins/games/qq-farm/assets.manifest.ts'
+import { LV100_ASSET_URLS } from '@/plugins/games/qq-farm/assets-lv100.catalog.ts'
 import { OVERHAUL_ASSET_URLS } from '@/plugins/games/qq-farm/assets-overhaul.catalog.ts'
+import { ANIMAL_ACTION_SHEETS } from '@/plugins/games/qq-farm/scene/animal-actions.catalog.ts'
+import { ANIMAL_WALK_SHEETS } from '@/plugins/games/qq-farm/scene/animal-sprites.catalog.ts'
 import { CROP_IDS, LEGACY_CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { DECORATION_IDS } from '@/plugins/games/qq-farm/model/decorations.catalog.ts'
 import {
@@ -116,16 +119,42 @@ const tools = [
 ] as const
 const rareCrops = ['crystal-berry', 'starfruit', 'golden-lotus'] as const
 const animalKeys = [...ANIMAL_IDS.map((id) => ANIMAL_CATALOG[id].assetKey), 'actor-cat']
+const cp3AnimalIds = ANIMAL_IDS.slice(0, 18)
+const cp3AnimalKeys = [...cp3AnimalIds.map((id) => ANIMAL_CATALOG[id].assetKey), 'actor-cat']
+const cp3CropIds = CROP_IDS.slice(15, 24)
+const cp3FishIds = FISH_IDS.slice(0, 10)
+const cp3ByproductIds = BYPRODUCT_IDS.slice(0, 16)
+const cp3ProductIds = PRODUCT_IDS.slice(0, 14)
+const cp3DecorationIds = DECORATION_IDS.slice(0, 6)
+const lv100AnimalIds = ANIMAL_IDS.slice(18)
+const lv100CropIds = CROP_IDS.slice(24)
+const lv100RareCrops = ['snow-lotus', 'treasure-bowl'] as const
+const lv100Dogs = ['shepherd', 'bulldog', 'mastiff', 'panda-guard'] as const
+const lv100Keys = [
+  'soil-amethyst',
+  'soil-sapphire',
+  ...lv100CropIds.flatMap((id) =>
+    (['seedling', 'growing', 'mature'] as const).map((s) => `${id}-${s}`),
+  ),
+  ...lv100RareCrops.map((id) => `seed-${id}`),
+  ...DECORATION_IDS.slice(6).map((id) => `decoration-${id}`),
+  ...FISH_IDS.slice(10).map((id) => `fish-${id}`),
+  ...BYPRODUCT_IDS.slice(16).map((id) => `byproduct-${id}`),
+  ...PRODUCT_IDS.slice(14).map((id) => `product-${id}`),
+  ...lv100Dogs.flatMap((id) => [`dog-${id}-awake`, `dog-${id}-sleeping`]),
+  ...lv100AnimalIds.map((id) => `actor-${id}`),
+]
+const lv100StripKeys = lv100AnimalIds.flatMap((id) => [`actor-${id}-walk`, `actor-${id}-actions`])
 const stages = ['seedling', 'growing', 'mature'] as const
 const newCropIds = CROP_IDS.filter((id) => !LEGACY_CROP_IDS.some((legacy) => legacy === id))
 const expectedNewKeys = [
-  ...animalKeys.filter((key) => key !== 'actor-cow' && key !== 'actor-cat'),
-  ...newCropIds.flatMap((id) => stages.map((stage) => `${id}-${stage}`)),
-  ...FISH_IDS.map((id) => `fish-${id}`),
-  ...BYPRODUCT_IDS.map((id) => `byproduct-${id}`),
-  ...PRODUCT_IDS.map((id) => `product-${id}`),
+  ...cp3AnimalKeys.filter((key) => key !== 'actor-cow' && key !== 'actor-cat'),
+  ...cp3CropIds.flatMap((id) => stages.map((stage) => `${id}-${stage}`)),
+  ...cp3FishIds.map((id) => `fish-${id}`),
+  ...cp3ByproductIds.map((id) => `byproduct-${id}`),
+  ...cp3ProductIds.map((id) => `product-${id}`),
   ...rareCrops.map((id) => `seed-${id}`),
-  ...DECORATION_IDS.map((id) => `decoration-${id}`),
+  ...cp3DecorationIds.map((id) => `decoration-${id}`),
   ...tools,
   'dog-husky-awake',
   'dog-husky-sleeping',
@@ -135,13 +164,13 @@ const expectedNewKeys = [
 
 describe('QQ Farm CP-3 asset completeness', () => {
   test('covers the full authoritative asset inventory without vectors or placeholders', async () => {
-    expect(ANIMAL_IDS).toHaveLength(18)
-    expect(CROP_IDS).toHaveLength(24)
-    expect(newCropIds).toHaveLength(9)
-    expect(FISH_IDS).toHaveLength(10)
-    expect(BYPRODUCT_IDS).toHaveLength(16)
-    expect(RECIPE_IDS).toHaveLength(21)
-    expect(DECORATION_IDS).toHaveLength(6)
+    expect(ANIMAL_IDS).toHaveLength(24)
+    expect(CROP_IDS).toHaveLength(36)
+    expect(newCropIds).toHaveLength(21)
+    expect(FISH_IDS).toHaveLength(16)
+    expect(BYPRODUCT_IDS).toHaveLength(22)
+    expect(RECIPE_IDS).toHaveLength(33)
+    expect(DECORATION_IDS).toHaveLength(10)
     expect(expectedNewKeys).toHaveLength(108)
     expect(Object.keys(OVERHAUL_ASSET_URLS).sort()).toEqual([...expectedNewKeys].sort())
     expect(Object.keys(vectorFiles)).toEqual([])
@@ -150,7 +179,7 @@ describe('QQ Farm CP-3 asset completeness', () => {
     expect(new Set(Object.values(OVERHAUL_ASSET_URLS)).size).toBe(108)
   })
 
-  test.each(animalKeys)(
+  test.each(cp3AnimalKeys)(
     '%s has its own transparent full-resolution WebP and provenance',
     async (key) => {
       registered(key)
@@ -164,10 +193,10 @@ describe('QQ Farm CP-3 asset completeness', () => {
     },
   )
 
-  test('all nineteen animal images have distinct URLs and binary content', async () => {
-    expect(new Set(animalKeys.map(registered)).size).toBe(19)
+  test('all twenty-five animal images have distinct URLs and binary content', async () => {
+    expect(new Set(animalKeys.map(registered)).size).toBe(25)
     const hashes = await Promise.all(animalKeys.map((key) => sha256(bytesFor(key))))
-    expect(new Set(hashes).size).toBe(19)
+    expect(new Set(hashes).size).toBe(25)
   })
 
   test.each(CROP_IDS)('%s has all three real growth-stage sprites', (id) => {
@@ -272,5 +301,44 @@ describe('QQ Farm CP-3 asset completeness', () => {
   test('farm bank building icon is a registered 256x256 transparent WebP asset', () => {
     registered('tool-bank')
     expect(webp('tool-bank')).toEqual({ width: 256, height: 256, alpha: true })
+  })
+})
+
+const expectedLv100Size = (key: string): { width: number; height: number } => {
+  if (key.startsWith('soil-')) return { width: 320, height: 246 }
+  if (
+    key.startsWith('actor-') ||
+    key.startsWith('dog-') ||
+    lv100CropIds.some((id) => stages.some((stage) => key === `${id}-${stage}`))
+  ) {
+    return { width: 384, height: 384 }
+  }
+  return { width: 256, height: 256 }
+}
+
+describe('QQ Farm Lv.100 Phase 1 asset completeness', () => {
+  test('registers 80 unique manifest WebPs and 12 animation strips disjoint from CP-3', async () => {
+    expect(lv100Keys).toHaveLength(80)
+    expect(lv100StripKeys).toHaveLength(12)
+    expect(Object.keys(LV100_ASSET_URLS).sort()).toEqual([...lv100Keys].sort())
+    expect(Object.keys(vectorFiles)).toEqual([])
+    for (const key of lv100Keys) {
+      registered(key)
+      expect(webp(key)).toEqual({ ...expectedLv100Size(key), alpha: true })
+    }
+    for (const id of lv100AnimalIds) {
+      expect(ANIMAL_WALK_SHEETS[id]).toMatch(new RegExp(`/actor-${id}-walk\\.webp(?:\\?.*)?$`))
+      expect(webp(`actor-${id}-walk`)).toEqual({ width: 2048, height: 256, alpha: true })
+      expect(ANIMAL_ACTION_SHEETS[id]).toMatch(new RegExp(`/actor-${id}-actions\\.webp(?:\\?.*)?$`))
+      expect(webp(`actor-${id}-actions`)).toEqual({ width: 1024, height: 256, alpha: true })
+    }
+    const cp3Hashes = new Set(
+      await Promise.all(expectedNewKeys.map((key) => sha256(bytesFor(key)))),
+    )
+    const lv100Hashes = await Promise.all(
+      [...lv100Keys, ...lv100StripKeys].map((key) => sha256(bytesFor(key))),
+    )
+    expect(new Set(lv100Hashes).size).toBe(92)
+    for (const hash of lv100Hashes) expect(cp3Hashes.has(hash)).toBe(false)
   })
 })

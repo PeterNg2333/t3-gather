@@ -2,24 +2,10 @@ import { GUARD_DOG_CONFIG, GUARD_DOG_CATALOG } from '@/plugins/games/qq-farm/mod
 import { CROP_CATALOG, CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { isDogOwned, ownedDogBreeds } from '@/plugins/games/qq-farm/model/guard-dog.helper.ts'
 import { SHOP_ITEM_CATALOG, SHOP_ITEM_STOCK } from '@/plugins/games/qq-farm/model/shop.catalog.ts'
-import type { CurrencyKind } from '@/plugins/games/qq-farm/model/types.ts'
 import { spend } from './ledger.helper.ts'
 import type { FarmActionHandlers } from './types.ts'
 
-const CURRENCY_LABEL: Readonly<Record<CurrencyKind, string>> = {
-  coins: 'coins',
-  vouchers: 'T3 Vouchers',
-}
-
-const DOG_FOOD_SHORTFALL: Readonly<Record<CurrencyKind, string>> = {
-  coins: `Buy Dog Food (${GUARD_DOG_CONFIG.foodCoinCost} coins) first.`,
-  vouchers: `Need ${GUARD_DOG_CONFIG.foodVoucherCost} T3 Vouchers for Guard Dog Food.`,
-}
-
-const DOG_FOOD_COST: Readonly<Record<CurrencyKind, number>> = {
-  coins: GUARD_DOG_CONFIG.foodCoinCost,
-  vouchers: GUARD_DOG_CONFIG.foodVoucherCost,
-}
+const DOG_FOOD_SHORTFALL = `Buy Dog Food (${GUARD_DOG_CONFIG.foodCoinCost} coins) first.`
 
 const wholeQuantity = (raw: number, noun: string): number => {
   const quantity = raw
@@ -60,36 +46,17 @@ const SHOP_HANDLERS: FarmActionHandlers<
     if (!item) throw new Error('Choose a valid shop item.')
     if (self.items[SHOP_ITEM_STOCK[action.itemId]] + quantity > 999)
       throw new Error('Item storage is full.')
-    const currency = action.currency ?? (item.coinCost !== null ? 'coins' : 'vouchers')
-    const unitCost = currency === 'coins' ? item.coinCost : item.voucherCost
-    if (unitCost === null) {
-      throw new Error(
-        currency === 'coins'
-          ? `${item.name} can only be purchased with T3 Vouchers.`
-          : `${item.name} is purchased with coins.`,
-      )
-    }
-    const totalCost = unitCost * quantity
-    spend(
-      self,
-      currency,
-      totalCost,
-      `Need ${totalCost} ${CURRENCY_LABEL[currency]} to buy ${quantity}× ${item.name}.`,
-    )
+    const totalCost = item.coinCost * quantity
+    spend(self, 'coins', totalCost, `Need ${totalCost} coins to buy ${quantity}× ${item.name}.`)
     self.items[SHOP_ITEM_STOCK[action.itemId]] += quantity
     return { message: `Bought ${quantity}× ${item.name}.`, tone: 'success' }
   },
-  'adopt-dog': ({ self, now }, { breed, currency = 'coins' }) => {
+  'adopt-dog': ({ self, now }, { breed }) => {
     const offer = GUARD_DOG_CATALOG[breed]
     if (!offer || self.level < offer.level) throw new Error('This guard dog is not unlocked.')
     const owned = ownedDogBreeds(self.dog)
     if (owned.includes(breed)) throw new Error('You already own this guard dog.')
-    spend(
-      self,
-      currency,
-      currency === 'coins' ? offer.cost : offer.voucherCost,
-      'Not enough currency for this guard dog.',
-    )
+    spend(self, 'coins', offer.cost, 'Not enough coins for this guard dog.')
     self.dog = {
       breed,
       ownedBreeds: [...owned, breed],
@@ -114,15 +81,14 @@ const SHOP_HANDLERS: FarmActionHandlers<
     }
     return { message: 'Switched guard dog.', tone: 'success' }
   },
-  'feed-dog': ({ self, now }, action) => {
+  'feed-dog': ({ self, now }) => {
     if (!isDogOwned(self.dog)) {
       throw new Error('Adopt a Guard Dog in the Market first.')
     }
-    const currency = action.currency ?? 'coins'
     if (self.items.dogFood > 0) {
       self.items.dogFood -= 1
     } else {
-      spend(self, currency, DOG_FOOD_COST[currency], DOG_FOOD_SHORTFALL[currency])
+      spend(self, 'coins', GUARD_DOG_CONFIG.foodCoinCost, DOG_FOOD_SHORTFALL)
     }
     const fedFrom = Math.max(now, self.dog.fedUntil)
     self.dog.fedUntil = Math.min(

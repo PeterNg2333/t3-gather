@@ -28,6 +28,12 @@ const ANIMAL_BEHAVIORS: Readonly<Record<AnimalId, AnimalBehaviorSpec>> = {
   flamingo: { feeding: 'peck', movement: 'walk', cadence: 1.5, hopHeight: 0 },
   horse: { feeding: 'graze', movement: 'walk', cadence: 1.8, hopHeight: 0 },
   elephant: { feeding: 'sniff', movement: 'walk', cadence: 1.1, hopHeight: 0 },
+  fox: { feeding: 'sniff', movement: 'walk', cadence: 2.3, hopHeight: 0 },
+  raccoon: { feeding: 'nibble', movement: 'walk', cadence: 2.4, hopHeight: 0 },
+  crane: { feeding: 'peck', movement: 'walk', cadence: 1.6, hopHeight: 0 },
+  panda: { feeding: 'graze', movement: 'walk', cadence: 1.3, hopHeight: 0 },
+  giraffe: { feeding: 'graze', movement: 'walk', cadence: 1.4, hopHeight: 0 },
+  unicorn: { feeding: 'graze', movement: 'walk', cadence: 1.8, hopHeight: 0 },
 }
 
 const animalRestBehavior = (species: AnimalId, sequence: number): AnimalBehavior =>
