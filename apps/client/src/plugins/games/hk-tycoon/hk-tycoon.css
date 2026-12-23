@@ -523,7 +523,7 @@
 .hkt-desk-lower.log-mode {
   overflow: visible;
   position: relative;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .hkt-log-dock {
@@ -1274,6 +1274,38 @@
   .hkt-log-line:nth-child(n + 2) {
     display: none;
   }
+  .hkt-turn-banner {
+    padding: 4px 5px;
+    gap: 2px;
+  }
+  .hkt-offer-band,
+  .hkt-deed-head {
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+  .hkt-offer-body,
+  .hkt-deed-body {
+    padding: 4px 6px;
+    gap: 3px;
+    font-size: 9px;
+  }
+  .hkt-offer-rents {
+    padding: 2px 4px;
+    font-size: 8px;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .hkt-offer-btns {
+    gap: 4px;
+  }
+  .hkt-btn-lg {
+    padding: 4px 5px;
+    font-size: 9.5px;
+  }
+  .hkt-log-dock {
+    padding: 3px 5px;
+    gap: 2px;
+  }
   .hkt-btn-cta {
     padding: 6px 8px;
     font-size: 11px;
@@ -1295,6 +1327,12 @@
   .hkt-trade-cols,
   .hkt-home-options {
     grid-template-columns: 1fr;
+  }
+}
+
+@container hkt (max-height: 360px) {
+  .hkt-log-preview {
+    display: none;
   }
 }
 
