@@ -20,6 +20,7 @@ import {
   byproductCount,
   setByproduct,
 } from '../model/production.helper.ts'
+import { withBit } from '../model/bitmask.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
 import { withSeat } from '../model/seat.helper.ts'
 import { getProgress } from '../model/progression.helper.ts'
@@ -104,7 +105,7 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
       stolenBySeats: 0,
     })
     if (species === 'cow') stock.cow = true
-    stock.animalBook |= 2 ** ANIMAL_IDS.indexOf(species)
+    stock.animalBook = withBit(stock.animalBook, ANIMAL_IDS.indexOf(species))
     return { message: spec.name + ' joined your pasture.', tone: 'success' }
   },
   'upgrade-enclosure': (context, { enclosure }) => {

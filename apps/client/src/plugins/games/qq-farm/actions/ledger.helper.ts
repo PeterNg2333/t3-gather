@@ -15,11 +15,9 @@ import type {
 
 interface LevelGatedPrice {
   coins: number
-  vouchers: number
   unlockLevel: number
   locked: string
   coinShortfall: string
-  voucherShortfall: string
 }
 
 const appendLog = (
@@ -124,11 +122,7 @@ const spend = (farm: PlayerFarm, currency: CurrencyKind, amount: number, shortfa
   farm[currency] -= amount
 }
 
-const spendLevelGated = (farm: PlayerFarm, currency: CurrencyKind, price: LevelGatedPrice) => {
-  if (currency === 'vouchers') {
-    spend(farm, 'vouchers', price.vouchers, price.voucherShortfall)
-    return
-  }
+const spendLevelGated = (farm: PlayerFarm, price: LevelGatedPrice) => {
   if (farm.level < price.unlockLevel) {
     throw new Error(price.locked)
   }

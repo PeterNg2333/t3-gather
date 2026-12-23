@@ -4,8 +4,6 @@ const FARM_TUNING = {
   difficultyRatio: 1,
   roundSeconds: 30 * 60,
   seedCostRatio: 1,
-  vouchersPerT3Hour: 100,
-  dailyVoucherCap: 1200,
 } as const
 
 const BASE_XP_PER_LEVEL = 180
@@ -33,14 +31,14 @@ const ROOM_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/
 
 const PLOT_GRID = {
   columns: 6,
-  rows: 3,
-  totalPlots: 18,
+  rows: 4,
+  totalPlots: 24,
   initialUnlockedPlots: 6,
 } as const
 
 const PLAYER_DEFAULTS = {
   startingCoins: 500,
-  startingVouchers: 50,
+  startingVouchers: 0,
   startingLevel: 1,
   startingXp: 0,
   startingRadishSeeds: 4,
@@ -75,8 +73,8 @@ const buildFertilizerDurationsMs = (ratio: number = FARM_TUNING.difficultyRatio)
 const FERTILIZER_CONFIG = {
   ...buildFertilizerDurationsMs(FARM_TUNING.difficultyRatio),
   normalCoinCost: 150,
-  fastVoucherCost: 20,
-  instantVoucherCost: 50,
+  fastCoinCost: 600,
+  instantCoinCost: 2000,
 } as const
 
 const STEAL_CONFIG = {
@@ -89,20 +87,25 @@ const STEAL_CONFIG = {
 const GUARD_DOG_CONFIG = {
   shibaUnlockLevel: scaleLevel(4, FARM_TUNING.difficultyRatio),
   shibaCoinCost: scaleCost(2400, FARM_TUNING.difficultyRatio),
-  shibaVoucherCost: 80,
-  spottedVoucherCost: 220,
   foodCoinCost: 200,
-  foodVoucherCost: 15,
   foodDurationMs: 12 * 60 * 60 * 1000,
   maxStackedDurationMs: 72 * 60 * 60 * 1000,
 } as const
 
-const GUARD_DOG_IDS = ['shiba', 'spotted', 'dachshund', 'husky'] as const
+const GUARD_DOG_IDS = [
+  'shiba',
+  'spotted',
+  'dachshund',
+  'husky',
+  'shepherd',
+  'bulldog',
+  'mastiff',
+  'panda-guard',
+] as const
 const GUARD_DOG_CATALOG = {
   shiba: {
     level: 2,
     cost: 1000,
-    voucherCost: 80,
     catchChancePercent: 10,
     minimumBite: 1,
     biteMultiplier: 1,
@@ -110,7 +113,6 @@ const GUARD_DOG_CATALOG = {
   spotted: {
     level: 6,
     cost: 3000,
-    voucherCost: 180,
     catchChancePercent: 15,
     minimumBite: 1,
     biteMultiplier: 1,
@@ -118,7 +120,6 @@ const GUARD_DOG_CATALOG = {
   dachshund: {
     level: 10,
     cost: 6000,
-    voucherCost: 240,
     catchChancePercent: 18,
     minimumBite: 1,
     biteMultiplier: 1,
@@ -126,9 +127,36 @@ const GUARD_DOG_CATALOG = {
   husky: {
     level: 14,
     cost: 10000,
-    voucherCost: 320,
     catchChancePercent: 20,
     minimumBite: 1,
+    biteMultiplier: 1,
+  },
+  shepherd: {
+    level: 25,
+    cost: 22000,
+    catchChancePercent: 24,
+    minimumBite: 2,
+    biteMultiplier: 1,
+  },
+  bulldog: {
+    level: 45,
+    cost: 55000,
+    catchChancePercent: 28,
+    minimumBite: 5,
+    biteMultiplier: 1,
+  },
+  mastiff: {
+    level: 65,
+    cost: 120000,
+    catchChancePercent: 34,
+    minimumBite: 10,
+    biteMultiplier: 1,
+  },
+  'panda-guard': {
+    level: 85,
+    cost: 250000,
+    catchChancePercent: 40,
+    minimumBite: 20,
     biteMultiplier: 1,
   },
 } as const
@@ -162,16 +190,6 @@ const ROOM_LIMITS = {
 
 const XP_EXCHANGE = { coinsPerXp: 2.5 } as const
 
-const T3_TIME_CONFIG = {
-  vouchersPerHour: FARM_TUNING.vouchersPerT3Hour,
-  msPerVoucher: Math.round(3_600_000 / FARM_TUNING.vouchersPerT3Hour),
-  maxDailyVouchers: FARM_TUNING.dailyVoucherCap,
-  maxHeartbeatDeltaMs: 5 * 60 * 1000,
-  heartbeatIntervalMs: 120_000,
-  maxActivityGapMs: 60_000,
-  maxActivityIntervals: 10,
-} as const
-
 export {
   CARE_REWARDS,
   BASE_FERTILIZER_SECONDS,
@@ -193,7 +211,6 @@ export {
   ROOM_ID_PATTERN,
   ROOM_LIMITS,
   STEAL_CONFIG,
-  T3_TIME_CONFIG,
   XP_EXCHANGE,
   buildFertilizerDurationsMs,
   scaleCost,

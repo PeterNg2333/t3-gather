@@ -31,7 +31,6 @@ describe('Farm pond, home, and training controls', () => {
           isOwnFarm: true,
           domain,
           onOpenMenu: () => {},
-          onOpenRewards: () => {},
         }),
       )
       expect(hud.text).toContain('Farm Lv.3 cap')
@@ -52,6 +51,24 @@ describe('Farm pond, home, and training controls', () => {
     expect(html).toContain('data-state="ready"')
     expect(html).not.toContain('data-fish="koi"')
     expect(html).toContain('4 fish ready')
+    expect(html).toContain('--fish-row:0%')
+  })
+
+  test('renders sheet fish with denominator 9 and new fish as standalone swimming images', () => {
+    const room = stockedRoom()
+    stockOf(room).pondSlots = [
+      { slot: 0, fishId: 'clownfish', placedAt: BASE_TIME, stolenCount: 0, stolenBySeats: 0 },
+      { slot: 1, fishId: 'seahorse', placedAt: BASE_TIME, stolenCount: 0, stolenBySeats: 0 },
+      { slot: 2, fishId: 'whale-shark', placedAt: BASE_TIME, stolenCount: 0, stolenBySeats: 0 },
+    ]
+    const { html } = renderFarm(
+      'en',
+      createElement(FarmPondWater, { overlay: overlayFor(room), onStock: () => {} }),
+    )
+    expect(html).toContain('--fish-row:100%')
+    expect(html).toContain('class="farm-pond-swimmer-img"')
+    expect(html).toContain('fish-seahorse.webp')
+    expect(html).toContain('fish-whale-shark.webp')
   })
 
   test('keeps a new fish growing for its saved duration and blocks full storage', () => {

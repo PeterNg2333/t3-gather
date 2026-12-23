@@ -31,7 +31,7 @@ describe('office-paced starter progression', () => {
       for (let plotIndex = 0; plotIndex < 6; plotIndex++) act({ type: 'harvest', plotIndex })
       act({ type: 'sell-all' })
       expect(state.players.alice.coins).toBeGreaterThan(0)
-      expect(state.players.alice.vouchers).toBe(50)
+      expect(state.players.alice.vouchers).toBe(0)
     }
     expect(state.players.alice.level).toBeGreaterThanOrEqual(3)
     expect(state.players.alice.level).toBeLessThan(10)

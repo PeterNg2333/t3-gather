@@ -1,3 +1,5 @@
+import { PLOT_GRID } from '@/plugins/games/qq-farm/model/constants.ts'
+
 interface FieldLayout {
   x: number
   y: number
@@ -37,8 +39,8 @@ const resolveBaseTop = (width: number, landscape: boolean): number => {
 }
 
 const fieldLayout = (width: number, height: number, displayScale = 1): FieldLayout => {
-  const columns = 6
-  const rows = 3
+  const columns = PLOT_GRID.columns
+  const rows = PLOT_GRID.rows
   const positions = Array.from({ length: columns * rows }, (_, index) =>
     plotPosition(index, { columns, rows }),
   )

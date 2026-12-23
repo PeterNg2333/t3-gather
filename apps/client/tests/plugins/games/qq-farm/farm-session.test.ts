@@ -401,26 +401,20 @@ test('only the first own entry exposes a summary and visiting never consumes its
   second.session.dispose()
 })
 
-test('only consecutive fresh linked activity samples earn vouchers; idle and stale gaps do not', async () => {
+test('t3:activity events trigger zero Firestore writes and never change vouchers', async () => {
+  vi.useFakeTimers()
   const fake = setupSession()
   fake.session.start()
   await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
+  const writes = vi.mocked(fake.room.transact).mock.calls.length
   const original = fake.session.snapshot.roomState!.players.alice.vouchers
-  fake.advance(3_600_000)
-  await fake.session.dispatch({ type: 'claim-t3-vouchers' })
+  for (let index = 0; index < 8; index++) {
+    fake.events.emit('t3:activity', { active: true, at: fake.now() })
+    fake.advance(30_000)
+    await vi.advanceTimersByTimeAsync(30_000)
+  }
+  expect(vi.mocked(fake.room.transact).mock.calls).toHaveLength(writes)
   expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(original)
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  fake.advance(36_000)
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(original)
-  await fake.session.dispatch({ type: 'claim-t3-vouchers' })
-  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(original + 1)
-  fake.advance(120_000)
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  fake.events.emit('t3:activity', { active: false, at: fake.now() })
-  fake.advance(36_000)
-  fake.events.emit('t3:activity', { active: true, at: fake.now() - 120_000 })
-  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(original + 1)
   fake.session.dispose()
 })
 
@@ -482,7 +476,6 @@ test('only confirmed actions publish their operation; background sync and failed
   expect(fake.runtime.actions.activity).toHaveBeenLastCalledWith('fish')
   vi.mocked(fake.runtime.actions.activity).mockClear()
   await fake.session.dispatch({ type: 'buy-seed', cropId: 'radish', quantity: 1 })
-  await fake.session.dispatch({ type: 't3-heartbeat', intervals: [] })
   fake.publish()
   expect(fake.runtime.actions.activity).not.toHaveBeenCalled()
   fake.session.dispose()
@@ -509,77 +502,4 @@ test('language selection persists across farm sessions without changing the shar
     fake.session.dispose()
     vi.unstubAllGlobals()
   }
-})
-
-test('30-second observations stay local until a single 120-second cloud batch', async () => {
-  vi.useFakeTimers()
-  const fake = setupSession()
-  fake.session.start()
-  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  for (let index = 1; index <= 4; index++) {
-    fake.advance(30_000)
-    fake.events.emit('t3:activity', { active: true, at: fake.now() })
-    if (index < 4) expect(fake.room.transact).toHaveBeenCalledTimes(2)
-    await vi.advanceTimersByTimeAsync(30_000)
-  }
-  expect(fake.room.transact).toHaveBeenCalledTimes(3)
-  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(53)
-  expect(fake.session.snapshot.roomState!.players.alice.t3Time.accruedMs).toBe(12_000)
-  fake.session.dispose()
-  await vi.advanceTimersByTimeAsync(240_000)
-  expect(fake.room.transact).toHaveBeenCalledTimes(4)
-})
-
-test('a batch preserves idle gaps instead of bridging them into work time', async () => {
-  vi.useFakeTimers()
-  const fake = setupSession()
-  fake.session.start()
-  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  for (const active of [true, false, true, true]) {
-    fake.advance(30_000)
-    fake.events.emit('t3:activity', { active, at: fake.now() })
-    await vi.advanceTimersByTimeAsync(30_000)
-  }
-  const farm = fake.session.snapshot.roomState!.players.alice
-  expect(farm.vouchers).toBe(51)
-  expect(farm.t3Time.accruedMs).toBe(24_000)
-  fake.session.dispose()
-})
-
-test('a failed activity batch is retried at the next write interval without losing or duplicating time', async () => {
-  vi.useFakeTimers()
-  const fake = setupSession()
-  fake.session.start()
-  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
-  vi.mocked(fake.room.transact).mockRejectedValueOnce(new Error('Temporary network failure.'))
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  for (let index = 1; index <= 8; index++) {
-    fake.advance(30_000)
-    fake.events.emit('t3:activity', { active: true, at: fake.now() })
-    await vi.advanceTimersByTimeAsync(30_000)
-    if (index === 4) expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(50)
-  }
-  expect(fake.room.transact).toHaveBeenCalledTimes(4)
-  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(56)
-  expect(fake.session.snapshot.roomState!.players.alice.t3Time.accruedMs).toBe(24_000)
-  fake.session.dispose()
-})
-
-test('Claim settles pending observations in the same write before the automatic batch is due', async () => {
-  const fake = setupSession()
-  fake.session.start()
-  await vi.waitFor(() => expect(fake.session.snapshot.busy).toBe(false))
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  fake.advance(30_000)
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  fake.advance(30_000)
-  fake.events.emit('t3:activity', { active: true, at: fake.now() })
-  await fake.session.dispatch({ type: 'claim-t3-vouchers' })
-  expect(fake.room.transact).toHaveBeenCalledTimes(3)
-  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(51)
-  await fake.session.dispatch({ type: 'claim-t3-vouchers' })
-  expect(fake.session.snapshot.roomState!.players.alice.vouchers).toBe(51)
-  fake.session.dispose()
 })

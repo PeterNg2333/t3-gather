@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { hasBit } from '@/plugins/games/qq-farm/model/bitmask.helper.ts'
 import {
   RECIPE_IDS,
   WORKSHOP_RECIPES,
@@ -32,7 +33,7 @@ const outputCount = (room: FarmRoomState, recipe: WorkshopRecipe): number => {
   if (output.kind === 'seed') return room.players.alice.seeds[output.id]
   return stockOf(room).products[output.id] ?? 0
 }
-describe('all fourteen recipes and six real machine slots', () => {
+describe('all 33 recipes and eight real machine slots', () => {
   test.for(RECIPE_IDS)(
     '%s consumes exact inputs, finishes once and credits the correct inventory',
     (id) => {
@@ -46,31 +47,31 @@ describe('all fourteen recipes and six real machine slots', () => {
       supply(room, recipe.ingredients)
       const beforeOutput = outputCount(room, recipe)
       const original = structuredClone(room)
-      room = act(room, { type: 'start-machine', slot: 5, recipeId: id })
-      expect(act(original, { type: 'start-machine', slot: 5, recipeId: id })).toEqual(room)
+      room = act(room, { type: 'start-machine', slot: 7, recipeId: id })
+      expect(act(original, { type: 'start-machine', slot: 7, recipeId: id })).toEqual(room)
       const context = { state: room, self: room.players.alice, player: alice, now: BASE_TIME }
       for (const ingredient of recipe.ingredients)
         expect(ingredientCount(context, ingredient)).toBe(0)
       expect(stockOf(room).milk).toBe(byproductCount(stockOf(room), 'milk'))
       expect(() =>
-        act(room, { type: 'collect-machine', slot: 5 }, BASE_TIME + recipe.durationMs - 1),
+        act(room, { type: 'collect-machine', slot: 7 }, BASE_TIME + recipe.durationMs - 1),
       ).toThrow(/ready/)
-      room = act(room, { type: 'collect-machine', slot: 5 }, BASE_TIME + recipe.durationMs)
+      room = act(room, { type: 'collect-machine', slot: 7 }, BASE_TIME + recipe.durationMs)
       expect(outputCount(room, recipe)).toBe(beforeOutput + recipe.output.quantity)
       expect(stockOf(room).machines).toEqual([])
-      expect(stockOf(room).recipeBook & (2 ** RECIPE_IDS.indexOf(id))).not.toBe(0)
+      expect(hasBit(stockOf(room).recipeBook, RECIPE_IDS.indexOf(id))).toBe(true)
       expect(() =>
-        act(room, { type: 'collect-machine', slot: 5 }, BASE_TIME + recipe.durationMs),
+        act(room, { type: 'collect-machine', slot: 7 }, BASE_TIME + recipe.durationMs),
       ).toThrow(/ready/)
     },
   )
-  test('six machines run in parallel with independent deadlines and busy-slot protection', () => {
+  test('eight machines run in parallel with independent deadlines and busy-slot protection', () => {
     let room = establishedRoom()
-    for (let i = 0; i < 6; i++) room = act(room, { type: 'upgrade-workshop' })
-    supply(room, WORKSHOP_RECIPES.cream.ingredients, 6)
-    for (let slot = 0; slot < 6; slot++)
+    for (let i = 0; i < 8; i++) room = act(room, { type: 'upgrade-workshop' })
+    supply(room, WORKSHOP_RECIPES.cream.ingredients, 8)
+    for (let slot = 0; slot < 8; slot++)
       room = act(room, { type: 'start-machine', slot, recipeId: 'cream' }, BASE_TIME + slot * 60000)
-    expect(stockOf(room).machines).toHaveLength(6)
+    expect(stockOf(room).machines).toHaveLength(8)
     expect(stockOf(room).milk).toBe(0)
     expect(() => act(room, { type: 'start-machine', slot: 0, recipeId: 'cream' })).toThrow(
       /current/,
@@ -80,7 +81,7 @@ describe('all fourteen recipes and six real machine slots', () => {
       { type: 'collect-machine', slot: 0 },
       BASE_TIME + WORKSHOP_RECIPES.cream.durationMs,
     )
-    expect(stockOf(room).machines).toHaveLength(5)
+    expect(stockOf(room).machines).toHaveLength(7)
     expect(stockOf(room).products.cream).toBe(1)
     expect(() =>
       act(
@@ -89,13 +90,13 @@ describe('all fourteen recipes and six real machine slots', () => {
         BASE_TIME + WORKSHOP_RECIPES.cream.durationMs,
       ),
     ).toThrow(/ready/)
-    for (let slot = 1; slot < 6; slot++)
+    for (let slot = 1; slot < 8; slot++)
       room = act(
         room,
         { type: 'collect-machine', slot },
-        BASE_TIME + WORKSHOP_RECIPES.cream.durationMs + 300000,
+        BASE_TIME + WORKSHOP_RECIPES.cream.durationMs + 420000,
       )
-    expect(stockOf(room).products.cream).toBe(6)
+    expect(stockOf(room).products.cream).toBe(8)
   })
   test('full output storage preserves the ready job, and selling permits a safe retry', () => {
     let room = establishedRoom()
@@ -126,14 +127,14 @@ describe('all fourteen recipes and six real machine slots', () => {
   })
   test('rejects missing ingredients, locked levels, invalid slots and maximum upgrades atomically', () => {
     const room = establishedRoom()
-    stockOf(room).workshop = 6
+    stockOf(room).workshop = 8
     const before = structuredClone(room)
     expect(() => act(room, { type: 'start-machine', slot: 0, recipeId: 'royal-feast' })).toThrow(
       /ingredients/,
     )
     expect(() => act(room, { type: 'upgrade-workshop' })).toThrow(/fully/)
     supply(room, WORKSHOP_RECIPES.cream.ingredients)
-    for (const slot of [-1, 6, 0.5, NaN])
+    for (const slot of [-1, 8, 0.5, NaN])
       expect(() => act(room, { type: 'start-machine', slot, recipeId: 'cream' })).toThrow(/slot/)
     room.players.alice.workshopProgress = { xp: 0, level: 1 }
     expect(() => act(room, { type: 'start-machine', slot: 0, recipeId: 'jam' })).toThrow(/Unlocks/)

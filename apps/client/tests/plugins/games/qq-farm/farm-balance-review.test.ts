@@ -40,18 +40,19 @@ describe('reviewed Farm prices', () => {
     expect(POND_CATALOG.arowana.fryCost).toBeLessThan(7000)
   })
 
-  test('upgrades stay ordered and inside the reduced budget', () => {
+  test('upgrades stay ordered and inside the Lv.100 budget', () => {
     expect(WORKSHOP_UPGRADES.map((entry) => entry.cost)).toEqual([
-      500, 1500, 4000, 10000, 20000, 40000,
+      500, 1500, 4000, 10000, 20000, 40000, 110000, 240000,
     ])
     expect(SOIL_TIER_ORDER.map((tier) => SOIL_CATALOG[tier].upgradeCost)).toEqual([
-      0, 4000, 15000, 40000,
+      0, 4000, 15000, 40000, 120000, 300000,
     ])
     const decorations = Object.values(DECORATION_CATALOG)
     for (const entry of decorations) expect(entry.buyXp, entry.id).toBe(entry.cost / 5)
     for (let index = 1; index < decorations.length; index++)
       expect(decorations[index].cost).toBeGreaterThan(decorations[index - 1].cost)
     expect(DECORATION_CATALOG['golden-fountain'].cost).toBe(50000)
+    expect(DECORATION_CATALOG['celestial-arch'].cost).toBe(550000)
   })
 })
 

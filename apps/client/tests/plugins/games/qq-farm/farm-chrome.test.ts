@@ -150,7 +150,6 @@ describe('Farm controls stay understandable without opening the shop', () => {
         isOwnFarm: true,
         domain: 'pasture',
         onOpenMenu: () => {},
-        onOpenRewards: () => {},
       }),
     )
     expect(hud.text).toContain('Pasture level 1')

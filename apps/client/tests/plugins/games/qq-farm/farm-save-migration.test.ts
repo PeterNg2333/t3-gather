@@ -27,6 +27,7 @@ import { FarmNotices } from '@/plugins/games/qq-farm/overlay/FarmNotices.tsx'
 import { createRoomStore } from '@tests/kernel/firebase/room-store.fixture.ts'
 import { maxedPlayer } from './farm-capacity.fixture.ts'
 import { overlayFor, renderFarm, stockedRoom } from './farm-ui.fixture.ts'
+import frozenV1Json from './legacy-v1.fixture.json?raw'
 import frozenV2Json from './legacy-v2-pre24h.fixture.json?raw'
 
 interface FrozenV2Fixture {
@@ -102,6 +103,9 @@ describe('Frozen v2 pre-24h production save compatibility', () => {
     expect(animals.find((entry) => entry.id === 'a-3')?.fedMs).toBe(ELEPHANT_CYCLE_MS - 1)
     expect(animals.find((entry) => entry.id === 'a-4')?.fedMs).toBe(3_600_000)
     expect(saved.trainingCredit).toBe(564)
+    expect(saved.plots).toHaveLength(24)
+    expect(saved.plots.slice(0, 3)).toEqual(fixture.part.plots)
+    expect(saved.plots.slice(3).every((plot) => !plot.unlocked)).toBe(true)
 
     const hydrated = hydrateFarmPart(saved, fixture.balances)
     const stock = productionFor(hydrated, joinNow)
@@ -137,6 +141,16 @@ describe('Frozen v2 pre-24h production save compatibility', () => {
     animals.forEach((animal, position) => {
       if (position !== index) expect(animal).toEqual(clampedState.production!.animals![position])
     })
+  })
+
+  test('pads 18-plot legacy v1 saves to 24 locked plots without mutating input', () => {
+    const legacy = JSON.parse(frozenV1Json) as { players: Record<string, { plots: unknown[] }> }
+    const before = structuredClone(legacy)
+    const normalized = normalizeRoomState(legacy, 'alice', 1_700_000_000_000)
+    expect(legacy).toEqual(before)
+    expect(normalized.players.alice.plots).toHaveLength(24)
+    expect(normalized.players.alice.plots.slice(0, 18)).toEqual(before.players.alice.plots)
+    expect(normalized.players.alice.plots.slice(18).every((plot) => !plot.unlocked)).toBe(true)
   })
 
   test('migrates v2 room saves through normalizeRoomState without mutating input', () => {

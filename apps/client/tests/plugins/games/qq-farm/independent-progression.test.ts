@@ -37,7 +37,7 @@ describe('independent Farm activities', () => {
 
   test('guard dogs use the custom moderate per-plot catch rates', () => {
     expect(Object.values(GUARD_DOG_CATALOG).map((dog) => dog.catchChancePercent)).toEqual([
-      10, 15, 18, 20,
+      10, 15, 18, 20, 24, 28, 34, 40,
     ])
   })
 
@@ -178,8 +178,17 @@ describe('independent Farm activities', () => {
     },
   )
 
-  test.each(['shiba', 'spotted', 'dachshund', 'husky'] as const)(
-    '%s has measured moderate odds and positive theft value',
+  test.each([
+    'shiba',
+    'spotted',
+    'dachshund',
+    'husky',
+    'shepherd',
+    'bulldog',
+    'mastiff',
+    'panda-guard',
+  ] as const)(
+    '%s has measured moderate odds and positive theft value for crops >= minimumBite',
     (breed) => {
       const room = establishedRoom()
       const plot = room.players.alice.plots[0]
@@ -189,11 +198,45 @@ describe('independent Farm activities', () => {
         caught += Number(rollsDogCatch(alice.uid, 'visitor-' + index, plot, dog, BASE_TIME + index))
       }
       expect(Math.abs(caught / 100 - GUARD_DOG_CATALOG[breed].catchChancePercent)).toBeLessThan(1)
-      for (const crop of Object.values(CROP_CATALOG)) {
+      for (const crop of Object.values(CROP_CATALOG).filter(
+        (entry) => entry.sellPrice >= GUARD_DOG_CATALOG[breed].minimumBite,
+      )) {
         const chance = GUARD_DOG_CATALOG[breed].catchChancePercent / 100
-        const penalty = Math.max(1, crop.sellPrice)
+        const penalty = Math.max(GUARD_DOG_CATALOG[breed].minimumBite, crop.sellPrice)
         expect((1 - chance) * crop.sellPrice - chance * penalty).toBeGreaterThan(0)
       }
+    },
+  )
+
+  test.each(['mastiff', 'panda-guard'] as const)(
+    '%s enforces minimumBite on low-value crops and caps at thief balance',
+    (breed) => {
+      let room = establishedRoom()
+      room = act(room, { type: 'plant', plotIndex: 0, cropId: 'radish' })
+      const farm = room.players.alice
+      const now = computeReadyAt(farm.plots[0]) + 1
+      farm.dog = { breed, fedUntil: now + 1_000_000 }
+      while (!rollsDogCatch(alice.uid, bob.uid, farm.plots[0], farm.dog, now))
+        farm.plots[0].plantedAt--
+      const action = { type: 'steal', ownerId: alice.uid, plotIndex: 0 } as const
+      const expectedBite = GUARD_DOG_CATALOG[breed].minimumBite
+      expect(expectedBite).toBeGreaterThan(CROP_CATALOG.radish.sellPrice)
+
+      const wealthy = structuredClone(room)
+      wealthy.players.bob.coins = 100
+      const aliceBefore = wealthy.players.alice.coins
+      const fullResult = applyFarmTransition(wealthy, action, { player: bob, now })
+      expect(fullResult.feedback.bittenByDog).toBe(true)
+      expect(fullResult.state.players.bob.coins).toBe(100 - expectedBite)
+      expect(fullResult.state.players.alice.coins).toBe(aliceBefore + expectedBite)
+
+      const lowBalance = structuredClone(room)
+      lowBalance.players.bob.coins = 5
+      const aliceLowBefore = lowBalance.players.alice.coins
+      const cappedResult = applyFarmTransition(lowBalance, action, { player: bob, now })
+      expect(cappedResult.feedback.bittenByDog).toBe(true)
+      expect(cappedResult.state.players.bob.coins).toBe(0)
+      expect(cappedResult.state.players.alice.coins).toBe(aliceLowBefore + 5)
     },
   )
 

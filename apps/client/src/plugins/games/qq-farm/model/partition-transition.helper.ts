@@ -77,7 +77,8 @@ const partitionFarmTransition = (
       ['vouchers', FARM_TOKEN_IDS.vouchers],
     ] as const) {
       const delta = next[field] - (previous?.[field] ?? 0)
-      if (delta !== 0) tokens.push({ ownerUid: uid, tokenId, delta, reason: action.type })
+      if (!previous || delta !== 0)
+        tokens.push({ ownerUid: uid, tokenId, delta, reason: action.type })
     }
   }
   return {

@@ -15,7 +15,6 @@ interface SoilOffer {
   tier: SoilTier | null
   upgrade: SoilTierSpec | null
   cost?: number
-  voucherCost?: number
   level: number
 }
 const soilOffer = (plot: PlotState): SoilOffer => {
@@ -27,7 +26,6 @@ const soilOffer = (plot: PlotState): SoilOffer => {
       ...base,
       expansion,
       cost: expansion.cost,
-      voucherCost: expansion.voucherCost,
       level: expansion.unlockLevel,
     }
   }
@@ -39,7 +37,6 @@ const soilOffer = (plot: PlotState): SoilOffer => {
     tier,
     upgrade,
     cost: upgrade.upgradeCost,
-    voucherCost: upgrade.voucherCost,
     level: upgrade.unlockLevel,
   }
 }

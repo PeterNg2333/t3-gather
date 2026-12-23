@@ -230,10 +230,10 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
     stock.milk = 999
     for (const id of FISH_IDS) stock.fish[id] = 999
     await seedRoom(room, state)
-    for (let i = 0; i < 6; i++) await room.turn('alice', { type: 'upgrade-workshop' })
+    for (let i = 0; i < 8; i++) await room.turn('alice', { type: 'upgrade-workshop' })
     let now = BASE_TIME
-    for (let first = 0; first < RECIPE_IDS.length; first += 6) {
-      const batch = RECIPE_IDS.slice(first, first + 6)
+    for (let first = 0; first < RECIPE_IDS.length; first += 8) {
+      const batch = RECIPE_IDS.slice(first, first + 8)
       for (const [slot, recipeId] of batch.entries())
         await room.turn('alice', { type: 'start-machine', slot, recipeId }, now)
       expect((await room.read()).players[alice].production!.machines).toHaveLength(batch.length)
@@ -250,7 +250,13 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
       fertilizerInstant: 1,
       dogFood: 1,
     })
-    for (const id of ['crystal-berry', 'starfruit', 'golden-lotus'] as const)
+    for (const id of [
+      'crystal-berry',
+      'starfruit',
+      'golden-lotus',
+      'snow-lotus',
+      'treasure-bowl',
+    ] as const)
       expect(result.seeds[id]).toBe(1)
     for (const id of PRODUCT_IDS) expect(result.production!.products[id]).toBe(1)
     await room.turn('alice', { type: 'claim-daily-quest', questId: 'workshop' }, now)
@@ -278,9 +284,8 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
   test('all pond species, friend reserve, farm batches and check-in persist without rule changes', async () => {
     const room = await openRoom()
     const alice = players.alice.user.uid
-    await room.turn('alice', { type: 'upgrade-pond' })
-    await room.turn('alice', { type: 'upgrade-pond' })
-    for (const [slot, fishId] of FISH_IDS.slice(0, 6).entries())
+    for (let upgrade = 0; upgrade < 5; upgrade++) await room.turn('alice', { type: 'upgrade-pond' })
+    for (const [slot, fishId] of FISH_IDS.slice(0, 12).entries())
       await room.turn('alice', { type: 'plant-fry', slot, fishId })
     let ready = BASE_TIME + 86400000
     await room.turn('bob', { type: 'steal-fish', ownerId: alice, slot: 0 }, ready)
@@ -288,12 +293,12 @@ describe('overhaul actions persist through enforced Firestore transactions', () 
     await expect(
       room.turn('bob', { type: 'steal-fish', ownerId: alice, slot: 0 }, ready),
     ).rejects.toThrow(/visited|reserved/)
-    for (const slot of FISH_IDS.slice(0, 6).keys())
+    for (const slot of FISH_IDS.slice(0, 12).keys())
       await room.turn('alice', { type: 'harvest-fish', slot }, ready)
-    for (const fishId of FISH_IDS.slice(6))
+    for (const fishId of FISH_IDS.slice(12))
       await room.turn('alice', { type: 'plant-fry', fishId, quantity: 1 }, ready)
     ready += 86400000
-    for (const fishId of FISH_IDS.slice(6))
+    for (const fishId of FISH_IDS.slice(12))
       await room.turn('alice', { type: 'harvest-fish', fishId }, ready)
     for (const id of FISH_IDS) await room.turn('alice', { type: 'sell-fish', fishId: id }, ready)
     for (let plotIndex = 0; plotIndex < 6; plotIndex++)

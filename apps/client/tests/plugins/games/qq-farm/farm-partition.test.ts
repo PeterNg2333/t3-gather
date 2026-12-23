@@ -6,7 +6,7 @@ import type { FarmBoard, FarmPart } from '@/plugins/games/qq-farm/model/sync.dto
 import { FARM_TOKEN_IDS } from '@/plugins/games/qq-farm/model/tokens.catalog.ts'
 import type { FarmRoomState } from '@/plugins/games/qq-farm/model/types.ts'
 import { alice, bob, carol, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
-import { maxedRoom } from './farm-capacity.fixture.ts'
+import { maxedPlayer, maxedRoom } from './farm-capacity.fixture.ts'
 
 const viewOf = (state: FarmRoomState) => {
   const reads: string[] = []
@@ -38,7 +38,7 @@ describe('Farm partition transitions', () => {
     expect(first.patch.parts?.get(toPartKey('alice'))).not.toHaveProperty('coins')
     expect(first.patch.tokens).toEqual([
       { ownerUid: 'alice', tokenId: FARM_TOKEN_IDS.coins, delta: 500, reason: 'join' },
-      { ownerUid: 'alice', tokenId: FARM_TOKEN_IDS.vouchers, delta: 50, reason: 'join' },
+      { ownerUid: 'alice', tokenId: FARM_TOKEN_IDS.vouchers, delta: 0, reason: 'join' },
     ])
   })
 
@@ -74,23 +74,19 @@ describe('Farm partition transitions', () => {
     expect(state.players.bob.social).toBeUndefined()
   })
 
-  test('an own heartbeat changes its part and token delta without changing membership', () => {
+  test('keeps legacy voucher balances untouched on rejoin and fits maxed Lv.100 part under 64 KiB', () => {
     const state = seedRoomWithPlayers(alice, bob)
+    state.players.alice.vouchers = 123
     const { view, reads } = viewOf(state)
     const result = partitionFarmTransition(
       view,
-      {
-        type: 't3-heartbeat',
-        intervals: [{ activeSince: BASE_TIME, observedAt: BASE_TIME + 36_000 }],
-      },
-      { player: alice, now: BASE_TIME + 36_000 },
+      { type: 'join' },
+      { player: alice, now: BASE_TIME },
     )
     expect(reads).toEqual(['alice'])
     expect(result.patch.board).toBeUndefined()
-    expect([...(result.patch.parts?.keys() ?? [])]).toEqual(['alice'])
-    expect(result.patch.tokens).toEqual([
-      { ownerUid: 'alice', tokenId: FARM_TOKEN_IDS.vouchers, delta: 1, reason: 't3-heartbeat' },
-    ])
+    expect(result.patch.tokens).toBeUndefined()
+    expect(JSON.stringify(splitFarmPart(maxedPlayer(0)).state).length).toBeLessThanOrEqual(65_536)
   })
 
   test('does not reuse a seat or reset a farm when a known part is unavailable', () => {

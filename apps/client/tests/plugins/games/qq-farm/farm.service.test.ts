@@ -95,15 +95,14 @@ describe('qq-farm farm.service', () => {
     expect(state.players[alice.uid].xp).toBe(xpBeforePlow + CARE_REWARDS.plowXp)
   })
 
-  test('supports land expansion and soil upgrades with coins or T3 Vouchers and Black Soil triple yield', () => {
+  test('supports land expansion and soil upgrades with coins and Black Soil triple yield', () => {
     let state = seedRoomWithPlayers(alice)
-    state.players[alice.uid].vouchers = 5000
-    state.players[alice.uid].coins = 2000
+    state.players[alice.uid].coins = 100_000
     state.players[alice.uid].level = 55
 
     state = changeFarm(
       state,
-      { type: 'expand-plot', plotIndex: 6, currency: 'vouchers' },
+      { type: 'expand-plot', plotIndex: 6, currency: 'coins' },
       { player: alice, now: BASE_TIME },
     )
     expect(state.players[alice.uid].plots[6].unlocked).toBe(true)
@@ -111,14 +110,14 @@ describe('qq-farm farm.service', () => {
 
     state = changeFarm(
       state,
-      { type: 'upgrade-soil', plotIndex: 0, currency: 'vouchers' },
+      { type: 'upgrade-soil', plotIndex: 0, currency: 'coins' },
       { player: alice, now: BASE_TIME },
     )
     expect(state.players[alice.uid].plots[0].soil).toBe('red')
 
     state = changeFarm(
       state,
-      { type: 'upgrade-soil', plotIndex: 0, currency: 'vouchers' },
+      { type: 'upgrade-soil', plotIndex: 0, currency: 'coins' },
       { player: alice, now: BASE_TIME },
     )
     expect(state.players[alice.uid].plots[0].soil).toBe('black')
@@ -144,8 +143,7 @@ describe('qq-farm farm.service', () => {
   test('enforces Normal (1/season), Fast (unlimited), and Instant fertilizers', () => {
     let state = seedRoomWithPlayers(alice)
     state.players[alice.uid].level = 10
-    state.players[alice.uid].vouchers = 300
-    state.players[alice.uid].coins = 1000
+    state.players[alice.uid].coins = 5000
 
     state = changeFarm(
       state,
@@ -154,12 +152,12 @@ describe('qq-farm farm.service', () => {
     )
     state = changeFarm(
       state,
-      { type: 'buy-item', itemId: 'fertilizer-fast', quantity: 2, currency: 'vouchers' },
+      { type: 'buy-item', itemId: 'fertilizer-fast', quantity: 2, currency: 'coins' },
       { player: alice, now: BASE_TIME },
     )
     state = changeFarm(
       state,
-      { type: 'buy-item', itemId: 'fertilizer-instant', quantity: 1, currency: 'vouchers' },
+      { type: 'buy-item', itemId: 'fertilizer-instant', quantity: 1, currency: 'coins' },
       { player: alice, now: BASE_TIME },
     )
 

@@ -1,3 +1,4 @@
+import { withBit } from '../model/bitmask.helper.ts'
 import { POND_CATALOG, POND_UPGRADES, FISH_IDS, fishGrowMs } from '../model/pond.catalog.ts'
 import { productionFor, addStock, wholeQuantity } from '../model/production.helper.ts'
 import { hasSeat, withSeat } from '../model/seat.helper.ts'
@@ -58,7 +59,7 @@ const POND_HANDLERS: FarmActionHandlers<
     const quantity = ready.reduce((sum, fish) => sum + spec.harvestQty - fish.stolenCount, 0)
     stock.fish[id] = addStock(stock.fish[id] ?? 0, quantity)
     stock.pondSlots = stock.pondSlots.filter((fish) => !ready.includes(fish))
-    stock.fishBook |= 2 ** FISH_IDS.indexOf(id)
+    stock.fishBook = withBit(stock.fishBook, FISH_IDS.indexOf(id))
     grantXp(self, spec.harvestXp * ready.length, now, player)
     return { message: 'Fish harvested.', tone: 'success' }
   },

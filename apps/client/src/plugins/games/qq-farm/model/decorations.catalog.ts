@@ -6,6 +6,10 @@ const DECORATION_IDS = [
   'gazebo',
   'wooden-cottage',
   'golden-fountain',
+  'sakura-pavilion',
+  'amethyst-greenhouse',
+  'sky-observatory',
+  'celestial-arch',
 ] as const satisfies readonly DecorationId[]
 interface DecorationSpec {
   id: DecorationId
@@ -64,8 +68,40 @@ const DECORATION_CATALOG: Readonly<Record<DecorationId, DecorationSpec>> = {
     buyXp: 10000,
     harvestXpBonus: 0.06,
   },
+  'sakura-pavilion': {
+    id: 'sakura-pavilion',
+    name: 'Sakura Pavilion',
+    level: 38,
+    cost: 90000,
+    buyXp: 18000,
+    harvestXpBonus: 0.05,
+  },
+  'amethyst-greenhouse': {
+    id: 'amethyst-greenhouse',
+    name: 'Amethyst Greenhouse',
+    level: 60,
+    cost: 180000,
+    buyXp: 36000,
+    harvestXpBonus: 0.06,
+  },
+  'sky-observatory': {
+    id: 'sky-observatory',
+    name: 'Sky Observatory',
+    level: 78,
+    cost: 320000,
+    buyXp: 64000,
+    harvestXpBonus: 0.07,
+  },
+  'celestial-arch': {
+    id: 'celestial-arch',
+    name: 'Celestial Crystal Arch',
+    level: 94,
+    cost: 550000,
+    buyXp: 110000,
+    harvestXpBonus: 0.07,
+  },
 }
-const MAX_DECORATION_XP_BONUS = 0.25
+const MAX_DECORATION_XP_BONUS = 0.5
 const decorationXpBonus = (owned: readonly DecorationId[]): number =>
   Math.min(
     MAX_DECORATION_XP_BONUS,
