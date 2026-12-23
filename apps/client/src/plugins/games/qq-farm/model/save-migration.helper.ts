@@ -1,5 +1,5 @@
 import type { Uid } from '@/kernel/sdk.ts'
-import { FARM_SCHEMA_VERSION } from './constants.ts'
+import { FARM_SCHEMA_VERSION, PLOT_GRID } from './constants.ts'
 import {
   ANIMAL_BALANCE_V2,
   ANIMAL_CATALOG,
@@ -10,7 +10,7 @@ import {
 import { FISH_IDS } from './pond.catalog.ts'
 import { HOUR_MS, MAX_STORED_FED_MS } from './schema-primitives.dto.ts'
 import { FarmRoomStateSchema } from './state.dto.ts'
-import { createEmptyCropRecord } from './state.helper.ts'
+import { createEmptyCropRecord, createPlotState } from './state.helper.ts'
 import type { AnimalId, FarmProduction, FarmRoomState } from './types.ts'
 import { PRODUCT_IDS } from './workshop.catalog.ts'
 
@@ -35,21 +35,43 @@ const clampAnimalFeeding = (animal: unknown): unknown => {
   return { ...animal, fedMs: cycleMs - 1 }
 }
 
-const migrateStoredFarmPart = (input: unknown): unknown => {
-  if (!isRecord(input) || !isRecord(input.production)) return input
-  const { animals } = input.production
-  if (!Array.isArray(animals)) return input
-  const clamped = animals.map(clampAnimalFeeding)
-  if (clamped.every((animal, index) => animal === animals[index])) return input
-  return { ...input, production: { ...input.production, animals: clamped } }
+const padPlots = (plots: unknown): unknown[] | null => {
+  if (!Array.isArray(plots) || plots.length >= PLOT_GRID.totalPlots) return null
+  return [
+    ...plots,
+    ...Array.from({ length: PLOT_GRID.totalPlots - plots.length }, (_, offset) =>
+      createPlotState(plots.length + offset, false),
+    ),
+  ]
 }
 
-const migrateStoredRoomState = (input: unknown): unknown => {
+const migratePart = (input: unknown, padMissingPlots: boolean): unknown => {
+  if (!isRecord(input)) return input
+  const nextPlots = padMissingPlots ? padPlots(input.plots) : null
+  let nextProduction: Record<string, unknown> | null = null
+  if (isRecord(input.production) && Array.isArray(input.production.animals)) {
+    const { animals } = input.production
+    const clamped = animals.map(clampAnimalFeeding)
+    if (clamped.some((animal, index) => animal !== animals[index])) {
+      nextProduction = { ...input.production, animals: clamped }
+    }
+  }
+  if (!nextPlots && !nextProduction) return input
+  return {
+    ...input,
+    ...(nextPlots ? { plots: nextPlots } : {}),
+    ...(nextProduction ? { production: nextProduction } : {}),
+  }
+}
+
+const migrateStoredFarmPart = (input: unknown): unknown => migratePart(input, true)
+
+const migrateStoredRoomState = (input: unknown, playerUid?: Uid): unknown => {
   if (!isRecord(input) || !isRecord(input.players)) return input
   let changed = false
   const players: Record<string, unknown> = {}
   for (const [uid, farm] of Object.entries(input.players)) {
-    const next = migrateStoredFarmPart(farm)
+    const next = migratePart(farm, playerUid !== undefined && uid === playerUid)
     if (next !== farm) changed = true
     players[uid] = next
   }
@@ -124,7 +146,7 @@ const normalizeRoomState = (input: unknown, playerUid?: Uid, now = 0): FarmRoomS
   if (input === null) {
     return { schemaVersion: FARM_SCHEMA_VERSION, players: {} }
   }
-  const migrated = migrateStoredRoomState(input)
+  const migrated = migrateStoredRoomState(input, playerUid)
   const parsed = FarmRoomStateSchema.safeParse(migrated)
   if (!parsed.success) {
     throw new Error('This farm room requires a compatible Farm version.')

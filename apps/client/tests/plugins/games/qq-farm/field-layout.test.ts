@@ -6,10 +6,10 @@ import {
 } from '@/plugins/games/qq-farm/scene/field-layout.helper.ts'
 import { farmCanvasLayout } from '@/plugins/games/qq-farm/scene/canvas-layout.helper.ts'
 
-test('six plots run down to the right with three rows of depth like the reference', () => {
+test('six plots run down to the right with four rows of depth', () => {
   const layout = fieldLayout(1280, 720)
   expect(layout.columns).toBe(6)
-  expect(layout.rows).toBe(3)
+  expect(layout.rows).toBe(4)
   const first = plotPosition(0, layout)
   const lastInRow = plotPosition(5, layout)
   expect(lastInRow.x - first.x).toBe(FIELD_LAYOUT.stepX * 5)
@@ -21,7 +21,7 @@ test('six plots run down to the right with three rows of depth like the referenc
 
 test('unlocking land never moves or resizes an existing plot', () => {
   const initial = fieldLayout(1280, 720)
-  for (const count of [8, 9, 10, 12, 16, 18]) {
+  for (const count of [8, 9, 10, 12, 16, 18, 24]) {
     const expanded = fieldLayout(1280, 720)
     expect(expanded).toEqual(initial)
     for (let index = 0; index < Math.min(7, count); index++) {
@@ -36,12 +36,12 @@ test.each([
   [640, 480],
   [900, 500],
   [900, 320],
-])('all eighteen plots clear physical HUD and toolbar at %i by %i', (width, height) => {
+])('all twenty-four plots clear physical HUD and toolbar at %i by %i', (width, height) => {
   const frame = farmCanvasLayout(width, height)
   const layout = fieldLayout(1280, 720, frame.scale)
   const displayWidth = 1280 * frame.scale
   const toolbarReserve = displayWidth <= 640 ? 78 : displayWidth <= 1050 ? 96 : 114
-  for (let index = 0; index < 18; index++) {
+  for (let index = 0; index < 24; index++) {
     const point = plotPosition(index, layout)
     const cropTop =
       frame.top + (layout.y + (point.y - FIELD_LAYOUT.cropHeight) * layout.scale) * frame.scale
@@ -55,10 +55,10 @@ test.each([
 test('the 1280 pixel field keeps its reserved area when the grid direction changes', () => {
   const layout = fieldLayout(1280, 720)
   expect(layout.columns).toBe(6)
-  expect(layout.rows).toBe(3)
+  expect(layout.rows).toBe(4)
   expect(layout.x).toBe(625)
-  expect(layout.scale).toBeCloseTo(403 / 332)
-  expect(layout.y).toBeCloseTo(386.5 + (22 * 403) / 332)
+  expect(layout.scale).toBeCloseTo(403 / 364)
+  expect(layout.y).toBeCloseTo(386.5 + (22 * 403) / 364)
 })
 
 test.each([
@@ -70,7 +70,7 @@ test.each([
 ])('the full reserved field stays inside the shared canvas at %i by %i', (width, height) => {
   const frame = farmCanvasLayout(width, height)
   const layout = fieldLayout(1280, 720)
-  for (let index = 0; index < 18; index++) {
+  for (let index = 0; index < 24; index++) {
     const pos = plotPosition(index, layout)
     const x = frame.left + (layout.x + pos.x * layout.scale) * frame.scale
     const y = frame.top + (layout.y + pos.y * layout.scale) * frame.scale
@@ -95,6 +95,6 @@ test('neighboring plots share edges instead of isolated raised tiles', () => {
   expect(across.y - first.y).toBe(FIELD_LAYOUT.tileHeight / 2)
   expect(down.x - first.x).toBe(-FIELD_LAYOUT.tileWidth / 2)
   expect(down.y - first.y).toBe(FIELD_LAYOUT.tileHeight / 2)
-  expect(layout.x + (-224 - 64) * layout.scale).toBeGreaterThanOrEqual(240)
-  expect(layout.x + (224 + 64) * layout.scale).toBeLessThanOrEqual(1012)
+  expect(layout.x + (-256 - 64) * layout.scale).toBeGreaterThanOrEqual(240)
+  expect(layout.x + (256 + 64) * layout.scale).toBeLessThanOrEqual(1012)
 })

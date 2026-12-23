@@ -46,7 +46,7 @@ const WorldDecorationsLayer = ({
       {decorations.map((id) => {
         const placement = DECORATION_WORLD_LAYOUT[id]
         const hint = `${t(id)} · ${t('decorationBonus', {
-          n: DECORATION_CATALOG[id].harvestXpBonus * 100,
+          n: Math.round(DECORATION_CATALOG[id].harvestXpBonus * 100),
         })}`
         return (
           <button

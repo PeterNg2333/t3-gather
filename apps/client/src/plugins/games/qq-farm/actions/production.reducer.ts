@@ -1,3 +1,4 @@
+import { withBit } from '../model/bitmask.helper.ts'
 import { ANIMAL_CATALOG, CAT_SPEC } from '../model/pasture.catalog.ts'
 import { animalTimings } from '../model/pasture.helper.ts'
 import { WORKSHOP_RECIPES, RECIPE_IDS } from '../model/workshop.catalog.ts'
@@ -88,7 +89,7 @@ const PRODUCTION_HANDLERS: FarmActionHandlers<ProductionAction> = {
       const job = stock.job
       if (job.readyAt > context.now) throw new Error('Your product is not ready yet.')
       stock.products[job.recipeId] = addStock(stock.products[job.recipeId], 1)
-      stock.recipeBook |= 2 ** RECIPE_IDS.indexOf(job.recipeId)
+      stock.recipeBook = withBit(stock.recipeBook, RECIPE_IDS.indexOf(job.recipeId))
       stock.job = null
       progressDaily(context.self, context.now, 'crafted')
       grantXp(

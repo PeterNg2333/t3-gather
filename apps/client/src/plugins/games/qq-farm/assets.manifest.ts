@@ -55,9 +55,7 @@ import iconShopUrl from '@/plugins/games/qq-farm/assets/icon-shop.webp?url'
 import iconShovelUrl from '@/plugins/games/qq-farm/assets/icon-shovel.webp?url'
 import iconSprayUrl from '@/plugins/games/qq-farm/assets/icon-spray.webp?url'
 import iconStealUrl from '@/plugins/games/qq-farm/assets/icon-steal.webp?url'
-import iconT3ClockUrl from '@/plugins/games/qq-farm/assets/icon-t3-clock.webp?url'
 import iconUpgradeUrl from '@/plugins/games/qq-farm/assets/icon-upgrade.webp?url'
-import iconVoucherUrl from '@/plugins/games/qq-farm/assets/icon-voucher.webp?url'
 import iconWaterUrl from '@/plugins/games/qq-farm/assets/icon-water.webp?url'
 import iconWeedUrl from '@/plugins/games/qq-farm/assets/icon-weed.webp?url'
 import pumpkinGrowingUrl from '@/plugins/games/qq-farm/assets/pumpkin-growing.webp?url'
@@ -101,9 +99,11 @@ import toolBankUrl from '@/plugins/games/qq-farm/assets/tool-bank.webp?url'
 import cowUrl from '@/plugins/games/qq-farm/assets/actor-cow.webp?url'
 import catUrl from '@/plugins/games/qq-farm/assets/actor-cat.webp?url'
 import { OVERHAUL_ASSET_URLS } from './assets-overhaul.catalog.ts'
+import { LV100_ASSET_URLS } from './assets-lv100.catalog.ts'
 
 const FARM_ASSET_URLS = {
   ...OVERHAUL_ASSET_URLS,
+  ...LV100_ASSET_URLS,
   'actor-cow': cowUrl,
   'actor-cat': catUrl,
   'tool-water': toolWaterUrl,
@@ -168,8 +168,6 @@ const FARM_ASSET_URLS = {
   'dog-spotted-sleeping': dogSpottedSleepingUrl,
   coin: coinUrl,
   basket: basketUrl,
-  'icon-voucher': iconVoucherUrl,
-  'icon-t3-clock': iconT3ClockUrl,
   'icon-water': iconWaterUrl,
   'icon-shovel': iconShovelUrl,
   'icon-weed': iconWeedUrl,

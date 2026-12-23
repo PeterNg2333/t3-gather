@@ -37,14 +37,25 @@ const PondSwimmers = ({ fish, now }: { fish: readonly PondFishSlot[]; now: numbe
             data-state={now >= item.placedAt + fishGrowMs(item) ? 'ready' : 'growing'}
             style={
               {
-                top: (fish.length === 1 ? 50 : [32, 67, 48, 29, 72, 51][index]) + '%',
+                top:
+                  (fish.length === 1
+                    ? 50
+                    : [28, 68, 46, 24, 74, 52, 34, 62, 40, 70, 30, 58][index % 12]) + '%',
                 '--fish-duration': 12 + item.slot * 1.6 + 's',
                 '--fish-delay': -2.6 - index * 5.25 + 's',
-                '--fish-row': (row * 100) / (FISH_IDS.length - 1) + '%',
+                ...(row < 10 ? { '--fish-row': (row * 100) / 9 + '%' } : {}),
               } as CSSProperties
             }
           >
-            <i />
+            {row < 10 ? (
+              <i />
+            ) : (
+              <img
+                src={FARM_ASSET_URLS[`fish-${item.fishId}`]}
+                alt=""
+                className="farm-pond-swimmer-img"
+              />
+            )}
           </i>
         )
       })}

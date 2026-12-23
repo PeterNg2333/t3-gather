@@ -1,3 +1,4 @@
+import { withBit } from '../model/bitmask.helper.ts'
 import { WORKSHOP_RECIPES, RECIPE_IDS, WORKSHOP_UPGRADES } from '../model/workshop.catalog.ts'
 import type { WorkshopIngredient } from '../model/workshop.catalog.ts'
 import {
@@ -74,7 +75,7 @@ const WORKSHOP_HANDLERS: FarmActionHandlers<
       context.self.seeds[output.id] = addStock(context.self.seeds[output.id], output.quantity)
     else stock.products[output.id] = addStock(stock.products[output.id] ?? 0, output.quantity)
     stock.machines = stock.machines.filter((entry) => entry.slot !== slot)
-    stock.recipeBook |= 2 ** RECIPE_IDS.indexOf(machine.recipeId)
+    stock.recipeBook = withBit(stock.recipeBook, RECIPE_IDS.indexOf(machine.recipeId))
     progressDaily(context.self, context.now, 'crafted')
     grantXp(context.self, recipe.craftXp, context.now, context.player, 'workshop')
     appendLog(context.self, context.now, 'process', context.player, 'Prepared ' + recipe.name + '.')

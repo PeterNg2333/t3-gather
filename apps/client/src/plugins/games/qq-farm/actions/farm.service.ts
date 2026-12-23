@@ -8,7 +8,6 @@ import { FIELD_HANDLERS } from './field.reducer.ts'
 import { LAND_HANDLERS } from './land.reducer.ts'
 import { RAID_HANDLERS } from './raid.reducer.ts'
 import { SHOP_HANDLERS } from './shop.reducer.ts'
-import { T3_HANDLERS } from './t3.reducer.ts'
 import { PRODUCTION_HANDLERS } from './production.reducer.ts'
 import { SOCIAL_HANDLERS } from './social.reducer.ts'
 import { BATCH_HANDLERS } from './batch.reducer.ts'
@@ -28,7 +27,6 @@ import type {
 } from './types.ts'
 
 const FARM_ACTION_HANDLERS: FarmActionHandlers<FarmActionType> = {
-  ...T3_HANDLERS,
   ...SHOP_HANDLERS,
   ...FIELD_HANDLERS,
   ...LAND_HANDLERS,

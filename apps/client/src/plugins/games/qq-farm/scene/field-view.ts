@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import type { FarmAssetKey } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
+import { PLOT_GRID } from '@/plugins/games/qq-farm/model/constants.ts'
 import { canVisitorStealPlot, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import type {
   CropId,
@@ -132,7 +133,7 @@ class FarmFieldView {
   moveSelection(index: number, now: number): void {
     const farm = this.snapshot?.roomState?.players[this.snapshot.ownerId]
     const count = farm?.plots.filter((p) => p.unlocked).length ?? 0
-    this.selected = Phaser.Math.Clamp(index, 0, Math.min(count, 17))
+    this.selected = Phaser.Math.Clamp(index, 0, Math.min(count, PLOT_GRID.totalPlots - 1))
     if (this.snapshot) this.render(this.snapshot, now)
   }
   get columns(): number {

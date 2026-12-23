@@ -82,7 +82,7 @@ const OVERHAUL_TC: Record<string, string> = {
   'This guard dog is already on duty.': '這隻守衛犬目前已在值班中。',
   'Switched guard dog.': '已切換守衛犬。',
   'You already own this guard dog or a stronger breed.': '你已有這種守衛犬，或更強的品種。',
-  'Not enough currency for this guard dog.': '金幣或禮券不足，暫時無法領養這種守衛犬。',
+  'Not enough coins for this guard dog.': '金幣不足，暫時無法領養這種守衛犬。',
   'Not enough coins.': '金幣不足。',
   'Not enough seeds in your bag.': '背包裡的種子數量不足。',
   'Enter a valid coin amount.': '請輸入有效的金幣數量。',

@@ -24,44 +24,21 @@ import { stockOf } from './farm-overhaul.fixture.ts'
 import { populatedRoom } from './farm-ui.fixture.ts'
 
 test('full pasture routes keep every animal inside the fence and clear of screen controls', () => {
-  const stock = [
-    ...stockOf(populatedRoom()).animals,
-    ...ANIMAL_IDS.slice(12).map((species, index) => ({
-      id: `extra-${index}`,
-      species,
-      enclosure: ANIMAL_CATALOG[species].enclosure,
-      placedAt: 0,
-      lastProducedAt: 0,
-      cyclesDone: 0,
-      readyBatches: 0,
-      stolenBySeats: 0,
-    })),
-    {
-      id: 'extra-nest',
-      species: 'chicken' as const,
-      enclosure: 'nest' as const,
-      placedAt: 0,
-      lastProducedAt: 0,
-      cyclesDone: 0,
-      readyBatches: 0,
-      stolenBySeats: 0,
-    },
-    {
-      id: 'extra-pen',
-      species: 'cow' as const,
-      enclosure: 'pen' as const,
-      placedAt: 0,
-      lastProducedAt: 0,
-      cyclesDone: 0,
-      readyBatches: 0,
-      stolenBySeats: 0,
-    },
-  ]
+  const stock = ANIMAL_IDS.map((species, index) => ({
+    id: `full-${index}`,
+    species,
+    enclosure: ANIMAL_CATALOG[species].enclosure,
+    placedAt: 0,
+    lastProducedAt: 0,
+    cyclesDone: 0,
+    readyBatches: 0,
+    stolenBySeats: 0,
+  }))
   for (const width of [235, 305, 555, 1280]) {
     const size = { width, height: (width * 9) / 16 }
     const layout = pastureLayout(stock, size)
     const actors = [...layout.pen, ...layout.nest]
-    expect(actors).toHaveLength(20)
+    expect(actors).toHaveLength(24)
     const halfHeight = farmCanvasLayout(size.width, size.height).compact ? 24 : 30
     for (let index = 0; index < 3; index++) {
       const flight = mosquitoPresentation(index, layout.lift, layout.span)
@@ -172,7 +149,7 @@ test('both animal groups share one floor and routes keep complete bodies inside 
     expect(anchors.some((point) => point.x < 640)).toBe(true)
     expect(anchors.some((point) => point.x > 640)).toBe(true)
   }
-  expect(pastureAnchor('pen', 10)).toEqual(PASTURE_ANCHORS.pen[0])
+  expect(pastureAnchor('pen', 12)).toEqual(PASTURE_ANCHORS.pen[0])
 })
 
 test('every species defines bounded foot grounding and shadow width', () => {
@@ -264,7 +241,7 @@ test('functional decorations have individual world footprints outside the planti
     expect(placement.x + placement.width / 2).toBeLessThanOrEqual(1280)
     expect(placement.y - placement.height).toBeGreaterThanOrEqual(0)
     expect(placement.y).toBeLessThanOrEqual(720)
-    for (let index = 0; index < 18; index++) {
+    for (let index = 0; index < 24; index++) {
       const point = plotPosition(index, field)
       const distance =
         Math.abs(placement.x - field.x - point.x * field.scale) / (64 * field.scale) +
@@ -272,5 +249,5 @@ test('functional decorations have individual world footprints outside the planti
       expect(distance).toBeGreaterThan(1)
     }
   }
-  expect(positions.size).toBe(6)
+  expect(positions.size).toBe(10)
 })

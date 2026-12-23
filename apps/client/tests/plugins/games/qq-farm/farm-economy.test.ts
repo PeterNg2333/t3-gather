@@ -23,10 +23,10 @@ import {
 import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { alice, BASE_TIME, seedRoomWithPlayers } from './farm.fixture.ts'
 
-describe('office-paced economy through level 55', () => {
+describe('office-paced economy through level 100', () => {
   test('preserves existing IDs and extends enclosure capacity for late-game herds', () => {
     expect(FARM_TUNING.difficultyRatio).toBe(1)
-    expect(CROP_IDS).toHaveLength(24)
+    expect(CROP_IDS).toHaveLength(36)
     expect(LEGACY_CROP_IDS).toHaveLength(15)
     expect(ANIMAL_IDS.slice(0, 12)).toEqual([
       'chicken',
@@ -42,10 +42,10 @@ describe('office-paced economy through level 55', () => {
       'alpaca',
       'deer',
     ])
-    expect(ANIMAL_IDS).toHaveLength(18)
-    expect(BYPRODUCT_IDS).toHaveLength(16)
-    expect(PASTURE_LIMITS.enclosureSlots).toBe(10)
-    expect(PASTURE_LIMITS.animals).toBe(20)
+    expect(ANIMAL_IDS).toHaveLength(24)
+    expect(BYPRODUCT_IDS).toHaveLength(22)
+    expect(PASTURE_LIMITS.enclosureSlots).toBe(12)
+    expect(PASTURE_LIMITS.animals).toBe(24)
     for (const ids of [CROP_IDS, ANIMAL_IDS, BYPRODUCT_IDS])
       expect(new Set(ids).size).toBe(ids.length)
   })
@@ -60,7 +60,7 @@ describe('office-paced economy through level 55', () => {
       Object.values(CROP_CATALOG).filter((crop) => crop.unlockLevel > 20).length,
     ).toBeGreaterThan(8)
     for (const crop of Object.values(CROP_CATALOG)) {
-      expect(crop.unlockLevel).toBeLessThanOrEqual(55)
+      expect(crop.unlockLevel).toBeLessThanOrEqual(100)
       expect(crop.growthSeconds).toBeGreaterThanOrEqual(1800)
       expect(crop.growthSeconds, crop.id).toBeLessThanOrEqual(86_400)
       expect(crop.reMatureSeconds).toBe(crop.seasons > 1 ? crop.growthSeconds : 0)
@@ -174,8 +174,11 @@ describe('office-paced economy through level 55', () => {
       horse: 37,
       elephant: 43,
     })
-    expect(ANIMAL_IDS.slice(12).map((id) => ANIMAL_CATALOG[id].level)).toEqual([
+    expect(ANIMAL_IDS.slice(12, 18).map((id) => ANIMAL_CATALOG[id].level)).toEqual([
       30, 35, 40, 45, 50, 55,
+    ])
+    expect(ANIMAL_IDS.slice(18).map((id) => ANIMAL_CATALOG[id].level)).toEqual([
+      62, 76, 92, 66, 82, 100,
     ])
     for (const spec of Object.values(ANIMAL_CATALOG)) {
       const net =
@@ -218,7 +221,7 @@ describe('office-paced economy through level 55', () => {
   test('craft-only seeds require actual inventory, including automatic planting', () => {
     for (const crop of Object.values(CROP_CATALOG).filter((entry) => entry.source === 'workshop')) {
       const room = seedRoomWithPlayers(alice)
-      room.players.alice.level = 55
+      room.players.alice.level = 100
       room.players.alice.plots[0].soil = crop.minSoil
       const before = structuredClone(room)
       expect(() =>

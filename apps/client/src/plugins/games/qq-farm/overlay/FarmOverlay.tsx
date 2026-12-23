@@ -148,7 +148,6 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
                       : Object.hasOwn(snapshot.farmSeats, snapshot.ownerId)
                   }
                   onOpenMenu={() => open('menu')}
-                  onOpenRewards={() => open('rewards')}
                 />
                 {!production && <FarmToolDock overlay={overlay} />}
               </div>

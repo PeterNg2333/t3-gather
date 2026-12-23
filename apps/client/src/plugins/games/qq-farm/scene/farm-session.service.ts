@@ -5,12 +5,10 @@ import { FarmRoomSync } from './farm-room.service.ts'
 import { FARM_ACTIVITIES } from './farm-activity.catalog.ts'
 import type { FarmUiSnapshot } from '@/plugins/games/qq-farm/channel.types.ts'
 import { saveFarmLocale } from '@/plugins/games/qq-farm/model/locale.helper.ts'
-import { T3_TIME_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
 import type {
   FarmAction,
   FarmActionFeedback,
   FarmTone,
-  T3ActivityInterval,
 } from '@/plugins/games/qq-farm/model/types.ts'
 
 class FarmSession {
@@ -19,9 +17,6 @@ class FarmSession {
   private readonly visibleFriends = new Map<string, Set<string>>()
   private search = 0
   private readonly cleanups: Dispose[] = []
-  private readonly pendingActivity: T3ActivityInterval[] = []
-  private lastActiveAt: number | null = null
-  private lastActivityWriteAt = 0
   private active = false
   private entered = false
   private left = false
@@ -60,18 +55,7 @@ class FarmSession {
     this.active = true
     this.left = false
     this.cleanups.push(this.runtime.beforeDispose(() => this.leave()))
-    this.lastActivityWriteAt = this.runtime.now()
-    const timer = setInterval(() => this.flushActivity(), T3_TIME_CONFIG.heartbeatIntervalMs)
-    this.cleanups.push(() => clearInterval(timer))
     this.bindChannel()
-    this.cleanups.push(
-      this.runtime.events.on('t3:activity', ({ active, at }) => {
-        const now = this.runtime.now()
-        const fresh = Math.abs(now - at) <= T3_TIME_CONFIG.maxActivityGapMs
-        if (active && fresh) this.observeActivity(now)
-        else this.lastActiveAt = null
-      }),
-    )
     void this.enter()
   }
 
@@ -100,8 +84,6 @@ class FarmSession {
     this.active = false
     this.entered = false
     this.pendingVisit = null
-    this.lastActiveAt = null
-    this.pendingActivity.length = 0
     this.search += 1
     this.room.dispose()
     this.visibleFriends.clear()
@@ -129,27 +111,22 @@ class FarmSession {
 
   async dispatch(action: FarmAction): Promise<boolean> {
     if (!this.active || this.snapshot.busy) return false
-    const command =
-      action.type === 'claim-t3-vouchers' ? { ...action, intervals: this.takeActivity() } : action
     this.snapshot.busy = true
     this.publish()
     let result: FarmActionFeedback | undefined
     let succeeded = false
     try {
-      result = await this.room.transact(command)
+      result = await this.room.transact(action)
       succeeded = true
-      this.finishActivityWrite(command, true)
       if (this.active && result) this.acceptFeedback(action, result)
     } catch (error) {
       if (!this.active) return false
-      this.finishActivityWrite(command, false)
       const message = error instanceof Error ? error.message : 'Farm action failed.'
       this.setStatus(message, 'error')
     } finally {
       this.snapshot.busy = false
       if (this.active) {
         this.publish()
-        this.flushActivity()
         this.flushVisit()
       }
     }
@@ -168,43 +145,6 @@ class FarmSession {
       return
     this.pendingVisit = null
     void this.dispatch({ type: 'visit-farm', ownerId })
-  }
-
-  private finishActivityWrite(action: FarmAction, succeeded: boolean): void {
-    if (action.type !== 't3-heartbeat' && action.type !== 'claim-t3-vouchers') return
-    const intervals = action.intervals ?? []
-    if (succeeded) {
-      if (intervals.length > 0) this.lastActivityWriteAt = this.runtime.now()
-    } else this.pendingActivity.unshift(...intervals)
-  }
-
-  private observeActivity(now: number): void {
-    const previous = this.lastActiveAt
-    this.lastActiveAt = now
-    if (previous === null || now - previous > T3_TIME_CONFIG.maxActivityGapMs || now <= previous)
-      return
-    const latest = this.pendingActivity.at(-1)
-    if (latest?.observedAt === previous) latest.observedAt = now
-    else this.pendingActivity.push({ activeSince: previous, observedAt: now })
-  }
-
-  private flushActivity(): void {
-    if (!this.active || this.snapshot.busy) return
-    const now = this.runtime.now()
-    if (now - this.lastActivityWriteAt < T3_TIME_CONFIG.heartbeatIntervalMs) return
-    const intervals = this.takeActivity()
-    if (intervals.length === 0) return
-    this.lastActivityWriteAt = now
-    void this.dispatch({ type: 't3-heartbeat', intervals })
-  }
-
-  private takeActivity(): T3ActivityInterval[] {
-    const cutoff = this.runtime.now() - T3_TIME_CONFIG.maxHeartbeatDeltaMs
-    return this.pendingActivity
-      .splice(0)
-      .filter((interval) => interval.observedAt > cutoff)
-      .slice(-T3_TIME_CONFIG.maxActivityIntervals)
-      .map((interval) => ({ ...interval, activeSince: Math.max(interval.activeSince, cutoff) }))
   }
 
   private acceptFeedback(action: FarmAction, result: FarmActionFeedback): void {

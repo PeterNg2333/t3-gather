@@ -167,15 +167,21 @@ describe('CP-4 state projection is deterministic and read-only', () => {
     },
   )
 
-  test.each(['shiba', 'spotted', 'dachshund', 'husky'] as const)(
-    '%s uses the correct awake and sleeping art',
-    (breed) => {
-      const prefix = breed === 'shiba' ? 'dog' : `dog-${breed}`
-      expect(guardDogAsset({ breed, fedUntil: BASE_TIME + 1 }, BASE_TIME)).toBe(`${prefix}-awake`)
-      expect(guardDogAsset({ breed, fedUntil: BASE_TIME }, BASE_TIME)).toBe(`${prefix}-sleeping`)
-      expect(guardDogAsset(undefined, BASE_TIME)).toBe('dog-kennel')
-    },
-  )
+  test.each([
+    'shiba',
+    'spotted',
+    'dachshund',
+    'husky',
+    'shepherd',
+    'bulldog',
+    'mastiff',
+    'panda-guard',
+  ] as const)('%s uses the correct awake and sleeping art', (breed) => {
+    const prefix = breed === 'shiba' ? 'dog' : `dog-${breed}`
+    expect(guardDogAsset({ breed, fedUntil: BASE_TIME + 1 }, BASE_TIME)).toBe(`${prefix}-awake`)
+    expect(guardDogAsset({ breed, fedUntil: BASE_TIME }, BASE_TIME)).toBe(`${prefix}-sleeping`)
+    expect(guardDogAsset(undefined, BASE_TIME)).toBe('dog-kennel')
+  })
 })
 
 describe('CP-4 daily and collection views', () => {
@@ -280,18 +286,18 @@ describe('CP-4 scene and context geometry', () => {
     },
   )
 
-  test('all animals have unique anchors on the shared pasture and all six machine pads are distinct', () => {
+  test('all animals have unique anchors on the shared pasture and all eight machine pads are distinct', () => {
     const allPoints = Object.values(PASTURE_ANCHORS).flat()
-    expect(new Set(allPoints.map((point) => `${point.x}:${point.y}`)).size).toBe(20)
+    expect(new Set(allPoints.map((point) => `${point.x}:${point.y}`)).size).toBe(24)
     for (const points of Object.values(PASTURE_ANCHORS)) {
-      expect(points).toHaveLength(10)
-      expect(new Set(points.map((point) => `${point.x}:${point.y}`)).size).toBe(10)
+      expect(points).toHaveLength(12)
+      expect(new Set(points.map((point) => `${point.x}:${point.y}`)).size).toBe(12)
       for (const point of points) {
         expect(point.x).toBeGreaterThan(PASTURE_FLOOR.left)
         expect(point.x).toBeLessThan(PASTURE_FLOOR.right)
         expect(point.y).toBeLessThan(540)
       }
     }
-    expect(new Set(MACHINE_ANCHORS.map((point) => `${point.x}:${point.y}`)).size).toBe(6)
+    expect(new Set(MACHINE_ANCHORS.map((point) => `${point.x}:${point.y}`)).size).toBe(8)
   })
 })

@@ -51,7 +51,7 @@ const plotTooltip = (
   const heading = `Plot #${plot.index + 1} · ${SOIL_CATALOG[plot.soil].name}`
   if (!plot.unlocked) {
     const spec = getExpansionSpec(plot.index)!
-    return `Locked Plot #${plot.index + 1}\nLv.${spec.unlockLevel} · ${spec.cost} coins OR ${spec.voucherCost} Vouchers`
+    return `Locked Plot #${plot.index + 1}\nLv.${spec.unlockLevel} · ${spec.cost} coins`
   }
   if (plot.withered) return `${heading}\nWithered stubble · Click to plow (+3 XP)`
   if (!plot.cropId) {

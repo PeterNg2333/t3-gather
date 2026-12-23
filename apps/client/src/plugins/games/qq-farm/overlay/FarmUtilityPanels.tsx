@@ -1,7 +1,5 @@
 import { useFarmLocale } from './locale.context.ts'
 import { BookOpen, GraduationCap, House, LandPlot, Landmark, LogOut, Users } from 'lucide-react'
-import { projectT3VoucherProgress } from '@/plugins/games/qq-farm/model/t3-time.helper.ts'
-import { T3_TIME_CONFIG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import { FarmModal } from './FarmModal.tsx'
 import { FarmDailyModal } from './FarmDailyModal.tsx'
@@ -121,39 +119,6 @@ const FarmSettings = ({ runtime, overlay }: FarmPanelProps) => {
   )
 }
 
-const FarmRewards = ({ overlay }: FarmPanelProps) => {
-  const { panel, snapshot, myFarm, now, close, dispatch } = overlay
-  const { t } = useFarmLocale()
-  const reward = myFarm ? projectT3VoucherProgress(myFarm.t3Time, now) : null
-  return (
-    <>
-      {panel.name === 'rewards' && (
-        <FarmModal title={t('rewards')} onClose={close}>
-          <p>{t('rewardsHint', { n: T3_TIME_CONFIG.vouchersPerHour })}</p>
-          <progress
-            className="farm-progress"
-            value={reward?.progressRatio ?? 0}
-            max={1}
-            aria-label={t('rewards')}
-          />
-          <p>{t('nextVoucher', { n: Math.round((reward?.progressRatio ?? 0) * 100) })}</p>
-          <p className="farm-muted">{t('dailyRemaining', { n: reward?.dailyRemaining ?? 0 })}</p>
-          <div className="farm-actions">
-            <button
-              className="farm-button voucher full"
-              type="button"
-              disabled={snapshot.busy}
-              onClick={() => dispatch({ type: 'claim-t3-vouchers' })}
-            >
-              {t('claim')}
-            </button>
-          </div>
-        </FarmModal>
-      )}{' '}
-    </>
-  )
-}
-
 const FarmUtilityPanels = (props: FarmPanelProps) => (
   <>
     {props.overlay.panel.name === 'daily' && <FarmDailyModal overlay={props.overlay} />}
@@ -171,7 +136,6 @@ const FarmUtilityPanels = (props: FarmPanelProps) => (
     )}
     <FarmClearConfirmation {...props} />
     <FarmSettings {...props} />
-    <FarmRewards {...props} />
   </>
 )
 

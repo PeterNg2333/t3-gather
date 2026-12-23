@@ -24,9 +24,9 @@ describe('Farm market transaction confirmation', () => {
   test('rejects missing and nonfinite offer values instead of allowing free purchases', () => {
     expect(marketPurchaseLimit(undefined, 999)).toBe(0)
     for (const invalid of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
-      expect(
-        marketPurchaseLimit({ currency: 'vouchers', unitPrice: invalid, balance: 50 }, 999),
-      ).toBe(0)
+      expect(marketPurchaseLimit({ currency: 'coins', unitPrice: invalid, balance: 50 }, 999)).toBe(
+        0,
+      )
     expect(
       marketPurchaseLimit({ currency: 'coins', unitPrice: 10, balance: Number.NaN }, 999),
     ).toBe(0)

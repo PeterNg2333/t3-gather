@@ -15,7 +15,7 @@ interface FarmSoilModalProps {
 interface SoilPurchaseProps {
   myFarm: PlayerFarm | undefined
   blocked: boolean
-  dispatch(currency: 'coins' | 'vouchers'): void
+  dispatch(): void
 }
 const SoilCoinPurchase = ({
   myFarm,
@@ -28,25 +28,9 @@ const SoilCoinPurchase = ({
     type="button"
     className="farm-button"
     disabled={blocked || (myFarm?.level ?? 1) < level || (myFarm?.coins ?? 0) < cost}
-    onClick={() => dispatch('coins')}
+    onClick={dispatch}
   >
     {cost} 🪙
-  </button>
-)
-
-const SoilVoucherPurchase = ({
-  myFarm,
-  blocked,
-  voucherCost,
-  dispatch,
-}: SoilPurchaseProps & { voucherCost: number | undefined }) => (
-  <button
-    type="button"
-    className="farm-button voucher"
-    disabled={blocked || (myFarm?.vouchers ?? 0) < (voucherCost ?? 0)}
-    onClick={() => dispatch('vouchers')}
-  >
-    {voucherCost} 🎟
   </button>
 )
 
@@ -69,14 +53,14 @@ const SoilDetails = ({
   onDispatch,
 }: Pick<FarmSoilModalProps, 'myFarm' | 'busy' | 'onDispatch'> & { plot: PlotState }) => {
   const { locale, t } = useFarmLocale()
-  const { expansion, tier, upgrade, cost, voucherCost, level } = soilOffer(plot)
+  const { expansion, tier, upgrade, cost, level } = soilOffer(plot)
   const occupied = plot.unlocked && (plot.cropId || plot.withered)
   const blocked = busy || !!occupied
-  const dispatch = (currency: 'coins' | 'vouchers'): void =>
+  const dispatch = (): void =>
     onDispatch({
       type: plot.unlocked ? 'upgrade-soil' : 'expand-plot',
       plotIndex: plot.index,
-      currency,
+      currency: 'coins',
     })
   return (
     <div className="farm-item-detail">
@@ -99,12 +83,6 @@ const SoilDetails = ({
               blocked={blocked}
               level={level}
               cost={cost}
-              dispatch={dispatch}
-            />
-            <SoilVoucherPurchase
-              myFarm={myFarm}
-              blocked={blocked}
-              voucherCost={voucherCost}
               dispatch={dispatch}
             />
           </div>

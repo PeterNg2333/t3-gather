@@ -12,6 +12,12 @@ const FISH_IDS = [
   'discus',
   'catfish',
   'clownfish',
+  'seahorse',
+  'manta',
+  'king-crab',
+  'crystal-jelly',
+  'sailfish',
+  'whale-shark',
 ] as const satisfies readonly FishId[]
 type FishCategory = 'freshwater' | 'ornamental' | 'coastal'
 interface FishSpec {
@@ -63,6 +69,12 @@ const POND_CATALOG: Readonly<Record<FishId, FishSpec>> = {
   discus: fishSpec('discus', 'Blue Discus', 'ornamental', 9, 5, 19),
   catfish: fishSpec('catfish', 'Spotted Catfish', 'freshwater', 6, 3, 12),
   clownfish: fishSpec('clownfish', 'Clownfish', 'coastal', 11, 6, 22),
+  seahorse: fishSpec('seahorse', 'Golden Seahorse', 'ornamental', 36, 16, 68),
+  manta: fishSpec('manta', 'Manta Ray', 'coastal', 48, 18, 84),
+  'king-crab': fishSpec('king-crab', 'Emperor King Crab', 'coastal', 62, 20, 102),
+  'crystal-jelly': fishSpec('crystal-jelly', 'Crystal Jellyfish', 'ornamental', 75, 20, 122),
+  sailfish: fishSpec('sailfish', 'Sapphire Sailfish', 'coastal', 88, 22, 144),
+  'whale-shark': fishSpec('whale-shark', 'Starry Whale Shark', 'coastal', 100, 24, 170),
 }
 const legacyMinutes: Partial<Record<FishId, number>> = {
   carp: 10,
@@ -80,7 +92,10 @@ const POND_UPGRADES = [
   { level: 1, cost: 0, slots: 2 },
   { level: 5, cost: 4500, slots: 4 },
   { level: 12, cost: 18000, slots: 6 },
+  { level: 32, cost: 45000, slots: 8 },
+  { level: 58, cost: 110000, slots: 10 },
+  { level: 85, cost: 240000, slots: 12 },
 ] as const
-const POND_LIMITS = { slots: 6, stealQuantity: 1, reserveRatio: 0.5 } as const
+const POND_LIMITS = { slots: 12, stealQuantity: 1, reserveRatio: 0.5 } as const
 export { FISH_IDS, POND_CATALOG, POND_UPGRADES, POND_LIMITS, fishGrowMs }
 export type { FishSpec, FishCategory }

@@ -138,13 +138,8 @@ describe('localized farm feedback', () => {
 
   test.each([
     ['Need 12 coins before planting', '需要 12 金幣。'],
-    ['Need 3 T3 Vouchers', '需要 3 張 T3 禮券。'],
-    ['Soil requires Farm Lv.9', '需要農場等級 9，或使用 T3 禮券提早解鎖。'],
+    ['Soil requires Farm Lv.9', '需要農場等級 9。'],
     ['Expand plot #7 first before planting', '請先解鎖田地 7。'],
-    ['Next T3 Voucher ready soon', '繼續使用已連結的 T3，即可累積下一張禮券。'],
-    ['Daily T3 Voucher cap reached', '今天的 T3 禮券已達上限。'],
-    ['Claimed +3 T3 Vouchers', '已獲得 3 張 T3 禮券！'],
-    ['Claimed +voucher', '已獲得  張 T3 禮券！'],
     ['Buy Dog Food first', '狗糧不足，請到市集購買。'],
     ['Too many weeds here', '這塊田地目前不能再進行此惡作劇。'],
   ])('localizes patterned status: %s', (message, expected) => {

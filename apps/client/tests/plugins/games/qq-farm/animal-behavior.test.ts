@@ -45,5 +45,5 @@ test('action pose mapping and species feeding reflect actual generated poses', (
   expect(animalActionPose('look')).toBe(3)
   expect(animalRestBehavior('cow', Number.NaN)).toBe('graze')
   expect(animalRestBehavior('cow', Number.POSITIVE_INFINITY)).toBe('graze')
-  expect(new Set(Object.values(ANIMAL_ACTION_SHEETS)).size).toBe(18)
+  expect(new Set(Object.values(ANIMAL_ACTION_SHEETS)).size).toBe(24)
 })

@@ -16,6 +16,12 @@ import squirrel from '../assets/actor-squirrel-actions.webp?url'
 import flamingo from '../assets/actor-flamingo-actions.webp?url'
 import horse from '../assets/actor-horse-actions.webp?url'
 import elephant from '../assets/actor-elephant-actions.webp?url'
+import fox from '../assets/actor-fox-actions.webp?url'
+import raccoon from '../assets/actor-raccoon-actions.webp?url'
+import crane from '../assets/actor-crane-actions.webp?url'
+import panda from '../assets/actor-panda-actions.webp?url'
+import giraffe from '../assets/actor-giraffe-actions.webp?url'
+import unicorn from '../assets/actor-unicorn-actions.webp?url'
 import type { AnimalId } from '../model/types.ts'
 
 const ANIMAL_ACTION_SHEETS: Readonly<Record<AnimalId, string>> = {
@@ -37,6 +43,12 @@ const ANIMAL_ACTION_SHEETS: Readonly<Record<AnimalId, string>> = {
   flamingo,
   horse,
   elephant,
+  fox,
+  raccoon,
+  crane,
+  panda,
+  giraffe,
+  unicorn,
 }
 
 export { ANIMAL_ACTION_SHEETS }

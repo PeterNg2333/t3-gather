@@ -1,20 +1,26 @@
 import * as z from 'zod/mini'
 import { CROP_IDS } from './crops.catalog.ts'
 import { DECORATION_IDS } from './decorations.catalog.ts'
+// @bypass maintainable/save-limit-tracks-balance -- animal species enclosure, maxCycles, and legacy/v2 cycle times are validated alongside migrateStoredFarmPart clamping
 import {
   ANIMAL_BALANCE_V2,
   ANIMAL_CATALOG,
   ANIMAL_IDS,
   BYPRODUCT_IDS,
-  ENCLOSURE_UPGRADES,
-  FODDER_SCALE,
-  FODDER_UNIT,
   LEGACY_ANIMAL_TIMES,
-  PASTURE_LIMITS,
 } from './pasture.catalog.ts'
 import { FISH_IDS } from './pond.catalog.ts'
 import {
+  ENCLOSURE_SLOTS_BY_LEVEL,
+  FODDER_SCALE_STORED,
+  FODDER_UNIT_STORED,
   HOUR_MS,
+  MAX_ANIMALS,
+  MAX_DECORATIONS,
+  MAX_ENCLOSURE_LEVEL,
+  MAX_MACHINES,
+  MAX_POND_LEVEL,
+  MAX_POND_SLOTS,
   MAX_STORED_FED_MS,
   bitmaskInt,
   nonNegInt,
@@ -61,13 +67,13 @@ const isValidAnimalSlot = (value: z.infer<typeof AnimalSlotFieldsSchema>): boole
 const AnimalSlotSchema = AnimalSlotFieldsSchema.check(z.refine(isValidAnimalSlot))
 
 const MachineSlotSchema = z.object({
-  slot: nonNegInt(5),
+  slot: nonNegInt(MAX_MACHINES - 1),
   recipeId: z.enum(RECIPE_IDS),
   readyAt: timestampInt,
 })
 
 const PondFishSlotSchema = z.object({
-  slot: nonNegInt(5),
+  slot: nonNegInt(MAX_POND_SLOTS - 1),
   fishId: z.enum(FISH_IDS),
   placedAt: timestampInt,
   timingVersion: z.optional(z.literal(2)),
@@ -100,7 +106,7 @@ const LEGACY_PRODUCTION_SHAPE = {
   milkReadyAt: timestampInt,
   milk: stockInt,
   catPettedAt: timestampInt,
-  workshop: nonNegInt(6),
+  workshop: nonNegInt(MAX_MACHINES),
   job: z.nullable(
     z.object({ recipeId: z.enum(['cream', 'jam', 'bouquet']), readyAt: timestampInt }),
   ),
@@ -120,31 +126,31 @@ const LEGACY_PRODUCTION_SHAPE = {
   casts: nonNegInt(1_000_000),
   nextFishingAt: timestampInt,
   decorations: z.array(z.enum(DECORATION_IDS)).check(
-    z.maxLength(6),
+    z.maxLength(MAX_DECORATIONS),
     z.refine((values) => new Set(values).size === values.length),
   ),
 }
 
 const OVERHAUL_PRODUCTION_SHAPE = {
-  nestLevel: z.optional(nonNegInt(ENCLOSURE_UPGRADES.nest.length).check(z.gte(1))),
-  penLevel: z.optional(nonNegInt(ENCLOSURE_UPGRADES.pen.length).check(z.gte(1))),
+  nestLevel: z.optional(nonNegInt(MAX_ENCLOSURE_LEVEL).check(z.gte(1))),
+  penLevel: z.optional(nonNegInt(MAX_ENCLOSURE_LEVEL).check(z.gte(1))),
   fodder: z.optional(nonNegInt(1000)),
-  fodderUsed: z.optional(nonNegInt(FODDER_UNIT - 1)),
-  fodderScale: z.optional(z.literal(FODDER_SCALE)),
+  fodderUsed: z.optional(nonNegInt(FODDER_UNIT_STORED - 1)),
+  fodderScale: z.optional(z.literal(FODDER_SCALE_STORED)),
   troughUpdatedAt: z.optional(timestampInt),
   poop: z.optional(stockInt),
   poopClearedAt: z.optional(timestampInt),
   mosquitoClearedAt: z.optional(timestampInt),
-  animals: z.optional(z.array(AnimalSlotSchema).check(z.maxLength(PASTURE_LIMITS.animals))),
+  animals: z.optional(z.array(AnimalSlotSchema).check(z.maxLength(MAX_ANIMALS))),
   animalSeq: z.optional(timestampInt),
   byproducts: z.optional(z.partialRecord(z.enum(BYPRODUCT_IDS), stockInt)),
-  machines: z.optional(z.array(MachineSlotSchema).check(z.maxLength(6))),
+  machines: z.optional(z.array(MachineSlotSchema).check(z.maxLength(MAX_MACHINES))),
   orderGenerations: z.optional(z.array(nonNegInt(1_000_000)).check(z.length(3))),
   ordersDayKey: z.optional(timestampInt),
   ordersCompletedToday: z.optional(nonNegInt(10)),
   orderRefreshAt: z.optional(timestampInt),
-  pondLevel: z.optional(nonNegInt(3).check(z.gte(1))),
-  pondSlots: z.optional(z.array(PondFishSlotSchema).check(z.maxLength(6))),
+  pondLevel: z.optional(nonNegInt(MAX_POND_LEVEL).check(z.gte(1))),
+  pondSlots: z.optional(z.array(PondFishSlotSchema).check(z.maxLength(MAX_POND_SLOTS))),
   cropBook: z.optional(bitmaskInt(CROP_IDS.length)),
   animalBook: z.optional(bitmaskInt(ANIMAL_IDS.length)),
   recipeBook: z.optional(bitmaskInt(RECIPE_IDS.length)),
@@ -160,7 +166,10 @@ const FarmProductionFieldsSchema = z.object({
 
 const validFodderUse = (value: { fodder?: number; fodderUsed?: number; fodderScale?: number }) => {
   const used = value.fodderUsed ?? 0
-  const unit = value.fodderScale === FODDER_SCALE ? FODDER_UNIT : FODDER_UNIT / FODDER_SCALE
+  const unit =
+    value.fodderScale === FODDER_SCALE_STORED
+      ? FODDER_UNIT_STORED
+      : FODDER_UNIT_STORED / FODDER_SCALE_STORED
   return used < unit && (value.fodder !== 0 || used === 0)
 }
 
@@ -168,8 +177,8 @@ const isValidProduction = (value: z.infer<typeof FarmProductionFieldsSchema>): b
   const animals = value.animals ?? []
   const machines = value.machines ?? []
   const pond = value.pondSlots ?? []
-  const nestCapacity = ENCLOSURE_UPGRADES.nest[(value.nestLevel ?? 1) - 1]?.slots ?? 0
-  const penCapacity = ENCLOSURE_UPGRADES.pen[(value.penLevel ?? 1) - 1]?.slots ?? 0
+  const nestCapacity = ENCLOSURE_SLOTS_BY_LEVEL[(value.nestLevel ?? 1) - 1] ?? 0
+  const penCapacity = ENCLOSURE_SLOTS_BY_LEVEL[(value.penLevel ?? 1) - 1] ?? 0
   const validAnimals =
     new Set(animals.map((entry) => entry.id)).size === animals.length &&
     animals.filter((entry) => entry.enclosure === 'nest').length <= nestCapacity &&

@@ -101,8 +101,8 @@ const captureFarmScenes = async (
   await contextLayout(machine, farm)
   for (const [tab, count, label] of [
     [name('Items', '加工道具'), 4, 'items'],
-    [name('Seeds', '合成種子'), 3, 'seeds'],
-    [name('Goods', '加工成品'), 7, 'goods'],
+    [name('Seeds', '合成種子'), 5, 'seeds'],
+    [name('Goods', '加工成品'), 11, 'goods'],
   ] as const) {
     await machine.getByRole('button', { name: tab, exact: true }).click()
     await expect(machine.locator('.farm-recipe-choice')).toHaveCount(count)

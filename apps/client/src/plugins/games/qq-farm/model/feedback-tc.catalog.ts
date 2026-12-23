@@ -39,8 +39,8 @@ const ERROR_TC: Record<string, string> = {
   'Normal Fertilizer can only be used once per season. Use Fast Fertilizer for more!':
     '普通肥料每季只可使用一次，可以改用高速肥料。',
   'Buy Normal Fertilizer in the Market first.': '請先到市集購買普通肥料。',
-  'Buy Fast Fertilizer with T3 Vouchers in the Market first.': '請先到市集購買高速肥料。',
-  'Buy Instant Fertilizer with T3 Vouchers in the Market first.': '請先到市集購買立即成熟肥料。',
+  'Buy Fast Fertilizer in the Market first.': '請先到市集購買高速肥料。',
+  'Buy Instant Fertilizer in the Market first.': '請先到市集購買立即成熟肥料。',
   'Adopt a Guard Dog in the Market first.': '請先領養守衛犬。',
   'You already have a Guard Dog.': '你已經有守衛犬。',
   'You already own the Spotted Guard Dog.': '你已經有斑點犬。',
@@ -49,7 +49,7 @@ const ERROR_TC: Record<string, string> = {
   'No further land expansions available.': '所有田地已經解鎖。',
   'Expand this plot before upgrading its soil.': '先解鎖田地再升級土壤。',
   'Clear this plot before upgrading its soil.': '先清理田地再升級土壤。',
-  'This plot is already at maximum Gold Soil.': '這塊田地已經是最高級的金土地。',
+  'This plot is already at maximum Sapphire Soil.': '這塊田地已經是最高級的藍晶土地。',
   'Harvest your own crops instead of stealing.': '自己的作物可以直接收成。',
   'This crop is not ripe, already visited, or protected by owner reserve.':
     '作物未成熟、已經偷過，或受到保留收成保護。',
@@ -166,17 +166,14 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
   },
   { pattern: /^Invited (.*)!$/, format: (match) => `已邀請 ${match[1]}！` },
   {
-    pattern: /^Need (\d+) (coins|T3 Vouchers)/,
-    format: (match) => '需要 ' + match[1] + (match[2] === 'coins' ? ' 金幣。' : ' 張 T3 禮券。'),
+    pattern: /^Need (\d+) coins/,
+    format: (match) => '需要 ' + match[1] + ' 金幣。',
   },
   {
     pattern: /(?:requires Farm Lv\.|unlocks at Lv\.)(\d+)/,
-    format: (match) => '需要農場等級 ' + match[1] + '，或使用 T3 禮券提早解鎖。',
+    format: (match) => '需要農場等級 ' + match[1] + '。',
   },
   { pattern: /^Expand plot #(\d+) first/, format: (match) => '請先解鎖田地 ' + match[1] + '。' },
-  { pattern: /^Next T3 Voucher/, format: () => '繼續使用已連結的 T3，即可累積下一張禮券。' },
-  { pattern: /^Daily T3 Voucher/, format: () => '今天的 T3 禮券已達上限。' },
-  { pattern: /^Claimed \+\D*(\d*)/, format: (match) => '已獲得 ' + match[1] + ' 張 T3 禮券！' },
   { pattern: /^Buy Dog Food/, format: () => '狗糧不足，請到市集購買。' },
   { pattern: /prank|weeds|bugs/, format: () => '這塊田地目前不能再進行此惡作劇。' },
 ]

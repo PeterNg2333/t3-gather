@@ -41,7 +41,7 @@ const creditAsset = (farm: PlayerFarm, asset: BankAsset): void => {
     farm.coins += asset.amount
     return
   }
-  farm.seeds[asset.cropId] = addStock(farm.seeds[asset.cropId], asset.amount)
+  farm.seeds[asset.cropId] = addStock(farm.seeds[asset.cropId] ?? 0, asset.amount)
 }
 
 const assetSummary = (asset: BankAsset): string =>
