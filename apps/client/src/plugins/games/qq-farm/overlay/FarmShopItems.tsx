@@ -78,7 +78,6 @@ const FarmShopItems = ({
     <div className="farm-market-grid" data-market="tools">
       {SHOP_ITEM_IDS.map((id) => {
         const help = shopItemHelp(id, locale, t)
-        const offers = offersFor(id)
         const reason = reasonFor(id)
         return (
           <FarmMarketItem
@@ -86,9 +85,7 @@ const FarmShopItems = ({
             name={t(ITEM_KEYS[id])}
             imageUrl={FARM_ASSET_URLS[ITEM_ICONS[id]]}
             owned={myFarm?.items[SHOP_ITEM_STOCK[id]] ?? 0}
-            price={offers
-              .map((offer) => `${offer.unitPrice} ${offer.currency === 'coins' ? '🪙' : '🎟'}`)
-              .join(' / ')}
+            price={`${SHOP_ITEM_CATALOG[id].coinCost} 🪙`}
             details={<p>{help}</p>}
             disabled={!!reason}
             reason={reason}

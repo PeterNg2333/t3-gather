@@ -208,8 +208,12 @@ test('six machines craft all 21 recipes, persist countdowns and fulfil a hot ord
     await fixture.update((state) => {
       establishFarm(state)
       const stock = record(state.production)
-      for (const id of ['goldfish', 'discus', 'catfish', 'clownfish']) record(stock.fish)[id] = 100
-      for (const id of aquatics) record(stock.products)[id] = 100
+      for (const id of ['goldfish', 'discus', 'catfish', 'clownfish', 'seahorse', 'manta']) {
+        record(stock.fish)[id] = 100
+      }
+      for (const id of [...aquatics, 'seahorse-lantern', 'manta-platter']) {
+        record(stock.products)[id] = 100
+      }
     })
     const farm = page.getByRole('region', { name: 'Farm', exact: true })
     await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
