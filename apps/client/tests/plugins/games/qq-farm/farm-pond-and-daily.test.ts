@@ -1,9 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import { hasBit } from '@/plugins/games/qq-farm/model/bitmask.helper.ts'
+import { PLOT_GRID, GUARD_DOG_CATALOG } from '@/plugins/games/qq-farm/model/constants.ts'
+import {
+  LAND_EXPANSION_TABLE,
+  SOIL_CATALOG,
+  SOIL_TIER_ORDER,
+} from '@/plugins/games/qq-farm/model/land.catalog.ts'
 import { POND_CATALOG, FISH_IDS } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { CROP_CATALOG, CROP_IDS } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { computeReadyAt, evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
-import { GUARD_DOG_CATALOG } from '@/plugins/games/qq-farm/model/constants.ts'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
 import { WORKSHOP_RECIPES } from '@/plugins/games/qq-farm/model/workshop.catalog.ts'
 import {
@@ -190,15 +195,46 @@ describe('all crops and atomic batch farming', () => {
     room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
     expect(room.players.alice.plots[0].soil).toBe('gold')
     expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
-    for (const plot of room.players.alice.plots) plot.unlocked = true
+    for (const plot of room.players.alice.plots.slice(0, 21)) plot.unlocked = true
     for (const plot of room.players.alice.plots.slice(0, 12)) plot.soil = 'gold'
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
+    room.players.alice.plots[21].unlocked = true
     room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
     expect(room.players.alice.plots[0].soil).toBe('amethyst')
     expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
     for (const plot of room.players.alice.plots.slice(0, 12)) plot.soil = 'amethyst'
+    expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/required/)
+    for (const plot of room.players.alice.plots) plot.unlocked = true
     room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
     expect(room.players.alice.plots[0].soil).toBe('sapphire')
     expect(() => act(room, { type: 'upgrade-soil', plotIndex: 0 })).toThrow(/maximum Sapphire Soil/)
+  })
+  test('every soil tier and crop is unlockable at or before its listed unlock level', () => {
+    const maxPlotsUnlockableAt = (level: number) =>
+      PLOT_GRID.initialUnlockedPlots +
+      LAND_EXPANSION_TABLE.filter((entry) => entry.unlockLevel <= level).length
+    for (const tier of SOIL_TIER_ORDER) {
+      const spec = SOIL_CATALOG[tier]
+      expect(maxPlotsUnlockableAt(spec.unlockLevel)).toBeGreaterThanOrEqual(
+        spec.requiredUnlockedPlots,
+      )
+      if (spec.requiredMinSoil) {
+        expect(SOIL_CATALOG[spec.requiredMinSoil].unlockLevel).toBeLessThanOrEqual(spec.unlockLevel)
+      }
+    }
+    for (const cropId of CROP_IDS) {
+      const crop = CROP_CATALOG[cropId]
+      if (crop.minSoil !== 'ordinary') {
+        expect(SOIL_CATALOG[crop.minSoil].unlockLevel).toBeLessThanOrEqual(crop.unlockLevel)
+      }
+    }
+    let room = establishedRoom()
+    room.players.alice.level = SOIL_CATALOG.amethyst.unlockLevel
+    room.players.alice.coins = SOIL_CATALOG.amethyst.upgradeCost
+    for (const plot of room.players.alice.plots.slice(0, 22)) plot.unlocked = true
+    for (const plot of room.players.alice.plots.slice(0, 12)) plot.soil = 'gold'
+    room = act(room, { type: 'upgrade-soil', plotIndex: 0 })
+    expect(room.players.alice.plots[0].soil).toBe('amethyst')
   })
 })
 describe('guard dog penalties and decorations', () => {

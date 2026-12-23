@@ -552,7 +552,6 @@ const TC: Record<keyof typeof EN, string> = {
   marketConfirmBuy: '確認購買',
   marketConfirmSell: '確認出售',
   marketCancel: '取消',
-  marketCurrency: '付款貨幣',
   marketQuantity: '數量',
   marketTotal: '總額',
   marketBalance: '餘額',

@@ -554,7 +554,6 @@ const EN = {
   marketConfirmBuy: 'Confirm purchase',
   marketConfirmSell: 'Confirm sale',
   marketCancel: 'Cancel',
-  marketCurrency: 'Payment currency',
   marketQuantity: 'Quantity',
   marketTotal: 'Total',
   marketBalance: 'Balance',

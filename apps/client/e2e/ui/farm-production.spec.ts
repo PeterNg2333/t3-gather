@@ -6,7 +6,6 @@ import {
   record,
   objects,
   animalIds,
-  animalBookIds,
   fishIds,
 } from '#e2e/support/farm-fixture.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
@@ -20,9 +19,13 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
   await openFarm(page)
   const fixture = await farmFixture(request, 'Heidi')
   try {
-    await fixture.update(establishFarm)
+    await fixture.update((state) => {
+      establishFarm(state)
+      state.level = 100
+      state.coins = 5_000_000
+    })
     const farm = page.getByRole('region', { name: 'Farm', exact: true })
-    await expect(farm.getByLabel('Coins: 1000000', { exact: true })).toBeVisible()
+    await expect(farm.getByLabel('Coins: 5000000', { exact: true })).toBeVisible()
     await farm.getByRole('button', { name: 'Guard dog', exact: true }).click()
     const dog = farm.getByRole('dialog', { name: 'Guard dog', exact: true })
     for (const breed of ['shiba', 'spotted', 'husky']) {
@@ -48,7 +51,7 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
     await fixture.update((state) =>
       Object.assign(record(state.production), {
         cropBook: 2 ** 36 - 1,
-        animalBook: 2 ** animalBookIds.length - 1,
+        animalBook: 2 ** 24 - 1,
         recipeBook: 2 ** 33 - 1,
         fishBook: 2 ** 16 - 1,
       }),

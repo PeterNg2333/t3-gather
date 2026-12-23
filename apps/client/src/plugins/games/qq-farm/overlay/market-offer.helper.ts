@@ -24,7 +24,5 @@ const tradeIssue = (offer: MarketCurrencyOffer | undefined, limit: number): Farm
   return limit === 0 ? 'marketStockFull' : 'marketInvalidQuantity'
 }
 
-const currencySymbol = (): string => '🪙'
-
-export { marketPurchaseLimit, validTradeQuantity, tradeIssue, currencySymbol }
+export { marketPurchaseLimit, validTradeQuantity, tradeIssue }
 export type { MarketCurrencyOffer }

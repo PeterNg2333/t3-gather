@@ -1,7 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { CurrencyKind } from '../model/types.ts'
 import {
-  currencySymbol,
   marketPurchaseLimit,
   tradeIssue,
   validTradeQuantity,
@@ -70,33 +69,6 @@ const FarmTradeQuantity = ({
   )
 }
 
-const FarmTradeCurrencies = ({
-  offers,
-  selected,
-  onSelect,
-}: {
-  offers: readonly MarketCurrencyOffer[]
-  selected: CurrencyKind | undefined
-  onSelect(currency: CurrencyKind): void
-}) => {
-  const { t } = useFarmLocale()
-  if (offers.length < 2) return null
-  return (
-    <div className="farm-tabs" role="group" aria-label={t('marketCurrency')}>
-      {offers.map((entry) => (
-        <button
-          key={entry.currency}
-          type="button"
-          aria-pressed={entry.currency === selected}
-          onClick={() => onSelect(entry.currency)}
-        >
-          {currencySymbol()} {entry.unitPrice}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 const FarmTradeSummary = ({
   offer,
   total,
@@ -109,7 +81,7 @@ const FarmTradeSummary = ({
   issue: string
 }) => {
   const { t } = useFarmLocale()
-  const symbol = currencySymbol()
+  const symbol = '🪙'
   return (
     <>
       <p className="farm-trade-total" aria-live="polite">
@@ -147,9 +119,8 @@ const FarmPurchaseConfirm = ({
   const { t } = useFarmLocale()
   const selling = kind === 'sell'
   const [quantity, setQuantity] = useState(selling ? Math.max(1, quantityLimit) : 1)
-  const [currency, setCurrency] = useState<CurrencyKind>(offers[0]?.currency ?? 'coins')
   const titleId = useId()
-  const offer = offers.find((entry) => entry.currency === currency) ?? offers[0]
+  const offer = offers[0]
   const amount = fixedQuantity ?? quantity
   const limit = selling ? quantityLimit : marketPurchaseLimit(offer, quantityLimit)
   const valid = validTradeQuantity(amount, limit)
@@ -177,7 +148,6 @@ const FarmPurchaseConfirm = ({
         limit={limit}
         onChange={setQuantity}
       />
-      <FarmTradeCurrencies offers={offers} selected={offer?.currency} onSelect={setCurrency} />
       <FarmTradeSummary offer={offer} total={total} selling={selling} issue={issue} />
       <div className="farm-actions">
         <button

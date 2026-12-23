@@ -24,7 +24,7 @@ const FarmDecorations = ({ overlay }: { overlay: FarmOverlayModel }) => {
               <img src={FARM_ASSET_URLS[`decoration-${id}`]} alt="" />
               <strong>{t(id)}</strong>
               <small>{t('levelCost', { level: spec.level, n: spec.cost })}</small>
-              <small>{t('decorationBonus', { n: spec.harvestXpBonus * 100 })}</small>
+              <small>{t('decorationBonus', { n: Math.round(spec.harvestXpBonus * 100) })}</small>
               {overlay.own && (
                 <button
                   type="button"

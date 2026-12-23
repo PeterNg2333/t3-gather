@@ -578,4 +578,43 @@ describe('Farm Bank: teammate transfers, escrow offers, sync & UI', () => {
     )
     expect(visitingBuildings.text).not.toContain('Bank')
   })
+
+  test('transfers and accepts offers for new Lv.100 seeds into pre-Lv.100 teammate saves', () => {
+    let state = seedRoomWithPlayers(alice, bob)
+    state.players.alice.coins = 50_000
+    state.players.alice.seeds.jasmine = 10
+    state.players.alice.seeds.peony = 10
+    state.players.bob.coins = 50_000
+    Reflect.deleteProperty(state.players.bob.seeds, 'jasmine')
+    Reflect.deleteProperty(state.players.bob.seeds, 'peony')
+
+    state = changeFarm(
+      state,
+      {
+        type: 'bank-transfer',
+        ownerId: bob.uid,
+        asset: { kind: 'seed', cropId: 'jasmine', amount: 4 },
+      },
+      { player: alice, now: BASE_TIME },
+    )
+    expect(state.players.bob.seeds.jasmine).toBe(4)
+
+    state = changeFarm(
+      state,
+      {
+        type: 'bank-create-offer',
+        give: { kind: 'coins', amount: 500 },
+        want: { kind: 'seed', cropId: 'peony', amount: 3 },
+      },
+      { player: bob, now: BASE_TIME + 1_000 },
+    )
+    const offerId = state.players.bob.bank!.offers[0]!.id
+    state = changeFarm(
+      state,
+      { type: 'bank-accept-offer', ownerId: bob.uid, offerId },
+      { player: alice, now: BASE_TIME + 2_000 },
+    )
+    expect(state.players.bob.seeds.peony).toBe(3)
+    expect(state.players.alice.seeds.peony).toBe(7)
+  })
 })

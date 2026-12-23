@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { describe, expect, test } from 'vitest'
 import { ANIMAL_CATALOG, ANIMAL_IDS } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
+import { DECORATION_IDS } from '@/plugins/games/qq-farm/model/decorations.catalog.ts'
 import { FISH_IDS, POND_CATALOG } from '@/plugins/games/qq-farm/model/pond.catalog.ts'
 import { RECIPE_IDS, WORKSHOP_RECIPES } from '@/plugins/games/qq-farm/model/workshop.catalog.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
@@ -342,9 +343,31 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
   })
 
   test('ten decorations and eight guard-dog breeds use their own generated illustrations', () => {
-    const overlay = overlayFor(populatedRoom())
+    const room = populatedRoom()
+    room.players.alice.production!.decorations = [...DECORATION_IDS]
+    const overlay = overlayFor(room)
     const decorations = renderFarm('tc', createElement(FarmDecorations, { overlay })).html
     expect(decorations.match(/data-decoration=/g) ?? []).toHaveLength(10)
+    expect(decorations).toContain('收成經驗增加 7%')
+    expect(decorations).not.toMatch(/\.\d+%/)
+    const buildings = renderFarm(
+      'en',
+      createElement(FarmBuildings, {
+        farm: overlay.myFarm,
+        own: true,
+        now: BASE_TIME,
+        onMarket: overlay.close,
+        onBarn: overlay.close,
+        onDog: overlay.close,
+        onPasture: overlay.close,
+        onWorkshop: overlay.close,
+        onPond: overlay.close,
+        onDecorations: overlay.close,
+        onDispatch: overlay.dispatch,
+      }),
+    ).html
+    expect(buildings).toContain('+7% harvest experience')
+    expect(buildings).not.toMatch(/\+\d+\.\d+%/)
     const dogs = renderFarm(
       'tc',
       createElement(FarmDogModal, {

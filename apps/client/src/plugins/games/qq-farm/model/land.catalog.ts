@@ -65,7 +65,7 @@ const BASE_SOIL_SPECS: Readonly<Record<SoilTier, SoilTierSpec>> = {
   },
   amethyst: {
     tier: 'amethyst',
-    requiredUnlockedPlots: 24,
+    requiredUnlockedPlots: 22,
     requiredMinSoil: 'gold',
     requiredMinSoilPlots: 12,
     name: 'Amethyst Soil',
