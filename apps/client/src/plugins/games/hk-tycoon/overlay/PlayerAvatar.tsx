@@ -1,45 +1,41 @@
-import type { AvatarArt } from '@/kernel/sdk.ts'
-import { PIECE_ASSET_URLS } from '../assets.manifest.ts'
-import type { PieceId } from '../model/game.dto.ts'
-import { useAvatarCanvas } from './tycoon-overlay.hooks.ts'
+import type { Teammate } from '@/kernel/sdk.ts'
+import type { PlayerState } from '../model/game.dto.ts'
+import type { HkTycoonRuntime } from '../model/sync.dto.ts'
+import {
+  resolveLiveAppearance,
+  useAvatarCanvas,
+  usePlayerPortraitArt,
+} from './tycoon-overlay.hooks.ts'
 
 interface PlayerAvatarProps {
-  readonly art: AvatarArt | null
-  readonly piece: PieceId
-  readonly color: string
-  readonly name: string
-  readonly size?: 'md' | 'lg'
+  readonly runtime: HkTycoonRuntime
+  readonly teammates: readonly Teammate[]
+  readonly player: Pick<PlayerState, 'uid' | 'name' | 'isBot' | 'avatar' | 'color'>
+  readonly size?: 'sm' | 'md' | 'lg'
 }
 
-const PlayerAvatar = ({ art, piece, color, name, size = 'md' }: PlayerAvatarProps) => {
+const PlayerAvatar = ({ runtime, teammates, player, size = 'md' }: PlayerAvatarProps) => {
+  const { avatar, appearanceRef } = resolveLiveAppearance(runtime, teammates, player)
+  const art = usePlayerPortraitArt(runtime, avatar, appearanceRef)
   const canvasRef = useAvatarCanvas(art)
-  const pxSize = size === 'lg' ? 34 : 30
-  const fallbackUrl = piece !== 'avatar' ? PIECE_ASSET_URLS[piece] : null
-
-  const renderContent = () => {
-    if (art?.url) {
-      return (
-        <canvas
-          ref={canvasRef}
-          width={pxSize}
-          height={pxSize}
-          className={`hkt-avatar-img ${art.pixel ? 'pixel' : ''}`}
-        />
-      )
-    }
-    if (fallbackUrl) {
-      return <img src={fallbackUrl} alt={name} className="hkt-avatar-img" />
-    }
-    return <span>{name.slice(0, 1).toUpperCase()}</span>
-  }
+  const sizeClass = size === 'md' ? '' : size
 
   return (
     <span
-      className={`hkt-avatar-circle ${size === 'lg' ? 'lg' : ''}`}
-      style={{ borderColor: color }}
-      title={name}
+      className={`hkt-avatar-frame ${sizeClass}`}
+      style={{ borderColor: player.color }}
+      title={player.name}
     >
-      {renderContent()}
+      {art?.url ? (
+        <canvas
+          ref={canvasRef}
+          width={64}
+          height={64}
+          className={`hkt-avatar-img ${art.pixel ? 'pixel' : ''}`}
+        />
+      ) : (
+        <span className="hkt-avatar-initial">{player.name.slice(0, 1).toUpperCase()}</span>
+      )}
     </span>
   )
 }

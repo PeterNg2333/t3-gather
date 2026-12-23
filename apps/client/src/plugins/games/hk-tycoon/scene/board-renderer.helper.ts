@@ -1,60 +1,39 @@
 import type Phaser from 'phaser'
-import { BOARD_TILES, GROUP_COLORS, type BoardTileSpec } from '../model/board.catalog.ts'
-import { HOTEL_LEVEL } from '../model/constants.ts'
+import { BOARD_TILES, type BoardTileSpec } from '../model/board.catalog.ts'
+import { FREE_PARKING_TILE_ID, HOTEL_LEVEL } from '../model/constants.ts'
+import { canBuildOnTile, hasFullGroup } from '../model/economy.helper.ts'
 import type { GameState } from '../model/game.dto.ts'
-import { tileName, type HkTycoonLocale } from '../model/locale.helper.ts'
+import { formatCash, tileName, type HkTycoonLocale } from '../model/locale.helper.ts'
+import { activePlayerOf } from '../model/turn.reducer.ts'
+import { DECK_POSITIONS, TILE_GEOMETRIES, type TileGeometry } from './board-layout.helper.ts'
+import { BOARD_PALETTE, BOARD_TEXT_COLORS, SPECIAL_BADGES } from './board-theme.catalog.ts'
 import {
-  BOARD_METRICS,
-  INNER_BOARD,
-  TILE_GEOMETRIES,
-  type TileGeometry,
-} from './board-layout.helper.ts'
-
-const parseHexColor = (hex: string): number => Number.parseInt(hex.replace('#', ''), 16)
-
-const TILE_FILLS: Readonly<Record<string, number>> = {
-  go: 0xe8faee,
-  jail: 0xfef0e0,
-  'free-parking': 0xfef9da,
-  'go-to-jail': 0xfee8e8,
-  default: 0xf2f9f4,
-}
-
-const SPECIAL_BADGES: Readonly<Record<string, { readonly sym: string; readonly color: string }>> = {
-  chance: { sym: '?', color: '#ea580c' },
-  chest: { sym: 'T3', color: '#2563eb' },
-  railroad: { sym: 'MTR', color: '#0f766e' },
-  utility: { sym: 'PWR', color: '#6366f1' },
-  tax: { sym: 'TAX', color: '#475569' },
-}
+  badgePosition,
+  deluxeTextureFor,
+  drawBoardFrame,
+  drawTileBase,
+  labelWrapWidth,
+  ownerRibbonRect,
+  parseHexColor,
+  tileCenterX,
+  tileNameColor,
+  tileNameY,
+  tilePriceY,
+} from './board-tile.helper.ts'
 
 interface TileTextRefs {
   readonly nameText: Phaser.GameObjects.Text
   readonly subText: Phaser.GameObjects.Text | null
 }
 
-const labelWrapWidth = (geo: TileGeometry): number => {
-  if (geo.edge === 'corner') return geo.w - 8
-  if (geo.edge === 'left' || geo.edge === 'right') return geo.w - 20
-  return geo.w - 4
-}
-
-const priceLabelY = (geo: TileGeometry): number => {
-  if (geo.edge === 'bottom') return geo.y + geo.h - 11
-  if (geo.edge === 'top') return geo.y + 42
-  return geo.cy + 14
-}
-
-const deluxeTextureFor = (tileId: number, houses: number): string => {
-  if (houses < HOTEL_LEVEL) return 'hk:house'
-  return tileId === 37 ? 'hk:t3hq' : 'hk:hotel'
-}
-
 class BoardRenderer {
   private readonly baseGraphics: Phaser.GameObjects.Graphics
   private readonly dynamicGraphics: Phaser.GameObjects.Graphics
+  private readonly hoverGraphics: Phaser.GameObjects.Graphics
+  private readonly badgeLayer: Phaser.GameObjects.Container
   private readonly buildingLayer: Phaser.GameObjects.Container
   private readonly labels: TileTextRefs[] = []
+  private potText: Phaser.GameObjects.Text | null = null
   private hoveredTileId: number | null = null
 
   constructor(
@@ -63,37 +42,35 @@ class BoardRenderer {
   ) {
     this.baseGraphics = scene.add.graphics().setDepth(2)
     this.dynamicGraphics = scene.add.graphics().setDepth(8)
+    this.hoverGraphics = scene.add.graphics().setDepth(9)
+    this.badgeLayer = scene.add.container(0, 0).setDepth(10)
     this.buildingLayer = scene.add.container(0, 0).setDepth(12)
   }
 
   buildStaticBoard(locale: HkTycoonLocale): void {
-    const { originX: ox, originY: oy, boardSize: b } = BOARD_METRICS
     const g = this.baseGraphics
     g.clear()
-    g.fillStyle(0x000000, 0.38)
-    g.fillRoundedRect(ox - 6, oy + 6, b + 16, b + 16, 14)
-    g.fillStyle(0x18312c, 1)
-    g.fillRoundedRect(ox - 8, oy - 8, b + 16, b + 16, 13)
-    g.lineStyle(2, 0x5e9e8a, 0.75)
-    g.strokeRoundedRect(ox - 8, oy - 8, b + 16, b + 16, 13)
-    g.fillStyle(0xd4eee0, 1)
-    g.fillRect(ox, oy, b, b)
-    g.lineStyle(2, 0x1e3830, 1)
-    g.strokeRect(INNER_BOARD.x, INNER_BOARD.y, INNER_BOARD.w, INNER_BOARD.h)
+    drawBoardFrame(g)
 
-    this.drawDeckCard(INNER_BOARD.x + 68, INNER_BOARD.y + 58, -0.62, 0x2563eb, 'T3')
-    this.drawDeckCard(
-      INNER_BOARD.x + INNER_BOARD.w - 68,
-      INNER_BOARD.y + INNER_BOARD.h - 58,
-      -0.62,
-      0xea580c,
+    this.drawDeckStack(
+      DECK_POSITIONS.chest.x,
+      DECK_POSITIONS.chest.y,
+      DECK_POSITIONS.chest.angle,
+      BOARD_PALETTE.deckChest,
+      'T3',
+    )
+    this.drawDeckStack(
+      DECK_POSITIONS.chance.x,
+      DECK_POSITIONS.chance.y,
+      DECK_POSITIONS.chance.angle,
+      BOARD_PALETTE.deckChance,
       '?',
     )
 
     for (const tile of BOARD_TILES) {
       const geo = TILE_GEOMETRIES[tile.id]
       if (!geo) continue
-      this.drawTileBase(tile, geo)
+      drawTileBase(g, tile, geo)
       this.labels.push(this.createTileLabels(tile, geo, locale))
       this.createTileHitZone(tile.id, geo)
     }
@@ -102,51 +79,120 @@ class BoardRenderer {
   updateLocale(locale: HkTycoonLocale): void {
     for (const tile of BOARD_TILES) {
       const refs = this.labels[tile.id]
-      if (!refs) continue
-      refs.nameText.setText(tileName(locale, tile))
+      if (refs) refs.nameText.setText(tileName(locale, tile))
     }
   }
 
-  renderDynamic(state: GameState | null, selectedTileId: number | null): void {
+  renderDynamic(state: GameState | null, selectedTileId: number | null, myUid: string): void {
     const g = this.dynamicGraphics
     g.clear()
     this.buildingLayer.removeAll(true)
-    if (this.hoveredTileId !== null) {
-      const geo = TILE_GEOMETRIES[this.hoveredTileId]
-      if (geo) {
-        g.lineStyle(2, 0xfbbf24, 0.85)
-        g.strokeRect(geo.x + 1, geo.y + 1, geo.w - 2, geo.h - 2)
-      }
-    }
+    this.badgeLayer.removeAll(true)
+
     if (selectedTileId !== null) {
       const geo = TILE_GEOMETRIES[selectedTileId]
       if (geo) {
-        g.fillStyle(0xfef08a, 0.25)
+        g.fillStyle(BOARD_PALETTE.goldSoft, 0.28)
         g.fillRect(geo.x + 1, geo.y + 1, geo.w - 2, geo.h - 2)
-        g.lineStyle(2.5, 0xf59e0b, 1)
-        g.strokeRect(geo.x + 1, geo.y + 1, geo.w - 2, geo.h - 2)
+        g.lineStyle(3, BOARD_PALETTE.goldBright, 1)
+        g.strokeRect(geo.x + 1.5, geo.y + 1.5, geo.w - 3, geo.h - 3)
       }
     }
-    if (!state) return
+
+    if (!state) {
+      this.potText?.setText('')
+      return
+    }
+
+    this.renderActiveTileSpotlight(g, state)
+    this.renderOwnedTiles(g, state, myUid)
+    const showPot = state.settings.freeParkingPot && state.pot > 0
+    this.potText?.setText(showPot ? formatCash(state.pot) : '')
+  }
+
+  private renderHoverOutline(): void {
+    const g = this.hoverGraphics
+    g.clear()
+    if (this.hoveredTileId === null) return
+    const geo = TILE_GEOMETRIES[this.hoveredTileId]
+    if (!geo) return
+    g.lineStyle(2.5, BOARD_PALETTE.goldBright, 0.9)
+    g.strokeRect(geo.x + 2, geo.y + 2, geo.w - 4, geo.h - 4)
+  }
+
+  private renderActiveTileSpotlight(g: Phaser.GameObjects.Graphics, state: GameState): void {
+    if (state.status !== 'playing') return
+    const active = activePlayerOf(state)
+    if (!active || active.bankrupt) return
+    const geo = TILE_GEOMETRIES[active.pos]
+    if (!geo) return
+    g.fillStyle(BOARD_PALETTE.goldBright, 0.14)
+    g.fillRect(geo.x + 1, geo.y + 1, geo.w - 2, geo.h - 2)
+    g.lineStyle(2, BOARD_PALETTE.goldBright, 0.72)
+    g.strokeRect(geo.x + 2, geo.y + 2, geo.w - 4, geo.h - 4)
+  }
+
+  private renderOwnedTiles(g: Phaser.GameObjects.Graphics, state: GameState, myUid: string): void {
+    const active = state.status === 'playing' ? activePlayerOf(state) : null
+    const myTurn = Boolean(active && active.uid === myUid)
     for (const [key, own] of Object.entries(state.owned)) {
-      const tileId = Number(key)
-      const geo = TILE_GEOMETRIES[tileId]
-      const owner = state.players.find((player) => player.uid === own.ownerUid)
-      if (!geo || !owner) continue
-      const color = parseHexColor(owner.color)
-      g.lineStyle(2.5, color, own.mortgaged ? 0.45 : 0.95)
-      g.strokeRect(geo.x + 2, geo.y + 2, geo.w - 4, geo.h - 4)
-      if (own.mortgaged) {
-        g.fillStyle(0x0f172a, 0.22)
-        g.fillRect(geo.x + 2, geo.y + 2, geo.w - 4, geo.h - 4)
-      }
-      if (own.houses > 0 && geo.band) {
-        this.renderTileBuildings(tileId, geo, own.houses, owner.homeStyle)
-      }
+      this.renderSingleOwnedTile(g, state, Number(key), own, myUid, myTurn)
     }
   }
 
-  private drawDeckCard(
+  private renderSingleOwnedTile(
+    g: Phaser.GameObjects.Graphics,
+    state: GameState,
+    tileId: number,
+    own: { readonly ownerUid: string; readonly houses: number; readonly mortgaged: boolean },
+    myUid: string,
+    myTurn: boolean,
+  ): void {
+    const geo = TILE_GEOMETRIES[tileId]
+    const owner = state.players.find((player) => player.uid === own.ownerUid)
+    const tile = BOARD_TILES[tileId]
+    if (!geo || !owner || !tile) return
+    const color = parseHexColor(owner.color)
+    g.fillStyle(color, own.mortgaged ? 0.06 : 0.14)
+    g.fillRect(geo.x + 1, geo.y + 1, geo.w - 2, geo.h - 2)
+    const ribbon = ownerRibbonRect(geo)
+    if (ribbon) {
+      g.fillStyle(color, own.mortgaged ? 0.45 : 0.98)
+      g.fillRect(ribbon.x, ribbon.y, ribbon.w, ribbon.h)
+    }
+    if (tile.group && hasFullGroup(state, owner.uid, tile.group) && !own.mortgaged) {
+      g.lineStyle(2, BOARD_PALETTE.goldBright, 0.85)
+      g.strokeRect(geo.x + 2, geo.y + 2, geo.w - 4, geo.h - 4)
+    }
+    if (own.mortgaged) this.drawMortgageOverlay(g, geo)
+    if (myTurn && canBuildOnTile(state, myUid, tileId)) {
+      g.fillStyle(BOARD_PALETTE.buildReadyDot, 1)
+      g.fillRect(geo.x + geo.w - 14, geo.y + 4, 10, 10)
+      g.lineStyle(2, 0xffffff, 0.95)
+      g.strokeRect(geo.x + geo.w - 14, geo.y + 4, 10, 10)
+    }
+    if (own.houses > 0 && geo.band) {
+      this.renderTileBuildings(tileId, geo, own.houses, owner.homeStyle)
+    }
+  }
+
+  private drawMortgageOverlay(g: Phaser.GameObjects.Graphics, geo: TileGeometry): void {
+    g.fillStyle(BOARD_PALETTE.mortgagedOverlay, 0.34)
+    g.fillRect(geo.x + 1, geo.y + 1, geo.w - 2, geo.h - 2)
+    const mBadge = this.scene.add
+      .text(geo.cx, geo.cy, 'M', {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#fffdf7',
+        backgroundColor: 'rgba(31, 41, 55, 0.8)',
+        padding: { x: 4, y: 1 },
+      })
+      .setOrigin(0.5)
+    this.badgeLayer.add(mBadge)
+  }
+
+  private drawDeckStack(
     cx: number,
     cy: number,
     angleRad: number,
@@ -155,49 +201,27 @@ class BoardRenderer {
   ): void {
     const container = this.scene.add.container(cx, cy).setDepth(5).setRotation(angleRad)
     const cardG = this.scene.add.graphics()
-    cardG.fillStyle(0x000000, 0.22)
-    cardG.fillRoundedRect(-44, -27, 92, 60, 8)
-    cardG.fillStyle(fillHex, 0.95)
-    cardG.fillRoundedRect(-46, -30, 92, 60, 8)
-    cardG.lineStyle(2, 0xffffff, 0.85)
-    cardG.strokeRoundedRect(-46, -30, 92, 60, 8)
+    cardG.fillStyle(BOARD_PALETTE.pixelInk, 0.32)
+    cardG.fillRect(-43, -26, 92, 58)
+    cardG.fillStyle(BOARD_PALETTE.ivory, 0.85)
+    cardG.fillRect(-49, -32, 92, 58)
+    cardG.lineStyle(1.5, BOARD_PALETTE.pixelInk, 0.9)
+    cardG.strokeRect(-49, -32, 92, 58)
+    cardG.fillStyle(fillHex, 1)
+    cardG.fillRect(-46, -29, 92, 58)
+    cardG.lineStyle(2, BOARD_PALETTE.pixelInk, 1)
+    cardG.strokeRect(-46, -29, 92, 58)
+    cardG.lineStyle(1.5, BOARD_PALETTE.goldSoft, 0.95)
+    cardG.strokeRect(-42, -25, 84, 50)
     const text = this.scene.add
       .text(0, 0, symbol, {
-        fontFamily: 'system-ui, sans-serif',
-        fontSize: '22px',
+        fontFamily: 'Consolas, "Courier New", monospace',
+        fontSize: '23px',
         fontStyle: 'bold',
-        color: '#ffffff',
+        color: '#fffaf0',
       })
       .setOrigin(0.5)
     container.add([cardG, text])
-  }
-
-  private drawTileBase(tile: BoardTileSpec, geo: TileGeometry): void {
-    const g = this.baseGraphics
-    const fill = TILE_FILLS[tile.kind] ?? TILE_FILLS.default
-    g.fillStyle(fill, 1)
-    g.fillRect(geo.x, geo.y, geo.w, geo.h)
-    g.lineStyle(1.5, 0x243832, 1)
-    g.strokeRect(geo.x, geo.y, geo.w, geo.h)
-    if (tile.kind === 'property' && tile.group && geo.band) {
-      g.fillStyle(parseHexColor(GROUP_COLORS[tile.group]), 1)
-      g.fillRect(geo.band.x + 1, geo.band.y + 1, geo.band.w - 2, geo.band.h - 2)
-      g.lineStyle(1, 0x243832, 0.8)
-      g.strokeRect(geo.band.x + 1, geo.band.y + 1, geo.band.w - 2, geo.band.h - 2)
-    }
-    if (tile.kind === 'go') {
-      g.lineStyle(3, 0xdc2626, 1)
-      g.lineBetween(geo.x + geo.w - 14, geo.y + geo.h - 14, geo.x + 16, geo.y + geo.h - 14)
-      g.fillStyle(0xdc2626, 1)
-      g.fillTriangle(
-        geo.x + 10,
-        geo.y + geo.h - 14,
-        geo.x + 20,
-        geo.y + geo.h - 19,
-        geo.x + 20,
-        geo.y + geo.h - 9,
-      )
-    }
   }
 
   private createTileLabels(
@@ -205,77 +229,86 @@ class BoardRenderer {
     geo: TileGeometry,
     locale: HkTycoonLocale,
   ): TileTextRefs {
-    const label = tileName(locale, tile)
-    const tx = this.labelCenterX(tile, geo)
-    const ty = this.labelCenterY(tile, geo)
+    const tx = tileCenterX(tile, geo)
+    const ty = tileNameY(tile, geo)
     const isCorner = geo.edge === 'corner'
     const nameText = this.scene.add
-      .text(tx, ty, label, {
+      .text(tx, ty, tileName(locale, tile), {
         fontFamily: 'system-ui, "Microsoft JhengHei", sans-serif',
-        fontSize: isCorner ? '11px' : '9px',
+        fontSize: isCorner ? '12px' : '10px',
         fontStyle: 'bold',
-        color: tile.kind === 'go' ? '#dc2626' : '#0f172a',
+        color: tileNameColor(tile.kind),
         align: 'center',
-        wordWrap: { width: labelWrapWidth(geo) },
+        lineSpacing: -1,
+        wordWrap: { width: labelWrapWidth(tile, geo) },
       })
       .setOrigin(0.5)
       .setDepth(6)
 
-    let subText: Phaser.GameObjects.Text | null = null
-    const badge = SPECIAL_BADGES[tile.kind]
-    if (badge) {
-      this.scene.add
-        .text(geo.cx, geo.cy - 16, badge.sym, {
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: badge.sym.length === 1 ? '17px' : '10px',
-          fontStyle: 'bold',
-          color: badge.color,
-        })
-        .setOrigin(0.5)
-        .setDepth(6)
-    }
-    const priceVal = tile.price ?? tile.taxAmount
-    if (priceVal !== undefined) {
-      subText = this.scene.add
-        .text(tx, priceLabelY(geo), `$${priceVal}`, {
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: '8.5px',
-          fontStyle: 'bold',
-          color: '#475569',
-        })
-        .setOrigin(0.5)
-        .setDepth(6)
-    } else if (tile.kind === 'go') {
-      subText = this.scene.add
-        .text(geo.cx, geo.cy + 6, '+$200', {
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: '#15803d',
-        })
-        .setOrigin(0.5)
-        .setDepth(6)
-    }
+    this.createSpecialBadge(tile, geo)
+    const subText = this.createTileSubLabel(tile, geo, tx)
     return { nameText, subText }
   }
 
-  private labelCenterX(tile: BoardTileSpec, geo: TileGeometry): number {
-    if (tile.kind !== 'property') return geo.cx
-    const b = BOARD_METRICS.bandThickness
-    if (geo.edge === 'left') return geo.x + (geo.w - b) / 2
-    if (geo.edge === 'right') return geo.x + b + (geo.w - b) / 2
-    return geo.cx
+  private createTileSubLabel(
+    tile: BoardTileSpec,
+    geo: TileGeometry,
+    tx: number,
+  ): Phaser.GameObjects.Text | null {
+    const priceVal = tile.price ?? tile.taxAmount
+    if (priceVal !== undefined) {
+      return this.scene.add
+        .text(tx, tilePriceY(geo), `$${priceVal}`, {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '9.5px',
+          fontStyle: 'bold',
+          color: BOARD_TEXT_COLORS.muted,
+        })
+        .setOrigin(0.5)
+        .setDepth(6)
+    }
+    if (tile.kind === 'go') {
+      return this.scene.add
+        .text(geo.cx, geo.cy + 6, '+$200', {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: BOARD_TEXT_COLORS.goBonus,
+        })
+        .setOrigin(0.5)
+        .setDepth(6)
+    }
+    if (tile.id === FREE_PARKING_TILE_ID) {
+      this.potText = this.scene.add
+        .text(geo.cx, geo.cy + 16, '', {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: BOARD_TEXT_COLORS.pot,
+        })
+        .setOrigin(0.5)
+        .setDepth(6)
+    }
+    return null
   }
 
-  private labelCenterY(tile: BoardTileSpec, geo: TileGeometry): number {
-    if (tile.kind === 'go') return geo.cy - 14
-    if (geo.edge === 'corner') return geo.cy
-    if (tile.kind === 'property') {
-      if (geo.edge === 'bottom') return geo.y + 34
-      if (geo.edge === 'top') return geo.y + 22
-      return geo.cy - 6
+  private createSpecialBadge(tile: BoardTileSpec, geo: TileGeometry): void {
+    const pos = badgePosition(geo)
+    if (tile.kind === 'railroad' && this.scene.textures.exists('hk:mtr')) {
+      this.scene.add.image(pos.x, pos.y, 'hk:mtr').setDisplaySize(24, 20).setDepth(6)
+      return
     }
-    return geo.cy + 1
+    const badge = SPECIAL_BADGES[tile.kind]
+    if (!badge) return
+    this.scene.add
+      .text(pos.x, pos.y, badge.sym, {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: badge.sym.length === 1 ? '18px' : '9px',
+        fontStyle: 'bold',
+        color: badge.color,
+      })
+      .setOrigin(0.5)
+      .setDepth(6)
   }
 
   private createTileHitZone(tileId: number, geo: TileGeometry): void {
@@ -285,9 +318,13 @@ class BoardRenderer {
       .setDepth(15)
     zone.on('pointerover', () => {
       this.hoveredTileId = tileId
+      this.renderHoverOutline()
     })
     zone.on('pointerout', () => {
-      if (this.hoveredTileId === tileId) this.hoveredTileId = null
+      if (this.hoveredTileId === tileId) {
+        this.hoveredTileId = null
+        this.renderHoverOutline()
+      }
     })
     zone.on('pointerdown', () => this.onTileClick(tileId))
   }
@@ -302,10 +339,10 @@ class BoardRenderer {
     const textureKey = deluxeTextureFor(tileId, houses)
     const isHotel = houses >= HOTEL_LEVEL
     const count = isHotel ? 1 : Math.min(houses, 4)
-    const width = isHotel ? 20 : 14
-    const height = isHotel ? 26 : 18
+    const width = isHotel ? 24 : 16
+    const height = isHotel ? 30 : 21
     for (let i = 0; i < count; i += 1) {
-      const offset = (i - (count - 1) / 2) * 10
+      const offset = (i - (count - 1) / 2) * 12
       const sx = bx + (isHorizontal ? offset : 0)
       const sy = by + (isHorizontal ? 0 : offset) - 2
       this.buildingLayer.add(this.scene.add.image(sx, sy, textureKey).setDisplaySize(width, height))
@@ -320,21 +357,21 @@ class BoardRenderer {
   ): void {
     const g = this.scene.add.graphics()
     if (houses >= HOTEL_LEVEL) {
-      g.fillStyle(0xdc2626, 1)
-      g.lineStyle(1, 0x7f1d1d, 1)
-      g.fillRect(bx - 6, by - 4, 12, 8)
-      g.strokeRect(bx - 6, by - 4, 12, 8)
+      g.fillStyle(BOARD_PALETTE.hotelFill, 1)
+      g.lineStyle(1.2, BOARD_PALETTE.hotelStroke, 1)
+      g.fillRect(bx - 8, by - 5, 16, 10)
+      g.strokeRect(bx - 8, by - 5, 16, 10)
       this.buildingLayer.add(g)
       return
     }
     for (let i = 0; i < houses; i += 1) {
-      const offset = (i - (houses - 1) / 2) * 10
+      const offset = (i - (houses - 1) / 2) * 12
       const hx = bx + (isHorizontal ? offset : 0)
       const hy = by + (isHorizontal ? 0 : offset)
-      g.fillStyle(0x22c55e, 1)
-      g.lineStyle(1, 0x14532d, 1)
-      g.fillRect(hx - 3.5, hy - 3, 7, 6)
-      g.strokeRect(hx - 3.5, hy - 3, 7, 6)
+      g.fillStyle(BOARD_PALETTE.houseFill, 1)
+      g.lineStyle(1.2, BOARD_PALETTE.houseStroke, 1)
+      g.fillRect(hx - 4.5, hy - 3.5, 9, 7)
+      g.strokeRect(hx - 4.5, hy - 3.5, 9, 7)
     }
     this.buildingLayer.add(g)
   }

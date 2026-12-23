@@ -27,6 +27,18 @@ test('HK Tycoon enforces 2-player start, supports avatar/totem & home selection,
 
   await expect(lobby).toHaveCount(0)
 
+  const rollBtn = page.getByRole('button', { name: /Roll Dice/i })
+  await expect(rollBtn).toBeVisible()
+
+  await page.getByRole('button', { name: /Rules/i }).click()
+  const rulesDialog = page.getByRole('dialog', { name: 'Quick Rules', exact: true })
+  await expect(rulesDialog).toBeVisible()
+  await rulesDialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(rulesDialog).toHaveCount(0)
+
+  await rollBtn.click()
+  await expect(page.getByRole('button', { name: /Skip|End Turn|Roll Again/i })).toBeVisible()
+
   const opponentBtn = page.getByRole('button', { name: /T3 Bot/i })
   await expect(opponentBtn).toBeVisible()
   await opponentBtn.hover()
