@@ -19,6 +19,8 @@ import {
   addStock,
   byproductCount,
   setByproduct,
+  pastureYield,
+  pastureYieldFits,
 } from '../model/production.helper.ts'
 import { withBit } from '../model/bitmask.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
@@ -45,7 +47,7 @@ const collectAnimal = (context: FarmActionContext, animalId: string) => {
   const animal = requireAnimal(stock.animals, animalId)
   const spec = ANIMAL_CATALOG[animal.species]
   if (!animal.readyBatches) throw new Error('No pasture produce is ready.')
-  const quantity = animal.readyBatches * spec.batchQty - (animal.stolenCount ?? 0)
+  const quantity = pastureYield(animal)
   setByproduct(stock, spec.byproductId, addStock(byproductCount(stock, spec.byproductId), quantity))
   const penalty =
     pastureHazards(stock, context.now).mosquitoes *
@@ -145,11 +147,23 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
   },
   'collect-all-pasture': (context) => {
     const { stock } = pastureFor(context)
-    const ids = stock.animals.filter((animal) => animal.readyBatches > 0).map((animal) => animal.id)
-    if (!ids.length) throw new Error('No pasture produce is ready.')
-    const pastureRewards = ids.map((id) => collectAnimal(context, id))
+    const ready = stock.animals.filter((animal) => animal.readyBatches > 0)
+    if (!ready.length) throw new Error('No pasture produce is ready.')
+    const pastureRewards = ready.flatMap((animal) =>
+      pastureYieldFits(stock, animal) ? [collectAnimal(context, animal.id)] : [],
+    )
+    if (!pastureRewards.length) throw new Error('Storage is full. Sell some stock first.')
     const quantity = pastureRewards.reduce((total, reward) => total + reward.quantity, 0)
-    return { message: 'Collected ' + quantity + ' pasture items.', tone: 'success', pastureRewards }
+    const skipped = pastureRewards.length < ready.length
+    return {
+      message:
+        'Collected ' +
+        quantity +
+        ' pasture items.' +
+        (skipped ? ' Storage is full for the rest.' : ''),
+      tone: 'success',
+      pastureRewards,
+    }
   },
   'harvest-animal': (context, { animalId }) => {
     const { farm, stock } = pastureFor(context)

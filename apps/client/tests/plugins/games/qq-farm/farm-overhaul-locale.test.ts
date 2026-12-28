@@ -78,5 +78,8 @@ describe('CP-4 complete English and Traditional Chinese catalogs', () => {
     expect(localizeFarmMessage('tc', 'Cleared 6 plots.')).toBe('已清理 6 塊田地。')
     expect(localizeFarmMessage('tc', 'Completed 14 care actions.')).toBe('已完成 14 次照料。')
     expect(localizeFarmMessage('tc', 'Collected 24 pasture items.')).toBe('已收集 24 份牧場產物。')
+    expect(
+      localizeFarmMessage('tc', 'Collected 24 pasture items. Storage is full for the rest.'),
+    ).toBe('已收集 24 份牧場產物，其餘因倉庫已滿未能收集。')
   })
 })

@@ -7,7 +7,12 @@ import {
   CAT_SPEC,
 } from '../model/pasture.catalog.ts'
 import { nextEnclosureUpgrade } from '../model/pasture.helper.ts'
-import { byproductCount, type ReadyProduction } from '../model/production.helper.ts'
+import {
+  byproductCount,
+  pastureYield,
+  pastureYieldFits,
+  type ReadyProduction,
+} from '../model/production.helper.ts'
 import {
   animalStatus,
   canStealPasture,
@@ -30,7 +35,7 @@ const FarmAnimalCare = ({ overlay, stock, animal, onAction }: AnimalCareProps) =
   const { locale, t } = useFarmLocale()
   const spec = ANIMAL_CATALOG[animal.species]
   const status = animalStatus(animal, stock, overlay.now)
-  const quantity = animal.readyBatches * spec.batchQty - (animal.stolenCount ?? 0)
+  const quantity = pastureYield(animal)
   return (
     <article className="farm-production-card">
       <p role="status">{status.paused ? t('animalPaused') : t(status.stage)}</p>
@@ -53,7 +58,6 @@ const FarmAnimalCare = ({ overlay, stock, animal, onAction }: AnimalCareProps) =
         animal={animal}
         onAction={onAction}
         harvestable={status.stage === 'harvestable'}
-        quantity={quantity}
       />
     </article>
   )
@@ -64,8 +68,7 @@ const FarmAnimalActions = ({
   animal,
   onAction,
   harvestable,
-  quantity,
-}: AnimalCareProps & { harvestable: boolean; quantity: number }) => {
+}: AnimalCareProps & { harvestable: boolean }) => {
   const { t } = useFarmLocale()
   const spec = ANIMAL_CATALOG[animal.species]
   const dispatch = onAction ?? overlay.dispatch
@@ -115,7 +118,7 @@ const FarmAnimalActions = ({
         </button>
       </>
     )
-  const full = byproductCount(stock, spec.byproductId) + quantity > 999
+  const full = !pastureYieldFits(stock, animal)
   return (
     <>
       <button
