@@ -1,7 +1,6 @@
 import type { pastureHazards } from '../model/pasture.helper.ts'
 import type { FarmAction } from '../model/types.ts'
-import type { ReadyProduction } from '../model/production.helper.ts'
-import { pastureCollectionFits } from '../model/production-view.helper.ts'
+import { pastureYieldFits, type ReadyProduction } from '../model/production.helper.ts'
 import { FarmProductionToolbar, FarmSceneTool } from './FarmProductionToolbar.tsx'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
 import type { HazardAction } from './pasture-effect.hooks.ts'
@@ -41,8 +40,8 @@ const FarmPastureToolbar = ({
   onClear,
 }: FarmPastureToolbarProps) => {
   const { t } = useFarmLocale()
-  const ready = stock.animals.some((animal) => animal.readyBatches > 0)
-  const collectFull = !pastureCollectionFits(stock)
+  const ready = stock.animals.filter((animal) => animal.readyBatches > 0)
+  const collectFull = ready.length > 0 && !ready.some((animal) => pastureYieldFits(stock, animal))
   return (
     <FarmProductionToolbar overlay={overlay}>
       {overlay.own && (
@@ -51,7 +50,7 @@ const FarmPastureToolbar = ({
           label={t('collectAllPasture')}
           compactLabel={t('toolbarHarvest')}
           hint={t('hintCollect')}
-          disabled={busy || !ready || collectFull}
+          disabled={busy || ready.length === 0 || collectFull}
           disabledReason={t(collectDisabledKey(busy, collectFull))}
           onClick={() => onDispatch({ type: 'collect-all-pasture' })}
         />

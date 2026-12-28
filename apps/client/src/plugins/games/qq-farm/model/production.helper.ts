@@ -1,6 +1,7 @@
+import { ANIMAL_CATALOG } from './pasture.catalog.ts'
 import { createProduction, REQUIRED_PRODUCTION_FIELDS } from './production.catalog.ts'
 import { migrateProduction } from './save-migration.helper.ts'
-import type { ByproductId, FarmProduction, PlayerFarm } from './types.ts'
+import type { ByproductId, FarmProduction, PastureAnimalSlot, PlayerFarm } from './types.ts'
 
 type ReadyProduction = FarmProduction &
   Required<Pick<FarmProduction, (typeof REQUIRED_PRODUCTION_FIELDS)[number]>>
@@ -27,5 +28,17 @@ const setByproduct = (stock: ReadyProduction, id: ByproductId, quantity: number)
   stock.byproducts[id] = quantity
   if (id === 'milk') stock.milk = quantity
 }
-export { productionFor, wholeQuantity, addStock, byproductCount, setByproduct }
+const pastureYield = (animal: PastureAnimalSlot): number =>
+  animal.readyBatches * ANIMAL_CATALOG[animal.species].batchQty - (animal.stolenCount ?? 0)
+const pastureYieldFits = (stock: FarmProduction, animal: PastureAnimalSlot): boolean =>
+  byproductCount(stock, ANIMAL_CATALOG[animal.species].byproductId) + pastureYield(animal) <= 999
+export {
+  productionFor,
+  wholeQuantity,
+  addStock,
+  byproductCount,
+  setByproduct,
+  pastureYield,
+  pastureYieldFits,
+}
 export type { ReadyProduction }

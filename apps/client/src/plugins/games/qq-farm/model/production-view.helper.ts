@@ -7,7 +7,7 @@ import { fishGrowMs } from './pond.catalog.ts'
 import { canVisitorStealPlot, evaluatePlot } from './growth.helper.ts'
 import { hasSeat } from './seat.helper.ts'
 import type { WorkshopIngredient, WorkshopRecipe } from './workshop.catalog.ts'
-import type { ByproductId, PastureAnimalSlot, PlayerFarm, PondFishSlot } from './types.ts'
+import type { PastureAnimalSlot, PlayerFarm, PondFishSlot } from './types.ts'
 
 const projectProduction = (farm: PlayerFarm | undefined, now: number): ReadyProduction => {
   const stock = migrateProduction(farm?.production ?? createProduction(), now) as ReadyProduction
@@ -44,20 +44,6 @@ const canStealPasture = (animal: PastureAnimalSlot): boolean =>
   animal.readyBatches > 0 &&
   animal.stolenBySeats === 0 &&
   (animal.stolenCount ?? 0) < animal.readyBatches
-const pastureCollectionFits = (stock: ReadyProduction): boolean => {
-  const totals = new Map<ByproductId, number>()
-  for (const animal of stock.animals) {
-    const spec = ANIMAL_CATALOG[animal.species]
-    if (animal.readyBatches > 0)
-      totals.set(
-        spec.byproductId,
-        (totals.get(spec.byproductId) ?? 0) +
-          animal.readyBatches * spec.batchQty -
-          (animal.stolenCount ?? 0),
-      )
-  }
-  return [...totals].every(([id, quantity]) => byproductCount(stock, id) + quantity <= 999)
-}
 const canScoopFish = (fish: PondFishSlot, seat: number | undefined, now: number): boolean =>
   seat !== undefined &&
   now >= fish.placedAt + fishGrowMs(fish) &&
@@ -122,5 +108,4 @@ export {
   outputHeld,
   farmBatchCounts,
   friendActionCounts,
-  pastureCollectionFits,
 }
