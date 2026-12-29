@@ -6,6 +6,7 @@ import { GenerationService, generationConfig } from './generation.service.ts'
 import { createLinkServer } from './http.host.ts'
 import { loadPieceGuide } from './piece-guide.helper.ts'
 import { createQuestionService, questionConfig } from './qa.service.ts'
+import { SharedAgentService, sharedAgentConfig } from './shared-agent/shared-agent.service.ts'
 import { createT3Connection } from './t3.connection.ts'
 
 const endpoint = readMcpEndpoint(process.env.GATHER_T3_MCP_URL)
@@ -19,10 +20,12 @@ const generation = new GenerationService(generationConfig(), {
     skill: fileURLToPath(new URL('./schemas/skill-spec.v1.json', import.meta.url)),
   },
 })
+const sharedAgent = new SharedAgentService(sharedAgentConfig())
 const server = createLinkServer({
   connection,
   questions: createQuestionService(questionConfig()),
   generation,
+  sharedAgent,
 })
 server.listen(LINK_ADDRESS.port, LINK_ADDRESS.hostname, () => {
   console.log(
@@ -39,6 +42,7 @@ server.on('error', (error: NodeJS.ErrnoException) => {
 })
 const close = () => {
   server.close()
+  sharedAgent.close()
   void connection.dispose()
 }
 process.on('SIGINT', close)

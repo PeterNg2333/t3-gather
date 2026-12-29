@@ -1,5 +1,6 @@
 const T3_LINK_CONFIG = {
   pluginId: 't3-link',
+  sharedAgentSlotId: 'shared-agent',
   helperOrigin: 'http://127.0.0.1:17879',
   pollMs: 30_000,
   timeoutMs: 7000,
@@ -8,4 +9,17 @@ const T3_LINK_CONFIG = {
   preferencePrefix: 't3-gather:t3-link:',
 } as const
 
-export { T3_LINK_CONFIG }
+const SHARED_AGENT_CONFIG = {
+  channelPrefix: 'shared-agent',
+  hashPrefix: '#shared-agent?',
+  storagePrefix: 't3-gather:shared-agent:',
+  maxQuestionChars: 1800,
+  maxMessages: 80,
+  helperCheckTimeoutMs: 5000,
+  askTimeoutMs: 125_000,
+  requestWindowMs: 120_000,
+  maxDecryptFailures: 5,
+  failureWindowMs: 60_000,
+} as const
+
+export { SHARED_AGENT_CONFIG, T3_LINK_CONFIG }
