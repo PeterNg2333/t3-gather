@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "featureId": "office-radio",
+  "ownerPaths": ["apps/client/src/plugins/games/office-radio/"],
+  "userJourney": {
+    "entryPoint": "Sign in as a teammate and open Office Radio from Settings -> Games or the lobby Radio portal.",
+    "action": "Send a shoutout message to the shared board, queue a YouTube or preset track, and toggle Host as TV mode.",
+    "expectedObservation": "The shoutout appears on the Office Radio TV speech bubble, queued tracks update the Now Playing / Up Next state, and invalid non-YouTube URLs are safely rejected."
+  },
+  "guardrails": {
+    "maxBounds": "Shouts are capped at 160 characters, song titles at 80 characters, and the shared song queue at 10 tracks to stay far below the Firestore 1 MiB limit.",
+    "legacySaveBehavior": "An empty or missing office-radio room document initializes safely with the default built-in preset track, empty queue, and null shout without requiring migration.",
+    "otherPlayersView": "All teammates watch the same shared office-radio room board in real time; teammates stay muted locally by default while any device in Host as TV mode plays audio and shows the fullscreen kiosk display.",
+    "viewportCheck": "Both Teammate Remote and Kiosk TV views stay contained inside the centered 16:9 frame with zero horizontal overflow at 1280x800 and 640x480."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/office-radio.spec.ts",
+    "controlledFailureCase": "Submitting an invalid or non-YouTube song link shows an inline alert and does not add the link to the shared radio queue.",
+    "snapshotAccounts": ["alice@example.com"],
+    "status": "in-sync",
+    "changeNote": "Added Office Radio plugin supporting teammate shoutouts, YouTube and YouTube Music links, built-in presets, and opt-in Kiosk TV hosting."
+  }
+}

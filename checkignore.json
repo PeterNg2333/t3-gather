@@ -185,6 +185,12 @@
                     "/": {}
                   }
                 }
+              },
+              "office-radio": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "office-radio.css": {}
+                }
               }
             }
           },
