@@ -62,6 +62,8 @@ const seatRole = (hand: Hand | null, seatIndex: number): string => {
   return roles.filter(Boolean).join(' · ')
 }
 
+const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
+
 const mySeat = (table: TableState | null, uid: string) =>
   table ? table.seats.findIndex((seat) => seat?.uid === uid) : -1
 
@@ -72,5 +74,15 @@ const potLabel = (hand: Hand | null) => (hand ? potOf(hand) : 0)
 const secondsLeft = (hand: Hand | null, clock: number) =>
   hand && hand.phase !== 'done' ? Math.max(0, Math.ceil((hand.deadline - clock) / 1000)) : null
 
-export { STREET_LABELS, canLeave, mySeat, myTurn, potLabel, seatRole, secondsLeft, statusLine }
+export {
+  STREET_LABELS,
+  canLeave,
+  initialOf,
+  mySeat,
+  myTurn,
+  potLabel,
+  seatRole,
+  secondsLeft,
+  statusLine,
+}
 export type { MyTurn }

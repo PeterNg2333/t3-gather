@@ -19,7 +19,7 @@ const OpenTableForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenTable
   const setBig = (big: number) =>
     setBlinds({ big: Math.floor(big), small: Math.max(1, Math.floor(big / 2)) })
   return (
-    <section className="holdem-panel" aria-label="Open a table">
+    <section className="holdem-panel holdem-open" aria-label="Open a table">
       <h4>Open a table</h4>
       <label>
         Table name
@@ -32,6 +32,7 @@ const OpenTableForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenTable
             <button
               key={preset.big}
               type="button"
+              className="holdem-pill holdem-pill-quiet holdem-pill-mid"
               aria-pressed={blinds.big === preset.big && blinds.small === preset.small}
               onClick={() => setBlinds({ ...preset })}
             >
@@ -39,7 +40,7 @@ const OpenTableForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenTable
             </button>
           ))}
         </div>
-        <div className="holdem-row">
+        <div className="holdem-blind-inputs">
           <label>
             Small blind
             <input
@@ -70,7 +71,7 @@ const OpenTableForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenTable
           </p>
         )}
       </fieldset>
-      {valid && (
+      {valid ? (
         <BuyInForm
           key={`${blinds.small}/${blinds.big}`}
           blinds={blinds}
@@ -80,11 +81,12 @@ const OpenTableForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenTable
           onSubmit={(buyIn) => onOpen({ name, blinds, buyIn })}
           onCancel={onCancel}
         />
-      )}
-      {!valid && (
-        <button type="button" className="holdem-quiet" onClick={onCancel}>
-          Cancel
-        </button>
+      ) : (
+        <div className="holdem-row">
+          <button type="button" className="holdem-pill holdem-pill-quiet" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
       )}
     </section>
   )

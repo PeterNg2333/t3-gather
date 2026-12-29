@@ -1,7 +1,7 @@
 import type { Hand, HandPlayer, Seat } from '@/plugins/games/texas-holdem/model/table.dto.ts'
 import { lastActionText } from './action-lines.helper.ts'
 import { PlayingCard } from './PlayingCard.tsx'
-import { seatRole } from './table-view.helper.ts'
+import { initialOf, seatRole } from './table-view.helper.ts'
 
 interface SeatCardProps {
   index: number
@@ -15,24 +15,34 @@ interface SeatCardProps {
 }
 
 const seatStatus = (seat: Seat, player: HandPlayer | undefined, hand: Hand | null) => {
-  if (!player)
-    return seat.sittingOut ? 'Sitting out' : hand && hand.phase !== 'done' ? 'Next hand' : ''
+  if (!player) {
+    if (seat.sittingOut) return 'Sitting out'
+    return hand && hand.phase !== 'done' ? 'Next hand' : ''
+  }
   if (player.allIn && !player.folded) return 'All in'
   return ''
 }
 
-const SeatCards = ({
+const SeatFace = ({
+  name,
   player,
   hand,
   isMe,
   myCards,
 }: {
+  name: string
   player: HandPlayer | undefined
   hand: Hand | null
   isMe: boolean
   myCards: number[] | null
 }) => {
-  if (!player || !hand || hand.phase === 'shuffle' || player.folded) return null
+  if (!player || !hand || hand.phase === 'shuffle' || player.folded) {
+    return (
+      <span className="holdem-avatar" aria-hidden="true">
+        {initialOf(name)}
+      </span>
+    )
+  }
   const cards = player.hole ?? (isMe ? myCards : null)
   return (
     <span className="holdem-seat-cards">
@@ -54,12 +64,17 @@ const EmptySeat = ({
   onSit(): void
 }) => (
   <li className={`${place} holdem-seat-empty`}>
-    <span className="holdem-hint">Seat {index + 1}</span>
-    {canSit && (
-      <button type="button" onClick={onSit}>
-        Sit here
-      </button>
-    )}
+    <span className="holdem-avatar holdem-avatar-empty" aria-hidden="true">
+      +
+    </span>
+    <span className="holdem-seat-info">
+      <span className="holdem-hint">Seat {index + 1}</span>
+      {canSit && (
+        <button type="button" className="holdem-pill holdem-pill-small" onClick={onSit}>
+          Sit here
+        </button>
+      )}
+    </span>
   </li>
 )
 
@@ -110,15 +125,17 @@ const SeatCard = ({ index, position, seat, hand, isMe, myCards, canSit, onSit }:
   const role = seatRole(hand, index)
   return (
     <li className={className} aria-current={acting ? 'true' : undefined}>
-      <SeatCards player={player} hand={hand} isMe={isMe} myCards={myCards} />
       <span className="holdem-pod">
-        <span className="holdem-seat-name">
-          {seat.name}
-          {isMe ? ' (you)' : ''}
+        <SeatFace name={seat.name} player={player} hand={hand} isMe={isMe} myCards={myCards} />
+        <span className="holdem-seat-info">
+          <span className="holdem-seat-name">
+            {seat.name}
+            {isMe ? ' (you)' : ''}
+          </span>
+          <span className="holdem-seat-stack">{seat.stack} chips</span>
+          <span className="holdem-seat-status">{seatStatus(seat, player, hand)}</span>
         </span>
-        <span className="holdem-seat-stack">{seat.stack} chips</span>
         {role && <span className="holdem-seat-role">{role}</span>}
-        <span className="holdem-seat-status">{seatStatus(seat, player, hand)}</span>
       </span>
       <SeatOutcome hand={hand} player={player} />
     </li>

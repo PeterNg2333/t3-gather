@@ -11,14 +11,14 @@
     "maxBounds": "6 table slots, 8 seats per table, blinds from 1/2 up to a 10,000 big blind. Buy-in is 20 to 100 big blinds and never exceeds the Farm balance. Card-lock steps write only the table; transfers update wallet and reserve atomically.",
     "legacySaveBehavior": "Players without a Farm balance see 'No farm yet' and cannot buy in. Legacy tables and room-scoped Farm balances migrate once. Transfers preserve other players, inventory, and unfinished hand contributions.",
     "otherPlayersView": "Watchers and other players see hidden card backs for every hand except their own until showdown. A player who does not respond before the deadline makes the hand cancel with all bets refunded.",
-    "viewportCheck": "The table has no horizontal scroll at 1440x900, 900x500, 640x480, and 390x320."
+    "viewportCheck": "The turn buttons stay in the desktop viewport during a hand. The lobby, open-table form, and table have no horizontal scroll at 1440x900, 900x500, 640x480, and 390x320."
   },
   "verification": {
     "e2eSpec": "apps/client/e2e/ui/texas-holdem.spec.ts",
     "controlledFailureCase": "A signed-in player with no farm entry cannot open a table: the buy-in button stays disabled.",
     "snapshotAccounts": ["alice@example.com", "bob@example.com"],
     "status": "updated",
-    "changeNote": "Use declared Farm tokens, managed table rooms, and the game-scoped directory. Buy-in and cash-out update the issuer wallet and table reserve atomically. Spectators bootstrap legacy tables before listening.",
-    "driftReason": "The game no longer receives raw DataPort access. The existing two-player journey still proves private cards, chip conservation, reload and cash-out."
+    "changeNote": "The lobby, forms, table, and history use one felt surface with pill buttons. Seats show cards inside the seat plate, and the turn buttons sit in one bar below the table. The spec also checks the lobby and form for horizontal scroll.",
+    "driftReason": "Only the look and layout changed. The existing two-player journey still proves private cards, chip conservation, reload and cash-out."
   }
 }
