@@ -37,7 +37,7 @@ import { FarmHudBar } from '@/plugins/games/qq-farm/overlay/FarmHudBar.tsx'
 import { FarmBuildings } from '@/plugins/games/qq-farm/overlay/FarmBuildings.tsx'
 import { ordersFor } from '@/plugins/games/qq-farm/model/orders.helper.ts'
 import { BASE_TIME, alice, bob } from './farm.fixture.ts'
-import { act, stockOf } from './farm-overhaul.fixture.ts'
+import { act, readyPasture, stockOf } from './farm-overhaul.fixture.ts'
 import {
   overlayFor,
   populatedRoom,
@@ -328,6 +328,20 @@ describe('CP-4 translated utilities and ownership boundaries', () => {
     const ready = renderFarm('tc', createElement(FarmMachineContext, { overlay, stock, slot: 0 }))
     expect(ready.text).toContain('倉庫已滿')
     expect(disabledButtons(ready.html)).toBe(1)
+  })
+
+  test.each([
+    { name: 'one full product', egg: 999, milk: 0, disabled: false },
+    { name: 'every ready product full', egg: 999, milk: 999, disabled: true },
+  ])('collect-all with $name has disabled=$disabled', ({ egg, milk, disabled }) => {
+    const room = readyPasture(['chicken', 'cow'], { egg, milk })
+    const { html } = renderFarm(
+      'en',
+      createElement(FarmProductionScene, { overlay: overlayFor(room, { panel: 'pasture' }) }),
+    )
+    const button = html.match(/<button[^>]*aria-label="Collect all produce"[^>]*>/)?.[0]
+    expect(button).toBeDefined()
+    expect(button?.includes('disabled=""')).toBe(disabled)
   })
 
   test('daily rewards show seven days, three quests and prevent duplicate claims', () => {
