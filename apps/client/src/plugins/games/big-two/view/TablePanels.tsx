@@ -80,18 +80,16 @@ const SeatPicker = ({
     )
   }
   return (
-    <div className="big-two-sheet">
-      <BuyInForm
-        key={selectedSeat}
-        pointValue={table.pointValue}
-        options={table.options}
-        coins={coins}
-        busy={busy}
-        label={`坐 ${selectedSeat + 1} 號位`}
-        onSubmit={(buyIn) => onSit(selectedSeat, buyIn)}
-        onCancel={onCancelPick}
-      />
-    </div>
+    <BuyInForm
+      key={selectedSeat}
+      pointValue={table.pointValue}
+      options={table.options}
+      coins={coins}
+      busy={busy}
+      label={`坐 ${selectedSeat + 1} 號位`}
+      onSubmit={(buyIn) => onSit(selectedSeat, buyIn)}
+      onCancel={onCancelPick}
+    />
   )
 }
 

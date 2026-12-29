@@ -22,7 +22,7 @@ const PauseBanner = ({ table, clock, uid, busy, onResume }: PauseBannerProps) =>
         計時已經停低。如果 {names} 喺倒數完之前冇返嚟，就會散枱，大家可以收返啲錢。
       </p>
       {pause.dropped.includes(uid) && (
-        <button type="button" disabled={busy} onClick={onResume}>
+        <button type="button" className="big-two-pill" disabled={busy} onClick={onResume}>
           繼續牌局
         </button>
       )}

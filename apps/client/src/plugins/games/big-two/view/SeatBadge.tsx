@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { comboName, classify } from '@/plugins/games/big-two/model/combo.helper.ts'
 import type { Game, GameResult, Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
+import { initialOf } from './big-two-view.helper.ts'
 import { PlayingCard } from './PlayingCard.tsx'
 import type { TrailEntry } from './round-trail.helper.ts'
 import type { SeatPosition } from './seat-layout.helper.ts'
@@ -46,8 +47,6 @@ const roleText = (index: number, table: TableState, seat: Seat, leader: boolean)
   [index === 0 ? '枱主' : '', leader ? '話事' : '', table.lastWinner === seat.uid ? '上局贏家' : '']
     .filter(Boolean)
     .join(' · ')
-
-const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
 
 const TurnRing = ({
   deadline,
