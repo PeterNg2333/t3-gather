@@ -1,142 +1,125 @@
 import type { Teammate } from '@/kernel/sdk.ts'
-import type { HkTycoonCommand } from '../channel.types.ts'
-import { HOME_STYLE_IDS, MAX_PLAYERS, MIN_PLAYERS, PIECE_IDS } from '../model/constants.ts'
-import type { GameState, PlayerState } from '../model/game.dto.ts'
-import { hkText, homeStyleLabel, pieceLabel, type HkTycoonLocale } from '../model/locale.helper.ts'
+import type { HkTycoonCommand, RoomSlotSummary } from '../channel.types.ts'
+import { MAX_PLAYERS, MIN_PLAYERS } from '../model/constants.ts'
+import { boardThemeOf, type GameState, type PlayerState } from '../model/game.dto.ts'
+import { hkText, type HkTycoonLocale } from '../model/locale.helper.ts'
 import type { HkTycoonRuntime } from '../model/sync.dto.ts'
-import { pixelBuildingDataUrl, pixelPieceDataUrl } from '../scene/pixel-art.helper.ts'
+import { isTeammateInTycoon } from '../session/tycoon-session.service.ts'
+import { HostSettingsBar, LoadoutPicker, RoomSwitcherBar } from './LobbyControls.tsx'
 import { PlayerAvatar } from './PlayerAvatar.tsx'
 
 interface LobbySheetProps {
   readonly runtime: HkTycoonRuntime
   readonly teammates: readonly Teammate[]
   readonly state: GameState
+  readonly activeRoomId: string
+  readonly roomSlots: readonly RoomSlotSummary[]
   readonly locale: HkTycoonLocale
   readonly onDispatch: (command: HkTycoonCommand) => void
   readonly onToggleLocale: () => void
   readonly onOpenRules: () => void
 }
 
-const LoadoutPicker = ({
+const LobbyPlayerRow = ({
   runtime,
   teammates,
-  me,
+  state,
+  player,
+  isHost,
   locale,
   onDispatch,
 }: {
   readonly runtime: HkTycoonRuntime
   readonly teammates: readonly Teammate[]
-  readonly me: PlayerState
+  readonly state: GameState
+  readonly player: PlayerState
+  readonly isHost: boolean
   readonly locale: HkTycoonLocale
   readonly onDispatch: (command: HkTycoonCommand) => void
-}) => (
-  <div className="hkt-loadout-grid">
-    <div>
-      <div className="hkt-section-label">{hkText(locale, 'pieceLabel')}</div>
-      <div className="hkt-grid-pieces">
-        {PIECE_IDS.map((piece) => (
+}) => {
+  const present = player.isBot || isTeammateInTycoon(teammates, player.uid, runtime.me.uid)
+  const canKickHuman = isHost && !player.isBot && player.uid !== runtime.me.uid && !present
+  return (
+    <div className="hkt-lobby-row">
+      <div className="hkt-lobby-player-info">
+        <PlayerAvatar runtime={runtime} teammates={teammates} player={player} size="md" />
+        <div className="hkt-player-head">
+          <strong>{player.name}</strong>
+          {player.uid === state.hostUid && (
+            <span className="hkt-tag self">{hkText(locale, 'hostTag')}</span>
+          )}
+          {player.isBot && <span className="hkt-tag">{hkText(locale, 'botTag')}</span>}
+          {!present && <span className="hkt-tag warn">{hkText(locale, 'offlineTag')}</span>}
+        </div>
+      </div>
+      <div className="hkt-toggle-row">
+        {isHost && player.isBot && (
           <button
-            key={piece}
             type="button"
-            className={`hkt-option-tile ${me.piece === piece ? 'selected' : ''}`}
-            onClick={() => onDispatch({ type: 'loadout', piece })}
+            className="hkt-btn"
+            onClick={() => onDispatch({ type: 'remove-bot', botUid: player.uid })}
           >
-            {piece === 'avatar' ? (
-              <PlayerAvatar runtime={runtime} teammates={teammates} player={me} size="sm" />
-            ) : (
-              <img
-                src={pixelPieceDataUrl(piece)}
-                alt={pieceLabel(locale, piece)}
-                className="hkt-pixel-icon"
-              />
-            )}
-            <span>{pieceLabel(locale, piece)}</span>
+            {hkText(locale, 'remove')}
           </button>
-        ))}
+        )}
+        {canKickHuman && (
+          <button
+            type="button"
+            className="hkt-btn"
+            onClick={() => onDispatch({ type: 'kick-player', targetUid: player.uid })}
+          >
+            {hkText(locale, 'kickPlayer')}
+          </button>
+        )}
       </div>
     </div>
+  )
+}
 
-    <div>
-      <div className="hkt-section-label">{hkText(locale, 'homeLabel')}</div>
-      <div className="hkt-home-options">
-        {HOME_STYLE_IDS.map((style) => (
-          <button
-            key={style}
-            type="button"
-            className={`hkt-option-tile ${me.homeStyle === style ? 'selected' : ''}`}
-            onClick={() => onDispatch({ type: 'loadout', homeStyle: style })}
-          >
-            {style === 'hk-deluxe' ? (
-              <img src={pixelBuildingDataUrl('house')} alt="" className="hkt-pixel-icon" />
-            ) : (
-              <span className="hkt-classic-swatch" />
-            )}
-            <span>{homeStyleLabel(locale, style)}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  </div>
-)
-
-const HostSettingsBar = ({
-  state,
-  isHost,
+const LobbyRosterActions = ({
+  canClaimHost,
+  canAddBot,
+  canJoin,
+  canLeave,
   locale,
   onDispatch,
 }: {
-  readonly state: GameState
-  readonly isHost: boolean
+  readonly canClaimHost: boolean
+  readonly canAddBot: boolean
+  readonly canJoin: boolean
+  readonly canLeave: boolean
   readonly locale: HkTycoonLocale
   readonly onDispatch: (command: HkTycoonCommand) => void
 }) => (
   <div className="hkt-toggle-row">
-    <button
-      type="button"
-      disabled={!isHost}
-      title={hkText(locale, 'standardDesc')}
-      className={`hkt-setting-pill ${state.settings.mode === 'standard' ? 'selected' : ''}`}
-      onClick={() => onDispatch({ type: 'settings', patch: { mode: 'standard' } })}
-    >
-      {hkText(locale, 'standard')}
-    </button>
-    <button
-      type="button"
-      disabled={!isHost}
-      title={hkText(locale, 'quickDesc')}
-      className={`hkt-setting-pill ${state.settings.mode === 'quick' ? 'selected' : ''}`}
-      onClick={() => onDispatch({ type: 'settings', patch: { mode: 'quick' } })}
-    >
-      {hkText(locale, 'quick')}
-    </button>
-    <button
-      type="button"
-      disabled={!isHost}
-      title={hkText(locale, 'hkEventsDesc')}
-      className={`hkt-setting-pill ${state.settings.hkEventsEnabled ? 'selected' : ''}`}
-      onClick={() =>
-        onDispatch({
-          type: 'settings',
-          patch: { hkEventsEnabled: !state.settings.hkEventsEnabled },
-        })
-      }
-    >
-      {hkText(locale, 'hkEvents')}
-    </button>
-    <button
-      type="button"
-      disabled={!isHost}
-      title={hkText(locale, 'freePotDesc')}
-      className={`hkt-setting-pill ${state.settings.freeParkingPot ? 'selected' : ''}`}
-      onClick={() =>
-        onDispatch({
-          type: 'settings',
-          patch: { freeParkingPot: !state.settings.freeParkingPot },
-        })
-      }
-    >
-      {hkText(locale, 'freePot')}
-    </button>
+    {canClaimHost && (
+      <button
+        type="button"
+        className="hkt-btn hkt-btn-gold"
+        onClick={() => onDispatch({ type: 'claim-host' })}
+      >
+        {hkText(locale, 'claimHost')}
+      </button>
+    )}
+    {canAddBot && (
+      <button type="button" className="hkt-btn" onClick={() => onDispatch({ type: 'add-bot' })}>
+        {hkText(locale, 'addBot')}
+      </button>
+    )}
+    {canJoin && (
+      <button
+        type="button"
+        className="hkt-btn hkt-btn-go"
+        onClick={() => onDispatch({ type: 'join' })}
+      >
+        {hkText(locale, 'join')}
+      </button>
+    )}
+    {canLeave && (
+      <button type="button" className="hkt-btn" onClick={() => onDispatch({ type: 'leave' })}>
+        {hkText(locale, 'leave')}
+      </button>
+    )}
   </div>
 )
 
@@ -144,6 +127,8 @@ const LobbySheet = ({
   runtime,
   teammates,
   state,
+  activeRoomId,
+  roomSlots,
   locale,
   onDispatch,
   onToggleLocale,
@@ -151,14 +136,20 @@ const LobbySheet = ({
 }: LobbySheetProps) => {
   const me = state.players.find((player) => player.uid === runtime.me.uid) ?? null
   const isHost = state.hostUid === runtime.me.uid
-  const canStart = isHost && state.players.length >= MIN_PLAYERS
-  const canAddBot = isHost && state.players.length < MAX_PLAYERS
+  const hostPresent = isTeammateInTycoon(teammates, state.hostUid, runtime.me.uid)
+  const canJoin = !me && (state.players.length < MAX_PLAYERS || state.players.some((p) => p.isBot))
+  const theme = boardThemeOf(state)
+  const headline =
+    theme === 'avengers' ? `⚡ ${hkText(locale, 'avengersTitle')}` : `🏙️ ${hkText(locale, 'title')}`
 
   return (
     <div className="hkt-modal-backdrop">
       <div className="hkt-modal hkt-lobby-modal" role="dialog" aria-label={hkText(locale, 'title')}>
         <div className="hkt-lobby-head">
-          <div className="hkt-lobby-title">{hkText(locale, 'title')}</div>
+          <div className="hkt-lobby-brand">
+            <div className="hkt-lobby-title">{headline}</div>
+            <span className="hkt-lobby-sub">{hkText(locale, 'lobbySubtitle')}</span>
+          </div>
           <div className="hkt-toggle-row">
             <button type="button" className="hkt-chip-btn" onClick={onToggleLocale}>
               {locale === 'en' ? '繁' : 'EN'}
@@ -175,64 +166,39 @@ const LobbySheet = ({
           </div>
         </div>
 
+        <RoomSwitcherBar
+          activeRoomId={activeRoomId}
+          roomSlots={roomSlots}
+          locale={locale}
+          onDispatch={onDispatch}
+        />
+
         <div className="hkt-lobby-roster-head">
           <span className="hkt-section-label">
             {hkText(locale, 'seatsCount', { count: state.players.length, max: MAX_PLAYERS })}
           </span>
-          <div className="hkt-toggle-row">
-            {canAddBot && (
-              <button
-                type="button"
-                className="hkt-btn"
-                onClick={() => onDispatch({ type: 'add-bot' })}
-              >
-                {hkText(locale, 'addBot')}
-              </button>
-            )}
-            {!me && state.players.length < MAX_PLAYERS && (
-              <button
-                type="button"
-                className="hkt-btn hkt-btn-primary"
-                onClick={() => onDispatch({ type: 'join' })}
-              >
-                {hkText(locale, 'join')}
-              </button>
-            )}
-            {me && state.players.length > 1 && (
-              <button
-                type="button"
-                className="hkt-btn"
-                onClick={() => onDispatch({ type: 'leave' })}
-              >
-                {hkText(locale, 'leave')}
-              </button>
-            )}
-          </div>
+          <LobbyRosterActions
+            canClaimHost={Boolean(me && !isHost && !hostPresent)}
+            canAddBot={isHost && state.players.length < MAX_PLAYERS}
+            canJoin={canJoin}
+            canLeave={Boolean(me && state.players.length > 1)}
+            locale={locale}
+            onDispatch={onDispatch}
+          />
         </div>
 
         <div className="hkt-lobby-players">
           {state.players.map((player) => (
-            <div key={player.uid} className="hkt-lobby-row">
-              <div className="hkt-lobby-player-info">
-                <PlayerAvatar runtime={runtime} teammates={teammates} player={player} size="md" />
-                <div className="hkt-player-head">
-                  <strong>{player.name}</strong>
-                  {player.uid === state.hostUid && (
-                    <span className="hkt-tag self">{hkText(locale, 'hostTag')}</span>
-                  )}
-                  {player.isBot && <span className="hkt-tag">{hkText(locale, 'botTag')}</span>}
-                </div>
-              </div>
-              {isHost && player.isBot && (
-                <button
-                  type="button"
-                  className="hkt-btn"
-                  onClick={() => onDispatch({ type: 'remove-bot', botUid: player.uid })}
-                >
-                  {hkText(locale, 'remove')}
-                </button>
-              )}
-            </div>
+            <LobbyPlayerRow
+              key={player.uid}
+              runtime={runtime}
+              teammates={teammates}
+              state={state}
+              player={player}
+              isHost={isHost}
+              locale={locale}
+              onDispatch={onDispatch}
+            />
           ))}
         </div>
 
@@ -241,6 +207,7 @@ const LobbySheet = ({
             runtime={runtime}
             teammates={teammates}
             me={me}
+            theme={theme}
             locale={locale}
             onDispatch={onDispatch}
           />
@@ -255,8 +222,8 @@ const LobbySheet = ({
             )}
             <button
               type="button"
-              className="hkt-btn hkt-btn-primary hkt-btn-cta"
-              disabled={!canStart}
+              className="hkt-btn hkt-btn-go hkt-btn-cta"
+              disabled={state.players.length < MIN_PLAYERS}
               onClick={() => onDispatch({ type: 'start' })}
             >
               {hkText(locale, 'start')}

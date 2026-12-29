@@ -2,7 +2,13 @@ import Phaser from 'phaser'
 import type { Dispose } from '@/kernel/sdk.ts'
 import { computeCashDeltas } from '../model/activity.helper.ts'
 import { BOARD_SIZE, HK_TYCOON_CANVAS } from '../model/constants.ts'
-import type { GameState, PieceId, PlayerState } from '../model/game.dto.ts'
+import {
+  boardThemeOf,
+  type BoardThemeId,
+  type GameState,
+  type PieceId,
+  type PlayerState,
+} from '../model/game.dto.ts'
 import { formatCash, readHkLocale, type HkTycoonLocale } from '../model/locale.helper.ts'
 import type { HkTycoonRuntime } from '../model/sync.dto.ts'
 import { activePlayerOf } from '../model/turn.reducer.ts'
@@ -14,7 +20,8 @@ import {
   playerSlotOffset,
 } from './board-layout.helper.ts'
 import { BoardRenderer } from './board-renderer.helper.ts'
-import { BOARD_PALETTE, BOARD_TEXT_COLORS } from './board-theme.catalog.ts'
+import { BOARD_TEXT_COLORS, paletteForTheme } from './board-theme.catalog.ts'
+import { drawTableBackdrop } from './board-tile.helper.ts'
 import { CenterDiceControl } from './dice-center.helper.ts'
 import { registerPixelTextures } from './pixel-art.helper.ts'
 
@@ -46,6 +53,8 @@ class HkTycoonScene extends Phaser.Scene {
     len: 6 + (i % 5),
     speed: 0.45 + (i % 5) * 0.08,
   }))
+  private backdropGraphics: Phaser.GameObjects.Graphics | null = null
+  private centerpieceImage: Phaser.GameObjects.Image | null = null
   private board: BoardRenderer | null = null
   private dice: CenterDiceControl | null = null
   private avatars: AvatarTextureCache | null = null
@@ -55,6 +64,7 @@ class HkTycoonScene extends Phaser.Scene {
   private selectedTileId: number | null = null
   private lastRollRevision = -1
   private locale: HkTycoonLocale = readHkLocale()
+  private theme: BoardThemeId = 'avengers'
   private elapsed = 0
 
   constructor(
@@ -66,17 +76,18 @@ class HkTycoonScene extends Phaser.Scene {
 
   create(): void {
     registerPixelTextures(this)
-    this.drawTableBackdrop()
+    this.backdropGraphics = this.add.graphics().setDepth(0)
+    drawTableBackdrop(this.backdropGraphics, this.theme)
     this.board = new BoardRenderer(this, (tileId) => {
       if (this.state?.status !== 'playing') return
       this.selectedTileId = this.selectedTileId === tileId ? null : tileId
       this.runtime.channel.emit('tile:selected', { tileId: this.selectedTileId })
       this.board?.renderDynamic(this.state, this.selectedTileId, this.runtime.me.uid)
     })
-    this.board.buildStaticBoard(this.locale)
+    this.board.buildStaticBoard(this.locale, this.theme)
 
-    this.add
-      .image(CENTER_DIORAMA_POS.x, CENTER_DIORAMA_POS.y, 'hk:centerpiece')
+    this.centerpieceImage = this.add
+      .image(CENTER_DIORAMA_POS.x, CENTER_DIORAMA_POS.y, 'hk:avengers-centerpiece')
       .setDisplaySize(288, 192)
       .setDepth(6)
 
@@ -84,6 +95,7 @@ class HkTycoonScene extends Phaser.Scene {
       this.runtime.channel.emit('dice:clicked', { at: this.runtime.now() })
     })
     this.dice.setLocale(this.locale)
+    this.dice.setTheme(this.theme)
     this.avatars = new AvatarTextureCache(this, this.runtime, () => this.syncPieces())
     this.weatherLayer = this.add.graphics().setDepth(35)
 
@@ -113,24 +125,16 @@ class HkTycoonScene extends Phaser.Scene {
     this.renderWeather(delta)
   }
 
-  private drawTableBackdrop(): void {
-    const g = this.add.graphics().setDepth(0)
-    const { width, height } = HK_TYCOON_CANVAS
-    const plankH = 36
-    for (let row = 0; row * plankH < height; row += 1) {
-      g.fillStyle(row % 2 === 0 ? BOARD_PALETTE.tableBg : BOARD_PALETTE.tablePlankAlt, 1)
-      g.fillRect(0, row * plankH, width, plankH)
-      g.fillStyle(BOARD_PALETTE.tablePlank, 0.55)
-      g.fillRect(0, (row + 1) * plankH - 2, width, 2)
-      g.fillStyle(BOARD_PALETTE.tableGrain, 0.4)
-      for (let col = 0; col < 10; col += 1) {
-        const gx = (col * 149 + row * 71) % (width - 28)
-        const gy = row * plankH + 8 + ((col * 13 + row * 7) % 18)
-        g.fillRect(gx, gy, 20, 3)
-      }
+  private applyTheme(nextTheme: BoardThemeId): void {
+    if (this.theme === nextTheme) return
+    this.theme = nextTheme
+    if (this.backdropGraphics) drawTableBackdrop(this.backdropGraphics, nextTheme)
+    this.board?.setTheme(nextTheme, this.locale)
+    this.dice?.setTheme(nextTheme)
+    const centerKey = nextTheme === 'avengers' ? 'hk:avengers-centerpiece' : 'hk:centerpiece'
+    if (this.centerpieceImage && this.textures.exists(centerKey)) {
+      this.centerpieceImage.setTexture(centerKey).setDisplaySize(288, 192)
     }
-    g.lineStyle(2, BOARD_PALETTE.tableBorder, 0.65)
-    g.strokeRect(10, 10, width - 20, height - 20)
   }
 
   private spawnCashPopups(prev: GameState | null, next: GameState): void {
@@ -166,6 +170,7 @@ class HkTycoonScene extends Phaser.Scene {
     const prev = this.prevState
     this.state = next
     this.prevState = next
+    if (next) this.applyTheme(boardThemeOf(next))
     this.board?.renderDynamic(next, this.selectedTileId, this.runtime.me.uid)
     const active = next ? activePlayerOf(next) : null
     const canRoll = Boolean(
@@ -225,27 +230,28 @@ class HkTycoonScene extends Phaser.Scene {
   private ensurePieceVisual(player: PlayerState): PieceVisual {
     const existing = this.pieces.get(player.uid)
     if (existing) return existing
+    const palette = paletteForTheme(this.theme)
     const geo = TILE_GEOMETRIES[player.pos] ?? TILE_GEOMETRIES[0]
     const container = this.add.container(geo.cx, geo.cy).setDepth(26)
     const halo = this.add.graphics().setVisible(false)
     const ring = this.add.graphics()
     const colorNum = Number.parseInt(player.color.replace('#', ''), 16)
-    ring.fillStyle(BOARD_PALETTE.pixelInk, 0.35)
+    ring.fillStyle(palette.pixelInk, 0.35)
     ring.fillRect(-13, 12, 28, 7)
     ring.fillStyle(colorNum, 1)
     ring.fillRect(-14, 10, 28, 6)
     ring.fillStyle(0xffffff, 0.7)
     ring.fillRect(-14, 10, 28, 2)
-    ring.lineStyle(1.5, BOARD_PALETTE.pixelInk, 1)
+    ring.lineStyle(1.5, palette.pixelInk, 1)
     ring.strokeRect(-14, 10, 28, 6)
-    const sprite = this.add.image(0, -5, pieceTextureKey('taxi')).setDisplaySize(32, 32)
+    const sprite = this.add.image(0, -5, pieceTextureKey('ironman')).setDisplaySize(32, 32)
     const tag = this.add
       .text(0, -29, player.name.slice(0, 10), {
         fontFamily: 'Consolas, "Microsoft JhengHei", monospace',
         fontSize: '10px',
         fontStyle: 'bold',
-        color: '#1f2933',
-        backgroundColor: '#fffaf0',
+        color: '#0f172a',
+        backgroundColor: '#fef9c3',
         padding: { x: 4, y: 1 },
       })
       .setOrigin(0.5)
@@ -349,10 +355,11 @@ class HkTycoonScene extends Phaser.Scene {
     if (!active) return
     const visual = this.pieces.get(active.uid)
     if (!visual) return
+    const palette = paletteForTheme(this.theme)
     const pulse = (Math.sin(this.elapsed * 0.006) + 1) * 0.5
     const pad = Math.round(pulse * 3)
     visual.halo.clear()
-    visual.halo.lineStyle(2, BOARD_PALETTE.goldBright, 0.55 + pulse * 0.45)
+    visual.halo.lineStyle(2.5, palette.goldBright, 0.55 + pulse * 0.45)
     visual.halo.strokeRect(-18 - pad, 6 - pad, 36 + pad * 2, 13 + pad * 2)
     if (!visual.hopping) {
       visual.sprite.setY(-5 - Math.round(Math.abs(Math.sin(this.elapsed * 0.005)) * 4))
@@ -364,9 +371,10 @@ class HkTycoonScene extends Phaser.Scene {
     if (!g) return
     g.clear()
     if (!this.state || this.state.weather !== 'typhoon8') return
-    g.fillStyle(BOARD_PALETTE.rainOverlay, 0.16)
+    const palette = paletteForTheme(this.theme)
+    g.fillStyle(palette.rainOverlay, 0.16)
     g.fillRect(0, 0, HK_TYCOON_CANVAS.width, HK_TYCOON_CANVAS.height)
-    g.fillStyle(BOARD_PALETTE.rainDrop, 0.7)
+    g.fillStyle(palette.rainDrop, 0.72)
     for (const drop of this.rainDrops) {
       drop.x -= drop.speed * deltaMs * 0.45
       drop.y += drop.speed * deltaMs
@@ -374,7 +382,11 @@ class HkTycoonScene extends Phaser.Scene {
         drop.y = -12
         drop.x = (drop.x + HK_TYCOON_CANVAS.width + 120) % (HK_TYCOON_CANVAS.width + 120)
       }
-      g.fillRect(Math.round(drop.x), Math.round(drop.y), 2, drop.len)
+      if (this.theme === 'avengers') {
+        g.fillCircle(Math.round(drop.x), Math.round(drop.y), 2.5)
+      } else {
+        g.fillRect(Math.round(drop.x), Math.round(drop.y), 2, drop.len)
+      }
     }
   }
 

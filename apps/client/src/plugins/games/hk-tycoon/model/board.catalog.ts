@@ -27,6 +27,11 @@ interface BoardTileSpec {
   readonly taxAmount?: number
 }
 
+interface TileThemeLabel {
+  readonly en: string
+  readonly tc: string
+}
+
 const GROUP_COLORS: Readonly<Record<PropertyGroupId, string>> = {
   brown: '#8b572a',
   sky: '#56b4e9',
@@ -36,6 +41,17 @@ const GROUP_COLORS: Readonly<Record<PropertyGroupId, string>> = {
   yellow: '#eab308',
   green: '#1ba554',
   blue: '#0066b8',
+}
+
+const AVENGERS_GROUP_COLORS: Readonly<Record<PropertyGroupId, string>> = {
+  brown: '#9a5b32',
+  sky: '#22b8cf',
+  pink: '#e64980',
+  orange: '#fd7e14',
+  red: '#e03131',
+  yellow: '#fab005',
+  green: '#2b8a3e',
+  blue: '#1c7ed6',
 }
 
 const RAILROAD_RENTS = [25, 50, 100, 200] as const
@@ -303,6 +319,49 @@ const BOARD_TILES: readonly BoardTileSpec[] = [
   },
 ]
 
+const AVENGERS_TILE_LABELS: Readonly<Record<number, TileThemeLabel>> = {
+  0: { en: 'S.H.I.E.L.D.', tc: '神盾起點' },
+  1: { en: 'Queens', tc: '皇后區' },
+  2: { en: 'S.H.I.E.L.D.', tc: '神盾補給' },
+  3: { en: 'Brooklyn', tc: '布魯克林' },
+  4: { en: 'Accords Tax', tc: '協議稅' },
+  5: { en: 'Quinjet', tc: '昆式戰機' },
+  6: { en: "Hell's Kit.", tc: '地獄廚房' },
+  7: { en: 'Infinity', tc: '無限機會' },
+  8: { en: 'Harlem', tc: '哈林區' },
+  9: { en: 'Stark Expo', tc: '史塔克展' },
+  10: { en: 'The Raft', tc: '木筏監獄' },
+  11: { en: 'Sanctum', tc: '至聖所' },
+  12: { en: 'Arc Reactor', tc: '方舟反應爐' },
+  13: { en: 'Kamar-Taj', tc: '卡瑪泰姬' },
+  14: { en: 'Pym Labs', tc: '皮姆實驗' },
+  15: { en: 'Helicarrier', tc: '空中母艦' },
+  16: { en: 'Sokovia', tc: '蘇科維亞' },
+  17: { en: 'S.H.I.E.L.D.', tc: '神盾補給' },
+  18: { en: 'Madripoor', tc: '馬德里坡' },
+  19: { en: 'New Asgard', tc: '新阿斯嘉' },
+  20: { en: 'Shawarma', tc: '烤肉獎池' },
+  21: { en: 'Knowhere', tc: '無知之地' },
+  22: { en: 'Infinity', tc: '無限機會' },
+  23: { en: 'Xandar', tc: '柴達星' },
+  24: { en: 'Sakaar', tc: '薩卡星' },
+  25: { en: 'Bifrost', tc: '彩虹橋' },
+  26: { en: 'Wakanda', tc: '瓦干達' },
+  27: { en: "Shuri's Lab", tc: '舒莉實驗' },
+  28: { en: 'Tesseract', tc: '宇宙魔方' },
+  29: { en: 'Vibranium', tc: '汎合金礦' },
+  30: { en: 'Ultron Trap', tc: '奧創突襲' },
+  31: { en: 'Asgard', tc: '阿斯嘉' },
+  32: { en: 'Vormir', tc: '佛米爾星' },
+  33: { en: 'S.H.I.E.L.D.', tc: '神盾補給' },
+  34: { en: 'Titan', tc: '泰坦星' },
+  35: { en: 'Milano Dock', tc: '米蘭號' },
+  36: { en: 'Infinity', tc: '無限機會' },
+  37: { en: 'Avengers HQ', tc: '復仇者基地' },
+  38: { en: 'Stark Tax', tc: '史塔克稅' },
+  39: { en: 'Stark Tower', tc: '史塔克大樓' },
+}
+
 const GROUP_TILE_IDS: Readonly<Record<PropertyGroupId, readonly number[]>> = {
   brown: [1, 3],
   sky: [6, 8, 9],
@@ -327,6 +386,8 @@ const isOwnableTile = (tile: BoardTileSpec): boolean =>
   tile.kind === 'property' || tile.kind === 'railroad' || tile.kind === 'utility'
 
 export {
+  AVENGERS_GROUP_COLORS,
+  AVENGERS_TILE_LABELS,
   BOARD_TILES,
   GROUP_COLORS,
   GROUP_TILE_IDS,
@@ -336,4 +397,4 @@ export {
   isOwnableTile,
   tileById,
 }
-export type { BoardTileSpec, PropertyGroupId, TileKind }
+export type { BoardTileSpec, PropertyGroupId, TileKind, TileThemeLabel }

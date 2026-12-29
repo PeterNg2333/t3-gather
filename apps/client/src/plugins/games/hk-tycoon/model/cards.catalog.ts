@@ -21,6 +21,11 @@ interface EventCardSpec {
   readonly effect: CardEffect
 }
 
+interface CardThemeLabel {
+  readonly en: string
+  readonly tc: string
+}
+
 const CHANCE_CARDS: readonly EventCardSpec[] = [
   {
     id: 'ch-go',
@@ -195,10 +200,109 @@ const CHEST_CARDS: readonly EventCardSpec[] = [
   },
 ]
 
+const AVENGERS_CARD_LABELS: Readonly<Record<string, CardThemeLabel>> = {
+  'ch-go': {
+    en: 'Quinjet express back to S.H.I.E.L.D. GO (+$200)',
+    tc: '昆式戰機直返神盾起點 (+$200)',
+  },
+  'ch-peak': {
+    en: 'Bifrost beam straight to Stark Tower',
+    tc: '彩虹橋直達史塔克大樓',
+  },
+  'ch-t3hq': {
+    en: 'Avengers Assemble at Avengers HQ',
+    tc: '復仇者集結！前往復仇者基地',
+  },
+  'ch-typhoon': {
+    en: 'Time Stone Shield · Rent frozen 1 round',
+    tc: '時間寶石護盾 · 全場免租 1 回合',
+  },
+  'ch-rate': {
+    en: 'Stark Power Surge · Build +25% for 2 rounds',
+    tc: '史塔克超載 · 起樓貴 25%（2 回合）',
+  },
+  'ch-pr': {
+    en: 'Wakanda Vibranium grant (+$150)',
+    tc: '瓦干達汎合金科研補助 (+$150)',
+  },
+  'ch-verify': {
+    en: 'Hulk smashed the street (-$75)',
+    tc: '浩克拆毀街道賠償 (-$75)',
+  },
+  'ch-back3': {
+    en: 'Doctor Strange sling ring · Back 3 tiles',
+    tc: '奇異博士傳送門 · 倒退 3 格',
+  },
+  'ch-tea': {
+    en: 'Buy Shawarma for the squad (-$40 each)',
+    tc: '請復仇者食烤肉（每人 $40）',
+  },
+  'ch-jail': {
+    en: 'Ultron ambush · Locked in The Raft',
+    tc: '奧創突襲 · 被困木筏監獄',
+  },
+  'ch-bail': {
+    en: 'Nick Fury Clearance · Leave The Raft free',
+    tc: '尼克福瑞特赦卡 · 免費離開監獄',
+  },
+  'ch-repairs': {
+    en: 'Damage Control audit · $25/base, $100/tower',
+    tc: '損害控制局維修 · 每基地 $25 / 每大樓 $100',
+  },
+  'cs-voucher': {
+    en: 'S.H.I.E.L.D. Mission Stipend (+$100)',
+    tc: '神盾局任務津貼 (+$100)',
+  },
+  'cs-hotfix': {
+    en: 'J.A.R.V.I.S. armor bounty (+$200)',
+    tc: '賈維斯裝甲升級獎金 (+$200)',
+  },
+  'cs-dividend': {
+    en: 'Stark Industries dividend (+$80)',
+    tc: '史塔克工業股息 (+$80)',
+  },
+  'cs-bday': {
+    en: 'Victory banquet at Stark Tower (+$40 each)',
+    tc: '復仇者慶功宴（每人夾 $40）',
+  },
+  'cs-taxrefund': {
+    en: 'Pym Particle patent rebate (+$60)',
+    tc: '皮姆粒子專利退稅 (+$60)',
+  },
+  'cs-cloud': {
+    en: 'Helicarrier fuel surcharge (-$100)',
+    tc: '空中母艦燃料費 (-$100)',
+  },
+  'cs-park': {
+    en: 'Quinjet no-fly zone fine (-$50)',
+    tc: '昆式戰機禁飛區罰款 (-$50)',
+  },
+  'cs-typhoon': {
+    en: 'Vibranium Dome · Rent frozen 1 round',
+    tc: '汎合金防禦罩 · 全場免租 1 回合',
+  },
+  'cs-bail': {
+    en: 'Quantum Tunnel Pass · Escape The Raft free',
+    tc: '量子隧道通行證 · 免費逃離監獄',
+  },
+  'cs-go': {
+    en: 'Sling Ring portal to S.H.I.E.L.D. GO (+$200)',
+    tc: '傳送門直返神盾起點 (+$200)',
+  },
+  'cs-jail': {
+    en: 'Broke the Sokovia Accords · Go to The Raft',
+    tc: '違反蘇科維亞協議 · 入木筏監獄',
+  },
+  'cs-renovate': {
+    en: 'Stark Tower retrofit · $40/base, $115/tower',
+    tc: '基地裝甲翻新 · 每基地 $40 / 每大樓 $115',
+  },
+}
+
 const ALL_CARDS: readonly EventCardSpec[] = [...CHANCE_CARDS, ...CHEST_CARDS]
 
 const cardById = (cardId: string): EventCardSpec | null =>
   ALL_CARDS.find((card) => card.id === cardId) ?? null
 
-export { ALL_CARDS, CHANCE_CARDS, CHEST_CARDS, cardById }
-export type { CardDeck, CardEffect, EventCardSpec }
+export { ALL_CARDS, AVENGERS_CARD_LABELS, CHANCE_CARDS, CHEST_CARDS, cardById }
+export type { CardDeck, CardEffect, CardThemeLabel, EventCardSpec }

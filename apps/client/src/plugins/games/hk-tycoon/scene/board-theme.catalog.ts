@@ -1,4 +1,46 @@
-const BOARD_PALETTE = {
+import type { BoardThemeId } from '../model/game.dto.ts'
+
+interface BoardThemePalette {
+  readonly pixelInk: number
+  readonly tableBg: number
+  readonly tablePlank: number
+  readonly tablePlankAlt: number
+  readonly tableGrain: number
+  readonly tableGlow: number
+  readonly tableBorder: number
+  readonly brassStud: number
+  readonly frameShadow: number
+  readonly frameOuter: number
+  readonly frameInner: number
+  readonly gold: number
+  readonly goldBright: number
+  readonly goldSoft: number
+  readonly boardSurface: number
+  readonly boardBorder: number
+  readonly tileStroke: number
+  readonly buildReadyDot: number
+  readonly mortgagedOverlay: number
+  readonly goArrow: number
+  readonly jailBar: number
+  readonly jailBg: number
+  readonly deckChest: number
+  readonly deckChance: number
+  readonly diceTrayFill: number
+  readonly diceTrayRim: number
+  readonly diceTrayIdle: number
+  readonly ivory: number
+  readonly ivoryEdge: number
+  readonly pipRed: number
+  readonly pipDark: number
+  readonly rainOverlay: number
+  readonly rainDrop: number
+  readonly houseFill: number
+  readonly houseStroke: number
+  readonly hotelFill: number
+  readonly hotelStroke: number
+}
+
+const BOARD_PALETTE: BoardThemePalette = {
   pixelInk: 0x3b2b1d,
   tableBg: 0xdcc7a4,
   tablePlank: 0xcab085,
@@ -36,7 +78,47 @@ const BOARD_PALETTE = {
   houseStroke: 0x14532d,
   hotelFill: 0xdc2626,
   hotelStroke: 0x7f1d1d,
-} as const
+}
+
+const AVENGERS_BOARD_PALETTE: BoardThemePalette = {
+  pixelInk: 0x0f172a,
+  tableBg: 0x111d3a,
+  tablePlank: 0x17284f,
+  tablePlankAlt: 0x142244,
+  tableGrain: 0x233b6e,
+  tableGlow: 0x38bdf8,
+  tableBorder: 0x38bdf8,
+  brassStud: 0xfacc15,
+  frameShadow: 0x050b18,
+  frameOuter: 0x1a2e5c,
+  frameInner: 0x28478a,
+  gold: 0xf5b82e,
+  goldBright: 0xfacc15,
+  goldSoft: 0xbae6fd,
+  boardSurface: 0xe3f4fc,
+  boardBorder: 0x1d4ed8,
+  tileStroke: 0x1e293b,
+  buildReadyDot: 0x22c55e,
+  mortgagedOverlay: 0x334155,
+  goArrow: 0xe03131,
+  jailBar: 0x1e3a8a,
+  jailBg: 0xe0e7ff,
+  deckChest: 0x0284c7,
+  deckChance: 0xdc2626,
+  diceTrayFill: 0x1e3a8a,
+  diceTrayRim: 0xfacc15,
+  diceTrayIdle: 0x334155,
+  ivory: 0xffffff,
+  ivoryEdge: 0xcbd5e1,
+  pipRed: 0xe03131,
+  pipDark: 0x0f172a,
+  rainOverlay: 0x4c1d95,
+  rainDrop: 0xfde047,
+  houseFill: 0x0ea5e9,
+  houseStroke: 0x0369a1,
+  hotelFill: 0xe03131,
+  hotelStroke: 0x7f1d1d,
+}
 
 const TILE_FILLS: Readonly<Record<string, number>> = {
   go: 0xe6f6e8,
@@ -51,11 +133,34 @@ const TILE_FILLS: Readonly<Record<string, number>> = {
   default: 0xfffdf7,
 }
 
+const AVENGERS_TILE_FILLS: Readonly<Record<string, number>> = {
+  go: 0xdcfce7,
+  jail: 0xe0e7ff,
+  'free-parking': 0xfef9c3,
+  'go-to-jail': 0xfee2e2,
+  chance: 0xfff1f2,
+  chest: 0xe0f2fe,
+  tax: 0xf1f5f9,
+  railroad: 0xecfeff,
+  utility: 0xf3e8ff,
+  default: 0xffffff,
+}
+
 const SPECIAL_BADGES: Readonly<Record<string, { readonly sym: string; readonly color: string }>> = {
   chance: { sym: '?', color: '#c2410c' },
   chest: { sym: 'T3', color: '#1d4ed8' },
   railroad: { sym: 'MTR', color: '#0f766e' },
   utility: { sym: 'PWR', color: '#4f46e5' },
+  tax: { sym: 'TAX', color: '#475569' },
+}
+
+const AVENGERS_SPECIAL_BADGES: Readonly<
+  Record<string, { readonly sym: string; readonly color: string }>
+> = {
+  chance: { sym: '∞', color: '#dc2626' },
+  chest: { sym: 'S', color: '#0284c7' },
+  railroad: { sym: 'JET', color: '#1d4ed8' },
+  utility: { sym: 'ARC', color: '#7c3aed' },
   tax: { sym: 'TAX', color: '#475569' },
 }
 
@@ -73,4 +178,27 @@ const BOARD_TEXT_COLORS = {
   negative: '#dc2626',
 } as const
 
-export { BOARD_PALETTE, BOARD_TEXT_COLORS, SPECIAL_BADGES, TILE_FILLS }
+const paletteForTheme = (theme: BoardThemeId): BoardThemePalette =>
+  theme === 'avengers' ? AVENGERS_BOARD_PALETTE : BOARD_PALETTE
+
+const tileFillsForTheme = (theme: BoardThemeId): Readonly<Record<string, number>> =>
+  theme === 'avengers' ? AVENGERS_TILE_FILLS : TILE_FILLS
+
+const specialBadgesForTheme = (
+  theme: BoardThemeId,
+): Readonly<Record<string, { readonly sym: string; readonly color: string }>> =>
+  theme === 'avengers' ? AVENGERS_SPECIAL_BADGES : SPECIAL_BADGES
+
+export {
+  AVENGERS_BOARD_PALETTE,
+  AVENGERS_SPECIAL_BADGES,
+  AVENGERS_TILE_FILLS,
+  BOARD_PALETTE,
+  BOARD_TEXT_COLORS,
+  SPECIAL_BADGES,
+  TILE_FILLS,
+  paletteForTheme,
+  specialBadgesForTheme,
+  tileFillsForTheme,
+}
+export type { BoardThemePalette }

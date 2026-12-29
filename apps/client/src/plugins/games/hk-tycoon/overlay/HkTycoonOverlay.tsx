@@ -1,167 +1,29 @@
 import { useCallback, useState } from 'react'
 import type { GameOverlayProps, Teammate } from '@/kernel/sdk.ts'
-import type { HkTycoonChannel, HkTycoonCommand } from '../channel.types.ts'
+import type { HkTycoonChannel, HkTycoonCommand, RoomSlotSummary } from '../channel.types.ts'
 import '../hk-tycoon.css'
-import { standingsByNetWorth, type ActivityEntry } from '../model/activity.helper.ts'
-import { tileById } from '../model/board.catalog.ts'
-import { cardById } from '../model/cards.catalog.ts'
-import type { GameState, PendingTrade, PlayerState } from '../model/game.dto.ts'
-import {
-  cardLabel,
-  formatCash,
-  hkText,
-  tileName,
-  type HkTycoonLocale,
-} from '../model/locale.helper.ts'
+import type { ActivityEntry } from '../model/activity.helper.ts'
+import { boardThemeOf, type GameState, type PlayerState } from '../model/game.dto.ts'
+import { hkText, type HkTycoonLocale } from '../model/locale.helper.ts'
 import type { HkTycoonRuntime, hkTycoonSync } from '../model/sync.dto.ts'
 import { activePlayerOf } from '../model/turn.reducer.ts'
+import { isTeammateInTycoon } from '../session/tycoon-session.service.ts'
 import { ActionDeskPanel } from './ActionDeskPanel.tsx'
 import { DeedModal } from './DeedModal.tsx'
 import { LobbySheet } from './LobbySheet.tsx'
 import { OpponentTooltip } from './OpponentTooltip.tsx'
-import { PlayerAvatar } from './PlayerAvatar.tsx'
 import { PlayerRosterPanel } from './PlayerRosterPanel.tsx'
 import { RulesModal } from './RulesModal.tsx'
+import { CardToast, IncomingTradeToast, SpectatorBanner, WinnerDialog } from './TableToasts.tsx'
 import { TradeModal } from './TradeModal.tsx'
 import { useEscapeDismiss, useHkTycoonState, useLiveTeammates } from './tycoon-overlay.hooks.ts'
-
-const CardToast = ({
-  state,
-  myUid,
-  locale,
-  onDispatch,
-}: {
-  readonly state: GameState
-  readonly myUid: string
-  readonly locale: HkTycoonLocale
-  readonly onDispatch: (command: HkTycoonCommand) => void
-}) => {
-  if (state.status !== 'playing' || !state.activeCard) return null
-  const card = cardById(state.activeCard.cardId)
-  if (!card) return null
-  const isChance = card.deck === 'chance'
-  return (
-    <div className={`hkt-card-toast ${isChance ? 'chance' : 'chest'}`} role="status">
-      <span className="hkt-card-badge">
-        {hkText(locale, isChance ? 'cardChance' : 'cardChest')}
-      </span>
-      <span className="hkt-card-text">{cardLabel(locale, card)}</span>
-      {state.activeCard.actorUid === myUid && (
-        <button
-          type="button"
-          className="hkt-btn hkt-btn-primary"
-          onClick={() => onDispatch({ type: 'dismiss-card' })}
-        >
-          {hkText(locale, 'ok')}
-        </button>
-      )}
-    </div>
-  )
-}
-
-const IncomingTradeToast = ({
-  state,
-  trade,
-  locale,
-  onDispatch,
-}: {
-  readonly state: GameState
-  readonly trade: PendingTrade
-  readonly locale: HkTycoonLocale
-  readonly onDispatch: (command: HkTycoonCommand) => void
-}) => {
-  const sender = state.players.find((player) => player.uid === trade.fromUid)
-  const offerNames = trade.offerTileIds.map((id) => tileName(locale, tileById(id)))
-  const reqNames = trade.requestTileIds.map((id) => tileName(locale, tileById(id)))
-  if (trade.offerCash > 0) offerNames.push(formatCash(trade.offerCash))
-  if (trade.requestCash > 0) reqNames.push(formatCash(trade.requestCash))
-  return (
-    <div className="hkt-trade-toast" role="dialog" aria-label={hkText(locale, 'trade')}>
-      <div className="hkt-trade-toast-head">
-        <strong>{hkText(locale, 'fromPlayer', { name: sender?.name ?? '?' })}</strong>
-      </div>
-      <div className="hkt-trade-toast-body">
-        <span>
-          {hkText(locale, 'youGet')}: <strong>{offerNames.join(', ') || '-'}</strong>
-        </span>
-        <span>
-          {hkText(locale, 'youGive')}: <strong>{reqNames.join(', ') || '-'}</strong>
-        </span>
-      </div>
-      <div className="hkt-offer-btns">
-        <button
-          type="button"
-          className="hkt-btn hkt-btn-primary"
-          onClick={() => onDispatch({ type: 'respond-trade', accept: true })}
-        >
-          {hkText(locale, 'accept')}
-        </button>
-        <button
-          type="button"
-          className="hkt-btn"
-          onClick={() => onDispatch({ type: 'respond-trade', accept: false })}
-        >
-          {hkText(locale, 'decline')}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-const WinnerDialog = ({
-  runtime,
-  teammates,
-  state,
-  locale,
-  onDispatch,
-}: {
-  readonly runtime: HkTycoonRuntime
-  readonly teammates: readonly Teammate[]
-  readonly state: GameState
-  readonly locale: HkTycoonLocale
-  readonly onDispatch: (command: HkTycoonCommand) => void
-}) => {
-  const winner = state.players.find((player) => player.uid === state.winnerUid) ?? null
-  const standings = standingsByNetWorth(state)
-  return (
-    <div className="hkt-modal-backdrop">
-      <div className="hkt-modal" role="dialog" aria-label={hkText(locale, 'winner')}>
-        <div className="hkt-modal-head">
-          <span className="hkt-modal-title">
-            🏆 {hkText(locale, 'winner')}: {winner?.name ?? '-'}
-          </span>
-        </div>
-        <div className="hkt-section-label">{hkText(locale, 'standings')}</div>
-        <div className="hkt-lobby-players">
-          {standings.map(({ player, portfolio }, index) => (
-            <div key={player.uid} className="hkt-lobby-row">
-              <div className="hkt-inline-owner">
-                <strong>#{index + 1}</strong>
-                <PlayerAvatar runtime={runtime} teammates={teammates} player={player} size="sm" />
-                <strong>{player.name}</strong>
-              </div>
-              <span className={player.bankrupt ? 'hkt-muted-sm' : 'hkt-opp-cash'}>
-                {player.bankrupt ? hkText(locale, 'bankruptTag') : formatCash(portfolio.netWorth)}
-              </span>
-            </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="hkt-btn hkt-btn-primary hkt-btn-cta"
-          onClick={() => onDispatch({ type: 'reset' })}
-        >
-          {hkText(locale, 'playAgain')}
-        </button>
-      </div>
-    </div>
-  )
-}
 
 const OverlayModals = ({
   runtime,
   teammates,
   state,
+  activeRoomId,
+  roomSlots,
   selfPlayer,
   isMyTurn,
   locale,
@@ -178,6 +40,8 @@ const OverlayModals = ({
   readonly runtime: HkTycoonRuntime
   readonly teammates: readonly Teammate[]
   readonly state: GameState
+  readonly activeRoomId: string
+  readonly roomSlots: readonly RoomSlotSummary[]
   readonly selfPlayer: PlayerState | null
   readonly isMyTurn: boolean
   readonly locale: HkTycoonLocale
@@ -197,6 +61,8 @@ const OverlayModals = ({
         runtime={runtime}
         teammates={teammates}
         state={state}
+        activeRoomId={activeRoomId}
+        roomSlots={roomSlots}
         locale={locale}
         onDispatch={onDispatch}
         onToggleLocale={onToggleLocale}
@@ -239,6 +105,8 @@ const HkTycoonTableHud = ({
   runtime,
   teammates,
   state,
+  activeRoomId,
+  roomSlots,
   selfPlayer,
   selectedTileId,
   activityLog,
@@ -254,6 +122,8 @@ const HkTycoonTableHud = ({
   readonly runtime: HkTycoonRuntime
   readonly teammates: readonly Teammate[]
   readonly state: GameState
+  readonly activeRoomId: string
+  readonly roomSlots: readonly RoomSlotSummary[]
   readonly selfPlayer: PlayerState | null
   readonly selectedTileId: number | null
   readonly activityLog: readonly ActivityEntry[]
@@ -277,6 +147,10 @@ const HkTycoonTableHud = ({
     : null
   const incomingTrade =
     state.pendingTrade && state.pendingTrade.toUid === myUid ? state.pendingTrade : null
+  const hostPresent = isTeammateInTycoon(teammates, state.hostUid, myUid)
+  const canResetToLobby = Boolean(
+    state.hostUid === myUid || (selfPlayer && !hostPresent) || state.status === 'finished',
+  )
 
   return (
     <>
@@ -287,11 +161,13 @@ const HkTycoonTableHud = ({
         myUid={myUid}
         activeUid={active?.uid ?? null}
         openOpponentUid={openOpponent?.uid ?? null}
+        canResetToLobby={canResetToLobby}
         locale={locale}
         onHoverOpponent={setHoveredUid}
         onPinOpponent={(uid) => setPinnedUid((prev) => (prev === uid ? null : uid))}
         onToggleLocale={onToggleLocale}
         onOpenRules={onOpenRules}
+        onResetToLobby={() => onDispatch({ type: 'reset' })}
       />
 
       {openOpponent && (
@@ -309,6 +185,17 @@ const HkTycoonTableHud = ({
       )}
 
       <div className="hkt-center-stage">
+        {state.status === 'playing' && !selfPlayer && (
+          <SpectatorBanner
+            state={state}
+            teammates={teammates}
+            myUid={myUid}
+            activeRoomId={activeRoomId}
+            roomSlots={roomSlots}
+            locale={locale}
+            onDispatch={onDispatch}
+          />
+        )}
         <CardToast state={state} myUid={myUid} locale={locale} onDispatch={onDispatch} />
         {incomingTrade && (
           <IncomingTradeToast
@@ -341,8 +228,18 @@ const HkTycoonTableHud = ({
 
 const HkTycoonOverlay = ({ runtime }: GameOverlayProps<HkTycoonChannel, typeof hkTycoonSync>) => {
   const teammates = useLiveTeammates(runtime)
-  const { state, selectedTileId, locale, activityLog, dispatch, selectTile, toggleLocale } =
-    useHkTycoonState(runtime)
+  const {
+    state,
+    activeRoomId,
+    roomSlots,
+    syncError,
+    selectedTileId,
+    locale,
+    activityLog,
+    dispatch,
+    selectTile,
+    toggleLocale,
+  } = useHkTycoonState(runtime)
   const [deedsOpen, setDeedsOpen] = useState(false)
   const [tradeOpen, setTradeOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -356,19 +253,43 @@ const HkTycoonOverlay = ({ runtime }: GameOverlayProps<HkTycoonChannel, typeof h
 
   useEscapeDismiss(handleEscape)
 
-  if (!state) return null
+  if (!state) {
+    if (!syncError) return null
+    return (
+      <div className="hkt-overlay" data-theme="avengers">
+        <div className="hkt-modal-backdrop">
+          <div className="hkt-modal" role="alert">
+            <div className="hkt-modal-head">
+              <span className="hkt-modal-title">{hkText(locale, 'syncErrorTitle')}</span>
+            </div>
+            <p className="hkt-deed-desc">{syncError}</p>
+            <button
+              type="button"
+              className="hkt-btn hkt-btn-go hkt-btn-cta"
+              onClick={() => dispatch({ type: 'retry-sync' })}
+            >
+              {hkText(locale, 'retrySync')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const selfPlayer = state.players.find((player) => player.uid === runtime.me.uid) ?? null
   const active = activePlayerOf(state)
   const isMyTurn = Boolean(state.status === 'playing' && active && active.uid === runtime.me.uid)
+  const theme = boardThemeOf(state)
 
   return (
-    <div className="hkt-overlay">
+    <div className="hkt-overlay" data-theme={theme}>
       {state.status !== 'lobby' && (
         <HkTycoonTableHud
           runtime={runtime}
           teammates={teammates}
           state={state}
+          activeRoomId={activeRoomId}
+          roomSlots={roomSlots}
           selfPlayer={selfPlayer}
           selectedTileId={selectedTileId}
           activityLog={activityLog}
@@ -387,6 +308,8 @@ const HkTycoonOverlay = ({ runtime }: GameOverlayProps<HkTycoonChannel, typeof h
         runtime={runtime}
         teammates={teammates}
         state={state}
+        activeRoomId={activeRoomId}
+        roomSlots={roomSlots}
         selfPlayer={selfPlayer}
         isMyTurn={isMyTurn}
         locale={locale}

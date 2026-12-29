@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import type { PieceId } from '../model/game.dto.ts'
 import {
+  AVENGERS_CENTERPIECE_RECTS,
   CENTERPIECE_RECTS,
   CENTERPIECE_SIZE,
   PIXEL_BUILDING_SPRITES,
@@ -8,6 +9,7 @@ import {
   PIXEL_PIECE_SPRITES,
   type PixelBuildingKey,
   type PixelPieceKey,
+  type PixelRect,
 } from './pixel-art.catalog.ts'
 
 const PIECE_TEXTURE_PREFIX = 'hk:piece:'
@@ -39,19 +41,24 @@ const drawPixelGrid = (
   return canvas
 }
 
-const buildCenterpieceCanvas = (): HTMLCanvasElement => {
+const buildRectCanvas = (rects: readonly PixelRect[]): HTMLCanvasElement => {
   const canvas = document.createElement('canvas')
   canvas.width = CENTERPIECE_SIZE.width
   canvas.height = CENTERPIECE_SIZE.height
   const ctx = canvas.getContext('2d')
   if (!ctx) return canvas
   ctx.imageSmoothingEnabled = false
-  for (const rect of CENTERPIECE_RECTS) {
+  for (const rect of rects) {
     ctx.fillStyle = rect.color
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
   }
   return canvas
 }
+
+const buildCenterpieceCanvas = (): HTMLCanvasElement => buildRectCanvas(CENTERPIECE_RECTS)
+
+const buildAvengersCenterpieceCanvas = (): HTMLCanvasElement =>
+  buildRectCanvas(AVENGERS_CENTERPIECE_RECTS)
 
 const addNearestCanvas = (scene: Phaser.Scene, key: string, canvas: HTMLCanvasElement): void => {
   if (scene.textures.exists(key)) return
@@ -61,6 +68,7 @@ const addNearestCanvas = (scene: Phaser.Scene, key: string, canvas: HTMLCanvasEl
 
 const registerPixelTextures = (scene: Phaser.Scene): void => {
   addNearestCanvas(scene, 'hk:centerpiece', buildCenterpieceCanvas())
+  addNearestCanvas(scene, 'hk:avengers-centerpiece', buildAvengersCenterpieceCanvas())
   for (const [name, grid] of Object.entries(PIXEL_BUILDING_SPRITES)) {
     addNearestCanvas(scene, `hk:${name}`, drawPixelGrid(grid, PIXEL_PALETTE, 2))
   }
@@ -95,6 +103,7 @@ const pixelBuildingDataUrl = (key: PixelBuildingKey): string => {
 }
 
 export {
+  buildAvengersCenterpieceCanvas,
   buildCenterpieceCanvas,
   drawPixelGrid,
   pixelBuildingDataUrl,
