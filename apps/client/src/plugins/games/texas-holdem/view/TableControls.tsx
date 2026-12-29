@@ -25,25 +25,41 @@ const TableControls = ({
   return (
     <section className="holdem-row holdem-controls" aria-label="Table controls">
       {host && !table.running && (
-        <button type="button" disabled={busy || !canDeal} onClick={() => void session?.deal()}>
+        <button
+          type="button"
+          className="holdem-pill holdem-pill-mid"
+          disabled={busy || !canDeal}
+          onClick={() => void session?.deal()}
+        >
           Deal
         </button>
       )}
       {host && table.running && (
-        <button type="button" disabled={busy} onClick={() => void session?.setRunning(false)}>
+        <button
+          type="button"
+          className="holdem-pill holdem-pill-quiet holdem-pill-mid"
+          disabled={busy}
+          onClick={() => void session?.setRunning(false)}
+        >
           Pause after this hand
         </button>
       )}
       {seat && (
         <button
           type="button"
+          className="holdem-pill holdem-pill-quiet holdem-pill-mid"
           disabled={busy}
           onClick={() => void session?.sitOut(!seat.sittingOut)}
         >
           {seat.sittingOut ? "I'm back" : 'Sit out next hand'}
         </button>
       )}
-      <button type="button" disabled={busy || !canLeave} onClick={onLeave}>
+      <button
+        type="button"
+        className="holdem-pill holdem-pill-quiet holdem-pill-mid"
+        disabled={busy || !canLeave}
+        onClick={onLeave}
+      >
         Leave and cash out {seat ? `${seat.stack} coins` : ''}
       </button>
       {host && !table.running && !canDeal && (

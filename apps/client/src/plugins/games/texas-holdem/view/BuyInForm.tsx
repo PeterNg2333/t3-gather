@@ -14,6 +14,12 @@ interface BuyInProps {
 const clampBuyIn = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Math.floor(Number.isFinite(value) ? value : min)))
 
+const buyInHint = (coins: number | null | undefined, affordable: boolean, min: number) => {
+  if (coins === undefined) return 'Checking your farm coins…'
+  if (affordable) return `You have ${coins ?? 0} farm coins.`
+  return `You need at least ${min} farm coins. You have ${coins ?? 0}.`
+}
+
 const BuyInForm = ({ blinds, coins, busy, label, onSubmit, onCancel }: BuyInProps) => {
   const range = buyInRange(blinds)
   const cap = Math.min(range.max, coins ?? 0)
@@ -39,19 +45,17 @@ const BuyInForm = ({ blinds, coins, busy, label, onSubmit, onCancel }: BuyInProp
           onChange={(event) => setAmount(Number(event.target.value))}
         />
       </label>
-      <p className="holdem-hint">
-        {coins === undefined
-          ? 'Checking your farm coins…'
-          : affordable
-            ? `You have ${coins ?? 0} farm coins.`
-            : `You need at least ${range.min} farm coins. You have ${coins ?? 0}.`}
-      </p>
+      <p className="holdem-hint">{buyInHint(coins, affordable, range.min)}</p>
       <div className="holdem-row">
-        <button type="submit" disabled={!affordable || busy}>
+        <button
+          type="submit"
+          className="holdem-pill holdem-pill-gold"
+          disabled={!affordable || busy}
+        >
           {label}
         </button>
         {onCancel && (
-          <button type="button" className="holdem-quiet" onClick={onCancel}>
+          <button type="button" className="holdem-pill holdem-pill-quiet" onClick={onCancel}>
             Cancel
           </button>
         )}
