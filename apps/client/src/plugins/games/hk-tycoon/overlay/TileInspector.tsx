@@ -16,7 +16,7 @@ import {
   ownershipOf,
   unmortgageCost,
 } from '../model/economy.helper.ts'
-import type { GameState, TileOwnership } from '../model/game.dto.ts'
+import { boardThemeOf, type GameState, type TileOwnership } from '../model/game.dto.ts'
 import { formatCash, hkText, tileName, type HkTycoonLocale } from '../model/locale.helper.ts'
 
 interface TileInspectorProps {
@@ -290,11 +290,13 @@ const TileInspector = ({
 }: TileInspectorProps) => {
   const tile = tileById(tileId)
   const own = ownershipOf(state, tileId)
+  const theme = boardThemeOf(state)
+  const label = tileName(locale, tile, theme)
 
   return (
-    <div className="hkt-deed-card" role="region" aria-label={tileName(locale, tile)}>
+    <div className="hkt-deed-card" role="region" aria-label={label}>
       <div className="hkt-deed-head" style={{ background: headerBackgroundFor(tile) }}>
-        <span className="hkt-deed-title">{tileName(locale, tile)}</span>
+        <span className="hkt-deed-title">{label}</span>
         <button
           type="button"
           className="hkt-icon-close light"

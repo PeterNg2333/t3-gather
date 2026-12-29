@@ -9,14 +9,25 @@ import {
   listBuildableTileIds,
   standingsByNetWorth,
 } from '@/plugins/games/hk-tycoon/model/activity.helper.ts'
-import { BOARD_TILES, GROUP_TILE_IDS } from '@/plugins/games/hk-tycoon/model/board.catalog.ts'
+import {
+  AVENGERS_TILE_LABELS,
+  BOARD_TILES,
+  GROUP_TILE_IDS,
+} from '@/plugins/games/hk-tycoon/model/board.catalog.ts'
 import { stepBotTurn } from '@/plugins/games/hk-tycoon/model/bot.helper.ts'
-import { CHANCE_CARDS, CHEST_CARDS } from '@/plugins/games/hk-tycoon/model/cards.catalog.ts'
+import {
+  ALL_CARDS,
+  AVENGERS_CARD_LABELS,
+  CHANCE_CARDS,
+  CHEST_CARDS,
+} from '@/plugins/games/hk-tycoon/model/cards.catalog.ts'
 import { applyCardEffect } from '@/plugins/games/hk-tycoon/model/card-effect.helper.ts'
 import {
+  AVENGERS_PIECE_IDS,
   FREE_PARKING_TILE_ID,
   GO_SALARY,
   HK_TYCOON_CANVAS,
+  HK_TYCOON_PLUGIN_ID,
   HOTEL_LEVEL,
   JAIL_BAIL,
   JAIL_TILE_ID,
@@ -33,26 +44,38 @@ import {
   computeRent,
   unmortgageCost,
 } from '@/plugins/games/hk-tycoon/model/economy.helper.ts'
-import { readGameState, type GameState } from '@/plugins/games/hk-tycoon/model/game.dto.ts'
+import {
+  boardThemeOf,
+  readGameState,
+  type GameState,
+} from '@/plugins/games/hk-tycoon/model/game.dto.ts'
 import {
   addBot,
+  claimLobbyHost,
   createLobbyGame,
   joinLobby,
+  kickLobbyPlayer,
   leaveLobby,
+  reclaimAbandonedRoom,
   removeBot,
   resetToLobby,
+  sanitizeDisplayName,
+  sanitizeStoredAvatar,
   startGame,
   updatePlayerLoadout,
   updateSettings,
 } from '@/plugins/games/hk-tycoon/model/lobby.reducer.ts'
 import {
+  cardLabel,
   formatCash,
   hkText,
   homeStyleLabel,
   pieceLabel,
+  themeLabel,
   tileName,
 } from '@/plugins/games/hk-tycoon/model/locale.helper.ts'
 import { deterministicDice } from '@/plugins/games/hk-tycoon/model/rng.helper.ts'
+import { hkTycoonRoomSpec } from '@/plugins/games/hk-tycoon/model/sync.dto.ts'
 import { proposeTrade, respondTrade } from '@/plugins/games/hk-tycoon/model/trade.reducer.ts'
 import {
   buildHouse,
@@ -81,10 +104,13 @@ import {
   tycoonCanvasLayout,
 } from '@/plugins/games/hk-tycoon/scene/board-layout.helper.ts'
 import {
+  AVENGERS_CENTERPIECE_RECTS,
+  CENTERPIECE_SIZE,
   PIXEL_BUILDING_SPRITES,
   PIXEL_PALETTE,
   PIXEL_PIECE_SPRITES,
 } from '@/plugins/games/hk-tycoon/scene/pixel-art.catalog.ts'
+import { isBotDriverFor } from '@/plugins/games/hk-tycoon/session/tycoon-session.service.ts'
 
 const makeUser = (uid: string, displayName: string): User => ({
   uid,
@@ -344,7 +370,14 @@ describe('hk-tycoon model', () => {
     }
     const bought = buyCurrentTile(landedBuy, 'alice', 6030)
     expect(computeCashDeltas(landedBuy, bought)).toEqual([{ uid: 'alice', delta: -60, tilePos: 1 }])
-    expect(describeTransition(landedBuy, bought, 'en')[0]?.text).toContain('Cheung Chau')
+    expect(describeTransition(landedBuy, bought, 'en')[0]?.text).toContain('Queens')
+    expect(
+      describeTransition(
+        { ...landedBuy, settings: { ...landedBuy.settings, theme: 'hk' } },
+        { ...bought, settings: { ...bought.settings, theme: 'hk' } },
+        'en',
+      )[0]?.text,
+    ).toContain('Cheung Chau')
 
     const taxPrev: GameState = {
       ...started,
@@ -360,7 +393,7 @@ describe('hk-tycoon model', () => {
       players: taxPrev.players.map((p, i) => (i === 0 ? { ...p, pos: 4, cash: p.cash - 200 } : p)),
     }
     expect(
-      describeTransition(taxPrev, taxNext, 'en').some((item) => item.text.includes('Stamp Duty')),
+      describeTransition(taxPrev, taxNext, 'en').some((item) => item.text.includes('Accords Tax')),
     ).toBe(true)
 
     const potPrev: GameState = {
@@ -380,7 +413,7 @@ describe('hk-tycoon model', () => {
       ),
     }
     expect(
-      describeTransition(potPrev, potNext, 'en').some((item) => item.text.includes('Break Pot')),
+      describeTransition(potPrev, potNext, 'en').some((item) => item.text.includes('Pot +$200')),
     ).toBe(true)
 
     const rentPrev: GameState = {
@@ -560,7 +593,15 @@ describe('hk-tycoon model', () => {
         }
       }
     }
-    for (const key of ['house', 'hotel', 't3hq', 'mtr'] as const) {
+    for (const key of [
+      'house',
+      'hotel',
+      't3hq',
+      'mtr',
+      'starkbase',
+      'starktower',
+      'quinjet',
+    ] as const) {
       const grid = PIXEL_BUILDING_SPRITES[key]
       expect(grid.length).toBeGreaterThan(0)
       const width = grid[0]!.length
@@ -570,6 +611,136 @@ describe('hk-tycoon model', () => {
           expect(ch === '.' || ch in PIXEL_PALETTE).toBe(true)
         }
       }
+    }
+  })
+
+  it('fixes multiplayer avatar sanitization, bot replacement, host recovery, and bot failover', () => {
+    const noisyUser: User = {
+      uid: 'u-custom',
+      displayName: `  ${'A'.repeat(90)}  `,
+      avatar: {
+        presetId: 'avatar-1',
+        customImageUrl: `data:image/png;base64,${'x'.repeat(20_000)}`,
+        customActionImageUrl: 'data:image/png;base64,huge',
+        tint: '#AABBCC',
+        pattern: 'dots',
+      },
+    }
+    const cleanAvatar = sanitizeStoredAvatar(noisyUser.avatar)
+    expect(cleanAvatar.customImageUrl).toBeUndefined()
+    expect(cleanAvatar.customActionImageUrl).toBeUndefined()
+    expect(cleanAvatar.tint).toBe('#aabbcc')
+    expect(sanitizeDisplayName(noisyUser.displayName)).toHaveLength(64)
+
+    const alice = makeUser('alice', 'Alice')
+    const bob = makeUser('bob', 'Bob')
+    const carol = makeUser('carol', 'Carol')
+    const dave = makeUser('dave', 'Dave')
+    const eve = makeUser('eve', 'Eve')
+
+    let lobby = createLobbyGame(alice, 1000)
+    lobby = addBot(lobby, alice.uid, 1001)
+    lobby = addBot(lobby, alice.uid, 1002)
+    lobby = addBot(lobby, alice.uid, 1003)
+    expect(lobby.players).toHaveLength(MAX_PLAYERS)
+
+    lobby = joinLobby(lobby, bob, 1004, true)
+    expect(lobby.players).toHaveLength(MAX_PLAYERS)
+    expect(lobby.players.some((p) => p.uid === bob.uid)).toBe(true)
+    expect(lobby.players.filter((p) => p.isBot)).toHaveLength(2)
+
+    lobby = claimLobbyHost(lobby, bob.uid, 1005)
+    expect(lobby.hostUid).toBe(bob.uid)
+
+    lobby = kickLobbyPlayer(lobby, bob.uid, alice.uid, 1006)
+    expect(lobby.players.some((p) => p.uid === alice.uid)).toBe(false)
+
+    lobby = joinLobby(lobby, noisyUser, 1007, true)
+    lobby = joinLobby(lobby, carol, 1008, true)
+    lobby = joinLobby(lobby, dave, 1009, true)
+    expect(lobby.players.every((p) => !p.isBot)).toBe(true)
+    const fullAttempt = joinLobby(lobby, eve, 1010, true)
+    expect(fullAttempt.players.some((p) => p.uid === eve.uid)).toBe(false)
+
+    expect(hkTycoonRoomSpec.board.safeParse({ game: lobby }).success).toBe(true)
+
+    const started = startGame(lobby, bob.uid, 1020)
+    const reclaimed = reclaimAbandonedRoom(started, eve, 1030)
+    expect(reclaimed.status).toBe('lobby')
+    expect(reclaimed.hostUid).toBe(eve.uid)
+    expect(reclaimed.players).toHaveLength(1)
+
+    const withBotMatch = startGame(
+      addBot(joinLobby(createLobbyGame(alice, 2000), bob, 2001), alice.uid, 2002),
+      alice.uid,
+      2003,
+    )
+    const teammatesHostOffline: Teammate[] = [
+      {
+        uid: 'alice',
+        displayName: 'Alice',
+        avatar: { presetId: 'default' },
+        online: false,
+        location: null,
+        isSelf: false,
+      },
+      {
+        uid: 'bob',
+        displayName: 'Bob',
+        avatar: { presetId: 'default' },
+        online: true,
+        location: { area: 'game', gameId: HK_TYCOON_PLUGIN_ID, roomId: 'lobby' },
+        isSelf: true,
+      },
+    ]
+    expect(isBotDriverFor(withBotMatch, 'bob', teammatesHostOffline)).toBe(true)
+    const resetByBob = resetToLobby(withBotMatch, 'bob', 2010, true)
+    expect(resetByBob.status).toBe('lobby')
+    expect(resetByBob.hostUid).toBe('bob')
+  })
+
+  it('supports Marvel Avengers theme catalogs, hero tokens, centerpiece bounds, and legacy HK saves', () => {
+    const alice = makeUser('alice', 'Alice')
+    const freshLobby = createLobbyGame(alice, 3000)
+    expect(boardThemeOf(freshLobby)).toBe('avengers')
+    expect(themeLabel('en', 'avengers')).toBe('Marvel Avengers')
+    expect(themeLabel('tc', 'avengers')).toBe('Marvel 復仇者')
+    expect(homeStyleLabel('en', 'stark-tech')).toBe('Stark Tech')
+
+    const legacySave: GameState = {
+      ...freshLobby,
+      settings: {
+        mode: 'standard',
+        hkEventsEnabled: true,
+        freeParkingPot: true,
+      },
+    }
+    expect(boardThemeOf(readGameState(legacySave))).toBe('hk')
+
+    for (const tile of BOARD_TILES) {
+      expect(AVENGERS_TILE_LABELS[tile.id]).toBeDefined()
+      expect(tileName('en', tile, 'avengers').length).toBeGreaterThan(0)
+      expect(tileName('tc', tile, 'avengers').length).toBeGreaterThan(0)
+    }
+    expect(tileName('en', BOARD_TILES[39]!, 'avengers')).toBe('Stark Tower')
+    expect(tileName('tc', BOARD_TILES[39]!, 'avengers')).toBe('史塔克大樓')
+
+    for (const card of ALL_CARDS) {
+      expect(AVENGERS_CARD_LABELS[card.id]).toBeDefined()
+      expect(cardLabel('en', card, 'avengers').length).toBeGreaterThan(0)
+      expect(cardLabel('tc', card, 'avengers').length).toBeGreaterThan(0)
+    }
+
+    for (const piece of AVENGERS_PIECE_IDS) {
+      expect(pieceLabel('en', piece).length).toBeGreaterThan(0)
+      expect(pieceLabel('tc', piece).length).toBeGreaterThan(0)
+    }
+
+    for (const rect of AVENGERS_CENTERPIECE_RECTS) {
+      expect(rect.x).toBeGreaterThanOrEqual(0)
+      expect(rect.y).toBeGreaterThanOrEqual(0)
+      expect(rect.x + rect.w).toBeLessThanOrEqual(CENTERPIECE_SIZE.width)
+      expect(rect.y + rect.h).toBeLessThanOrEqual(CENTERPIECE_SIZE.height)
     }
   })
 })

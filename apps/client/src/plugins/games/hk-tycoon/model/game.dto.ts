@@ -2,8 +2,15 @@ import * as z from 'zod/mini'
 import { ColorSchema } from '@/shared/assets/manifest.dto.ts'
 import { AVATAR_PATTERNS } from '@/shared/constants.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
-import { GAME_MODE_IDS, HOME_STYLE_IDS, PIECE_IDS, WEATHER_IDS } from './constants.ts'
+import {
+  BOARD_THEME_IDS,
+  GAME_MODE_IDS,
+  HOME_STYLE_IDS,
+  PIECE_IDS,
+  WEATHER_IDS,
+} from './constants.ts'
 
+type BoardThemeId = (typeof BOARD_THEME_IDS)[number]
 type PieceId = (typeof PIECE_IDS)[number]
 type HomeStyleId = (typeof HOME_STYLE_IDS)[number]
 type GameModeId = (typeof GAME_MODE_IDS)[number]
@@ -59,6 +66,7 @@ interface GameSettings {
   readonly mode: GameModeId
   readonly hkEventsEnabled: boolean
   readonly freeParkingPot: boolean
+  readonly theme?: BoardThemeId
 }
 
 interface GameState {
@@ -140,6 +148,7 @@ const GameSettingsSchema: z.ZodMiniType<GameSettings> = z.object({
   mode: z.enum(GAME_MODE_IDS),
   hkEventsEnabled: z.boolean(),
   freeParkingPot: z.boolean(),
+  theme: z.optional(z.enum(BOARD_THEME_IDS)),
 })
 
 const GameStateSchema: z.ZodMiniType<GameState> = z.object({
@@ -163,6 +172,9 @@ const GameStateSchema: z.ZodMiniType<GameState> = z.object({
   updatedAt: z.number().check(z.gte(0)),
 })
 
+const boardThemeOf = (state: Pick<GameState, 'settings'> | null | undefined): BoardThemeId =>
+  state?.settings.theme ?? 'hk'
+
 const readGameState = (value: unknown): GameState | null => {
   if (value === null || value === undefined) return null
   const parsed = GameStateSchema.safeParse(value)
@@ -170,9 +182,10 @@ const readGameState = (value: unknown): GameState | null => {
   return parsed.data
 }
 
-export { GameStateSchema, readGameState }
+export { GameStateSchema, boardThemeOf, readGameState }
 export type {
   ActiveCard,
+  BoardThemeId,
   DiceRoll,
   GameModeId,
   GameSettings,

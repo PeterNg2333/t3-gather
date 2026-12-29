@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { HkTycoonCommand } from '../channel.types.ts'
 import { GROUP_COLORS, tileById } from '../model/board.catalog.ts'
 import { ownershipOf, playerOwnedTileIds } from '../model/economy.helper.ts'
-import type { GameState } from '../model/game.dto.ts'
+import { boardThemeOf, type GameState } from '../model/game.dto.ts'
 import { formatCash, hkText, tileName, type HkTycoonLocale } from '../model/locale.helper.ts'
 
 interface TradeModalProps {
@@ -27,6 +27,7 @@ const TradeSideColumn = ({
   tileIds,
   selectedIds,
   locale,
+  theme,
   onToggle,
 }: {
   readonly label: string
@@ -36,6 +37,7 @@ const TradeSideColumn = ({
   readonly tileIds: readonly number[]
   readonly selectedIds: readonly number[]
   readonly locale: HkTycoonLocale
+  readonly theme: ReturnType<typeof boardThemeOf>
   readonly onToggle: (id: number) => void
 }) => (
   <div className="hkt-trade-col">
@@ -69,7 +71,7 @@ const TradeSideColumn = ({
                 className="hkt-swatch"
                 style={{ background: tile.group ? GROUP_COLORS[tile.group] : '#0f766e' }}
               />
-              <span>{tileName(locale, tile)}</span>
+              <span>{tileName(locale, tile, theme)}</span>
             </span>
             <span className="hkt-muted-sm">{formatCash(tile.price ?? 0)}</span>
           </button>
@@ -162,6 +164,7 @@ const TradeModal = ({ state, myUid, locale, onDispatch, onClose }: TradeModalPro
             tileIds={myTiles}
             selectedIds={offerTiles}
             locale={locale}
+            theme={boardThemeOf(state)}
             onToggle={(id) => setOfferTiles((prev) => toggleInList(prev, id))}
           />
           <TradeSideColumn
@@ -172,6 +175,7 @@ const TradeModal = ({ state, myUid, locale, onDispatch, onClose }: TradeModalPro
             tileIds={partnerTiles}
             selectedIds={requestTiles}
             locale={locale}
+            theme={boardThemeOf(state)}
             onToggle={(id) => setRequestTiles((prev) => toggleInList(prev, id))}
           />
         </div>

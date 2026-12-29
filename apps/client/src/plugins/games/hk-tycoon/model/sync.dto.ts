@@ -2,7 +2,7 @@ import * as z from 'zod/mini'
 import type { RoomSpec, SyncedGameRuntime } from '@/kernel/sdk.ts'
 import type { HkTycoonChannel } from '../channel.types.ts'
 import { ROOM_DOC } from './constants.ts'
-import { readGameState, type GameState } from './game.dto.ts'
+import { GameStateSchema, type GameState } from './game.dto.ts'
 
 interface HkTycoonBoard {
   readonly game: GameState | null
@@ -10,14 +10,8 @@ interface HkTycoonBoard {
 
 type HkTycoonPart = Record<string, never>
 
-const HkTycoonBoardSchema = z.custom<HkTycoonBoard>((value) => {
-  if (typeof value !== 'object' || value === null || !('game' in value)) return false
-  try {
-    readGameState(value.game)
-    return true
-  } catch {
-    return false
-  }
+const HkTycoonBoardSchema: z.ZodMiniType<HkTycoonBoard> = z.object({
+  game: z.nullable(GameStateSchema),
 })
 
 const hkTycoonRoomSpec: RoomSpec<HkTycoonBoard, HkTycoonPart> = {

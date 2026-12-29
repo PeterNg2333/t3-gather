@@ -1,8 +1,8 @@
 import type Phaser from 'phaser'
-import type { DiceRoll } from '../model/game.dto.ts'
+import type { BoardThemeId, DiceRoll } from '../model/game.dto.ts'
 import { hkText, type HkTycoonLocale } from '../model/locale.helper.ts'
 import { CENTER_DICE_POS } from './board-layout.helper.ts'
-import { BOARD_PALETTE, BOARD_TEXT_COLORS } from './board-theme.catalog.ts'
+import { BOARD_TEXT_COLORS, paletteForTheme } from './board-theme.catalog.ts'
 
 const trayBorderAlpha = (active: boolean, hovered: boolean): number => {
   if (!active) return 0.55
@@ -54,6 +54,7 @@ class CenterDiceControl {
   private hovered = false
   private lastRoll: DiceRoll | null = null
   private locale: HkTycoonLocale = 'en'
+  private theme: BoardThemeId = 'avengers'
   private pulsePhase = 0
 
   constructor(
@@ -91,6 +92,14 @@ class CenterDiceControl {
   setLocale(locale: HkTycoonLocale): void {
     this.locale = locale
     this.updateCaption()
+  }
+
+  setTheme(theme: BoardThemeId): void {
+    if (this.theme === theme) return
+    this.theme = theme
+    this.drawTray(this.canRoll, 0)
+    this.drawDie(this.dieLeft, this.lastRoll?.d1 ?? 5)
+    this.drawDie(this.dieRight, this.lastRoll?.d2 ?? 3)
   }
 
   render(roll: DiceRoll | null, canRoll: boolean, locale?: HkTycoonLocale): void {
@@ -134,7 +143,7 @@ class CenterDiceControl {
   private updateCaption(): void {
     if (this.canRoll) {
       this.caption.setColor(BOARD_TEXT_COLORS.gold)
-      this.caption.setText(this.locale === 'tc' ? '擲骰' : 'ROLL')
+      this.caption.setText(this.locale === 'tc' ? 'GO! · 擲骰' : 'GO! · ROLL')
       return
     }
     if (this.lastRoll) {
@@ -151,51 +160,44 @@ class CenterDiceControl {
 
   private drawTray(active: boolean, pulse: number): void {
     const g = this.tray
+    const palette = paletteForTheme(this.theme)
     g.clear()
-    g.fillStyle(BOARD_PALETTE.pixelInk, 0.34)
-    g.fillRect(-96, -38, 200, 84)
+    g.fillStyle(palette.pixelInk, 0.36)
+    g.fillRoundedRect(-96, -38, 200, 84, 14)
     if (active) {
-      g.fillStyle(BOARD_PALETTE.goldBright, 0.2 + pulse * 0.24)
-      g.fillRect(-105, -47, 210, 94)
+      g.fillStyle(palette.goldBright, 0.22 + pulse * 0.26)
+      g.fillRoundedRect(-105, -47, 210, 94, 18)
     }
-    g.fillStyle(BOARD_PALETTE.diceTrayFill, 1)
-    g.fillRect(-100, -42, 200, 84)
-    g.lineStyle(2, BOARD_PALETTE.pixelInk, 1)
-    g.strokeRect(-100, -42, 200, 84)
-    const borderColor = active ? BOARD_PALETTE.diceTrayRim : BOARD_PALETTE.diceTrayIdle
+    g.fillStyle(active ? 0x16a34a : palette.diceTrayFill, 1)
+    g.fillRoundedRect(-100, -42, 200, 84, 14)
+    g.fillStyle(0xffffff, active ? 0.2 : 0.1)
+    g.fillRoundedRect(-96, -39, 192, 26, 10)
+    g.lineStyle(2.5, palette.pixelInk, 1)
+    g.strokeRoundedRect(-100, -42, 200, 84, 14)
+    const borderColor = active ? palette.diceTrayRim : palette.diceTrayIdle
     const borderAlpha = trayBorderAlpha(active, this.hovered)
     g.lineStyle(2, borderColor, borderAlpha)
-    g.strokeRect(-96, -38, 192, 76)
-    for (const [rx, ry] of [
-      [-98, -40],
-      [94, -40],
-      [-98, 36],
-      [94, 36],
-    ] as const) {
-      g.fillStyle(BOARD_PALETTE.brassStud, 1)
-      g.fillRect(rx, ry, 4, 4)
-    }
+    g.strokeRoundedRect(-96, -38, 192, 76, 11)
   }
 
   private drawDie(g: Phaser.GameObjects.Graphics, value: number): void {
+    const palette = paletteForTheme(this.theme)
     g.clear()
-    g.fillStyle(BOARD_PALETTE.pixelInk, 0.36)
-    g.fillRect(-18, -18, 40, 40)
-    g.fillStyle(BOARD_PALETTE.ivory, 1)
-    g.fillRect(-20, -20, 40, 40)
+    g.fillStyle(palette.pixelInk, 0.36)
+    g.fillRoundedRect(-18, -18, 40, 40, 7)
+    g.fillStyle(palette.ivory, 1)
+    g.fillRoundedRect(-20, -20, 40, 40, 7)
     g.fillStyle(0xffffff, 0.9)
-    g.fillRect(-18, -18, 36, 3)
-    g.fillRect(-18, -18, 3, 36)
-    g.fillStyle(BOARD_PALETTE.ivoryEdge, 1)
-    g.fillRect(-18, 15, 36, 3)
-    g.fillRect(15, -18, 3, 36)
-    g.lineStyle(2, BOARD_PALETTE.pixelInk, 1)
-    g.strokeRect(-20, -20, 40, 40)
+    g.fillRect(-16, -18, 32, 3)
+    g.fillStyle(palette.ivoryEdge, 1)
+    g.fillRect(-16, 15, 32, 3)
+    g.lineStyle(2, palette.pixelInk, 1)
+    g.strokeRoundedRect(-20, -20, 40, 40, 7)
     const pips = PIP_LAYOUTS[value] ?? PIP_LAYOUTS[1]
-    const color = value === 1 ? BOARD_PALETTE.pipRed : BOARD_PALETTE.pipDark
+    const color = value === 1 ? palette.pipRed : palette.pipDark
     g.fillStyle(color, 1)
     for (const [px, py] of pips) {
-      g.fillRect(px - 3, py - 3, 6, 6)
+      g.fillCircle(px, py, 3.6)
     }
   }
 }

@@ -5,10 +5,10 @@ import {
   listBuildableTileIds,
   type ActivityEntry,
 } from '../model/activity.helper.ts'
-import { GROUP_COLORS, tileById } from '../model/board.catalog.ts'
+import { AVENGERS_GROUP_COLORS, GROUP_COLORS, tileById } from '../model/board.catalog.ts'
 import { JAIL_BAIL, MAX_JAIL_TURNS } from '../model/constants.ts'
 import { computePortfolio } from '../model/economy.helper.ts'
-import type { GameState, PlayerState } from '../model/game.dto.ts'
+import { boardThemeOf, type GameState, type PlayerState } from '../model/game.dto.ts'
 import { formatCash, hkText, tileName, type HkTycoonLocale } from '../model/locale.helper.ts'
 import type { HkTycoonRuntime } from '../model/sync.dto.ts'
 import { activePlayerOf } from '../model/turn.reducer.ts'
@@ -43,14 +43,16 @@ const BuyOfferCard = ({
   readonly onDispatch: (command: HkTycoonCommand) => void
 }) => {
   const tile = tileById(selfPlayer.pos)
+  const theme = boardThemeOf(state)
+  const groupColors = theme === 'avengers' ? AVENGERS_GROUP_COLORS : GROUP_COLORS
   const price = tile.price ?? 0
   const canAfford = selfPlayer.cash >= price && price > 0
-  const bandColor = tile.group ? GROUP_COLORS[tile.group] : '#0f766e'
+  const bandColor = tile.group ? groupColors[tile.group] : '#0284c7'
   const progress = groupProgressForTile(state, selfPlayer.uid, tile.id)
   return (
     <div className="hkt-offer-card">
       <div className="hkt-offer-band" style={{ background: bandColor }}>
-        <span>{tileName(locale, tile)}</span>
+        <span>{tileName(locale, tile, theme)}</span>
         <span>{formatCash(price)}</span>
       </div>
       <div className="hkt-offer-body">
@@ -84,7 +86,7 @@ const BuyOfferCard = ({
         <div className="hkt-offer-btns">
           <button
             type="button"
-            className="hkt-btn hkt-btn-jade hkt-btn-lg"
+            className="hkt-btn hkt-btn-go hkt-btn-lg"
             disabled={!canAfford}
             onClick={() => onDispatch({ type: 'buy' })}
           >
@@ -127,10 +129,13 @@ const PrimaryActions = ({
       <div className="hkt-action-stack">
         <button
           type="button"
-          className="hkt-btn hkt-btn-primary hkt-btn-cta"
+          className="hkt-btn hkt-btn-go hkt-go-roll-btn"
           onClick={() => onDispatch({ type: 'roll' })}
         >
-          🎲 {hkText(locale, inJail ? 'rollForDoubles' : 'rollDice')}
+          <span className="hkt-go-roll-badge">{hkText(locale, 'goRollLabel')}</span>
+          <span className="hkt-go-roll-label">
+            🎲 {hkText(locale, inJail ? 'rollForDoubles' : 'rollDice')}
+          </span>
         </button>
         {inJail && (
           <div className="hkt-offer-btns">
@@ -145,7 +150,7 @@ const PrimaryActions = ({
             )}
             <button
               type="button"
-              className="hkt-btn"
+              className="hkt-btn hkt-btn-gold"
               disabled={selfPlayer.cash < JAIL_BAIL}
               onClick={() => onDispatch({ type: 'pay-bail' })}
             >
@@ -168,7 +173,7 @@ const PrimaryActions = ({
           {hkText(locale, 'debtShortfall', { amount: formatCash(Math.abs(selfPlayer.cash)) })}
         </strong>
         <div className="hkt-offer-btns">
-          <button type="button" className="hkt-btn hkt-btn-jade" onClick={onOpenDeeds}>
+          <button type="button" className="hkt-btn hkt-btn-go" onClick={onOpenDeeds}>
             {hkText(locale, 'deeds')}
           </button>
           <button
@@ -188,14 +193,14 @@ const PrimaryActions = ({
     <div className="hkt-action-stack">
       <button
         type="button"
-        className="hkt-btn hkt-btn-primary hkt-btn-cta"
+        className={`hkt-btn hkt-btn-cta ${canRollAgain ? 'hkt-btn-gold' : 'hkt-btn-primary'}`}
         onClick={() => onDispatch({ type: 'end-turn' })}
       >
         {canRollAgain ? `🎲 ${hkText(locale, 'rollAgain')}` : hkText(locale, 'endTurn')}
       </button>
       {buildableCount > 0 && (
         <button type="button" className="hkt-nudge-chip" onClick={onOpenDeeds}>
-          ● {hkText(locale, 'buildableHint', { count: buildableCount })}
+          ⬆ {hkText(locale, 'buildableHint', { count: buildableCount })}
         </button>
       )}
     </div>
