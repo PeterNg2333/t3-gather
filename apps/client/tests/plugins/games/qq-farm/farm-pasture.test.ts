@@ -11,9 +11,9 @@ import {
   pastureHazards,
   FODDER_UNIT,
 } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
-import { changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
+import { applyFarmTransition, changeFarm } from '@/plugins/games/qq-farm/actions/farm.service.ts'
 import { FarmRoomStateSchema } from '@/plugins/games/qq-farm/model/state.dto.ts'
-import { establishedRoom, act, stockOf } from './farm-overhaul.fixture.ts'
+import { establishedRoom, act, readyPasture, stockOf } from './farm-overhaul.fixture.ts'
 import { alice, bob, carol, BASE_TIME } from './farm.fixture.ts'
 
 describe('every pasture animal has a complete real lifecycle', () => {
@@ -160,6 +160,26 @@ describe('every pasture animal has a complete real lifecycle', () => {
     expect(coarse.fodderUsed).toBe(0)
     expect(pastureHazards(coarse, end)).toEqual({ poop: 3, mosquitoes: 3 })
     expect(stockOf(room).animals.every((animal) => animal.cyclesDone === 0)).toBe(true)
+  })
+  test('collect-all takes what fits, leaves full products on the animals and says so', () => {
+    const room = readyPasture(['chicken', 'chicken', 'cow'], {
+      egg: 999 - ANIMAL_CATALOG.chicken.batchQty,
+      milk: 0,
+    })
+    const result = applyFarmTransition(
+      room,
+      { type: 'collect-all-pasture' },
+      { player: alice, now: BASE_TIME },
+    )
+    const stock = stockOf(result.state)
+    expect(stock.byproducts.egg).toBe(999)
+    expect(stock.milk).toBe(ANIMAL_CATALOG.cow.batchQty)
+    expect(stock.animals.map((animal) => animal.readyBatches)).toEqual([0, 1, 0])
+    expect(result.feedback.message).toContain('Storage is full for the rest.')
+    expect(() => act(result.state, { type: 'collect-all-pasture' })).toThrow('Storage is full')
+    stock.byproducts.egg = 0
+    const retried = act(result.state, { type: 'collect-all-pasture' })
+    expect(stockOf(retried).byproducts.egg).toBe(ANIMAL_CATALOG.chicken.batchQty)
   })
   test('partial production survives true trough depletion and does not accrue while empty', () => {
     let room = act(establishedRoom(), { type: 'buy-animal', species: 'cow' })

@@ -14,7 +14,7 @@ import {
   sellHouseValue,
   unmortgageCost,
 } from '../model/economy.helper.ts'
-import type { GameState } from '../model/game.dto.ts'
+import { boardThemeOf, type GameState } from '../model/game.dto.ts'
 import { formatCash, hkText, tileName, type HkTycoonLocale } from '../model/locale.helper.ts'
 
 interface DeedModalProps {
@@ -84,7 +84,7 @@ const DeedRow = ({
       <div className="hkt-deed-row-info">
         <div className="hkt-deed-item-name">
           <span className="hkt-swatch" style={{ background: swatch }} />
-          <strong>{tileName(locale, tile)}</strong>
+          <strong>{tileName(locale, tile, boardThemeOf(state))}</strong>
           <span className="hkt-muted-sm">{deedLevelText(locale, own.houses, own.mortgaged)}</span>
           {progress?.isMonopoly && (
             <span className="hkt-mini-pill success">{hkText(locale, 'monopolyBadge')}</span>

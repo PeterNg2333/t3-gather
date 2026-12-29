@@ -2,7 +2,7 @@ import type { Teammate } from '@/kernel/sdk.ts'
 import { GROUP_COLORS, tileById } from '../model/board.catalog.ts'
 import { HOTEL_LEVEL } from '../model/constants.ts'
 import { computePortfolio, ownershipOf } from '../model/economy.helper.ts'
-import type { GameState, PlayerState } from '../model/game.dto.ts'
+import { boardThemeOf, type GameState, type PlayerState } from '../model/game.dto.ts'
 import { formatCash, hkText, tileName, type HkTycoonLocale } from '../model/locale.helper.ts'
 import type { HkTycoonRuntime } from '../model/sync.dto.ts'
 import { PlayerAvatar } from './PlayerAvatar.tsx'
@@ -82,7 +82,7 @@ const OpponentTooltip = ({
               <div key={tileId} className="hkt-deed-item">
                 <span className="hkt-deed-item-name">
                   <span className="hkt-swatch" style={{ background: swatch }} />
-                  <span>{tileName(locale, tile)}</span>
+                  <span>{tileName(locale, tile, boardThemeOf(state))}</span>
                 </span>
                 {tag && <span className="hkt-gold-text">{tag}</span>}
               </div>

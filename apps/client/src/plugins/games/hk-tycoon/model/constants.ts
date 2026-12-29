@@ -4,6 +4,8 @@ const HK_TYCOON_PLUGIN_ID = 'hk-tycoon'
 const HK_TYCOON_DEFAULT_ROOM_ID = 'lobby'
 const HK_TYCOON_LOCALE_KEY = 'hk-tycoon.language'
 
+const ROOM_IDS = ['lobby', 'table-2', 'table-3', 'table-4'] as const
+
 const HK_TYCOON_CANVAS = {
   width: 1280,
   height: 720,
@@ -33,8 +35,22 @@ const UNMORTGAGE_RATE = 1.1
 const HOUSE_SELL_RATIO = 0.5
 const BOT_STEP_DELAY_MS = 950
 
-const PIECE_IDS = ['avatar', 'taxi', 'tram', 'minibus', 'milktea', 't3bot', 'tomato'] as const
-const HOME_STYLE_IDS = ['classic', 'hk-deluxe'] as const
+const BOARD_THEME_IDS = ['avengers', 'hk'] as const
+
+const AVENGERS_PIECE_IDS = [
+  'ironman',
+  'capshield',
+  'mjolnir',
+  'spiderman',
+  'gauntlet',
+  'panther',
+] as const
+
+const HK_PIECE_IDS = ['taxi', 'tram', 'minibus', 'milktea', 't3bot', 'tomato'] as const
+
+const PIECE_IDS = ['avatar', ...AVENGERS_PIECE_IDS, ...HK_PIECE_IDS] as const
+
+const HOME_STYLE_IDS = ['classic', 'hk-deluxe', 'stark-tech'] as const
 const GAME_MODE_IDS = ['standard', 'quick'] as const
 const PROPERTY_GROUP_IDS = [
   'brown',
@@ -63,7 +79,9 @@ interface BotProfile {
   readonly name: string
   readonly avatar: AvatarSpec
   readonly piece: (typeof PIECE_IDS)[number]
+  readonly avengersPiece: (typeof PIECE_IDS)[number]
   readonly homeStyle: (typeof HOME_STYLE_IDS)[number]
+  readonly avengersHomeStyle: (typeof HOME_STYLE_IDS)[number]
 }
 
 const BOT_PROFILES: readonly BotProfile[] = [
@@ -72,26 +90,34 @@ const BOT_PROFILES: readonly BotProfile[] = [
     name: 'T3 Bot',
     avatar: { presetId: 'avatar-2', tint: '#38bdf8', pattern: 'none' },
     piece: 't3bot',
+    avengersPiece: 'ironman',
     homeStyle: 'hk-deluxe',
+    avengersHomeStyle: 'stark-tech',
   },
   {
     uid: 'bot-milktea',
     name: 'Milk Tea',
     avatar: { presetId: 'avatar-3', tint: '#f59e0b', pattern: 'none' },
     piece: 'milktea',
+    avengersPiece: 'capshield',
     homeStyle: 'classic',
+    avengersHomeStyle: 'stark-tech',
   },
   {
     uid: 'bot-tram',
     name: 'Ding-Ding',
     avatar: { presetId: 'avatar-4', tint: '#10b981', pattern: 'none' },
     piece: 'tram',
+    avengersPiece: 'mjolnir',
     homeStyle: 'hk-deluxe',
+    avengersHomeStyle: 'stark-tech',
   },
 ]
 
 export {
+  AVENGERS_PIECE_IDS,
   BOARD_SIZE,
+  BOARD_THEME_IDS,
   BOT_PROFILES,
   BOT_STEP_DELAY_MS,
   FREE_PARKING_TILE_ID,
@@ -99,6 +125,7 @@ export {
   GO_SALARY,
   GO_TILE_ID,
   GO_TO_JAIL_TILE_ID,
+  HK_PIECE_IDS,
   HK_TYCOON_CANVAS,
   HK_TYCOON_DEFAULT_ROOM_ID,
   HK_TYCOON_LOCALE_KEY,
@@ -121,6 +148,7 @@ export {
   QUICK_MODE_MAX_ROUNDS,
   RATE_HIKE_MULTIPLIER,
   ROOM_DOC,
+  ROOM_IDS,
   STARTING_CASH_QUICK,
   STARTING_CASH_STANDARD,
   UNMORTGAGE_RATE,

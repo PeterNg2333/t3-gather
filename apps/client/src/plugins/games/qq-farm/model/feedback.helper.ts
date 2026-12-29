@@ -81,8 +81,13 @@ const localizeBatchMessage = (locale: FarmLocale, message: string): string | und
     })
   const care = /^Completed (\d+) care actions\.$/.exec(message)
   if (care) return farmText(locale, 'batchCared', { n: care[1] })
-  const pasture = /^Collected (\d+) pasture items\.$/.exec(message)
-  if (pasture) return farmText(locale, 'pastureCollected', { n: pasture[1] })
+  const pasture = /^Collected (\d+) pasture items\.( Storage is full for the rest\.)?$/.exec(
+    message,
+  )
+  if (pasture)
+    return farmText(locale, pasture[2] ? 'pastureCollectedPart' : 'pastureCollected', {
+      n: pasture[1],
+    })
   return undefined
 }
 const localizeLegacyProductionMessage = (

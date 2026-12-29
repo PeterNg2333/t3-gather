@@ -1,10 +1,31 @@
-import type { GameSettings, GameState, HomeStyleId, PieceId } from './model/game.dto.ts'
+import type {
+  BoardThemeId,
+  GameSettings,
+  GameState,
+  GameStatus,
+  HomeStyleId,
+  PieceId,
+} from './model/game.dto.ts'
 import type { HkTycoonLocale } from './model/locale.helper.ts'
 import type { TradeDraft } from './model/trade.reducer.ts'
+
+interface RoomSlotSummary {
+  readonly roomId: string
+  readonly status: GameStatus | 'empty'
+  readonly playerCount: number
+  readonly humanCount: number
+  readonly theme: BoardThemeId
+  readonly hasSelf: boolean
+}
 
 type HkTycoonCommand =
   | { readonly type: 'join' }
   | { readonly type: 'leave' }
+  | { readonly type: 'claim-host' }
+  | { readonly type: 'kick-player'; readonly targetUid: string }
+  | { readonly type: 'reclaim-room' }
+  | { readonly type: 'switch-room'; readonly roomId: string }
+  | { readonly type: 'retry-sync' }
   | { readonly type: 'loadout'; readonly piece?: PieceId; readonly homeStyle?: HomeStyleId }
   | { readonly type: 'settings'; readonly patch: Partial<GameSettings> }
   | { readonly type: 'add-bot' }
@@ -28,6 +49,11 @@ type HkTycoonCommand =
 
 interface HkTycoonChannel {
   'state:changed': GameState | null
+  'rooms:changed': {
+    readonly activeRoomId: string
+    readonly slots: readonly RoomSlotSummary[]
+    readonly error: string | null
+  }
   'state:request-sync': Record<string, never>
   'cmd:dispatch': HkTycoonCommand
   'tile:selected': { readonly tileId: number | null }
@@ -35,4 +61,4 @@ interface HkTycoonChannel {
   'locale:changed': { readonly locale: HkTycoonLocale }
 }
 
-export type { HkTycoonChannel, HkTycoonCommand }
+export type { HkTycoonChannel, HkTycoonCommand, RoomSlotSummary }

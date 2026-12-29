@@ -2,7 +2,7 @@ import { tileById } from './board.catalog.ts'
 import { cardById } from './cards.catalog.ts'
 import { FREE_PARKING_TILE_ID, HOTEL_LEVEL } from './constants.ts'
 import { ownershipOf } from './economy.helper.ts'
-import type { GameState, PlayerState, TileOwnership } from './game.dto.ts'
+import { boardThemeOf, type GameState, type PlayerState, type TileOwnership } from './game.dto.ts'
 import {
   explainBuildBlock,
   groupProgressForTile,
@@ -64,7 +64,13 @@ const describeCardAndWeather = (
   const card = cardById(next.activeCard.cardId)
   if (!card) return
   const isWeather = card.effect.kind === 'typhoon8' || card.effect.kind === 'rate-hike'
-  pushEntry(out, next.revision, 'card', isWeather ? 'weather' : 'card', cardLabel(locale, card))
+  pushEntry(
+    out,
+    next.revision,
+    'card',
+    isWeather ? 'weather' : 'card',
+    cardLabel(locale, card, boardThemeOf(next)),
+  )
 }
 
 const describeLandingOutcome = (
@@ -76,6 +82,7 @@ const describeLandingOutcome = (
   locale: HkTycoonLocale,
 ): void => {
   const tile = tileById(nextActor.pos)
+  const theme = boardThemeOf(next)
   const collectedPot =
     prev.settings.freeParkingPot &&
     prev.pot > 0 &&
@@ -99,7 +106,7 @@ const describeLandingOutcome = (
       'rent',
       hkText(locale, 'actTax', {
         name: nextActor.name,
-        tile: tileName(locale, tile),
+        tile: tileName(locale, tile, theme),
         amount: formatCash(tile.taxAmount),
       }),
     )
@@ -210,9 +217,10 @@ const describeSingleOwnedChange = (
   nextOwn: TileOwnership,
   ownerName: string,
   locale: HkTycoonLocale,
+  theme: ReturnType<typeof boardThemeOf>,
 ): void => {
   const tile = tileById(Number(key))
-  const label = tileName(locale, tile)
+  const label = tileName(locale, tile, theme)
   if (!prevOwn) {
     pushEntry(
       out,
@@ -274,7 +282,16 @@ const describeOwnedChanges = (
   for (const [key, nextOwn] of Object.entries(next.owned)) {
     const owner = next.players.find((item) => item.uid === nextOwn.ownerUid)
     if (!owner) continue
-    describeSingleOwnedChange(out, next.revision, key, prev.owned[key], nextOwn, owner.name, locale)
+    describeSingleOwnedChange(
+      out,
+      next.revision,
+      key,
+      prev.owned[key],
+      nextOwn,
+      owner.name,
+      locale,
+      boardThemeOf(next),
+    )
   }
 }
 

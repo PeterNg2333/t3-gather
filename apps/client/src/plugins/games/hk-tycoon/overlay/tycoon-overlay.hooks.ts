@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { AvatarArt, Teammate } from '@/kernel/sdk.ts'
 import type { AppearanceRef } from '@/shared/assets/appearance-package.dto.ts'
 import type { AvatarSpec } from '@/shared/types.ts'
-import type { HkTycoonCommand } from '../channel.types.ts'
+import type { HkTycoonCommand, RoomSlotSummary } from '../channel.types.ts'
 import { describeTransition, type ActivityEntry } from '../model/activity.helper.ts'
-import { MAX_ACTIVITY_ENTRIES } from '../model/constants.ts'
+import { HK_TYCOON_DEFAULT_ROOM_ID, MAX_ACTIVITY_ENTRIES } from '../model/constants.ts'
 import type { GameState, PlayerState } from '../model/game.dto.ts'
 import { readHkLocale, writeHkLocale, type HkTycoonLocale } from '../model/locale.helper.ts'
 import type { HkTycoonRuntime } from '../model/sync.dto.ts'
@@ -107,6 +107,9 @@ const usePlayerPortraitArt = (
 
 const useHkTycoonState = (runtime: HkTycoonRuntime) => {
   const [state, setState] = useState<GameState | null>(null)
+  const [activeRoomId, setActiveRoomId] = useState<string>(HK_TYCOON_DEFAULT_ROOM_ID)
+  const [roomSlots, setRoomSlots] = useState<readonly RoomSlotSummary[]>([])
+  const [syncError, setSyncError] = useState<string | null>(null)
   const [selectedTileId, setSelectedTileId] = useState<number | null>(null)
   const [locale, setLocale] = useState<HkTycoonLocale>(readHkLocale)
   const [transitions, setTransitions] = useState<readonly StateSnapshotPair[]>([])
@@ -125,10 +128,19 @@ const useHkTycoonState = (runtime: HkTycoonRuntime) => {
         setTransitions((list) => [{ prev, next }, ...list].slice(0, MAX_ACTIVITY_ENTRIES))
       }
     })
+    const offRooms = runtime.channel.on(
+      'rooms:changed',
+      ({ activeRoomId: roomId, slots, error }) => {
+        setActiveRoomId(roomId)
+        setRoomSlots(slots)
+        setSyncError(error)
+      },
+    )
     const offTile = runtime.channel.on('tile:selected', ({ tileId }) => setSelectedTileId(tileId))
     runtime.channel.emit('state:request-sync', {})
     return () => {
       offState()
+      offRooms()
       offTile()
     }
   }, [runtime])
@@ -166,7 +178,18 @@ const useHkTycoonState = (runtime: HkTycoonRuntime) => {
     })
   }, [runtime])
 
-  return { state, selectedTileId, locale, activityLog, dispatch, selectTile, toggleLocale }
+  return {
+    state,
+    activeRoomId,
+    roomSlots,
+    syncError,
+    selectedTileId,
+    locale,
+    activityLog,
+    dispatch,
+    selectTile,
+    toggleLocale,
+  }
 }
 
 const useEscapeDismiss = (onEscape: () => void): void => {

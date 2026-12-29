@@ -70,6 +70,7 @@ const EN = {
   batchCleared: 'Cleared {n} plots.',
   batchCared: 'Completed {n} care actions.',
   pastureCollected: 'Collected {n} pasture items.',
+  pastureCollectedPart: 'Collected {n} pasture items. Storage is full for the rest.',
   chicken: 'Hen',
   rabbit: 'Rabbit',
   duck: 'Duck',

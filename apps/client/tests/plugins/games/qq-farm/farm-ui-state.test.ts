@@ -5,7 +5,6 @@ import {
   canStealPasture,
   farmBatchCounts,
   friendActionCounts,
-  pastureCollectionFits,
   projectProduction,
 } from '@/plugins/games/qq-farm/model/production-view.helper.ts'
 import { ANIMAL_CATALOG } from '@/plugins/games/qq-farm/model/pasture.catalog.ts'
@@ -86,18 +85,6 @@ describe('CP-4 state projection is deterministic and read-only', () => {
     const status = animalStatus(stock.animals[0], stock, later)
     expect(status.paused).toBe(false)
     expect(status.remaining).toBe(spec.cycleMs / 2)
-  })
-
-  test('collect-all checks the combined output of two animals of the same species', () => {
-    let room = stockedRoom()
-    room = act(room, { type: 'buy-animal', species: 'chicken' })
-    room = act(room, { type: 'buy-animal', species: 'chicken' })
-    const stock = stockOf(room)
-    for (const animal of stock.animals) animal.readyBatches = 1
-    stock.byproducts.egg = 996
-    expect(pastureCollectionFits(stock)).toBe(false)
-    stock.byproducts.egg = 995
-    expect(pastureCollectionFits(stock)).toBe(true)
   })
 
   test('friends expose crop, pasture, fish and care opportunities, with no false offers after stealing', () => {

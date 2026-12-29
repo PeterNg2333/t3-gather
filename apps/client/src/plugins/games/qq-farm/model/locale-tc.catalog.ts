@@ -73,6 +73,7 @@ const TC: Record<keyof typeof EN, string> = {
   batchCleared: '已清理 {n} 塊田地。',
   batchCared: '已完成 {n} 次照料。',
   pastureCollected: '已收集 {n} 份牧場產物。',
+  pastureCollectedPart: '已收集 {n} 份牧場產物，其餘因倉庫已滿未能收集。',
   chicken: '母雞',
   rabbit: '兔子',
   duck: '鴨子',
