@@ -50,15 +50,15 @@ const TableScreen = ({ runtime, tableId, coins, bankroll, onBack }: TableScreenP
   const { table } = view
   if (view.loading)
     return (
-      <p className="holdem-notice" role="status">
+      <p className="holdem-surface holdem-notice" role="status">
         Opening table…
       </p>
     )
   if (!table || !table.hostUid) {
     return (
-      <div className="holdem-notice">
+      <div className="holdem-surface holdem-notice">
         <p>This table is closed.</p>
-        <button type="button" onClick={onBack}>
+        <button type="button" className="holdem-pill" onClick={onBack}>
           Back to tables
         </button>
       </div>
@@ -73,15 +73,21 @@ const TableScreen = ({ runtime, tableId, coins, bankroll, onBack }: TableScreenP
   return (
     <div className="holdem-table">
       <header className="holdem-heading">
-        <div>
-          <button type="button" className="holdem-quiet" onClick={onBack}>
+        <div className="holdem-plate">
+          <button
+            type="button"
+            className="holdem-pill holdem-pill-quiet holdem-pill-mid"
+            onClick={onBack}
+          >
             ← Tables
           </button>
-          <h3>{table.name}</h3>
-          <p className="holdem-hint">
-            Blinds {table.blinds.small}/{table.blinds.big}
-            {table.hand ? ` · Hand #${table.hand.no}` : ''}
-          </p>
+          <div>
+            <h3 className="holdem-title">{table.name}</h3>
+            <p className="holdem-hint">
+              Blinds {table.blinds.small}/{table.blinds.big}
+              {table.hand ? ` · Hand #${table.hand.no}` : ''}
+            </p>
+          </div>
         </div>
         <p className="holdem-status" aria-live="polite">
           {statusLine(table)}

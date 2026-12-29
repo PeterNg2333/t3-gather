@@ -16,6 +16,22 @@ const openHoldem = async (page: Page) => {
 const seatOf = (game: Locator, name: string) =>
   game.getByRole('list', { name: 'Seats' }).getByRole('listitem').filter({ hasText: name })
 
+const expectNoHorizontalScroll = async (page: Page) => {
+  const content = page.locator('.holdem')
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 900, height: 500 },
+    { width: 640, height: 480 },
+    { width: 390, height: 320 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expect
+      .poll(async () => content.evaluate((element) => element.scrollWidth <= element.clientWidth))
+      .toBe(true)
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+}
+
 const playOneAction = async (games: Locator[]) => {
   for (const game of games) {
     const turn = game.getByRole('region', { name: 'Your turn' })
@@ -23,6 +39,7 @@ const playOneAction = async (games: Locator[]) => {
     const check = turn.getByRole('button', { name: 'Check', exact: true })
     const button = (await check.isVisible()) ? check : turn.getByRole('button', { name: /^Call / })
     if (!(await button.isEnabled())) return false
+    await expect(turn.getByRole('button', { name: /^All in/ })).toBeInViewport()
     const status = game.locator('.holdem-status')
     const previous = await status.innerText()
     await button.click()
@@ -47,8 +64,12 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
       await signInAs(newcomer, 'carol')
       const early = await openHoldem(newcomer)
       await expect(early.getByRole('status').filter({ hasText: 'No farm yet' })).toBeVisible()
+      await expectNoHorizontalScroll(newcomer)
       await early.getByRole('button', { name: 'Open table' }).first().click()
       await expect(early.getByRole('button', { name: 'Open table and sit' })).toBeDisabled()
+      await expectNoHorizontalScroll(newcomer)
+      await early.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await expect(early.getByRole('list', { name: 'Poker tables' })).toBeVisible()
     } finally {
       await outsiderContext.close()
     }
@@ -124,19 +145,7 @@ test('two teammates buy in with farm coins, play a secret-card hand, and cash ou
     )
     expect(stacks[0] + stacks[1]).toBe(500)
 
-    const content = second.locator('.holdem')
-    for (const viewport of [
-      { width: 1440, height: 900 },
-      { width: 900, height: 500 },
-      { width: 640, height: 480 },
-      { width: 390, height: 320 },
-    ]) {
-      await teammate.setViewportSize(viewport)
-      await expect
-        .poll(async () => content.evaluate((element) => element.scrollWidth <= element.clientWidth))
-        .toBe(true)
-    }
-    await teammate.setViewportSize({ width: 1440, height: 900 })
+    await expectNoHorizontalScroll(teammate)
 
     await second.getByRole('button', { name: /^Leave and cash out/ }).click()
     await expect(second.getByRole('list', { name: 'Poker tables' })).toBeVisible()

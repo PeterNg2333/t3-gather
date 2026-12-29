@@ -17,24 +17,26 @@ const ActionBar = ({ turn, busy, seconds, onAct }: ActionBarProps) => {
       <p className="holdem-turn" role="status">
         Your turn{seconds !== null ? ` · ${seconds}s` : ''}
       </p>
-      <div className="holdem-row">
-        <button type="button" disabled={busy} onClick={() => onAct({ kind: 'fold' })}>
-          Fold
-        </button>
-        {turn.canCheck ? (
-          <button type="button" disabled={busy} onClick={() => onAct({ kind: 'check' })}>
-            Check
-          </button>
-        ) : (
-          <button type="button" disabled={busy} onClick={() => onAct({ kind: 'call' })}>
-            Call {turn.callAmount}
-          </button>
-        )}
-      </div>
+      <button
+        type="button"
+        className="holdem-pill holdem-pill-red"
+        disabled={busy}
+        onClick={() => onAct({ kind: 'fold' })}
+      >
+        Fold
+      </button>
+      <button
+        type="button"
+        className="holdem-pill"
+        disabled={busy}
+        onClick={() => onAct({ kind: turn.canCheck ? 'check' : 'call' })}
+      >
+        {turn.canCheck ? 'Check' : `Call ${turn.callAmount}`}
+      </button>
       {turn.canRaise && (
-        <div className="holdem-row">
-          <label className="holdem-raise">
-            Raise to
+        <div className="holdem-raise">
+          <label>
+            <span className="holdem-sr">Raise to</span>
             <input
               type="number"
               min={turn.minTo}
@@ -46,12 +48,18 @@ const ActionBar = ({ turn, busy, seconds, onAct }: ActionBarProps) => {
           </label>
           <button
             type="button"
+            className="holdem-pill holdem-pill-gold"
             disabled={busy}
             onClick={() => onAct({ kind: 'raise', to: amount })}
           >
             Raise to {amount}
           </button>
-          <button type="button" disabled={busy} onClick={() => onAct({ kind: 'allin' })}>
+          <button
+            type="button"
+            className="holdem-pill holdem-pill-quiet"
+            disabled={busy}
+            onClick={() => onAct({ kind: 'allin' })}
+          >
             All in ({turn.maxTo})
           </button>
         </div>

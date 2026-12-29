@@ -44,7 +44,7 @@ const TableScreen = ({ runtime, tableId, coins, bankroll, onBack }: TableScreenP
   const { table } = view
   if (view.loading) {
     return (
-      <p className="big-two-notice" role="status">
+      <p className="big-two-felt big-two-notice" role="status">
         開緊枱…
       </p>
     )

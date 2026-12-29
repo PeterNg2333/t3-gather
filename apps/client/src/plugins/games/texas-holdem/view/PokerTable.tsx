@@ -34,7 +34,7 @@ const Board = ({ table }: { table: TableState }) => {
 const PokerTable = ({ table, uid, myCards, canSit, onSit }: PokerTableProps) => {
   const offset = Math.max(0, mySeat(table, uid))
   return (
-    <div className="holdem-stage">
+    <div className="holdem-surface holdem-stage">
       <Board table={table} />
       <ul className="holdem-seats" aria-label="Seats">
         {table.seats.map((seat, index) => (
