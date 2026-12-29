@@ -23,7 +23,11 @@ const TableHeading = ({
   <header className="big-two-heading">
     <div className="big-two-plate">
       {seatIndex < 0 && (
-        <button type="button" className="big-two-quiet" onClick={onBack}>
+        <button
+          type="button"
+          className="big-two-pill big-two-pill-quiet big-two-pill-small"
+          onClick={onBack}
+        >
           ← 大堂
         </button>
       )}
@@ -56,7 +60,7 @@ const TableMenu = ({ table, onClose }: { table: TableState; onClose(): void }) =
     <div className="big-two-drawer-backdrop" onClick={onClose}>
       <div
         ref={panel}
-        className="big-two-drawer"
+        className="big-two-felt big-two-drawer"
         role="dialog"
         aria-modal="true"
         aria-label="牌枱選單"
@@ -71,18 +75,28 @@ const TableMenu = ({ table, onClose }: { table: TableState; onClose(): void }) =
       >
         <div className="big-two-drawer-head">
           <nav className="big-two-tabs" aria-label="選單分頁">
-            <button type="button" aria-pressed={tab === 'rules'} onClick={() => setTab('rules')}>
+            <button
+              type="button"
+              className="big-two-pill big-two-pill-quiet big-two-pill-mid"
+              aria-pressed={tab === 'rules'}
+              onClick={() => setTab('rules')}
+            >
               規則
             </button>
             <button
               type="button"
+              className="big-two-pill big-two-pill-quiet big-two-pill-mid"
               aria-pressed={tab === 'history'}
               onClick={() => setTab('history')}
             >
               戰績
             </button>
           </nav>
-          <button type="button" className="big-two-quiet" onClick={onClose}>
+          <button
+            type="button"
+            className="big-two-pill big-two-pill-quiet big-two-pill-mid"
+            onClick={onClose}
+          >
             關閉
           </button>
         </div>
@@ -94,9 +108,9 @@ const TableMenu = ({ table, onClose }: { table: TableState; onClose(): void }) =
 }
 
 const EndedNotice = ({ onBack }: { onBack(): void }) => (
-  <div className="big-two-notice">
+  <div className="big-two-felt big-two-notice">
     <p>呢張枱已經散咗，請返大堂收返啲錢。</p>
-    <button type="button" onClick={onBack}>
+    <button type="button" className="big-two-pill" onClick={onBack}>
       返大堂
     </button>
   </div>

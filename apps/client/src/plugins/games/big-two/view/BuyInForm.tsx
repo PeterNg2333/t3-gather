@@ -57,11 +57,15 @@ const BuyInForm = ({
       <output className="big-two-pot">{value} 金幣</output>
       <p className="big-two-hint">{buyInHint(coins, affordable, range.min)}</p>
       <div className="big-two-row">
-        <button type="submit" disabled={!affordable || busy}>
+        <button
+          type="submit"
+          className="big-two-pill big-two-pill-play"
+          disabled={!affordable || busy}
+        >
           {label}
         </button>
         {onCancel && (
-          <button type="button" className="big-two-quiet" onClick={onCancel}>
+          <button type="button" className="big-two-pill big-two-pill-quiet" onClick={onCancel}>
             取消
           </button>
         )}

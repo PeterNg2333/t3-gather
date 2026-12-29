@@ -24,7 +24,7 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
   const range = valid ? buyInRange(pointValue, DEFAULT_OPTIONS) : null
   const setPoints = (value: number) => setPointValue(Math.floor(Number.isFinite(value) ? value : 0))
   return (
-    <section className="big-two-panel" aria-label="Open a room">
+    <section className="big-two-panel big-two-open" aria-label="Open a room">
       <h4>開枱</h4>
       <label>
         枱名
@@ -37,6 +37,7 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
             <button
               key={preset}
               type="button"
+              className="big-two-pill big-two-pill-quiet big-two-pill-mid"
               aria-pressed={pointValue === preset}
               onClick={() => setPointValue(preset)}
             >
@@ -65,7 +66,7 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
           </p>
         )}
       </fieldset>
-      {valid && (
+      {valid ? (
         <BuyInForm
           key={pointValue}
           pointValue={pointValue}
@@ -74,11 +75,15 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
           busy={busy}
           label="開枱坐低"
           onSubmit={(buyIn) => onOpen({ name, pointValue, buyIn })}
+          onCancel={onCancel}
         />
+      ) : (
+        <div className="big-two-row">
+          <button type="button" className="big-two-pill big-two-pill-quiet" onClick={onCancel}>
+            取消
+          </button>
+        </div>
       )}
-      <button type="button" className="big-two-quiet" onClick={onCancel}>
-        取消
-      </button>
     </section>
   )
 }

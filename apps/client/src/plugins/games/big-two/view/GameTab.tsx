@@ -66,7 +66,7 @@ const GameTab = (props: GameTabProps) => {
         busy={busy}
         onResume={() => props.onResume()}
       />
-      <div className="big-two-room" data-paused={paused}>
+      <div className="big-two-felt big-two-room" data-paused={paused}>
         <div className="big-two-stage">
           <SeatsList
             table={table}
