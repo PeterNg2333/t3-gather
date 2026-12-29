@@ -135,6 +135,48 @@ Gather limits every skill with a power budget. Power is `damage x hits x area / 
 
 Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Firestore rules let any allowlisted teammate read `skills/{uid}` so viewers can render casts. The Gather client fetches a teammate's skill document only when it sees their cast, and keeps the result in a local cache (`gather:fx-skills`, last 64 skills) for each skill revision. A new revision causes one new read.
 
+## Shared Agent (Windows MXC Isolation)
+
+A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`) under Windows MXC. Teammates do not need local setup to ask questions.
+
+### Set Up the Host Computer
+
+1. Prepare a shared folder with `prompt.md`, `scope.json`, optional `skills/*.md`, and listed `files/*`. A sample folder exists at `apps/t3-link/shared-agent/sample/`.
+2. Run the isolation setup command to configure Windows MXC and register `gather-codex-isolated` in T3:
+
+```powershell
+pnpm --filter @t3-gather/t3-link run setup:shared-agent -- "C:\path\to\shared-folder"
+```
+
+3. Verify OS-level isolation before sharing:
+
+```powershell
+pnpm --filter @t3-gather/t3-link run check:isolation
+```
+
+4. Set `GATHER_SHARED_AGENT_FOLDER` in `apps/t3-link/.env.local` to the same folder path, then start `pnpm t3-link`.
+
+| Setting                       | Purpose                                                               |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `GATHER_SHARED_AGENT_FOLDER`  | Absolute path of the isolated shared folder. Leave empty to disable.  |
+| `GATHER_SHARED_AGENT_MODEL`   | Optional model slug for `gather-codex-isolated`. Default: `gpt-6-luna`. |
+| `GATHER_SHARED_AGENT_RPM`     | Optional per-caller requests per minute cap (1 to 60). Default: `10`. |
+| `GATHER_SHARED_AGENT_RPD`     | Optional per-caller requests per day cap (1 to 500). Default: `60`.   |
+
+### Share and Ask in Gather
+
+1. On the host computer, open **Shared Agent** in the sidebar and click **Share this PC's agent**.
+2. Copy the generated `#shared-agent?...` invite link and send it to a teammate.
+3. The teammate opens the link or pastes it into **Shared Agent** and sends a question.
+4. Gather encrypts each turn end-to-end (ECDH P-256 + HKDF-SHA256 + AES-GCM-256) over the allowlisted RTDB relay.
+5. The host keeps one T3 thread per authenticated caller UID and conversation ID in local SQLite.
+
+### Security Boundaries
+
+- The helper refuses to run without verified Windows MXC isolation, matching file hashes, and the registered `gather-codex-isolated` guard.
+- The guard strips T3 full-access overrides and disables shell, network, plugins, apps, and MCP tools.
+- Every listed file in `scope.json` is readable by callers. Put only team-safe documents in the shared folder.
+
 ## Verification
 
 Unit tests (included in `pnpm test`):
