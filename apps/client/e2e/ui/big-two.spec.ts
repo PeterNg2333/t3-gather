@@ -99,8 +99,16 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
       await signInAs(newcomer, 'carol')
       const early = await openBigTwo(newcomer)
       await expect(early.getByRole('status').filter({ hasText: '未有農場' })).toBeVisible()
+      await expectNoHorizontalScroll(newcomer)
+      await early.getByRole('button', { name: '規則', exact: true }).click()
+      await expect(early.getByRole('heading', { name: '點樣玩' })).toBeVisible()
+      await expectNoHorizontalScroll(newcomer)
+      await early.getByRole('button', { name: '牌枱', exact: true }).click()
       await early.getByRole('button', { name: '開枱' }).first().click()
       await expect(early.getByRole('button', { name: '開枱坐低' })).toBeDisabled()
+      await expectNoHorizontalScroll(newcomer)
+      await early.getByRole('button', { name: '取消', exact: true }).click()
+      await expect(early.getByRole('list', { name: '鋤大Dee 牌枱' })).toBeVisible()
     } finally {
       await outsiderContext.close()
     }

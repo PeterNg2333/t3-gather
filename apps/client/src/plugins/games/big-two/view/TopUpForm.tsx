@@ -51,10 +51,14 @@ const TopUpForm = ({ table, seat, coins, busy, onSubmit, onCancel }: TopUpFormPr
         </p>
       )}
       <div className="big-two-row">
-        <button type="submit" disabled={!allowed || busy}>
+        <button
+          type="submit"
+          className="big-two-pill big-two-pill-play"
+          disabled={!allowed || busy}
+        >
           加錢
         </button>
-        <button type="button" className="big-two-quiet" onClick={onCancel}>
+        <button type="button" className="big-two-pill big-two-pill-quiet" onClick={onCancel}>
           取消
         </button>
       </div>

@@ -25,6 +25,8 @@ const unclaimedFor = (table: TableState | null, uid: string): number =>
         .reduce((sum, entry) => sum + entry.amount, 0)
     : 0
 
+const initialOf = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? '?'
+
 const mySeat = (table: TableState | null, uid: string) =>
   table ? table.seats.findIndex((seat) => seat?.uid === uid) : -1
 
@@ -91,6 +93,7 @@ export {
   canLeave,
   canStart,
   formatClock,
+  initialOf,
   mySeat,
   nameFor,
   secondsLeft,
