@@ -118,9 +118,35 @@
   height: 32px;
   border-radius: 9px;
 }
+.farm-weather-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #d6c18d;
+  border-radius: 10px;
+  background: #fff8e6f5;
+  color: #513a25;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.farm-weather-pill:hover,
+.farm-weather-pill:focus-visible {
+  background: #fff1c7;
+}
 @container (max-width: 760px) {
   .farm-chrome .farm-hud {
     width: min(500px, 70%);
+  }
+  .farm-weather-pill {
+    width: 32px;
+    padding: 0;
+  }
+  .farm-weather-pill-label {
+    display: none;
   }
   .farm-chrome .farm-profile-card {
     min-width: 70px;

@@ -1,8 +1,10 @@
 import { Menu } from 'lucide-react'
 import { FARM_ASSET_URLS } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { xpForNextLevel } from '@/plugins/games/qq-farm/model/growth.helper.ts'
+import { WEATHER_TEXT_KEYS } from '@/plugins/games/qq-farm/model/locale-keys.catalog.ts'
 import { farmBalance } from '@/plugins/games/qq-farm/model/locale.helper.ts'
 import type { PlayerFarm } from '@/plugins/games/qq-farm/model/types.ts'
+import { currentWeather } from '@/plugins/games/qq-farm/model/weather.helper.ts'
 import { getProgress, isDomainLevelCapped } from '../model/progression.helper.ts'
 import { useFarmLocale } from './locale.context.ts'
 import './farm-hud.css'
@@ -13,7 +15,9 @@ interface FarmHudBarProps {
   isOwnFarm: boolean
   viewHasFarm?: boolean | null
   domain?: 'farm' | 'pasture' | 'workshop'
+  now?: number
   onOpenMenu(): void
+  onOpenWeather?(): void
 }
 const FarmProfile = ({
   viewedFarm,
@@ -63,9 +67,16 @@ const FarmProfile = ({
   )
 }
 
-const FarmWallet = ({ myFarm, onOpenMenu }: Pick<FarmHudBarProps, 'myFarm' | 'onOpenMenu'>) => {
+const FarmWallet = ({
+  myFarm,
+  now = 0,
+  onOpenMenu,
+  onOpenWeather,
+}: Pick<FarmHudBarProps, 'myFarm' | 'now' | 'onOpenMenu' | 'onOpenWeather'>) => {
   const { locale, t } = useFarmLocale()
   const coins = myFarm?.coins
+  const weather = currentWeather(now)
+  const weatherLabel = t(WEATHER_TEXT_KEYS[weather.id])
   return (
     <div className="farm-wallet">
       <span
@@ -76,6 +87,19 @@ const FarmWallet = ({ myFarm, onOpenMenu }: Pick<FarmHudBarProps, 'myFarm' | 'on
         <img src={FARM_ASSET_URLS.coin} alt="" />
         {coins === undefined ? '…' : farmBalance(locale, coins)}
       </span>
+      {onOpenWeather && (
+        <button
+          className="farm-weather-pill"
+          type="button"
+          data-weather={weather.id}
+          onClick={onOpenWeather}
+          aria-label={`${t('weatherAndRat')}: ${weatherLabel}`}
+          title={`${weatherLabel} · ${t('weatherMutationBoost', { n: weather.spec.mutationMultiplier })}`}
+        >
+          <span aria-hidden="true">{weather.spec.icon}</span>
+          <span className="farm-weather-pill-label">{weatherLabel}</span>
+        </button>
+      )}
       <button
         className="farm-icon-button"
         type="button"
@@ -98,7 +122,12 @@ const FarmHudBar = (props: FarmHudBarProps) => (
       domain={props.domain}
       viewHasFarm={props.viewHasFarm}
     />
-    <FarmWallet myFarm={props.myFarm} onOpenMenu={props.onOpenMenu} />
+    <FarmWallet
+      myFarm={props.myFarm}
+      now={props.now}
+      onOpenMenu={props.onOpenMenu}
+      onOpenWeather={props.onOpenWeather}
+    />
   </header>
 )
 export { FarmHudBar }

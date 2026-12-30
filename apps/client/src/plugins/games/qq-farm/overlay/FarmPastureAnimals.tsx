@@ -6,7 +6,8 @@ import {
   enclosureCapacity,
   nextEnclosureUpgrade,
 } from '@/plugins/games/qq-farm/model/pasture.helper.ts'
-import { byproductCount } from '../model/production.helper.ts'
+import { byproductCount, pastureYield } from '../model/production.helper.ts'
+import { formatWeightKg } from '../model/mutation.helper.ts'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
 import { ANIMAL_GROUNDING } from '@/plugins/games/qq-farm/scene/animal-sprites.catalog.ts'
 import { useProduceDrag } from './produce-drag.hooks.ts'
@@ -98,7 +99,7 @@ const FarmPastureAnimal = ({
   const status = animalStatus(animal, stock, now)
   const spec = ANIMAL_CATALOG[animal.species]
   const grounding = ANIMAL_GROUNDING[animal.species]
-  const quantity = animal.readyBatches * spec.batchQty - (animal.stolenCount ?? 0)
+  const quantity = pastureYield(animal)
   const canDrag = own && quantity > 0 && byproductCount(stock, spec.byproductId) + quantity <= 999
   const drag = useProduceDrag(
     animal.enclosure,
@@ -140,10 +141,11 @@ const FarmPastureAnimal = ({
       data-stage={status.stage}
       data-paused={status.paused}
       data-ready={animal.readyBatches > 0}
+      data-giant={animal.giant || undefined}
       data-draggable={canDrag || undefined}
       data-selected={selectedId === animal.id}
       aria-label={t(animal.species)}
-      title={`${t(animal.species)} · ${hint}`}
+      title={`${t(animal.species)}${animal.giant && animal.weightTenths ? ` · ${formatWeightKg(animal.weightTenths)}` : ''} · ${hint}`}
       {...drag.handlers}
       onClick={(event) => {
         if (event.detail && drag.didDrag()) return
@@ -155,6 +157,11 @@ const FarmPastureAnimal = ({
       }}
     >
       <FarmAnimalSprite species={animal.species} spriteRef={drag.guardRef} />
+      {animal.giant && animal.weightTenths && (
+        <span className="farm-giant-tag" aria-hidden="true">
+          🌟 {formatWeightKg(animal.weightTenths)}
+        </span>
+      )}
       <AnimalBubble
         bubbleRef={motionSyncRef}
         readyBatches={animal.readyBatches}

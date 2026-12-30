@@ -24,6 +24,8 @@ import {
 } from '../model/production.helper.ts'
 import { withBit } from '../model/bitmask.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
+import { MUTATION_LIMITS } from '../model/mutation.catalog.ts'
+import { addPinecones, mutationStateFor } from '../model/mutation.helper.ts'
 import { withSeat } from '../model/seat.helper.ts'
 import { getProgress } from '../model/progression.helper.ts'
 import type { PastureAnimalSlot } from '../model/types.ts'
@@ -61,6 +63,9 @@ const collectAnimal = (context: FarmActionContext, animalId: string) => {
   )
   animal.readyBatches = 0
   animal.stolenCount = 0
+  if (animal.giant) {
+    addPinecones(mutationStateFor(stock), MUTATION_LIMITS.giantCollectPinecones)
+  }
   grantXp(farm, xp, context.now, context.player, 'pasture')
   progressDaily(farm, context.now, 'pastureCollected', quantity)
   appendLog(
@@ -171,7 +176,13 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     if (pastureStage(animal, context.now) !== 'harvestable')
       throw new Error('This animal is not ready for whole harvest.')
     const spec = ANIMAL_CATALOG[animal.species]
-    farm.coins += spec.wholeHarvestCoins
+    const coins = animal.giant
+      ? Math.round(spec.wholeHarvestCoins * MUTATION_LIMITS.giantWholeHarvestMultiplier)
+      : spec.wholeHarvestCoins
+    farm.coins += coins
+    const pinecones = animal.giant
+      ? addPinecones(mutationStateFor(stock), MUTATION_LIMITS.giantWholeHarvestPinecones)
+      : 0
     grantXp(
       farm,
       Math.round(spec.wholeHarvestXp * (stock.cat ? 1 + CAT_SPEC.pastureXpBonus : 1)),
@@ -184,7 +195,8 @@ const PASTURE_HANDLERS: FarmActionHandlers<PastureAction> = {
     return {
       message: 'Harvested ' + spec.name + '.',
       tone: 'success',
-      pastureRewards: [{ animalId, product: 'coin', quantity: spec.wholeHarvestCoins }],
+      pastureRewards: [{ animalId, product: 'coin', quantity: coins }],
+      ...(pinecones > 0 ? { pinecones } : {}),
     }
   },
   'steal-pasture': (context, { ownerId, animalId }) => {

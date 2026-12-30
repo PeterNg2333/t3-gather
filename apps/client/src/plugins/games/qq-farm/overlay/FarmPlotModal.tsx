@@ -1,6 +1,11 @@
 import { FARM_ASSET_URLS, matureCropUrl } from '@/plugins/games/qq-farm/assets.manifest.ts'
 import { evaluatePlot } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { cropName, farmDuration, soilName } from '@/plugins/games/qq-farm/model/locale.helper.ts'
+import {
+  effectiveMutationChance,
+  readMutationState,
+} from '@/plugins/games/qq-farm/model/mutation.helper.ts'
+import { currentWeather } from '@/plugins/games/qq-farm/model/weather.helper.ts'
 import type {
   EffectivePlotConditions,
   FarmAction,
@@ -34,6 +39,10 @@ const FarmPlotConditions = ({ conditions: c }: { conditions: EffectivePlotCondit
 const FarmPlotDetails = ({ plot, now }: Pick<FarmPlotModalProps, 'plot' | 'now'>) => {
   const { locale, t } = useFarmLocale()
   const c = evaluatePlot(plot, now)
+  const weather = currentWeather(now)
+  const mutationPct = Math.round(
+    effectiveMutationChance(plot.soil, weather.id, Boolean(plot.catalystUsed)) * 100,
+  )
   return (
     <div className="farm-item-detail">
       <img
@@ -50,6 +59,12 @@ const FarmPlotDetails = ({ plot, now }: Pick<FarmPlotModalProps, 'plot' | 'now'>
           ? t('mature')
           : t('readyIn', { time: farmDuration(locale, c.remainingMs) })}
       </p>
+      {plot.cropId && !plot.withered && (
+        <p className="farm-muted">
+          {t('mutationChance', { n: mutationPct })}
+          {plot.catalystUsed ? ` · ✨ ${t('catalystActive')}` : ''}
+        </p>
+      )}
       <FarmPlotConditions conditions={c} />
     </div>
   )
@@ -67,6 +82,7 @@ const FarmPlotModal = ({
 }: FarmPlotModalProps) => {
   const { t } = useFarmLocale()
   const c = evaluatePlot(plot, now)
+  const catalysts = readMutationState(farm).catalysts
   return (
     <FarmModal title={t('plot', { n: plot.index + 1 })} onClose={onClose}>
       <FarmPlotDetails plot={plot} now={now} />
@@ -82,6 +98,19 @@ const FarmPlotModal = ({
             }}
           >
             {t('normal')} ×{farm.items.fertilizerNormal}
+          </button>
+        )}
+        {own && c.stage !== 'mature' && plot.cropId && !plot.withered && (
+          <button
+            className="farm-button secondary"
+            type="button"
+            disabled={busy || catalysts <= 0 || Boolean(plot.catalystUsed)}
+            onClick={() => {
+              onDispatch({ type: 'apply-catalyst', plotIndex: plot.index })
+              onClose()
+            }}
+          >
+            🧪 {t('applyCatalyst', { n: catalysts })}
           </button>
         )}
         <button className="farm-button secondary" type="button" onClick={onTools}>

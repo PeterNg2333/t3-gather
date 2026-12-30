@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { FARM_CHROME } from '../scene/production-layout.catalog.ts'
 import { farmOwnerName } from '@/plugins/games/qq-farm/farm-snapshot.helper.ts'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
+import { currentWeather } from '@/plugins/games/qq-farm/model/weather.helper.ts'
 import {
   FARM_CANVAS,
   farmCanvasLayout,
@@ -54,6 +55,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
   const chrome = FARM_CHROME[canvas.compact ? 'compact' : 'desktop']
   const production = panel.name === 'pasture' || panel.name === 'workshop'
   const loading = !snapshot.ready || !snapshot.fieldReady || size.width === 0
+  const weather = currentWeather(now)
   return (
     <FarmLocaleContext.Provider value={snapshot.locale}>
       <div
@@ -81,6 +83,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
             <>
               <div
                 className="farm-canvas"
+                data-weather={weather.id}
                 style={{
                   width: FARM_CANVAS.width,
                   height: FARM_CANVAS.height,
@@ -89,6 +92,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
                   transform: `scale(${canvas.scale})`,
                 }}
               >
+                <i className="farm-weather-overlay" data-weather={weather.id} aria-hidden="true" />
                 {production ? (
                   <FarmProductionScene
                     key={`${snapshot.ownerId}-${panel.name}`}
@@ -147,7 +151,9 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
                       ? null
                       : Object.hasOwn(snapshot.farmSeats, snapshot.ownerId)
                   }
+                  now={now}
                   onOpenMenu={() => open('menu')}
+                  onOpenWeather={() => open('rat-shop')}
                 />
                 {!production && <FarmToolDock overlay={overlay} />}
               </div>

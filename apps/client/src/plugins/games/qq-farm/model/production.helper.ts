@@ -1,4 +1,5 @@
 import { ANIMAL_CATALOG } from './pasture.catalog.ts'
+import { MUTATION_LIMITS } from './mutation.catalog.ts'
 import { createProduction, REQUIRED_PRODUCTION_FIELDS } from './production.catalog.ts'
 import { migrateProduction } from './save-migration.helper.ts'
 import type { ByproductId, FarmProduction, PastureAnimalSlot, PlayerFarm } from './types.ts'
@@ -28,8 +29,11 @@ const setByproduct = (stock: ReadyProduction, id: ByproductId, quantity: number)
   stock.byproducts[id] = quantity
   if (id === 'milk') stock.milk = quantity
 }
-const pastureYield = (animal: PastureAnimalSlot): number =>
-  animal.readyBatches * ANIMAL_CATALOG[animal.species].batchQty - (animal.stolenCount ?? 0)
+const pastureYield = (animal: PastureAnimalSlot): number => {
+  const base = animal.readyBatches * ANIMAL_CATALOG[animal.species].batchQty
+  const boosted = animal.giant ? Math.ceil(base * MUTATION_LIMITS.giantYieldMultiplier) : base
+  return Math.max(0, boosted - (animal.stolenCount ?? 0))
+}
 const pastureYieldFits = (stock: FarmProduction, animal: PastureAnimalSlot): boolean =>
   byproductCount(stock, ANIMAL_CATALOG[animal.species].byproductId) + pastureYield(animal) <= 999
 export {

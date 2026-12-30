@@ -39,6 +39,7 @@ const restartPlot = (plot: PlotState, start: PlotSeasonStart): void => {
   })
   if (start.cropId) plot.timingVersion = 2
   else delete plot.timingVersion
+  delete plot.catalystUsed
 }
 
 export { CLEARED_PLOT, WITHERED_PLOT, requireFarm, requirePlot, restartPlot }

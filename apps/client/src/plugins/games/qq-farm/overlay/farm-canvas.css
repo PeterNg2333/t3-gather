@@ -990,3 +990,160 @@
     transform: translate(-50%, -50%) scaleY(1.05) rotate(7deg);
   }
 }
+.farm-weather-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.farm-weather-overlay[data-weather='rainy'] {
+  background:
+    linear-gradient(180deg, #1b3a5c24, #0f243814),
+    repeating-linear-gradient(
+      108deg,
+      transparent 0 18px,
+      #d6ecff3d 18px 20px,
+      transparent 20px 44px
+    );
+  animation: farm-weather-rain 1.1s linear infinite;
+}
+.farm-weather-overlay[data-weather='breezy'] {
+  background: linear-gradient(120deg, #e8fff11c, transparent 50%, #c4f2d81f);
+}
+.farm-weather-overlay[data-weather='golden-hour'] {
+  background: radial-gradient(circle at 82% 14%, #ffcf6645, #ff99331f 42%, transparent 72%);
+}
+.farm-weather-overlay[data-weather='starlight'] {
+  background:
+    radial-gradient(circle at 22% 18%, #fff8d670 0 2px, transparent 3px),
+    radial-gradient(circle at 68% 12%, #d4e8ff70 0 2px, transparent 3px),
+    radial-gradient(circle at 84% 24%, #fff8d666 0 2px, transparent 3px),
+    linear-gradient(180deg, #121b4636, #1e285c14 55%, transparent);
+}
+.farm-weather-overlay[data-weather='rainbow'] {
+  background: radial-gradient(
+    ellipse at 50% 105%,
+    transparent 56%,
+    #b98bff38 59%,
+    #6fb2ff38 62%,
+    #7be59a38 65%,
+    #ffe86b38 68%,
+    #ffa95c38 71%,
+    #ff7a7a38 74%,
+    transparent 78%
+  );
+}
+@keyframes farm-weather-rain {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0 0,
+      -24px 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .farm-weather-overlay {
+    animation: none !important;
+  }
+}
+.farm-canvas .farm-world-animal[data-giant='true'] > .farm-animal-sprite {
+  scale: calc(var(--animal-stage-scale, 1) * 1.25);
+  filter: drop-shadow(0 0 6px #ffd45c);
+}
+.farm-giant-tag {
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  padding: 1px 6px;
+  border: 1px solid #d49b2a;
+  border-radius: 999px;
+  background: #fff6d1f0;
+  color: #6b4308;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.farm-giant-summary {
+  color: #8a5600;
+  font-weight: 700;
+}
+.farm-rat-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.farm-weather-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.farm-weather-forecast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.farm-forecast-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.farm-mutation-tally,
+.farm-rat-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.farm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #d6c18d;
+  border-radius: 999px;
+  background: #fff9e6;
+  color: #513a25;
+  font-size: 12px;
+  font-weight: 700;
+}
+.farm-rat-offers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.farm-rat-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.farm-rat-offer p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.farm-weight-board {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.farm-weight-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}

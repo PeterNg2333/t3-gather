@@ -85,6 +85,7 @@ const PlotStateSchema = z.object({
   withered: z.boolean(),
   reducedMs: timestampInt,
   normalFertUsed: z.boolean(),
+  catalystUsed: z.optional(z.boolean()),
   wateredAt: timestampInt,
   naturalWeedCleared: z.boolean(),
   naturalPestCleared: z.boolean(),
