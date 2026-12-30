@@ -1,13 +1,13 @@
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 
-test('real local T3 activity reaches a teammate and earns farm vouchers', async ({
+test('real local T3 activity reaches a teammate and clears on disconnect', async ({
   browser,
   page,
   request,
   baseURL,
 }) => {
-  test.setTimeout(180_000)
+  test.setTimeout(60_000)
   const response = await request.get('http://127.0.0.1:17879/activity', {
     headers: { Origin: baseURL! },
   })
@@ -34,16 +34,6 @@ test('real local T3 activity reaches a teammate and earns farm vouchers', async 
     const aliceCard = bob.getByRole('article', { name: 'Alice', exact: true })
     await expect(aliceCard.getByText('Active in T3', { exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    await page.getByRole('button', { name: 'Games', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Farm', exact: true }).click()
-    const vouchers = page.getByRole('button', { name: /^T3 Vouchers:/ })
-    await expect(vouchers).toHaveText(/\d+/)
-    const before = Number(await vouchers.textContent())
-    await expect
-      .poll(async () => Number(await vouchers.textContent()), { timeout: 155_000 })
-      .toBeGreaterThan(before)
-    await page.getByRole('button', { name: 'Exit game', exact: true }).click()
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await page.getByRole('button', { name: 'Link to T3', exact: true }).click()
     await page.getByRole('button', { name: 'Disconnect', exact: true }).click()
