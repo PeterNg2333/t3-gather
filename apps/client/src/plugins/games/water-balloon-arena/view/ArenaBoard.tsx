@@ -16,6 +16,18 @@ import {
 
 type AvatarLookup = (uid: string, facing: Move) => AvatarArt | null
 
+const tileKind = (
+  cell: number,
+  walls: ReadonlySet<number>,
+  crates: ReadonlySet<number>,
+  tiles: string,
+) => {
+  if (walls.has(cell)) return 'reef'
+  if (crates.has(cell)) return 'crate'
+  if (tiles[cell] === '~') return 'water'
+  return 'sand'
+}
+
 const ArenaBoard = ({
   frame,
   uid,
@@ -50,13 +62,7 @@ const ArenaBoard = ({
         {Array.from({ length: CELL_COUNT }, (_, cell) => {
           const balloon = balloons.get(cell)
           const power = pickups.get(cell)
-          const tile = walls.has(cell)
-            ? 'reef'
-            : crates.has(cell)
-              ? 'crate'
-              : tiles[cell] === '~'
-                ? 'water'
-                : 'sand'
+          const tile = tileKind(cell, walls, crates, tiles)
           return (
             <div
               key={cell}
