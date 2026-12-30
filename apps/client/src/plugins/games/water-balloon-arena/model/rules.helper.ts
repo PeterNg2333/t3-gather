@@ -1,5 +1,5 @@
-import type { Balloon, Move, Player } from './arena.dto.ts'
-import { DIRECTIONS, MAX_POWER, STARTING_POWER, WALLS, type PowerUp } from './constants.ts'
+import type { ArenaFrame, Balloon, Move, Player } from './arena.dto.ts'
+import { DIRECTIONS, MAX_POWER, STARTING_POWER, LAYOUTS, type PowerUp } from './constants.ts'
 import { step } from './grid.helper.ts'
 
 const canPlaceBalloon = (balloons: readonly Balloon[], player: Player) =>
@@ -12,11 +12,12 @@ const splashLine = (
   origin: number,
   direction: Move,
   range: number,
+  walls: ReadonlySet<number>,
   stops: (cell: number) => boolean,
 ) => {
   const line: number[] = []
   let next = step(origin, direction)
-  while (next !== null && line.length < range && !WALLS.has(next)) {
+  while (next !== null && line.length < range && !walls.has(next)) {
     line.push(next)
     if (stops(next)) break
     next = step(next, direction)
@@ -24,7 +25,11 @@ const splashLine = (
   return line
 }
 
-const resolveBursts = (balloons: readonly Balloon[], crates: readonly number[], time: number) => {
+const resolveBursts = (
+  balloons: readonly Balloon[],
+  { crates, layout }: ArenaFrame,
+  time: number,
+) => {
   const bursts = new Set(
     balloons.filter((balloon) => balloon.burstsAt <= time).map(({ cell }) => cell),
   )
@@ -34,7 +39,9 @@ const resolveBursts = (balloons: readonly Balloon[], crates: readonly number[], 
   const splash = new Set<number>()
   for (const origin of bursts) {
     const range = ranges.get(origin) ?? STARTING_POWER.range
-    const lines = DIRECTIONS.map((direction) => splashLine(origin, direction, range, stops))
+    const lines = DIRECTIONS.map((direction) =>
+      splashLine(origin, direction, range, LAYOUTS[layout].walls, stops),
+    )
     for (const cell of [origin, ...lines.flat()]) splash.add(cell)
     for (const cell of lines.flatMap((line) => line.slice(-1)).filter(chains)) bursts.add(cell)
   }
