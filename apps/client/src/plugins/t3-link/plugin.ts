@@ -32,8 +32,12 @@ const t3LinkPlugin = defineFeature({
     })
     const applyInviteHash = (): void => {
       if (typeof window === 'undefined') return
-      if (!window.location.hash.startsWith(SHARED_AGENT_CONFIG.hashPrefix)) return
-      sharedAgent.setInviteInput(window.location.hash)
+      const hash = window.location.hash
+      const isInvite = hash.startsWith(SHARED_AGENT_CONFIG.hashPrefix)
+      const isAuth = hash.startsWith(SHARED_AGENT_CONFIG.authHashPrefix)
+      if (!isInvite && !isAuth) return
+      if (isInvite) sharedAgent.setInviteInput(hash)
+      if (isAuth) sharedAgent.setBridgeAuthHash(hash)
       if (ctx.host.getState().sidebar !== T3_LINK_CONFIG.sharedAgentSlotId) {
         ctx.host.toggleSidebar(T3_LINK_CONFIG.sharedAgentSlotId)
       }
@@ -51,7 +55,7 @@ const t3LinkPlugin = defineFeature({
       order: 35,
       label: 'Shared Agent',
       icon: Bot,
-      Component: () => createElement(SharedAgentPanel, { service: sharedAgent }),
+      Component: () => createElement(SharedAgentPanel, { service: sharedAgent, team: ctx.team }),
     })
     applyInviteHash()
     return () => {

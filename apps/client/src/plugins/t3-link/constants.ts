@@ -12,6 +12,7 @@ const T3_LINK_CONFIG = {
 const SHARED_AGENT_CONFIG = {
   channelPrefix: 'shared-agent',
   hashPrefix: '#shared-agent?',
+  authHashPrefix: '#shared-agent-auth?',
   storagePrefix: 't3-gather:shared-agent:',
   maxQuestionChars: 1800,
   maxMessages: 80,
@@ -20,6 +21,8 @@ const SHARED_AGENT_CONFIG = {
   requestWindowMs: 120_000,
   maxDecryptFailures: 5,
   failureWindowMs: 60_000,
+  bridgePortMin: 1024,
+  bridgePortMax: 65_535,
 } as const
 
 export { SHARED_AGENT_CONFIG, T3_LINK_CONFIG }
