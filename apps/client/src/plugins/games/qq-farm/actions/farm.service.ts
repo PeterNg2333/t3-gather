@@ -19,6 +19,7 @@ import { DAILY_HANDLERS } from './daily.reducer.ts'
 import { TRAINING_HANDLERS } from './training.reducer.ts'
 import { BANK_HANDLERS } from './bank.reducer.ts'
 import { MUTATION_HANDLERS } from './mutation.reducer.ts'
+import { SANCTUARY_HANDLERS } from './sanctuary.reducer.ts'
 import type {
   FarmActionHandler,
   FarmActionHandlers,
@@ -44,6 +45,7 @@ const FARM_ACTION_HANDLERS: FarmActionHandlers<FarmActionType> = {
   ...TRAINING_HANDLERS,
   ...BANK_HANDLERS,
   ...MUTATION_HANDLERS,
+  ...SANCTUARY_HANDLERS,
 }
 
 const applyFarmTransition = (

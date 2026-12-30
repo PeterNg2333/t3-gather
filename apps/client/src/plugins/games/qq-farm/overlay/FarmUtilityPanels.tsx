@@ -7,6 +7,7 @@ import {
   LandPlot,
   Landmark,
   LogOut,
+  Sparkles,
   Users,
 } from 'lucide-react'
 import { farmText } from '@/plugins/games/qq-farm/model/locale.helper.ts'
@@ -15,6 +16,7 @@ import { FarmDailyModal } from './FarmDailyModal.tsx'
 import { FarmBookModal } from './FarmBookModal.tsx'
 import { FarmBankModal } from './FarmBankModal.tsx'
 import { FarmRatShopModal } from './FarmRatShopModal.tsx'
+import { FarmSanctuaryModal } from './FarmSanctuaryModal.tsx'
 import type { FarmRuntime } from '@/plugins/games/qq-farm/farm.sync.ts'
 import { FarmTrainingPanel } from './FarmTrainingPanel.tsx'
 import type { FarmOverlayModel } from './farm-overlay.hooks.ts'
@@ -71,6 +73,10 @@ const FarmSettings = ({ runtime, overlay }: FarmPanelProps) => {
             <button type="button" onClick={() => open('rat-shop')}>
               <CloudSun size={22} />
               {t('weatherAndRat')}
+            </button>
+            <button type="button" onClick={() => open('sanctuary')}>
+              <Sparkles size={22} />
+              {t('sanctuaryTitle')}
             </button>
             <button type="button" onClick={() => visit(runtime.me.uid)}>
               <House size={22} />
@@ -141,6 +147,7 @@ const FarmUtilityPanels = (props: FarmPanelProps) => (
       <FarmBankModal overlay={props.overlay} meUid={props.runtime.me.uid} />
     )}
     {props.overlay.panel.name === 'rat-shop' && <FarmRatShopModal overlay={props.overlay} />}
+    {props.overlay.panel.name === 'sanctuary' && <FarmSanctuaryModal overlay={props.overlay} />}
     {props.overlay.panel.name === 'training' && (
       <FarmModal
         title={farmText(props.overlay.snapshot.locale, 'training')}

@@ -12,6 +12,13 @@ import {
 } from '../model/mutation.helper.ts'
 import { productionFor } from '../model/production.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
+import {
+  crystalResonance,
+  grantRelicToGallery,
+  rollRelicDrop,
+  sanctuaryStateFor,
+  soilRelicDropChance,
+} from '../model/sanctuary.helper.ts'
 import { currentWeather } from '../model/weather.helper.ts'
 import { formatDurationShort } from '@/plugins/games/qq-farm/model/format.helper.ts'
 import {
@@ -89,9 +96,10 @@ const applyHarvestMutation = (
   season: number,
   harvested: number,
   now: number,
+  resonanceBonus: number,
 ): { variant: CropMutationId; bonusCoins: number; pinecones: number } | null => {
   const weather = currentWeather(now).id
-  const variant = rollCropMutation({ plot, cropId, season, weather, now })
+  const variant = rollCropMutation({ plot, cropId, season, weather, now, resonanceBonus })
   if (!variant) return null
   const payout = cropMutationPayout(cropId, harvested, variant, weather)
   const mutation = mutationStateFor(stock)
@@ -106,6 +114,29 @@ const applyHarvestMutation = (
     (mutation.variantCounts[variant] ?? 0) + 1,
   )
   return { variant, bonusCoins: payout.bonusCoins, pinecones }
+}
+
+const applySoilRelicDiscovery = (
+  self: PlayerFarm,
+  stock: ReadyProduction,
+  plot: PlotState,
+  cropId: CropId,
+  season: number,
+  now: number,
+) => {
+  const chance = soilRelicDropChance(plot.soil)
+  if (chance <= 0) return { relicId: undefined, bonusPinecones: 0 }
+  const relicId =
+    rollRelicDrop(
+      chance,
+      `soil:${self.uid}:${plot.id}:${cropId}:${season}:${now}`,
+      plot.soil === 'sapphire' ? 12 : 4,
+    ) ?? undefined
+  if (!relicId) return { relicId: undefined, bonusPinecones: 0 }
+  const grant = grantRelicToGallery(sanctuaryStateFor(stock).gallery, relicId, now)
+  const bonusPinecones =
+    grant.maxedPinecones > 0 ? addPinecones(mutationStateFor(stock), grant.maxedPinecones) : 0
+  return { relicId, bonusPinecones }
 }
 
 const PLANT_BLOCKERS: readonly [(plot: PlotState) => boolean, string][] = [
@@ -155,18 +186,30 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
     if (conditions.stage !== 'mature') {
       throw new Error(`${crop.name} is still growing.`)
     }
-    const harvested = conditions.remainingYield
+    const resonance = crystalResonance(self)
+    const harvested =
+      conditions.remainingYield + Math.floor(conditions.remainingYield * resonance.yieldBonus)
     const stock = productionFor(self, now)
     const xpGain = Math.round(
       crop.harvestXp *
         SOIL_CATALOG[plot.soil].xpMultiplier *
-        (1 + decorationXpBonus(stock.decorations)),
+        (1 + decorationXpBonus(stock.decorations) + resonance.xpBonus),
     )
     stock.cropBook = withBit(stock.cropBook, CROP_IDS.indexOf(cropId))
     progressDaily(self, now, 'harvested')
     const season = conditions.season
     const hasMoreSeasons = season < crop.seasons
-    const mutated = applyHarvestMutation(self, stock, plot, cropId, season, harvested, now)
+    const mutated = applyHarvestMutation(
+      self,
+      stock,
+      plot,
+      cropId,
+      season,
+      harvested,
+      now,
+      resonance.mutationBonus,
+    )
+    const relicDrop = applySoilRelicDiscovery(self, stock, plot, cropId, season, now)
     self.barn[cropId] += harvested
     restartPlot(
       plot,
@@ -179,6 +222,7 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
     const mutationNote = mutated
       ? ` Mutated (${mutated.variant}): +${mutated.bonusCoins} coins, +${mutated.pinecones} pinecones!`
       : ''
+    const totalPinecones = (mutated?.pinecones ?? 0) + relicDrop.bonusPinecones
     const summary = `${harvestLabel} (+${xpGain} XP).${mutationNote}`
     appendLog(self, now, mutated ? 'mutation' : 'harvest', player, summary)
     let message = summary
@@ -195,7 +239,9 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
         : `+${harvested} ${crop.name}`,
       harvests: [{ plotIndex: action.plotIndex, cropId, quantity: harvested }],
       plotIndex: action.plotIndex,
-      ...(mutated ? { mutation: mutated.variant, pinecones: mutated.pinecones } : {}),
+      ...(mutated ? { mutation: mutated.variant } : {}),
+      ...(totalPinecones > 0 ? { pinecones: totalPinecones } : {}),
+      ...(relicDrop.relicId ? { relicId: relicDrop.relicId } : {}),
     }
   },
   plow: ({ self, player, now }, action) => {

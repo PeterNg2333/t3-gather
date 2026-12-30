@@ -104,6 +104,40 @@ const ERROR_TC: Record<string, string> = {
   'Giant charm stock is full.': '巨大化符咒庫存已滿。',
   'Applied Mutation Catalyst! Higher chance of rare crop mutation.':
     '已施加變異催化劑！收成時變異機率大幅提升。',
+  'Choose a valid expedition zone.': '請選擇有效的遊歷地點。',
+  'Choose a valid travel satchel.': '請選擇有效的旅行行囊。',
+  'Unlock this pet companion before sending it on an expedition.':
+    '請先解鎖這隻寵物夥伴再出發遊歷。',
+  'Your pet is already out on an expedition.': '你的寵物已經在遊歷途中。',
+  'No pet expedition is currently active.': '目前沒有進行中的寵物遊歷。',
+  'Your pet is still traveling on its expedition.': '寵物還在遊歷中，請稍後再領取。',
+  'Need 1 workshop product for the Workshop Crate.': '需要 1 份加工坊成品才可攜帶工坊補給箱。',
+  'Pet expedition departed! Check back when it returns.': '寵物已出發遊歷，記得回來領取收穫！',
+  'Choose a valid daily wish.': '請選擇有效的今日心願。',
+  'You already claimed today’s Wishing Tree reward.': '你今天已經領取過許願樹獎勵了。',
+  'Today’s wish is already hanging on the Wishing Tree.': '今日心願已經掛在許願樹上了。',
+  'Hung your daily wish on the Wishing Tree!': '已將今日心願掛上許願樹！',
+  'Visit a teammate’s farm to bless their Wishing Tree.': '請探訪隊友的農場再祝福許願樹。',
+  'This teammate has no active wish today.': '這位隊友今天尚未掛上心願。',
+  'This Wishing Tree already reached maximum blessings today.': '這棵許願樹今日祝福次數已滿。',
+  'You already blessed this Wishing Tree today.': '你今天已經祝福過這棵許願樹了。',
+  'Daily Wishing Tree blessing limit reached (10/day).':
+    '今日許願樹祝福次數已達上限（每日 10 次）。',
+  'Pick a daily wish on the Wishing Tree first.': '請先在許願樹選擇今日心願。',
+  'Your wish is still ripening. Invite teammates to bless it!':
+    '心願仍在熟成中，邀請隊友來祝福可加速！',
+  'Choose a valid relic showcase pedestal.': '請選擇有效的珍藏展台位置。',
+  'That showcase pedestal is already empty.': '這個珍藏展台本來就是空的。',
+  'Collect this relic before placing it on a showcase pedestal.': '請先收集這件珍藏再上架展示。',
+  'Removed relic from the showcase pedestal.': '已將珍藏從展台撤下。',
+  'Updated Relic Gallery showcase pedestal!': '珍藏展台已更新！',
+  'Your Apiary is already at maximum level.': '蜂巢已升至最高等級。',
+  'Build the Apiary first.': '請先建造蜂巢。',
+  'Bees are still gathering nectar.': '蜜蜂仍在採蜜中，請稍候。',
+  'Apiary storage is full. Sell or use honey first.': '蜂巢儲存已滿，請先出售或使用蜂蜜。',
+  'Collect Royal Jelly from your Apiary first.': '請先從蜂巢採收蜂王漿。',
+  'Plant a growing crop before using Royal Jelly Tonic.':
+    '請先種植成長中的作物再使用蜂王漿滋補液。',
 }
 
 interface CropMessageRule {
@@ -178,6 +212,46 @@ const FARM_MESSAGE_RULES: readonly FarmMessageRule[] = [
     format: (match) => `${match[1] === 'fish' ? '魚獲' : '產品'}已出售，獲得 ${match[2]} 金幣。`,
   },
   { pattern: /^Invited (.*)!$/, format: (match) => `已邀請 ${match[1]}！` },
+  {
+    pattern: /^Expedition returned with \+(\d+) coins and \+(\d+) pinecones!$/,
+    format: (match) => `寵物遊歷歸來！獲得 ${match[1]} 金幣與 ${match[2]} 松果。`,
+  },
+  {
+    pattern: /^Built Apiary to Lv\.(\d+)!$/,
+    format: (match) => `已建造蜂巢（等級 ${match[1]}）！`,
+  },
+  {
+    pattern: /^Upgraded Apiary to Lv\.(\d+)!$/,
+    format: (match) => `蜂巢已升至等級 ${match[1]}！`,
+  },
+  {
+    pattern: /^Collected \+(\d+) Honey(?: & \+(\d+) Royal Jelly)?!$/,
+    format: (match) =>
+      match[2]
+        ? `採收了 ${match[1]} 份蜂蜜與 ${match[2]} 份蜂王漿！`
+        : `採收了 ${match[1]} 份蜂蜜！`,
+  },
+  {
+    pattern: /^Sold (\d+)× (Honey|Royal Jelly) for (\d+) coins\.$/,
+    format: (match) =>
+      `已出售 ${match[1]} 份${match[2] === 'Honey' ? '蜂蜜' : '蜂王漿'}，獲得 ${match[3]} 金幣。`,
+  },
+  {
+    pattern: /^Royal Jelly Tonic boosted (\d+) growing plots \(-1h\) and \+(\d+) XP!$/,
+    format: (match) => `蜂王漿滋補液加速了 ${match[1]} 塊田地（−1 小時），獲得 ${match[2]} 經驗！`,
+  },
+  {
+    pattern: /^Apiary Lv\.(\d+) unlocks at Farm Lv\.(\d+)\.$/,
+    format: (match) => `蜂巢等級 ${match[1]} 需要農場等級 ${match[2]}。`,
+  },
+  {
+    pattern: /^Need (\d+) honey from your Apiary/,
+    format: (match) => `需要蜂巢的 ${match[1]} 份蜂蜜。`,
+  },
+  {
+    pattern: /^Need (\d+) harvested crops in your barn/,
+    format: (match) => `倉庫需要至少 ${match[1]} 份已收成作物。`,
+  },
   {
     pattern: /^Need (\d+) coins/,
     format: (match) => '需要 ' + match[1] + ' 金幣。',

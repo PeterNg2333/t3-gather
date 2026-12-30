@@ -66,6 +66,7 @@ type FarmPanel =
   | 'training'
   | 'bank'
   | 'rat-shop'
+  | 'sanctuary'
   | 'entry-summary'
   | null
 

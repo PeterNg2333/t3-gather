@@ -47,6 +47,35 @@ type CropMutationId = 'dewy' | 'giant' | 'golden' | 'rainbow'
 type RatShopOfferId =
   'catalyst' | 'giant-charm' | 'fast-fert-pack' | 'instant-fert' | 'rare-seed-pouch'
 
+type ExpeditionZoneId = 'meadow-trail' | 'whispering-woods' | 'starlight-ridge'
+
+type ExpeditionSatchelId = 'coin-pouch' | 'crop-bento' | 'workshop-crate' | 'honey-pack'
+
+type ExpeditionCompanionId = 'starter-pup' | 'pasture-cat' | ActiveDogBreed
+
+type ExpeditionBonusItemId = 'fast-fert' | 'catalyst' | 'giant-charm'
+
+type WishItemId =
+  'fast-fertilizer' | 'mutation-catalyst' | 'giant-charm' | 'pinecone-bundle' | 'mystery-seed-bag'
+
+type RelicRarity = 'common' | 'rare' | 'treasure' | 'masterwork'
+
+type RelicId =
+  | 'dewdrop-pebble'
+  | 'clover-locket'
+  | 'acorn-bell'
+  | 'amber-comb'
+  | 'moonlit-compass'
+  | 'starlight-prism'
+  | 'emerald-scarab'
+  | 'amethyst-geode'
+  | 'golden-chime'
+  | 'sapphire-crown'
+  | 'celestial-astrolabe'
+  | 'aurora-heart'
+
+type ApiaryGoodId = 'honey' | 'royal-jelly'
+
 type GrowthStage = 'empty' | 'seed' | 'sprout' | 'growing' | 'mature' | 'withered'
 
 type FertilizerKind = 'normal' | 'fast' | 'instant'
@@ -100,6 +129,11 @@ type ActivityKind =
   | 'bank-trade'
   | 'mutation'
   | 'giant-bless'
+  | 'expedition'
+  | 'wish-bless'
+  | 'wish-claim'
+  | 'relic'
+  | 'apiary'
 
 interface CropSpec {
   id: CropId
@@ -454,6 +488,71 @@ interface FarmMutationState {
   dailyBlessCount?: number
 }
 
+interface ActiveExpedition {
+  zoneId: ExpeditionZoneId
+  companion: ExpeditionCompanionId
+  satchelId: ExpeditionSatchelId
+  startedAt: number
+  returnsAt: number
+  cropId?: CropId
+  productId?: ProductId
+}
+
+interface ExpeditionPostcard {
+  id: string
+  at: number
+  zoneId: ExpeditionZoneId
+  companion: ExpeditionCompanionId
+  satchelId: ExpeditionSatchelId
+  pinecones: number
+  coins: number
+  relicId?: RelicId
+  seedId?: CropId
+  bonusItem?: ExpeditionBonusItemId
+}
+
+interface FarmExpeditionState {
+  active: ActiveExpedition | null
+  completedCount: number
+  postcards: ExpeditionPostcard[]
+}
+
+interface FarmWishingTreeState {
+  dayKey: number
+  wishId: WishItemId | null
+  wishSetAt: number
+  blessCount: number
+  blessedBySeats: number
+  claimed: boolean
+  dailyBlessGivenDayKey: number
+  dailyBlessGivenCount: number
+}
+
+interface RelicRecord {
+  stars: number
+  duplicates: number
+  foundAt: number
+}
+
+interface FarmGalleryState {
+  relics: Partial<Record<RelicId, RelicRecord>>
+  showcase: RelicId[]
+}
+
+interface FarmApiaryState {
+  level: number
+  lastCollectedAt: number
+  honey: number
+  royalJelly: number
+}
+
+interface FarmSanctuaryState {
+  expedition?: FarmExpeditionState
+  wishingTree?: FarmWishingTreeState
+  gallery?: FarmGalleryState
+  apiary?: FarmApiaryState
+}
+
 interface FarmProduction {
   cow: boolean
   cat: boolean
@@ -506,6 +605,7 @@ interface FarmProduction {
     helpedBySeats?: number
   }
   mutation?: FarmMutationState
+  sanctuary?: FarmSanctuaryState
 }
 
 interface FarmSocial {
@@ -606,6 +706,23 @@ type FarmAction =
   | { type: 'pet-friend-animal'; ownerId: Uid; animalId: string }
   | { type: 'use-giant-charm'; animalId: string }
   | { type: 'buy-rat-offer'; offerId: RatShopOfferId }
+  | {
+      type: 'start-expedition'
+      zoneId: ExpeditionZoneId
+      companion: ExpeditionCompanionId
+      satchelId: ExpeditionSatchelId
+      cropId?: CropId
+      productId?: ProductId
+    }
+  | { type: 'claim-expedition' }
+  | { type: 'set-wish'; wishId: WishItemId }
+  | { type: 'bless-wishing-tree'; ownerId: Uid }
+  | { type: 'claim-wish' }
+  | { type: 'set-relic-showcase'; slot: number; relicId: RelicId | null }
+  | { type: 'upgrade-apiary' }
+  | { type: 'collect-apiary' }
+  | { type: 'sell-apiary-goods'; item: ApiaryGoodId; quantity?: number }
+  | { type: 'use-royal-jelly' }
 
 interface FarmActionFeedback {
   message: string
@@ -620,6 +737,7 @@ interface FarmActionFeedback {
   mutation?: CropMutationId
   pinecones?: number
   giantTriggered?: boolean
+  relicId?: RelicId
 }
 
 export type {
@@ -679,4 +797,20 @@ export type {
   RatShopOfferId,
   GiantRecord,
   FarmMutationState,
+  ExpeditionZoneId,
+  ExpeditionSatchelId,
+  ExpeditionCompanionId,
+  ExpeditionBonusItemId,
+  WishItemId,
+  RelicRarity,
+  RelicId,
+  ApiaryGoodId,
+  ActiveExpedition,
+  ExpeditionPostcard,
+  FarmExpeditionState,
+  FarmWishingTreeState,
+  RelicRecord,
+  FarmGalleryState,
+  FarmApiaryState,
+  FarmSanctuaryState,
 }
