@@ -154,6 +154,7 @@ const FarmOverlay = ({ runtime }: { runtime: FarmRuntime }) => {
                   now={now}
                   onOpenMenu={() => open('menu')}
                   onOpenWeather={() => open('rat-shop')}
+                  onOpenSanctuary={() => open('sanctuary')}
                 />
                 {!production && <FarmToolDock overlay={overlay} />}
               </div>

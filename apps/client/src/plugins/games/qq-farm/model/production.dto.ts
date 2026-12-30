@@ -12,22 +12,38 @@ import {
 } from './pasture.catalog.ts'
 import { FISH_IDS } from './pond.catalog.ts'
 import {
+  EXPEDITION_BONUS_ITEM_IDS,
+  EXPEDITION_COMPANION_IDS,
+  EXPEDITION_SATCHEL_IDS,
+  EXPEDITION_ZONE_IDS,
+  RELIC_IDS,
+  WISH_ITEM_IDS,
+} from './sanctuary.catalog.ts'
+import {
   ENCLOSURE_SLOTS_BY_LEVEL,
   FODDER_SCALE_STORED,
   FODDER_UNIT_STORED,
   HOUR_MS,
   MAX_ANIMALS,
+  MAX_APIARY_LEVEL,
   MAX_DAILY_BLESS,
+  MAX_DAILY_WISH_BLESS_GIVEN,
   MAX_DECORATIONS,
   MAX_ENCLOSURE_LEVEL,
+  MAX_EXPEDITION_COMPLETED,
+  MAX_EXPEDITION_POSTCARDS,
   MAX_MACHINES,
   MAX_MUTATION_COUNT,
   MAX_MUTATION_ITEMS,
   MAX_PINECONES,
   MAX_POND_LEVEL,
   MAX_POND_SLOTS,
+  MAX_RELIC_DUPLICATES,
+  MAX_RELIC_SHOWCASE,
+  MAX_RELIC_STARS,
   MAX_STORED_FED_MS,
   MAX_WEIGHT_TENTHS,
+  MAX_WISH_BLESSINGS,
   bitmaskInt,
   nonNegInt,
   seatMaskInt,
@@ -125,6 +141,74 @@ const FarmMutationSchema = z.object({
   dailyBlessCount: z.optional(nonNegInt(MAX_DAILY_BLESS)),
 })
 
+const ActiveExpeditionSchema = z.object({
+  zoneId: z.enum(EXPEDITION_ZONE_IDS),
+  companion: z.enum(EXPEDITION_COMPANION_IDS),
+  satchelId: z.enum(EXPEDITION_SATCHEL_IDS),
+  startedAt: timestampInt,
+  returnsAt: timestampInt,
+  cropId: z.optional(z.enum(CROP_IDS)),
+  productId: z.optional(z.enum(PRODUCT_IDS)),
+})
+
+const ExpeditionPostcardSchema = z.object({
+  id: z.string().check(z.minLength(1), z.maxLength(32)),
+  at: timestampInt,
+  zoneId: z.enum(EXPEDITION_ZONE_IDS),
+  companion: z.enum(EXPEDITION_COMPANION_IDS),
+  satchelId: z.enum(EXPEDITION_SATCHEL_IDS),
+  pinecones: nonNegInt(MAX_PINECONES),
+  coins: timestampInt,
+  relicId: z.optional(z.enum(RELIC_IDS)),
+  seedId: z.optional(z.enum(CROP_IDS)),
+  bonusItem: z.optional(z.enum(EXPEDITION_BONUS_ITEM_IDS)),
+})
+
+const FarmExpeditionSchema = z.object({
+  active: z.nullable(ActiveExpeditionSchema),
+  completedCount: nonNegInt(MAX_EXPEDITION_COMPLETED),
+  postcards: z.array(ExpeditionPostcardSchema).check(z.maxLength(MAX_EXPEDITION_POSTCARDS)),
+})
+
+const FarmWishingTreeSchema = z.object({
+  dayKey: timestampInt,
+  wishId: z.nullable(z.enum(WISH_ITEM_IDS)),
+  wishSetAt: timestampInt,
+  blessCount: nonNegInt(MAX_WISH_BLESSINGS),
+  blessedBySeats: seatMaskInt,
+  claimed: z.boolean(),
+  dailyBlessGivenDayKey: timestampInt,
+  dailyBlessGivenCount: nonNegInt(MAX_DAILY_WISH_BLESS_GIVEN),
+})
+
+const RelicRecordSchema = z.object({
+  stars: nonNegInt(MAX_RELIC_STARS).check(z.gte(1)),
+  duplicates: nonNegInt(MAX_RELIC_DUPLICATES),
+  foundAt: timestampInt,
+})
+
+const FarmGallerySchema = z.object({
+  relics: z.partialRecord(z.enum(RELIC_IDS), RelicRecordSchema),
+  showcase: z.array(z.enum(RELIC_IDS)).check(
+    z.maxLength(MAX_RELIC_SHOWCASE),
+    z.refine((values) => new Set(values).size === values.length),
+  ),
+})
+
+const FarmApiarySchema = z.object({
+  level: nonNegInt(MAX_APIARY_LEVEL),
+  lastCollectedAt: timestampInt,
+  honey: stockInt,
+  royalJelly: stockInt,
+})
+
+const FarmSanctuarySchema = z.object({
+  expedition: z.optional(FarmExpeditionSchema),
+  wishingTree: z.optional(FarmWishingTreeSchema),
+  gallery: z.optional(FarmGallerySchema),
+  apiary: z.optional(FarmApiarySchema),
+})
+
 const LEGACY_PRODUCTION_SHAPE = {
   cow: z.boolean(),
   cat: z.boolean(),
@@ -184,6 +268,7 @@ const OVERHAUL_PRODUCTION_SHAPE = {
   checkIn: z.optional(CheckInSchema),
   dailyQuests: z.optional(DailyQuestsSchema),
   mutation: z.optional(FarmMutationSchema),
+  sanctuary: z.optional(FarmSanctuarySchema),
 }
 
 const FarmProductionFieldsSchema = z.object({

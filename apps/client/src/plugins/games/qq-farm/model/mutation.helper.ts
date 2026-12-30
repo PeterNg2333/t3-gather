@@ -30,6 +30,7 @@ interface MutationRollInput {
   season: number
   weather: WeatherId
   now: number
+  resonanceBonus?: number
 }
 
 interface GiantLeaderboardEntry {
@@ -68,9 +69,11 @@ const effectiveMutationChance = (
   soil: SoilTier,
   weather: WeatherId,
   catalystUsed: boolean,
+  resonanceBonus = 0,
 ): number => {
   const base = SOIL_MUTATION_CHANCE[soil] * WEATHER_CATALOG[weather].mutationMultiplier
-  const boosted = catalystUsed ? base + MUTATION_LIMITS.catalystBonusChance : base
+  const boosted =
+    (catalystUsed ? base + MUTATION_LIMITS.catalystBonusChance : base) + resonanceBonus
   return Math.min(MUTATION_LIMITS.maxChance, Math.max(0, boosted))
 }
 
@@ -95,9 +98,10 @@ const rollCropMutation = ({
   season,
   weather,
   now,
+  resonanceBonus = 0,
 }: MutationRollInput): CropMutationId | null => {
   const catalystUsed = Boolean(plot.catalystUsed)
-  const chance = effectiveMutationChance(plot.soil, weather, catalystUsed)
+  const chance = effectiveMutationChance(plot.soil, weather, catalystUsed, resonanceBonus)
   const seed = `${plot.id}:${cropId}:${season}:${plot.plantedAt}:${weather}:${Number(catalystUsed)}:${Math.floor(now / 60_000)}`
   const roll = hashString(`mutation-hit:${seed}`) % 10_000
   if (roll >= Math.round(chance * 10_000)) return null

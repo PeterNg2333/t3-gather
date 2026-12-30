@@ -18,6 +18,7 @@ interface FarmHudBarProps {
   now?: number
   onOpenMenu(): void
   onOpenWeather?(): void
+  onOpenSanctuary?(): void
 }
 const FarmProfile = ({
   viewedFarm,
@@ -72,7 +73,11 @@ const FarmWallet = ({
   now = 0,
   onOpenMenu,
   onOpenWeather,
-}: Pick<FarmHudBarProps, 'myFarm' | 'now' | 'onOpenMenu' | 'onOpenWeather'>) => {
+  onOpenSanctuary,
+}: Pick<
+  FarmHudBarProps,
+  'myFarm' | 'now' | 'onOpenMenu' | 'onOpenWeather' | 'onOpenSanctuary'
+>) => {
   const { locale, t } = useFarmLocale()
   const coins = myFarm?.coins
   const weather = currentWeather(now)
@@ -98,6 +103,18 @@ const FarmWallet = ({
         >
           <span aria-hidden="true">{weather.spec.icon}</span>
           <span className="farm-weather-pill-label">{weatherLabel}</span>
+        </button>
+      )}
+      {onOpenSanctuary && (
+        <button
+          className="farm-sanctuary-pill"
+          type="button"
+          onClick={onOpenSanctuary}
+          aria-label={t('sanctuaryTitle')}
+          title={t('sanctuaryTitle')}
+        >
+          <span aria-hidden="true">✨</span>
+          <span className="farm-sanctuary-pill-label">{t('sanctuary')}</span>
         </button>
       )}
       <button
@@ -127,6 +144,7 @@ const FarmHudBar = (props: FarmHudBarProps) => (
       now={props.now}
       onOpenMenu={props.onOpenMenu}
       onOpenWeather={props.onOpenWeather}
+      onOpenSanctuary={props.onOpenSanctuary}
     />
   </header>
 )

@@ -118,7 +118,8 @@
   height: 32px;
   border-radius: 9px;
 }
-.farm-weather-pill {
+.farm-weather-pill,
+.farm-sanctuary-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -134,22 +135,34 @@
   cursor: pointer;
 }
 .farm-weather-pill:hover,
-.farm-weather-pill:focus-visible {
+.farm-weather-pill:focus-visible,
+.farm-sanctuary-pill:hover,
+.farm-sanctuary-pill:focus-visible {
   background: #fff1c7;
 }
 @container (max-width: 760px) {
   .farm-chrome .farm-hud {
     width: min(500px, 70%);
+    gap: 4px;
   }
-  .farm-weather-pill {
-    width: 32px;
+  .farm-chrome .farm-wallet {
+    max-width: 72%;
+    gap: 3px;
+  }
+  .farm-weather-pill,
+  .farm-sanctuary-pill,
+  .farm-chrome .farm-icon-button {
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
     padding: 0;
   }
-  .farm-weather-pill-label {
+  .farm-weather-pill-label,
+  .farm-sanctuary-pill-label {
     display: none;
   }
   .farm-chrome .farm-profile-card {
-    min-width: 70px;
+    min-width: 58px;
   }
   .farm-chrome .farm-profile-card .farm-xp {
     min-width: 0;

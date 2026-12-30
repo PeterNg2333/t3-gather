@@ -492,3 +492,84 @@ test('global weather, mystery rat pinecone shop, giant charm and weight board su
     await fixture.restore()
   }
 })
+
+test('sanctuary expedition, wishing tree, relic gallery and apiary survive reload', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update((state) => {
+      establishFarm(state)
+      const stock = record(state.production)
+      stock.sanctuary = {
+        gallery: {
+          relics: {
+            'aurora-heart': { stars: 2, duplicates: 1, foundAt: Date.now() },
+          },
+          showcase: [],
+        },
+      }
+    })
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await farm.locator('.farm-sanctuary-pill').click()
+    const modal = farm.getByRole('dialog', { name: 'Farm Sanctuary', exact: true })
+    await expect(modal).toBeVisible()
+
+    await modal.getByRole('button', { name: 'Send expedition', exact: true }).click()
+    await expect(
+      modal.getByRole('button', { name: 'Claim expedition', exact: true }),
+    ).toBeDisabled()
+    await fixture.update((state) => {
+      const sanctuary = record(record(state.production).sanctuary)
+      const expedition = record(sanctuary.expedition)
+      record(expedition.active).returnsAt = Date.now() - 1000
+    })
+    await modal.getByRole('button', { name: 'Claim expedition', exact: true }).click()
+    await expect(modal.locator('.farm-sanctuary-list li')).toHaveCount(1)
+
+    await modal.getByRole('tab', { name: 'Wishing Tree', exact: true }).click()
+    await modal
+      .locator('[data-wish-option="pinecone-bundle"]')
+      .getByRole('button', { name: 'Make wish', exact: true })
+      .click()
+    await expect(modal.locator('[data-wish="pinecone-bundle"]')).toBeVisible()
+
+    await modal.getByRole('tab', { name: 'Gallery', exact: true }).click()
+    await modal
+      .locator('[data-relic="aurora-heart"]')
+      .getByRole('button', { name: 'Showcase', exact: true })
+      .click()
+    await expect(modal.locator('[data-pedestal="0"]')).toContainText('Aurora Heart')
+
+    await modal.getByRole('tab', { name: 'Apiary', exact: true }).click()
+    await modal.getByRole('button', { name: /^Build Apiary/ }).click()
+    await expect(modal.locator('[data-apiary-level="1"]')).toBeVisible()
+    await fixture.update((state) => {
+      const apiary = record(record(record(state.production).sanctuary).apiary)
+      apiary.lastCollectedAt = Date.now() - 5 * 3_600_000
+    })
+    await modal.getByRole('button', { name: 'Collect Honey', exact: true }).click()
+    await expect
+      .poll(
+        async () =>
+          record(record(record((await fixture.read()).production).sanctuary).apiary).honey,
+      )
+      .toBeGreaterThanOrEqual(2)
+
+    await page.reload()
+    await openFarm(page)
+    await farm.locator('.farm-sanctuary-pill').click()
+    await expect(modal.locator('.farm-sanctuary-list li')).toHaveCount(1)
+    await modal.getByRole('tab', { name: 'Gallery', exact: true }).click()
+    await expect(modal.locator('[data-pedestal="0"]')).toContainText('Aurora Heart')
+    await modal.getByRole('tab', { name: 'Apiary', exact: true }).click()
+    await expect(modal.locator('[data-apiary-level="1"]')).toBeVisible()
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})
