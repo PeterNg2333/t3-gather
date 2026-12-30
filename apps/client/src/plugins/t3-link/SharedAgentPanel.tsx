@@ -1,64 +1,148 @@
 import type { RefObject } from 'react'
+import type { Readable, Teammate } from '@/kernel/sdk.ts'
 import { SHARED_AGENT_CONFIG } from './constants.ts'
+import type { BridgeAuthPrompt } from './shared-agent-auth.helper.ts'
 import type { SharedConversation } from './shared-agent-storage.helper.ts'
 import type { SharedAgentService, SharedAgentSnapshot } from './shared-agent.service.ts'
 import { useSharedAgentPanel } from './shared-agent-panel.hook.ts'
 
+const INPUT_CLASS = 'w-full rounded-lg border border-white/15 bg-black/25 px-2.5 py-1.5 text-xs'
+const PRIMARY_BTN = 'rounded-lg bg-(--accent) px-3 py-1.5 text-xs font-medium text-slate-950'
+const SECONDARY_BTN = 'rounded-lg bg-white/10 px-2.5 py-1.5 text-xs hover:bg-white/15'
+
+const BridgeAuthCard = ({
+  prompt,
+  myUid,
+  busy,
+  onApprove,
+  onCancel,
+}: {
+  prompt: BridgeAuthPrompt
+  myUid: string | null
+  busy: boolean
+  onApprove: () => void
+  onCancel: () => void
+}) => (
+  <div className="flex flex-col gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 p-3">
+    <div className="text-xs font-semibold">
+      Approve local {prompt.role === 'host' ? 'Host Relay' : 'T3 Skill Bridge'} sign-in
+    </div>
+    <p className="text-xs opacity-85">
+      Send your Google-verified Gather credentials to{' '}
+      <code>http://127.0.0.1:{prompt.port}/callback</code>
+      {myUid ? ` as account ${myUid}` : ''}.
+    </p>
+    <div className="flex gap-2">
+      <button
+        type="button"
+        disabled={busy || !myUid}
+        onClick={onApprove}
+        className={`${PRIMARY_BTN} disabled:opacity-50`}
+      >
+        Approve local CLI
+      </button>
+      <button type="button" disabled={busy} onClick={onCancel} className={SECONDARY_BTN}>
+        Cancel
+      </button>
+    </div>
+  </div>
+)
+
+const AccountUidRow = ({
+  uid,
+  copied,
+  onCopy,
+}: {
+  uid: string
+  copied: boolean
+  onCopy: () => void
+}) => (
+  <div className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs">
+    <span className="truncate opacity-75">
+      Your UID: <code className="opacity-100">{uid}</code>
+    </span>
+    <button type="button" onClick={onCopy} className={SECONDARY_BTN}>
+      {copied ? 'Copied' : 'Copy UID'}
+    </button>
+  </div>
+)
+
 const HostControls = ({
   state,
+  teammates,
   copied,
   onToggle,
   onCopy,
+  onSelectCaller,
 }: {
   state: SharedAgentSnapshot
+  teammates: readonly Teammate[]
   copied: boolean
   onToggle: () => void
   onCopy: () => void
-}) => (
-  <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/5 p-3">
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-xs font-medium opacity-85">
-        Host mode {state.helperModel ? `(${state.helperModel})` : ''}
-      </span>
-      <button
-        type="button"
-        disabled={state.busy}
-        onClick={onToggle}
-        className="rounded-lg bg-(--accent) px-3 py-1.5 text-xs font-medium text-slate-950 disabled:opacity-50"
-      >
-        {state.sharing ? 'Stop sharing' : 'Share this PC’s agent'}
-      </button>
-    </div>
-    {state.inviteLink && (
-      <div className="flex flex-col gap-1">
-        <label className="text-xs opacity-75" htmlFor="shared-agent-invite-out">
-          Invite link (send to teammate)
-        </label>
-        <div className="flex gap-1.5">
-          <input
-            id="shared-agent-invite-out"
-            readOnly
-            value={state.inviteLink}
-            onFocus={(event) => event.target.select()}
-            className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/25 px-2.5 py-1.5 text-xs"
-          />
-          <button
-            type="button"
-            onClick={onCopy}
-            className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs hover:bg-white/15"
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
+  onSelectCaller: (uid: string) => void
+}) => {
+  const peers = teammates.filter((member) => !member.isSelf)
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/5 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium opacity-85">
+          Host mode {state.helperModel ? `(${state.helperModel})` : ''}
+        </span>
+        <button
+          type="button"
+          disabled={state.busy}
+          onClick={onToggle}
+          className={`${PRIMARY_BTN} disabled:opacity-50`}
+        >
+          {state.sharing ? 'Stop sharing' : 'Share this PC’s agent'}
+        </button>
       </div>
-    )}
-    {state.hostStatus && (
-      <p role="status" className="text-xs opacity-75">
-        {state.hostStatus}
-      </p>
-    )}
-  </div>
-)
+      <div className="flex flex-col gap-1">
+        <label className="text-xs opacity-75" htmlFor="shared-agent-caller-lock">
+          Allowed teammate account
+        </label>
+        <select
+          id="shared-agent-caller-lock"
+          value={state.allowedCallerUid}
+          onChange={(event) => onSelectCaller(event.target.value)}
+          className={INPUT_CLASS}
+        >
+          <option value="">Any allowlisted teammate with link</option>
+          {peers.map((peer) => (
+            <option key={peer.uid} value={peer.uid}>
+              {peer.displayName} ({peer.uid.slice(0, 8)})
+            </option>
+          ))}
+        </select>
+      </div>
+      {state.inviteLink && (
+        <div className="flex flex-col gap-1">
+          <label className="text-xs opacity-75" htmlFor="shared-agent-invite-out">
+            Invite link (send to teammate)
+          </label>
+          <div className="flex gap-1.5">
+            <input
+              id="shared-agent-invite-out"
+              readOnly
+              value={state.inviteLink}
+              onFocus={(event) => event.target.select()}
+              className={`min-w-0 flex-1 ${INPUT_CLASS}`}
+            />
+            <button type="button" onClick={onCopy} className={SECONDARY_BTN}>
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+        </div>
+      )}
+      {state.hostStatus && (
+        <p role="status" className="text-xs opacity-75">
+          {state.hostStatus}
+        </p>
+      )}
+    </div>
+  )
+}
 
 const TranscriptView = ({
   conversation,
@@ -78,7 +162,7 @@ const TranscriptView = ({
         type="button"
         disabled={busy}
         onClick={onReset}
-        className="rounded-md bg-white/10 px-2 py-1 text-xs hover:bg-white/15 disabled:opacity-50"
+        className={`${SECONDARY_BTN} disabled:opacity-50`}
       >
         New conversation
       </button>
@@ -111,9 +195,25 @@ const TranscriptView = ({
   </div>
 )
 
-const SharedAgentPanel = ({ service }: { service: SharedAgentService }) => {
-  const { state, question, setQuestion, copied, logRef, submit, copyInvite } =
-    useSharedAgentPanel(service)
+const SharedAgentPanel = ({
+  service,
+  team,
+}: {
+  service: SharedAgentService
+  team?: Readable<readonly Teammate[]>
+}) => {
+  const {
+    state,
+    teammates,
+    question,
+    setQuestion,
+    copied,
+    copiedUid,
+    logRef,
+    submit,
+    copyInvite,
+    copyMyUid,
+  } = useSharedAgentPanel(service, team)
 
   return (
     <section
@@ -128,12 +228,34 @@ const SharedAgentPanel = ({ service }: { service: SharedAgentService }) => {
         </p>
       </header>
 
+      {state.bridgeAuthPrompt && (
+        <BridgeAuthCard
+          prompt={state.bridgeAuthPrompt}
+          myUid={state.myUid}
+          busy={state.busy}
+          onApprove={() => void service.approveBridgeAuth()}
+          onCancel={service.cancelBridgeAuth}
+        />
+      )}
+
+      {state.bridgeAuthStatus && (
+        <p role="status" className="rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-xs">
+          {state.bridgeAuthStatus}
+        </p>
+      )}
+
+      {state.myUid && (
+        <AccountUidRow uid={state.myUid} copied={copiedUid} onCopy={() => void copyMyUid()} />
+      )}
+
       {(state.helperAvailable || state.sharing) && (
         <HostControls
           state={state}
+          teammates={teammates}
           copied={copied}
           onToggle={() => void (state.sharing ? service.stopSharing() : service.startSharing())}
           onCopy={() => void copyInvite()}
+          onSelectCaller={service.setAllowedCallerUid}
         />
       )}
 
@@ -147,7 +269,7 @@ const SharedAgentPanel = ({ service }: { service: SharedAgentService }) => {
           disabled={state.busy}
           value={state.inviteInput}
           onChange={(event) => service.setInviteInput(event.target.value)}
-          className="w-full rounded-lg border border-white/15 bg-black/20 px-2.5 py-1.5 text-xs"
+          className={INPUT_CLASS}
         />
       </div>
 
@@ -171,12 +293,12 @@ const SharedAgentPanel = ({ service }: { service: SharedAgentService }) => {
           onKeyDown={(event) => {
             if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
           }}
-          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/20 px-2.5 py-1.5 text-xs disabled:opacity-50"
+          className={`min-w-0 flex-1 ${INPUT_CLASS} disabled:opacity-50`}
         />
         <button
           type="submit"
           disabled={state.busy || !question.trim() || !state.activeOwner}
-          className="rounded-lg bg-(--accent) px-3 py-1.5 text-xs font-medium text-slate-950 disabled:opacity-50"
+          className={`${PRIMARY_BTN} disabled:opacity-50`}
         >
           Send
         </button>

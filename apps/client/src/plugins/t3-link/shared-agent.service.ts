@@ -1,18 +1,20 @@
 import { createStore } from 'zustand/vanilla'
-import type { Dispose, Readable, RelayChannel, SessionPort } from '@/kernel/sdk.ts'
+import type { Dispose, Readable, SessionPort } from '@/kernel/sdk.ts'
 import { SHARED_AGENT_CONFIG } from './constants.ts'
 import {
-  buildBinding,
+  parseBridgeAuthHash,
+  submitBridgeAuth,
+  type BridgeAuthPrompt,
+} from './shared-agent-auth.helper.ts'
+import {
   buildSharedInvite,
-  deriveChannel,
   generateIdentity,
   generateSecret,
   parseSharedInvite,
   tryParseSharedInvite,
-  type CryptoChannel,
-  type KeyIdentity,
   type SharedInvite,
 } from './shared-agent-crypto.helper.ts'
+import { HOST_READY_STATUS, SharedAgentHostSession } from './shared-agent-host.helper.ts'
 import {
   newConversation,
   readConversation,
@@ -21,26 +23,21 @@ import {
   type SharedConversation,
   type StorageLike,
 } from './shared-agent-storage.helper.ts'
-import {
-  fetchHelperConfig,
-  parseDecryptedQuestion,
-  parseWireRequest,
-  postHelperAsk,
-  sendEncryptedQuestion,
-  type DecryptedQuestion,
-  type WireRequest,
-  type WireResponse,
-} from './shared-agent-wire.helper.ts'
+import { fetchHelperConfig, sendEncryptedQuestion } from './shared-agent-wire.helper.ts'
 
 interface SharedAgentSnapshot {
+  readonly myUid: string | null
   readonly helperAvailable: boolean
   readonly helperModel: string
   readonly sharing: boolean
+  readonly allowedCallerUid: string
   readonly inviteLink: string
   readonly hostStatus: string
   readonly inviteInput: string
   readonly activeOwner: string | null
   readonly conversation: SharedConversation | null
+  readonly bridgeAuthPrompt: BridgeAuthPrompt | null
+  readonly bridgeAuthStatus: string
   readonly busy: boolean
   readonly error: string
 }
@@ -54,27 +51,19 @@ interface SharedAgentOptions {
   readonly initialHash?: string
 }
 
-interface HostRuntime {
-  readonly invite: SharedInvite
-  readonly identity: KeyIdentity
-  readonly channel: RelayChannel
-  readonly stopWatch: Dispose
-  readonly seen: Map<string, number>
-  readonly failures: Map<string, { count: number; until: number }>
-  busy: boolean
-}
-
-const HOST_READY_STATUS = 'Sharing this PC’s isolated agent. Keep this tab open.'
-
 const INITIAL_STATE: SharedAgentSnapshot = {
+  myUid: null,
   helperAvailable: false,
   helperModel: '',
   sharing: false,
+  allowedCallerUid: '',
   inviteLink: '',
   hostStatus: '',
   inviteInput: '',
   activeOwner: null,
   conversation: null,
+  bridgeAuthPrompt: null,
+  bridgeAuthStatus: '',
   busy: false,
   error: '',
 }
@@ -90,7 +79,7 @@ class SharedAgentService implements Readable<SharedAgentSnapshot> {
   private readonly getOrigin: () => string
   private readonly stopSession: Dispose
   private uid: string | null = null
-  private host: HostRuntime | null = null
+  private host: SharedAgentHostSession | null = null
   private activeAsk: AbortController | null = null
 
   constructor(private readonly options: SharedAgentOptions) {
@@ -101,10 +90,14 @@ class SharedAgentService implements Readable<SharedAgentSnapshot> {
     this.getOrigin =
       options.origin ??
       (() => (typeof window === 'undefined' ? 'http://localhost:5173' : window.location.origin))
-    const initialInvite =
+    const initialHash =
       options.initialHash ?? (typeof window === 'undefined' ? '' : window.location.hash)
-    if (initialInvite.startsWith(SHARED_AGENT_CONFIG.hashPrefix)) {
-      this.store.setState({ inviteInput: initialInvite })
+    if (initialHash.startsWith(SHARED_AGENT_CONFIG.hashPrefix)) {
+      this.store.setState({ inviteInput: initialHash })
+    }
+    const bridgeAuthPrompt = parseBridgeAuthHash(initialHash)
+    if (bridgeAuthPrompt) {
+      this.store.setState({ bridgeAuthPrompt })
     }
     this.stopSession = options.session.subscribe((session) => this.follow(session))
     this.follow(options.session.get())
@@ -113,6 +106,52 @@ class SharedAgentService implements Readable<SharedAgentSnapshot> {
   readonly get = (): SharedAgentSnapshot => this.store.getState()
   readonly subscribe = (listener: (value: SharedAgentSnapshot) => void): Dispose =>
     this.store.subscribe(listener)
+
+  setAllowedCallerUid = (uid: string): void => {
+    const clean = uid.trim()
+    if (this.host) this.host.allowedCallerUid = clean
+    this.store.setState({ allowedCallerUid: clean })
+  }
+
+  setBridgeAuthHash = (hash: string): boolean => {
+    const prompt = parseBridgeAuthHash(hash)
+    if (!prompt) return false
+    this.store.setState({ bridgeAuthPrompt: prompt, bridgeAuthStatus: '', error: '' })
+    return true
+  }
+
+  cancelBridgeAuth = (): void => {
+    this.store.setState({
+      bridgeAuthPrompt: null,
+      bridgeAuthStatus: 'Cancelled local CLI sign-in.',
+    })
+  }
+
+  approveBridgeAuth = async (): Promise<void> => {
+    const prompt = this.get().bridgeAuthPrompt
+    const session = this.options.session.get()
+    if (!prompt || !session?.readBridgeAuth) {
+      this.store.setState({ error: 'Sign in with Google in Gather before approving local CLI.' })
+      return
+    }
+    const credentials = session.readBridgeAuth()
+    if (!credentials) {
+      this.store.setState({ error: 'Google sign-in session is not ready yet.' })
+      return
+    }
+    this.store.setState({ busy: true, error: '' })
+    try {
+      await submitBridgeAuth(this.fetchFn, prompt, credentials)
+      this.store.setState({
+        bridgeAuthPrompt: null,
+        bridgeAuthStatus: `Approved local CLI for ${credentials.email || credentials.uid}. Return to your terminal.`,
+      })
+    } catch (caught) {
+      this.store.setState({ error: errorMessage(caught, 'Failed to approve local CLI.') })
+    } finally {
+      this.store.setState({ busy: false })
+    }
+  }
 
   setInviteInput = (value: string): void => {
     this.store.setState({ inviteInput: value, error: '' })
@@ -156,19 +195,16 @@ class SharedAgentService implements Readable<SharedAgentSnapshot> {
         pub: identity.pub,
       }
       const channel = session.relay.open(`${SHARED_AGENT_CONFIG.channelPrefix}~${invite.session}`)
-      const runtime: HostRuntime = {
+      this.host = new SharedAgentHostSession({
         invite,
         identity,
         channel,
-        stopWatch: () => undefined,
-        seen: new Map(),
-        failures: new Map(),
-        busy: false,
-      }
-      const stopWatch = channel.watch((from, raw) => {
-        if (raw) void this.handleIncomingRequest(runtime, from, raw)
+        allowedCallerUid: this.get().allowedCallerUid,
+        fetchFn: this.fetchFn,
+        now: this.now,
+        hostName: () => this.options.session.get()?.me.displayName ?? 'Shared Agent',
+        onStatus: (hostStatus) => this.store.setState({ hostStatus }),
       })
-      this.host = { ...runtime, stopWatch }
       const inviteLink = buildSharedInvite(this.getOrigin(), invite)
       this.store.setState({
         sharing: true,
@@ -189,9 +225,7 @@ class SharedAgentService implements Readable<SharedAgentSnapshot> {
     const current = this.host
     this.host = null
     this.store.setState({ sharing: false, inviteLink: '', hostStatus: '' })
-    if (!current) return
-    current.stopWatch()
-    await current.channel.close().catch(() => undefined)
+    if (current) await current.close()
   }
 
   ask = async (rawQuestion: string): Promise<void> => {
@@ -291,9 +325,15 @@ class SharedAgentService implements Readable<SharedAgentSnapshot> {
     void this.stopSharing()
     this.uid = nextUid
     if (!nextUid) {
-      this.store.setState({ ...INITIAL_STATE, inviteInput: this.get().inviteInput })
+      const current = this.get()
+      this.store.setState({
+        ...INITIAL_STATE,
+        inviteInput: current.inviteInput,
+        bridgeAuthPrompt: current.bridgeAuthPrompt,
+      })
       return
     }
+    this.store.setState({ myUid: nextUid })
     this.syncConversation(this.get().inviteInput)
     void this.refreshHelper()
   }
@@ -312,100 +352,6 @@ class SharedAgentService implements Readable<SharedAgentSnapshot> {
     if (!this.uid) return
     saveConversation(this.storage, storageKeyFor(this.uid, ownerUid), conversation)
     this.store.setState({ activeOwner: ownerUid, conversation })
-  }
-
-  private async handleIncomingRequest(
-    runtime: HostRuntime,
-    callerUid: string,
-    raw: string,
-  ): Promise<void> {
-    const packet = parseWireRequest(raw)
-    if (!packet || this.host?.invite.session !== runtime.invite.session) return
-    const now = this.now()
-    if (runtime.seen.has(packet.id) || this.isThrottled(runtime, callerUid, now)) return
-    runtime.seen.set(packet.id, now)
-    const opened = await this.decryptIncoming(runtime, callerUid, packet, now)
-    if (!opened) return
-    const replyBody = await this.buildHostReply(runtime, callerUid, opened.question)
-    const sealed = await opened.cryptoChannel.seal(JSON.stringify(replyBody), 'response')
-    const wire: WireResponse = {
-      v: 1,
-      type: 'res',
-      id: packet.id,
-      iv: sealed.iv,
-      ct: sealed.ct,
-    }
-    runtime.channel.send(callerUid, JSON.stringify(wire))
-  }
-
-  private isThrottled(runtime: HostRuntime, callerUid: string, now: number): boolean {
-    const failure = runtime.failures.get(callerUid)
-    return Boolean(
-      failure && failure.count >= SHARED_AGENT_CONFIG.maxDecryptFailures && failure.until > now,
-    )
-  }
-
-  private async decryptIncoming(
-    runtime: HostRuntime,
-    callerUid: string,
-    packet: WireRequest,
-    now: number,
-  ): Promise<{ cryptoChannel: CryptoChannel; question: DecryptedQuestion } | null> {
-    try {
-      const cryptoChannel = await deriveChannel(
-        runtime.identity.privateKey,
-        packet.pub,
-        runtime.invite.secret,
-        buildBinding(runtime.invite, callerUid, packet.id, runtime.identity.pub, packet.pub),
-      )
-      const plain = await cryptoChannel.open(packet, 'request')
-      const question = parseDecryptedQuestion(plain, packet.id, now)
-      return question ? { cryptoChannel, question } : null
-    } catch {
-      const prior = runtime.failures.get(callerUid)
-      const count = prior && prior.until > now ? prior.count + 1 : 1
-      runtime.failures.set(callerUid, {
-        count,
-        until: now + SHARED_AGENT_CONFIG.failureWindowMs,
-      })
-      return null
-    }
-  }
-
-  private async buildHostReply(
-    runtime: HostRuntime,
-    callerUid: string,
-    question: DecryptedQuestion,
-  ): Promise<Record<string, unknown>> {
-    if (runtime.busy) {
-      return { id: question.id, error: 'Host agent is busy. Try again in a moment.' }
-    }
-    runtime.busy = true
-    this.store.setState({ hostStatus: 'Answering a teammate request…' })
-    try {
-      const answer = await postHelperAsk(this.fetchFn, {
-        callerUid,
-        conversationId: question.conversationId,
-        requestId: question.id,
-        question: question.question,
-      })
-      return {
-        id: question.id,
-        text: answer.text,
-        threadId: answer.threadId,
-        host: this.options.session.get()?.me.displayName ?? 'Shared Agent',
-      }
-    } catch (caught) {
-      return {
-        id: question.id,
-        error: errorMessage(caught, 'Host agent failed to respond.'),
-      }
-    } finally {
-      runtime.busy = false
-      if (this.host?.invite.session === runtime.invite.session) {
-        this.store.setState({ hostStatus: HOST_READY_STATUS })
-      }
-    }
   }
 }
 

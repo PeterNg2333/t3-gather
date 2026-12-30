@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import type { Readable, Teammate } from '@/kernel/sdk.ts'
 import type { SharedAgentService } from './shared-agent.service.ts'
 
-const useSharedAgentPanel = (service: SharedAgentService) => {
+const EMPTY_TEAM: readonly Teammate[] = []
+const EMPTY_READABLE: Readable<readonly Teammate[]> = {
+  get: () => EMPTY_TEAM,
+  subscribe: () => () => undefined,
+}
+
+const useSharedAgentPanel = (
+  service: SharedAgentService,
+  team: Readable<readonly Teammate[]> = EMPTY_READABLE,
+) => {
   const state = useSyncExternalStore(service.subscribe, service.get)
+  const teammates = useSyncExternalStore(team.subscribe, team.get)
   const [question, setQuestion] = useState('')
   const [copied, setCopied] = useState(false)
+  const [copiedUid, setCopiedUid] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -24,18 +36,32 @@ const useSharedAgentPanel = (service: SharedAgentService) => {
     void service.ask(next)
   }
 
-  const copyInvite = async () => {
-    if (!state.inviteLink || typeof navigator === 'undefined' || !navigator.clipboard) return
+  const copyText = async (text: string, setFlag: (value: boolean) => void) => {
+    if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return
     try {
-      await navigator.clipboard.writeText(state.inviteLink)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+      await navigator.clipboard.writeText(text)
+      setFlag(true)
+      setTimeout(() => setFlag(false), 1800)
     } catch {
-      setCopied(false)
+      setFlag(false)
     }
   }
 
-  return { state, question, setQuestion, copied, logRef, submit, copyInvite }
+  const copyInvite = () => copyText(state.inviteLink, setCopied)
+  const copyMyUid = () => copyText(state.myUid ?? '', setCopiedUid)
+
+  return {
+    state,
+    teammates,
+    question,
+    setQuestion,
+    copied,
+    copiedUid,
+    logRef,
+    submit,
+    copyInvite,
+    copyMyUid,
+  }
 }
 
 export { useSharedAgentPanel }

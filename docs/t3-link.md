@@ -163,16 +163,51 @@ pnpm --filter @t3-gather/t3-link run check:isolation
 
 ### Share and Ask in Gather
 
-1. On the host computer, open **Shared Agent** in the sidebar and click **Share this PC's agent**.
-2. Copy the generated `#shared-agent?...` invite link and send it to a teammate.
-3. The teammate opens the link or pastes it into **Shared Agent** and sends a question.
-4. Gather encrypts each turn end-to-end (ECDH P-256 + HKDF-SHA256 + AES-GCM-256) over the allowlisted RTDB relay.
-5. The host keeps one T3 thread per authenticated caller UID and conversation ID in local SQLite.
+1. On the host computer, open **Shared Agent** in the sidebar.
+2. Optional: select one teammate in **Allowed teammate account** to restrict access.
+3. Click **Share this PC's agent** and copy the generated `#shared-agent?...` invite link.
+4. Send the link to the teammate.
+5. The teammate opens the link or pastes it into **Shared Agent** and sends a question.
+6. Gather encrypts each turn end-to-end (ECDH P-256 + HKDF-SHA256 + AES-GCM-256) over the allowlisted RTDB relay.
+7. The host keeps one T3 thread per authenticated caller UID and conversation ID in local SQLite.
+
+### Per-Account Grants and Standalone Skill Bridge
+
+Use per-account grants when a teammate wants their own T3 agent to call your Shared Agent without keeping a browser tab open on your computer.
+
+1. Authenticate the host relay once with your Google Gather account:
+
+```powershell
+pnpm --filter @t3-gather/t3-link run grant:shared-agent -- login
+```
+
+2. Ask the teammate to copy their UID from the **Shared Agent** sidebar.
+3. Issue a unique per-account token bound to that teammate's UID:
+
+```powershell
+pnpm --filter @t3-gather/t3-link run grant:shared-agent -- add --uid "<teammate-uid>" --label "Teammate"
+```
+
+4. Start `pnpm t3-link`. The helper connects to the RTDB relay directly in headless mode.
+5. Copy the two-file skill folder `apps/t3-link/shared-agent/client-skill/` (`SKILL.md` and `bridge.ts`) to the teammate. The folder has zero npm dependencies and runs on Node 22.18 or later.
+6. On the teammate's computer, run the printed login command once and approve the Google sign-in prompt in Gather:
+
+```powershell
+node bridge.ts login --url "<relay-url>" --token "<personal-token>"
+```
+
+7. The teammate's T3 agent can call `node bridge.ts ask "<question>"` through the skill, or register `node bridge.ts mcp` as a stdio MCP server exposing `ask_shared_agent`.
+8. Revoke an individual teammate grant at any time without affecting other teammates:
+
+```powershell
+pnpm --filter @t3-gather/t3-link run grant:shared-agent -- revoke "<grant-id-or-uid>"
+```
 
 ### Security Boundaries
 
 - The helper refuses to run without verified Windows MXC isolation, matching file hashes, and the registered `gather-codex-isolated` guard.
 - The guard strips T3 full-access overrides and disables shell, network, plugins, apps, and MCP tools.
+- Headless grants enforce four checks: Google Firebase Auth (`$from === auth.uid`), the host's per-account UID allowlist, the teammate's revocable token mixed into HKDF, and AES-GCM-256 end-to-end encryption.
 - Every listed file in `scope.json` is readable by callers. Put only team-safe documents in the shared folder.
 
 ## Verification

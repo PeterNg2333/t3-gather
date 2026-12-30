@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   readableOf,
+  type BridgeAuthExport,
   type ReceiveRelay,
   type RelayChannel,
   type RelayPort,
   type SessionPort,
 } from '@/kernel/sdk.ts'
+import { parseBridgeAuthHash } from '@/plugins/t3-link/shared-agent-auth.helper.ts'
 import {
   buildBinding,
   buildSharedInvite,
@@ -70,10 +72,16 @@ const makeStorage = () => {
   }
 }
 
-const makeSession = (uid: string, displayName: string, relay: RelayPort): SessionPort =>
+const makeSession = (
+  uid: string,
+  displayName: string,
+  relay: RelayPort,
+  bridgeAuth?: BridgeAuthExport,
+): SessionPort =>
   ({
     me: { uid, displayName, email: `${uid}@example.com`, photoUrl: null },
     relay,
+    ...(bridgeAuth ? { readBridgeAuth: () => bridgeAuth } : {}),
   }) as unknown as SessionPort
 
 describe('shared-agent crypto & storage helpers', () => {
@@ -207,6 +215,145 @@ describe('SharedAgentService host-to-caller relay flow', () => {
     } finally {
       hostService.dispose()
       teammateService.dispose()
+    }
+  })
+
+  it('restricts incoming relay requests to the designated teammate UID when locked', async () => {
+    const bus = new InMemoryRelayBus()
+    const helperCalls: string[] = []
+    const hostFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/shared-agent/config')) {
+        return new Response(
+          JSON.stringify({
+            enabled: true,
+            providerId: 'gather-codex-isolated',
+            model: 'gpt-6-luna',
+          }),
+          { status: 200 },
+        )
+      }
+      const body = JSON.parse(String(init?.body)) as { callerUid: string; question: string }
+      helperCalls.push(body.callerUid)
+      return new Response(
+        JSON.stringify({
+          threadId: 'mcp:t-1',
+          text: `OK:${body.callerUid}`,
+          providerId: 'gather-codex-isolated',
+          model: 'gpt-6-luna',
+          scopeEnforcement: 'os-read-only',
+        }),
+        { status: 200 },
+      )
+    }) as typeof fetch
+
+    const hostService = new SharedAgentService({
+      session: readableOf<SessionPort | null>(
+        makeSession('peter-uid', 'Peter', bus.portFor('peter-uid')),
+      ),
+      fetch: hostFetch,
+      storage: makeStorage(),
+      origin: () => 'https://t3-gather-daddc576.web.app',
+    })
+    const aliceService = new SharedAgentService({
+      session: readableOf<SessionPort | null>(
+        makeSession('alice-uid', 'Alice', bus.portFor('alice-uid')),
+      ),
+      fetch: (async () => new Response('', { status: 404 })) as typeof fetch,
+      storage: makeStorage(),
+      origin: () => 'https://t3-gather-daddc576.web.app',
+    })
+    const bobService = new SharedAgentService({
+      session: readableOf<SessionPort | null>(
+        makeSession('bob-uid', 'Bob', bus.portFor('bob-uid')),
+      ),
+      fetch: (async () => new Response('', { status: 404 })) as typeof fetch,
+      storage: makeStorage(),
+      origin: () => 'https://t3-gather-daddc576.web.app',
+    })
+    try {
+      hostService.setAllowedCallerUid('alice-uid')
+      await hostService.startSharing()
+      const inviteLink = hostService.get().inviteLink
+
+      aliceService.setInviteInput(inviteLink)
+      await aliceService.ask('Allowed ask')
+      expect(helperCalls).toEqual(['alice-uid'])
+
+      bobService.setInviteInput(inviteLink)
+      const bobAsk = bobService.ask('Blocked ask')
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      expect(helperCalls).toEqual(['alice-uid'])
+      bobService.dispose()
+      await bobAsk
+    } finally {
+      hostService.dispose()
+      aliceService.dispose()
+    }
+  })
+
+  it('validates bridge auth handoff hashes and only submits on explicit approval', async () => {
+    expect(parseBridgeAuthHash('#shared-agent-auth?port=80&state=abcdefghijklmnop&role=host')).toBe(
+      null,
+    )
+    expect(parseBridgeAuthHash('#shared-agent-auth?port=45123&state=short&role=host')).toBe(null)
+    expect(
+      parseBridgeAuthHash('#shared-agent-auth?port=45123&state=abcdefghijklmnop&role=bad'),
+    ).toBe(null)
+
+    const posted: Array<{ url: string; body: Record<string, unknown> }> = []
+    const fetchSpy = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/shared-agent/config')) {
+        return new Response(JSON.stringify({ enabled: false, model: '' }), { status: 200 })
+      }
+      posted.push({ url, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }) as typeof fetch
+
+    const bus = new InMemoryRelayBus()
+    const service = new SharedAgentService({
+      session: readableOf<SessionPort | null>(
+        makeSession('peter-uid', 'Peter', bus.portFor('peter-uid'), {
+          uid: 'peter-uid',
+          email: 'peter@example.com',
+          displayName: 'Peter',
+          refreshToken: 'rt-123',
+          apiKey: 'api-key',
+          databaseUrl: 'https://demo.firebaseio.com',
+        }),
+      ),
+      fetch: fetchSpy,
+      storage: makeStorage(),
+      initialHash: '#shared-agent-auth?port=45123&state=abcdefghijklmnop1234&role=caller',
+    })
+    try {
+      expect(service.get().bridgeAuthPrompt).toEqual({
+        port: 45123,
+        state: 'abcdefghijklmnop1234',
+        role: 'caller',
+      })
+      expect(posted).toHaveLength(0)
+
+      await service.approveBridgeAuth()
+      expect(posted).toEqual([
+        {
+          url: 'http://127.0.0.1:45123/callback',
+          body: {
+            state: 'abcdefghijklmnop1234',
+            uid: 'peter-uid',
+            email: 'peter@example.com',
+            displayName: 'Peter',
+            refreshToken: 'rt-123',
+            apiKey: 'api-key',
+            databaseUrl: 'https://demo.firebaseio.com',
+          },
+        },
+      ])
+      expect(service.get().bridgeAuthPrompt).toBeNull()
+      expect(service.get().bridgeAuthStatus).toContain('Approved local CLI')
+    } finally {
+      service.dispose()
     }
   })
 })
