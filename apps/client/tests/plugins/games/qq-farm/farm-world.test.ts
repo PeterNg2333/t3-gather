@@ -251,3 +251,37 @@ test('functional decorations have individual world footprints outside the planti
   }
   expect(positions.size).toBe(10)
 })
+
+const FARM_LANDMARKS = {
+  barn: { left: 955, right: 1210, top: 40, bottom: 262 },
+  market: { left: 892, right: 975, top: 150, bottom: 266 },
+  bank: { left: 50, right: 142, top: 150, bottom: 258 },
+  workshop: { left: 36, right: 192, top: 284, bottom: 388 },
+  garden: { left: 249, right: 315, top: 95, bottom: 178 },
+  pond: { left: 932, right: 1262, top: 505, bottom: 672 },
+  pastureSign: { left: 8, right: 155, top: 614, bottom: 712 },
+}
+
+test.each(['sakura-pavilion', 'amethyst-greenhouse', 'sky-observatory'] as const)(
+  '%s stands clear of every farm building and plot',
+  (id) => {
+    const { x, y, width, height } = DECORATION_WORLD_LAYOUT[id]
+    const box = { left: x - width / 2, right: x + width / 2, top: y - height, bottom: y }
+    const covered = Object.entries(FARM_LANDMARKS)
+      .filter(([, place]) => box.left < place.right && box.right > place.left)
+      .filter(([, place]) => box.top < place.bottom && box.bottom > place.top)
+      .map(([name]) => name)
+    expect(covered).toEqual([])
+    const field = fieldLayout(1280, 720)
+    for (let index = 0; index < 24; index++) {
+      const point = plotPosition(index, field)
+      const plot = { x: field.x + point.x * field.scale, y: field.y + point.y * field.scale }
+      const nearestX = Math.max(box.left, Math.min(box.right, plot.x))
+      const nearestY = Math.max(box.top, Math.min(box.bottom, plot.y))
+      const distance =
+        Math.abs(nearestX - plot.x) / (64 * field.scale) +
+        Math.abs(nearestY - plot.y) / (32 * field.scale)
+      expect(distance, `plot ${index}`).toBeGreaterThanOrEqual(1)
+    }
+  },
+)

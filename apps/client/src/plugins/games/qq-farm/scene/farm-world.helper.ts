@@ -63,9 +63,9 @@ const DECORATION_WORLD_LAYOUT: Readonly<Record<DecorationId, DecorationPlacement
   gazebo: { x: 465, y: 190, width: 200, height: 180 },
   'wooden-cottage': { x: 210, y: 205, width: 260, height: 200 },
   'golden-fountain': { x: 1080, y: 465, width: 180, height: 160 },
-  'sakura-pavilion': { x: 1070, y: 260, width: 200, height: 180 },
-  'amethyst-greenhouse': { x: 155, y: 385, width: 210, height: 180 },
-  'sky-observatory': { x: 955, y: 200, width: 190, height: 190 },
+  'sakura-pavilion': { x: 280, y: 580, width: 170, height: 153 },
+  'amethyst-greenhouse': { x: 280, y: 332, width: 152, height: 152 },
+  'sky-observatory': { x: 100, y: 575, width: 176, height: 176 },
   'celestial-arch': { x: 830, y: 205, width: 190, height: 180 },
 }
 

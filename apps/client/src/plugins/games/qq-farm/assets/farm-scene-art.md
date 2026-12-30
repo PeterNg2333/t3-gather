@@ -38,6 +38,14 @@ Each icon uses a256×256 transparent canvas. Its manifest records the atlas hash
 
 Bind each illustration to its existing action. Do not use a tool icon to imply an unsupported feature.
 
+## Windmill layers
+
+`decoration-windmill-tower.webp` and `decoration-windmill-sails.webp` come from `decoration-windmill.webp`. The Farm draws them as two layers so that the sails can turn.
+
+A local image script copied one sail four times and repainted the tower behind the sails. It did not use an image generator. The decoration list still uses the original image.
+
+If you replace the windmill image, replace both layers. Then update the sail position in `farm-canvas.css`.
+
 ## Replacement checks
 
 Inspect full-size backgrounds before acceptance. Reject interface bands, duplicate objects, clipped sprites and incompatible perspectives.
