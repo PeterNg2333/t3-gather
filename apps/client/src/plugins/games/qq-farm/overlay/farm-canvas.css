@@ -1003,10 +1003,11 @@
     repeating-linear-gradient(
       108deg,
       transparent 0 18px,
-      #d6ecff3d 18px 20px,
+      #d6ecff33 18px 20px,
       transparent 20px 44px
     );
-  animation: farm-weather-rain 1.1s linear infinite;
+  animation: farm-weather-shimmer 3.6s ease-in-out infinite;
+  will-change: opacity;
 }
 .farm-weather-overlay[data-weather='breezy'] {
   background: linear-gradient(120deg, #e8fff11c, transparent 50%, #c4f2d81f);
@@ -1034,16 +1035,13 @@
     transparent 78%
   );
 }
-@keyframes farm-weather-rain {
-  from {
-    background-position:
-      0 0,
-      0 0;
+@keyframes farm-weather-shimmer {
+  0%,
+  100% {
+    opacity: 0.72;
   }
-  to {
-    background-position:
-      0 0,
-      -24px 64px;
+  50% {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
