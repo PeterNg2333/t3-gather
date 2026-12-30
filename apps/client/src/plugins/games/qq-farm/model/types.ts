@@ -40,6 +40,13 @@ type CropId =
 
 type SoilTier = 'ordinary' | 'red' | 'black' | 'gold' | 'amethyst' | 'sapphire'
 
+type WeatherId = 'sunny' | 'rainy' | 'breezy' | 'golden-hour' | 'starlight' | 'rainbow'
+
+type CropMutationId = 'dewy' | 'giant' | 'golden' | 'rainbow'
+
+type RatShopOfferId =
+  'catalyst' | 'giant-charm' | 'fast-fert-pack' | 'instant-fert' | 'rare-seed-pouch'
+
 type GrowthStage = 'empty' | 'seed' | 'sprout' | 'growing' | 'mature' | 'withered'
 
 type FertilizerKind = 'normal' | 'fast' | 'instant'
@@ -91,6 +98,8 @@ type ActivityKind =
   | 't3-voucher'
   | 'bank-transfer'
   | 'bank-trade'
+  | 'mutation'
+  | 'giant-bless'
 
 interface CropSpec {
   id: CropId
@@ -148,6 +157,7 @@ interface PlotState {
   withered: boolean
   reducedMs: number
   normalFertUsed: boolean
+  catalystUsed?: boolean
   wateredAt: number
   naturalWeedCleared: boolean
   naturalPestCleared: boolean
@@ -396,6 +406,9 @@ interface PastureAnimalSlot {
   stolenBySeats: number
   fedMs?: number
   stolenCount?: number
+  giant?: boolean
+  weightTenths?: number
+  blessedBySeats?: number
 }
 
 interface WorkshopMachineSlot {
@@ -422,6 +435,23 @@ type OrderIngredient =
 interface HotOrder {
   slot: number
   ingredients: OrderIngredient[]
+}
+
+interface GiantRecord {
+  species: AnimalId
+  weightTenths: number
+  at: number
+}
+
+interface FarmMutationState {
+  pinecones: number
+  catalysts: number
+  giantCharms: number
+  cropMutatedTotal: number
+  variantCounts: Partial<Record<CropMutationId, number>>
+  giantRecord?: GiantRecord
+  dailyBlessDayKey?: number
+  dailyBlessCount?: number
 }
 
 interface FarmProduction {
@@ -475,6 +505,7 @@ interface FarmProduction {
     helped?: number
     helpedBySeats?: number
   }
+  mutation?: FarmMutationState
 }
 
 interface FarmSocial {
@@ -571,6 +602,10 @@ type FarmAction =
   | { type: 'bank-create-offer'; give: BankAsset; want: BankAsset }
   | { type: 'bank-cancel-offer'; offerId: string }
   | { type: 'bank-accept-offer'; ownerId: Uid; offerId: string }
+  | { type: 'apply-catalyst'; plotIndex: number }
+  | { type: 'pet-friend-animal'; ownerId: Uid; animalId: string }
+  | { type: 'use-giant-charm'; animalId: string }
+  | { type: 'buy-rat-offer'; offerId: RatShopOfferId }
 
 interface FarmActionFeedback {
   message: string
@@ -582,6 +617,9 @@ interface FarmActionFeedback {
   bittenByDog?: boolean
   silent?: boolean
   entrySummary?: FarmEntrySummary
+  mutation?: CropMutationId
+  pinecones?: number
+  giantTriggered?: boolean
 }
 
 export type {
@@ -636,4 +674,9 @@ export type {
   BankAsset,
   BankTradeOffer,
   FarmBankState,
+  WeatherId,
+  CropMutationId,
+  RatShopOfferId,
+  GiantRecord,
+  FarmMutationState,
 }

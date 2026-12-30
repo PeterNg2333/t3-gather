@@ -91,6 +91,19 @@ const ERROR_TC: Record<string, string> = {
   'This decoration is already on your farm.': '農場已擺放這件裝飾。',
   'Not enough coins for this decoration.': '金幣不足，暫時無法購買這件裝飾。',
   'Invalid farm activity cursor.': '農場動態紀錄暫時未能更新。',
+  'Choose a growing crop for the Mutation Catalyst.': '請選擇成長中的作物使用變異催化劑。',
+  'This crop is already ripe to harvest.': '作物已經成熟，可以直接收成。',
+  'This plot already has a Mutation Catalyst.': '這塊田地已經使用過變異催化劑。',
+  'Buy a Mutation Catalyst from the Mystery Rat first.': '請先到神秘鼠松果商店兌換變異催化劑。',
+  'Visit a teammate pasture to send a Giant Blessing.': '請探訪隊友的牧場再送上巨大祝福。',
+  'This animal is already giant or blessed by you.': '這隻動物已經巨大化，或你已經祝福過牠。',
+  'Daily Giant Blessing limit reached (10/day).': '今日巨大祝福次數已達上限（每日 10 次）。',
+  'This animal is already giant.': '這隻動物已經是巨大變異了。',
+  'Buy a Giant Pasture Charm from the Mystery Rat first.': '請先到神秘鼠松果商店兌換巨大化符咒。',
+  'Mutation catalyst stock is full.': '變異催化劑庫存已滿。',
+  'Giant charm stock is full.': '巨大化符咒庫存已滿。',
+  'Applied Mutation Catalyst! Higher chance of rare crop mutation.':
+    '已施加變異催化劑！收成時變異機率大幅提升。',
 }
 
 interface CropMessageRule {

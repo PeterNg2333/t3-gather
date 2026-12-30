@@ -1,6 +1,7 @@
 import * as z from 'zod/mini'
 import { CROP_IDS } from './crops.catalog.ts'
 import { DECORATION_IDS } from './decorations.catalog.ts'
+import { CROP_MUTATION_IDS } from './mutation.catalog.ts'
 // @bypass maintainable/save-limit-tracks-balance -- animal species enclosure, maxCycles, and legacy/v2 cycle times are validated alongside migrateStoredFarmPart clamping
 import {
   ANIMAL_BALANCE_V2,
@@ -16,12 +17,17 @@ import {
   FODDER_UNIT_STORED,
   HOUR_MS,
   MAX_ANIMALS,
+  MAX_DAILY_BLESS,
   MAX_DECORATIONS,
   MAX_ENCLOSURE_LEVEL,
   MAX_MACHINES,
+  MAX_MUTATION_COUNT,
+  MAX_MUTATION_ITEMS,
+  MAX_PINECONES,
   MAX_POND_LEVEL,
   MAX_POND_SLOTS,
   MAX_STORED_FED_MS,
+  MAX_WEIGHT_TENTHS,
   bitmaskInt,
   nonNegInt,
   seatMaskInt,
@@ -54,6 +60,9 @@ const AnimalSlotFieldsSchema = z.object({
   stolenBySeats: seatMaskInt,
   fedMs: z.optional(nonNegInt(MAX_STORED_FED_MS)),
   stolenCount: z.optional(nonNegInt(6)),
+  giant: z.optional(z.boolean()),
+  weightTenths: z.optional(nonNegInt(MAX_WEIGHT_TENTHS).check(z.gte(1))),
+  blessedBySeats: z.optional(seatMaskInt),
 })
 
 const isValidAnimalSlot = (value: z.infer<typeof AnimalSlotFieldsSchema>): boolean => {
@@ -97,6 +106,23 @@ const DailyQuestsSchema = z.object({
   ordersCompleted: z.optional(timestampInt),
   helped: z.optional(timestampInt),
   helpedBySeats: z.optional(seatMaskInt),
+})
+
+const GiantRecordSchema = z.object({
+  species: z.enum(ANIMAL_IDS),
+  weightTenths: nonNegInt(MAX_WEIGHT_TENTHS).check(z.gte(1)),
+  at: timestampInt,
+})
+
+const FarmMutationSchema = z.object({
+  pinecones: nonNegInt(MAX_PINECONES),
+  catalysts: nonNegInt(MAX_MUTATION_ITEMS),
+  giantCharms: nonNegInt(MAX_MUTATION_ITEMS),
+  cropMutatedTotal: nonNegInt(MAX_MUTATION_COUNT),
+  variantCounts: z.partialRecord(z.enum(CROP_MUTATION_IDS), nonNegInt(MAX_MUTATION_COUNT)),
+  giantRecord: z.optional(GiantRecordSchema),
+  dailyBlessDayKey: z.optional(timestampInt),
+  dailyBlessCount: z.optional(nonNegInt(MAX_DAILY_BLESS)),
 })
 
 const LEGACY_PRODUCTION_SHAPE = {
@@ -157,6 +183,7 @@ const OVERHAUL_PRODUCTION_SHAPE = {
   bookRewards: z.optional(nonNegInt(15)),
   checkIn: z.optional(CheckInSchema),
   dailyQuests: z.optional(DailyQuestsSchema),
+  mutation: z.optional(FarmMutationSchema),
 }
 
 const FarmProductionFieldsSchema = z.object({

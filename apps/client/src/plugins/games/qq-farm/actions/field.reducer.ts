@@ -3,15 +3,31 @@ import { CROP_CATALOG } from '@/plugins/games/qq-farm/model/crops.catalog.ts'
 import { withBit } from '../model/bitmask.helper.ts'
 import { CROP_IDS } from '../model/crops.catalog.ts'
 import { decorationXpBonus } from '../model/decorations.catalog.ts'
+import { MUTATION_LIMITS } from '../model/mutation.catalog.ts'
+import {
+  addPinecones,
+  cropMutationPayout,
+  mutationStateFor,
+  rollCropMutation,
+} from '../model/mutation.helper.ts'
 import { productionFor } from '../model/production.helper.ts'
 import { progressDaily } from '../model/daily.helper.ts'
+import { currentWeather } from '../model/weather.helper.ts'
 import { formatDurationShort } from '@/plugins/games/qq-farm/model/format.helper.ts'
 import {
   computeGrowthDurationMs,
   evaluatePlot,
 } from '@/plugins/games/qq-farm/model/growth.helper.ts'
 import { SOIL_CATALOG, soilTierRank } from '@/plugins/games/qq-farm/model/land.catalog.ts'
-import type { FertilizerKind, PlayerItems, PlotState } from '@/plugins/games/qq-farm/model/types.ts'
+import type {
+  CropId,
+  CropMutationId,
+  FertilizerKind,
+  PlayerFarm,
+  PlayerItems,
+  PlotState,
+} from '@/plugins/games/qq-farm/model/types.ts'
+import type { ReadyProduction } from '../model/production.helper.ts'
 import { appendLog, grantXp } from './ledger.helper.ts'
 import { CLEARED_PLOT, WITHERED_PLOT, requirePlot, restartPlot } from './plot.helper.ts'
 import type { FarmActionHandlers } from './types.ts'
@@ -63,6 +79,33 @@ const FERTILIZERS: Readonly<Record<FertilizerKind, FertilizerSpec>> = {
     message: 'Instant Fertilizer bloomed! Your crop is ripe right now!',
     floatingText: 'Instant Ripe!',
   },
+}
+
+const applyHarvestMutation = (
+  self: PlayerFarm,
+  stock: ReadyProduction,
+  plot: PlotState,
+  cropId: CropId,
+  season: number,
+  harvested: number,
+  now: number,
+): { variant: CropMutationId; bonusCoins: number; pinecones: number } | null => {
+  const weather = currentWeather(now).id
+  const variant = rollCropMutation({ plot, cropId, season, weather, now })
+  if (!variant) return null
+  const payout = cropMutationPayout(cropId, harvested, variant, weather)
+  const mutation = mutationStateFor(stock)
+  self.coins += payout.bonusCoins
+  const pinecones = addPinecones(mutation, payout.pinecones)
+  mutation.cropMutatedTotal = Math.min(
+    MUTATION_LIMITS.maxRecordedMutations,
+    mutation.cropMutatedTotal + 1,
+  )
+  mutation.variantCounts[variant] = Math.min(
+    MUTATION_LIMITS.maxRecordedMutations,
+    (mutation.variantCounts[variant] ?? 0) + 1,
+  )
+  return { variant, bonusCoins: payout.bonusCoins, pinecones }
 }
 
 const PLANT_BLOCKERS: readonly [(plot: PlotState) => boolean, string][] = [
@@ -123,6 +166,7 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
     progressDaily(self, now, 'harvested')
     const season = conditions.season
     const hasMoreSeasons = season < crop.seasons
+    const mutated = applyHarvestMutation(self, stock, plot, cropId, season, harvested, now)
     self.barn[cropId] += harvested
     restartPlot(
       plot,
@@ -132,20 +176,26 @@ const FIELD_HANDLERS: FarmActionHandlers<'plant' | 'harvest' | 'plow' | 'fertili
     )
     const levels = grantXp(self, xpGain, now, player)
     const harvestLabel = `Harvested ${harvested}× ${crop.name}${crop.seasons > 1 ? ` (Season ${season}/${crop.seasons})` : ''}`
-    const summary = `${harvestLabel} (+${xpGain} XP).`
-    appendLog(self, now, 'harvest', player, summary)
+    const mutationNote = mutated
+      ? ` Mutated (${mutated.variant}): +${mutated.bonusCoins} coins, +${mutated.pinecones} pinecones!`
+      : ''
+    const summary = `${harvestLabel} (+${xpGain} XP).${mutationNote}`
+    appendLog(self, now, mutated ? 'mutation' : 'harvest', player, summary)
     let message = summary
     if (levels > 0) {
-      message = `${harvestLabel} and leveled up to Lv.${self.level}!`
+      message = `${harvestLabel} and leveled up to Lv.${self.level}!${mutationNote}`
     } else if (hasMoreSeasons) {
-      message = `${harvestLabel}! Season ${season + 1} is now regrowing.`
+      message = `${harvestLabel}! Season ${season + 1} is now regrowing.${mutationNote}`
     }
     return {
       message,
       tone: 'success',
-      floatingText: `+${harvested} ${crop.name}`,
+      floatingText: mutated
+        ? `+${harvested} ${crop.name} ✨ +${mutated.pinecones}🌲`
+        : `+${harvested} ${crop.name}`,
       harvests: [{ plotIndex: action.plotIndex, cropId, quantity: harvested }],
       plotIndex: action.plotIndex,
+      ...(mutated ? { mutation: mutated.variant, pinecones: mutated.pinecones } : {}),
     }
   },
   plow: ({ self, player, now }, action) => {

@@ -1,5 +1,5 @@
 import type { EN } from './locale-en.catalog.ts'
-import type { ActivityKind, FarmTool } from './types.ts'
+import type { ActivityKind, CropMutationId, FarmTool, RatShopOfferId, WeatherId } from './types.ts'
 
 type FarmLocaleTextKey = keyof typeof EN
 
@@ -23,6 +23,8 @@ const ACTIVITY_KEYS: Record<ActivityKind, FarmLocaleTextKey> = {
   't3-voucher': 'logVoucher',
   'bank-transfer': 'logBankTransfer',
   'bank-trade': 'logBankTrade',
+  mutation: 'logMutation',
+  'giant-bless': 'logGiantBless',
 }
 
 const TOOL_KEYS: Record<FarmTool, FarmLocaleTextKey> = {
@@ -42,4 +44,30 @@ const TOOL_KEYS: Record<FarmTool, FarmLocaleTextKey> = {
   'sabotage-pest': 'prankPest',
 }
 
-export { ACTIVITY_KEYS, TOOL_KEYS }
+const WEATHER_TEXT_KEYS: Readonly<Record<WeatherId, FarmLocaleTextKey>> = {
+  sunny: 'weatherSunny',
+  rainy: 'weatherRainy',
+  breezy: 'weatherBreezy',
+  'golden-hour': 'weatherGoldenHour',
+  starlight: 'weatherStarlight',
+  rainbow: 'weatherRainbow',
+}
+
+const MUTATION_TEXT_KEYS: Readonly<Record<CropMutationId, FarmLocaleTextKey>> = {
+  dewy: 'mutationDewy',
+  giant: 'mutationGiant',
+  golden: 'mutationGolden',
+  rainbow: 'mutationRainbow',
+}
+
+const RAT_OFFER_TEXT_KEYS: Readonly<
+  Record<RatShopOfferId, { title: FarmLocaleTextKey; desc: FarmLocaleTextKey }>
+> = {
+  catalyst: { title: 'ratOfferCatalyst', desc: 'ratOfferCatalystDesc' },
+  'giant-charm': { title: 'ratOfferGiantCharm', desc: 'ratOfferGiantCharmDesc' },
+  'fast-fert-pack': { title: 'ratOfferFastFert', desc: 'ratOfferFastFertDesc' },
+  'instant-fert': { title: 'ratOfferInstantFert', desc: 'ratOfferInstantFertDesc' },
+  'rare-seed-pouch': { title: 'ratOfferRareSeed', desc: 'ratOfferRareSeedDesc' },
+}
+
+export { ACTIVITY_KEYS, MUTATION_TEXT_KEYS, RAT_OFFER_TEXT_KEYS, TOOL_KEYS, WEATHER_TEXT_KEYS }

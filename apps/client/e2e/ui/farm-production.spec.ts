@@ -428,3 +428,67 @@ test('pond upgrades, six simultaneous fish, batch farming and daily rewards pers
     await fixture.restore()
   }
 })
+
+test('global weather, mystery rat pinecone shop, giant charm and weight board survive reload', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  await signInAs(page, 'heidi')
+  await openFarm(page)
+  const fixture = await farmFixture(request, 'Heidi')
+  try {
+    await fixture.update((state) => {
+      establishFarm(state)
+      const stock = record(state.production)
+      stock.mutation = {
+        pinecones: 20,
+        catalysts: 0,
+        giantCharms: 0,
+        cropMutatedTotal: 0,
+        variantCounts: {},
+      }
+    })
+    const farm = page.getByRole('region', { name: 'Farm', exact: true })
+    await expect(farm.locator('.farm-weather-overlay')).toHaveCSS('pointer-events', 'none')
+    await farm.locator('.farm-weather-pill').click()
+    const modal = farm.getByRole('dialog', { name: 'Weather & Rat', exact: true })
+    await expect(modal.locator('.farm-weather-hero')).toBeVisible()
+    await expect(modal.locator('.farm-forecast-item')).toHaveCount(3)
+
+    await modal.getByRole('tab', { name: 'Rat Shop', exact: true }).click()
+    await modal.locator('[data-offer="catalyst"]').getByRole('button').click()
+    await expect
+      .poll(async () => record(record((await fixture.read()).production).mutation).catalysts)
+      .toBe(1)
+    await modal.locator('[data-offer="giant-charm"]').getByRole('button').click()
+    await expect
+      .poll(async () => record(record((await fixture.read()).production).mutation).giantCharms)
+      .toBe(1)
+    await modal.getByRole('button', { name: 'Close', exact: true }).click()
+
+    await farm.getByRole('button', { name: 'Pasture', exact: true }).click()
+    await farm.getByRole('button', { name: 'Animal market', exact: true }).click()
+    const market = farm.getByRole('dialog', { name: 'Animal market', exact: true })
+    await market.locator('[data-species="chicken"]').locator('.farm-market-select').click()
+    await market.getByRole('alertdialog').getByRole('button', { name: 'Buy', exact: true }).click()
+    await market.getByRole('button', { name: 'Close', exact: true }).click()
+
+    const hen = farm.locator('.farm-world-animal[data-species="chicken"]')
+    await expect(hen).toHaveCount(1)
+    await clickRoamingAnimal(hen)
+    await farm.getByRole('button', { name: /Use Giant Charm/ }).click()
+    await expect(hen).toHaveAttribute('data-giant', 'true')
+    await expect(hen.locator('.farm-giant-tag')).toBeVisible()
+
+    await page.reload()
+    await openFarm(page)
+    await farm.locator('.farm-weather-pill').click()
+    await modal.getByRole('tab', { name: 'Weight Board', exact: true }).click()
+    await expect(modal.locator('.farm-weight-row')).toHaveCount(1)
+    await expect(modal.locator('.farm-weight-row').first()).toContainText('Heidi')
+  } finally {
+    await page.close()
+    await fixture.restore()
+  }
+})

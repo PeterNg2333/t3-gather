@@ -1,5 +1,14 @@
 import { FarmSellQuantity } from './FarmSellQuantity.tsx'
 import { FARM_ASSET_URLS } from '../assets.manifest.ts'
+import { MUTATION_LIMITS } from '../model/mutation.catalog.ts'
+import {
+  canBlessAnimal,
+  countSeatMask,
+  dailyBlessUsed,
+  formatWeightKg,
+  giantBlessChancePercent,
+  readMutationState,
+} from '../model/mutation.helper.ts'
 import {
   ANIMAL_CATALOG,
   BYPRODUCT_IDS,
@@ -36,9 +45,22 @@ const FarmAnimalCare = ({ overlay, stock, animal, onAction }: AnimalCareProps) =
   const spec = ANIMAL_CATALOG[animal.species]
   const status = animalStatus(animal, stock, overlay.now)
   const quantity = pastureYield(animal)
+  const blessings = countSeatMask(animal.blessedBySeats ?? 0)
   return (
     <article className="farm-production-card">
       <p role="status">{status.paused ? t('animalPaused') : t(status.stage)}</p>
+      {animal.giant && animal.weightTenths ? (
+        <p className="farm-giant-summary">
+          🌟 {t('giantBadge', { weight: formatWeightKg(animal.weightTenths) })} · {t('giantStatus')}
+        </p>
+      ) : (
+        <p className="farm-muted">
+          {t('giantBlessings', {
+            n: blessings,
+            chance: giantBlessChancePercent(blessings),
+          })}
+        </p>
+      )}
       <p>{t('animalCycles', { done: animal.cyclesDone, total: spec.maxCycles })}</p>
       {status.remaining > 0 && !status.paused && (
         <p>
@@ -62,6 +84,70 @@ const FarmAnimalCare = ({ overlay, stock, animal, onAction }: AnimalCareProps) =
     </article>
   )
 }
+const FriendBlessAction = ({ overlay, animal, onAction }: Omit<AnimalCareProps, 'stock'>) => {
+  const { t } = useFarmLocale()
+  if (animal.giant) return null
+  const dispatch = onAction ?? overlay.dispatch
+  const blessUsed = dailyBlessUsed(overlay.myFarm, overlay.now)
+  const blessCapReached = blessUsed >= MUTATION_LIMITS.dailyBlessLimit
+  const canBless = Boolean(
+    overlay.myFarm && !blessCapReached && canBlessAnimal(animal, overlay.myFarm.seat),
+  )
+  return (
+    <>
+      <button
+        className="farm-production-button secondary"
+        type="button"
+        disabled={overlay.snapshot.busy || !canBless}
+        onClick={() =>
+          dispatch({
+            type: 'pet-friend-animal',
+            ownerId: overlay.snapshot.ownerId,
+            animalId: animal.id,
+          })
+        }
+      >
+        ✨ {t('petForGiant')}
+      </button>
+      {blessCapReached && (
+        <small>
+          {t('dailyBlessCap', { used: blessUsed, max: MUTATION_LIMITS.dailyBlessLimit })}
+        </small>
+      )}
+      {!blessCapReached && !canBless && overlay.myFarm && <small>{t('alreadyBlessed')}</small>}
+    </>
+  )
+}
+const FriendAnimalActions = ({ overlay, animal, onAction }: Omit<AnimalCareProps, 'stock'>) => {
+  const { t } = useFarmLocale()
+  const spec = ANIMAL_CATALOG[animal.species]
+  const dispatch = onAction ?? overlay.dispatch
+  const stockFull =
+    Boolean(overlay.myFarm) &&
+    byproductCount(projectProduction(overlay.myFarm, overlay.now), spec.byproductId) >= 999
+  return (
+    <>
+      <button
+        className="farm-production-button"
+        type="button"
+        disabled={overlay.snapshot.busy || !overlay.myFarm || !canStealPasture(animal) || stockFull}
+        onClick={() =>
+          dispatch({
+            type: 'steal-pasture',
+            ownerId: overlay.snapshot.ownerId,
+            animalId: animal.id,
+          })
+        }
+      >
+        {t('collectFriendProduce')}
+      </button>
+      {!canStealPasture(animal) && (
+        <small>{t(animal.readyBatches > 0 ? 'pastureReserved' : 'noPastureReady')}</small>
+      )}
+      <FriendBlessAction overlay={overlay} animal={animal} onAction={onAction} />
+    </>
+  )
+}
 const FarmAnimalActions = ({
   overlay,
   stock,
@@ -72,39 +158,19 @@ const FarmAnimalActions = ({
   const { t } = useFarmLocale()
   const spec = ANIMAL_CATALOG[animal.species]
   const dispatch = onAction ?? overlay.dispatch
-  if (!overlay.own)
-    return (
-      <>
-        <button
-          className="farm-production-button"
-          type="button"
-          disabled={
-            overlay.snapshot.busy ||
-            !overlay.myFarm ||
-            !canStealPasture(animal) ||
-            byproductCount(projectProduction(overlay.myFarm, overlay.now), spec.byproductId) >= 999
-          }
-          onClick={() =>
-            dispatch({
-              type: 'steal-pasture',
-              ownerId: overlay.snapshot.ownerId,
-              animalId: animal.id,
-            })
-          }
-        >
-          {t('collectFriendProduce')}
-        </button>
-        {!canStealPasture(animal) && (
-          <small>{t(animal.readyBatches > 0 ? 'pastureReserved' : 'noPastureReady')}</small>
-        )}
-      </>
-    )
+  if (!overlay.own) {
+    return <FriendAnimalActions overlay={overlay} animal={animal} onAction={onAction} />
+  }
+  const giantCharms = readMutationState(overlay.myFarm).giantCharms
+  const wholeCoins = animal.giant
+    ? Math.round(spec.wholeHarvestCoins * MUTATION_LIMITS.giantWholeHarvestMultiplier)
+    : spec.wholeHarvestCoins
   if (harvestable)
     return (
       <>
         <p>
           {t('wholeHarvestValue', {
-            coins: spec.wholeHarvestCoins,
+            coins: wholeCoins,
             xp: Math.round(spec.wholeHarvestXp * (stock.cat ? 1.1 : 1)),
           })}
         </p>
@@ -130,6 +196,16 @@ const FarmAnimalActions = ({
         {t('collectPasture')}
       </button>
       {full && <small>{t('inventoryFull')}</small>}
+      {!animal.giant && giantCharms > 0 && (
+        <button
+          className="farm-production-button secondary"
+          type="button"
+          disabled={overlay.snapshot.busy}
+          onClick={() => dispatch({ type: 'use-giant-charm', animalId: animal.id })}
+        >
+          🔮 {t('useGiantCharm', { n: giantCharms })}
+        </button>
+      )}
     </>
   )
 }
