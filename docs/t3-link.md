@@ -42,9 +42,7 @@ No thread names, project IDs, messages, authorization codes, or MCP tokens are r
 
 The helper validates `Host` and `Origin` headers (permitting only production Gather origins and documented local dev ports), disables caching, and exposes only explicit routes for activity polling, OAuth approval/callback, and optional Q&A.
 
-Gather polls every 30 seconds and emits `t3:activity`. It clears active status on an unavailable helper, revoked approval (`APPROVAL_REQUIRED`), stale response (> 90 s old), disconnect, sign-out, or disposal. The kernel shares presence status and Farm consumes intervals; the `t3-link` plugin has no direct Firebase or gameplay code.
-
-Farm batches observed intervals locally every 120 seconds while mounted (or immediately on **Claim**). Idle gaps remain separate, failed writes retain up to 5 minutes of recent observations for retry, and leaving Farm discards unsaved observations.
+Gather polls every 30 seconds and emits `t3:activity`. It clears active status on an unavailable helper, revoked approval (`APPROVAL_REQUIRED`), stale response (> 90 s old), disconnect, sign-out, or disposal. The kernel shares presence status in People. The `t3-link` plugin has no direct Firebase or gameplay code.
 
 ## Questions from the Unified Input
 
@@ -195,7 +193,7 @@ Opt-in live E2E tests (excluded from CI because runners have no local T3 instanc
 pnpm --filter @t3-gather/firestore rules:build:emulator
 pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "pnpm --filter @t3-gather/client exec playwright test --config playwright-t3.config.ts questions.spec.ts"
 
-# Live activity & Farm voucher test (requires approved helper and active T3 run)
+# Live activity presence test (requires approved helper and active T3 run)
 pnpm --filter @t3-gather/firestore rules:build:emulator
 pnpm --filter @t3-gather/firestore exec firebase emulators:exec --project demo-t3-gather --only auth,firestore,database "pnpm --filter @t3-gather/client exec playwright test --config playwright-t3.config.ts t3-link.spec.ts"
 ```
