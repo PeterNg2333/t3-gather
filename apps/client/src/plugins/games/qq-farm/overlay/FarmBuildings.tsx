@@ -5,6 +5,7 @@ import type { PlayerFarm, FarmAction } from '@/plugins/games/qq-farm/model/types
 import { projectProduction } from '../model/production-view.helper.ts'
 import { DECORATION_CATALOG } from '../model/decorations.catalog.ts'
 import { DECORATION_WORLD_LAYOUT } from '../scene/farm-world.helper.ts'
+import { FarmDecorationArt } from './FarmDecorationArt.tsx'
 import { PondSwimmers } from './FarmPondWater.tsx'
 import { useFarmLocale } from './locale.context.ts'
 interface FarmBuildingsProps {
@@ -64,7 +65,7 @@ const WorldDecorationsLayer = ({
             title={hint}
             onClick={onDecorations}
           >
-            <img src={FARM_ASSET_URLS[`decoration-${id}`]} alt="" />
+            <FarmDecorationArt id={id} />
             <span className="farm-world-tooltip" aria-hidden="true">
               {hint}
             </span>

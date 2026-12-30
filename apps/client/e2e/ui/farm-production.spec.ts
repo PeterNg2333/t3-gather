@@ -48,6 +48,24 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
     }
     await expect(decorations).toContainText('Harvest experience bonus: +50%')
     await decorations.getByRole('button', { name: 'Close', exact: true }).click()
+    const placed = farm.locator('.farm-world-decoration')
+    await expect(placed).toHaveCount(10)
+    const effectCounts = (): Promise<number[]> =>
+      placed.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAnimations({ subtree: true }).length),
+      )
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect.poll(async () => Math.min(...(await effectCounts()))).toBeGreaterThan(4)
+    expect(
+      await placed
+        .locator('.farm-decor-stage')
+        .evaluateAll((nodes) =>
+          nodes.every((node) => getComputedStyle(node).pointerEvents === 'none'),
+        ),
+    ).toBe(true)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(async () => Math.max(...(await effectCounts()))).toBe(0)
+    await page.emulateMedia({ reducedMotion: null })
     await fixture.update((state) =>
       Object.assign(record(state.production), {
         cropBook: 2 ** 36 - 1,
