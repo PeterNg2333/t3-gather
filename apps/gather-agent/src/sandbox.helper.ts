@@ -11,7 +11,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { join, posix, resolve, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { PROVIDER_ID_RO, PROVIDER_ID_SUPERVISED } from './constants.ts'
@@ -43,28 +43,27 @@ const manifestFileName = (mode: AgentMode): string =>
 
 const digest = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex')
 
-const normalizeForCompare = (
-  value: string,
-  platform: NodeJS.Platform = process.platform,
-): string => {
-  const resolved = resolve(value)
-  return platform === 'win32' ? resolved.toLowerCase() : resolved
-}
-
 const isPathInsideFolder = (
   root: string,
   candidate: string,
   platform: NodeJS.Platform = process.platform,
 ): boolean => {
   if (!candidate.trim()) return false
-  const normRoot = normalizeForCompare(root, platform)
-  const normTarget = normalizeForCompare(
-    isAbsolute(candidate) ? candidate : resolve(root, candidate),
-    platform,
+  const pathApi = platform === 'win32' ? win32 : posix
+  const norm = (value: string): string =>
+    platform === 'win32' ? pathApi.resolve(value).toLowerCase() : pathApi.resolve(value)
+  const normRoot = norm(root)
+  const normTarget = norm(
+    pathApi.isAbsolute(candidate) ? candidate : pathApi.resolve(root, candidate),
   )
-  const rel = relative(normRoot, normTarget)
+  const rel = pathApi.relative(normRoot, normTarget)
   if (!rel) return true
-  return rel !== '..' && !rel.startsWith(`..${sep}`) && !rel.startsWith('../') && !isAbsolute(rel)
+  return (
+    rel !== '..' &&
+    !rel.startsWith(`..${pathApi.sep}`) &&
+    !rel.startsWith('../') &&
+    !pathApi.isAbsolute(rel)
+  )
 }
 
 const buildConfigToml = ({
