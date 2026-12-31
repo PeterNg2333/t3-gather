@@ -282,8 +282,7 @@
   left: 44.7%;
   width: 74%;
   height: 74%;
-  translate: -50% -50%;
-  transform: matrix(0.8935, 0.2528, -0.0921, 1.0328, 0, 0);
+  transform: translate(-50%, -50%) matrix(0.8935, 0.2528, -0.0921, 1.0328, 0, 0);
 }
 .farm-decor-sails > img {
   display: block;
@@ -471,7 +470,6 @@
   background: linear-gradient(90deg, #e9f6ffd9, #a8d4ff80 40%, transparent);
   clip-path: polygon(0 44%, 100% 0, 100% 100%, 0 56%);
   translate: 0 -50%;
-  transform: rotate(-37deg);
   transform-origin: 0 50%;
   animation-name: farm-fx-beam;
   animation-timing-function: ease-in-out;
