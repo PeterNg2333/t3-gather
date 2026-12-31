@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { APP_ORIGINS } from '../constants.ts'
+import { APP_ORIGINS, AUTH_HANDOFF_PORTS } from '../constants.ts'
 import { isRecord } from '../json.helper.ts'
 
 const MAX_BODY_BYTES = 16_384
@@ -107,16 +107,54 @@ const buildAuthHandoffUrl = (
   return `${gatherOrigin.replace(/\/+$/, '')}/#shared-agent-auth?${params.toString()}`
 }
 
+const listenOnCandidatePorts = (
+  server: Server,
+  hostname: string,
+  ports: readonly number[],
+): Promise<number> =>
+  new Promise<number>((resolve, reject) => {
+    const tryAt = (index: number): void => {
+      const port = ports[index]
+      if (port === undefined) {
+        reject(new Error(`No available auth callback ports (${ports.join(', ')}).`))
+        return
+      }
+      const onError = (err: NodeJS.ErrnoException): void => {
+        server.off('listening', onListening)
+        if (err.code === 'EADDRINUSE' && index + 1 < ports.length) {
+          tryAt(index + 1)
+          return
+        }
+        if (err.code === 'EADDRINUSE') {
+          reject(new Error(`Auth callback ports (${ports.join(', ')}) are in use.`, { cause: err }))
+          return
+        }
+        reject(err)
+      }
+      const onListening = (): void => {
+        server.off('error', onError)
+        const address = server.address() as AddressInfo
+        resolve(address.port)
+      }
+      server.once('error', onError)
+      server.once('listening', onListening)
+      server.listen(port, hostname)
+    }
+    tryAt(0)
+  })
+
 const waitForBrowserAuth = ({
   gatherOrigin,
   role,
   origins = APP_ORIGINS,
+  ports = AUTH_HANDOFF_PORTS,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   onReady,
 }: {
   gatherOrigin: string
   role: 'host' | 'caller'
   origins?: readonly string[]
+  ports?: readonly number[]
   timeoutMs?: number
   onReady?: (authUrl: string) => void
 }): Promise<BridgeAuthPayload> => {
@@ -175,12 +213,15 @@ const waitForBrowserAuth = ({
         })
         .catch(() => sendJson(response, 400, { error: 'INVALID_JSON' }, origin))
     })
-    server.on('error', (err) => finish({ ok: false, err }))
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address() as AddressInfo
-      const authUrl = buildAuthHandoffUrl(gatherOrigin, { port: address.port, state, role })
-      onReady?.(authUrl)
-    })
+    void listenOnCandidatePorts(server, '127.0.0.1', ports)
+      .then((port) => {
+        server.on('error', (err) => finish({ ok: false, err }))
+        const authUrl = buildAuthHandoffUrl(gatherOrigin, { port, state, role })
+        onReady?.(authUrl)
+      })
+      .catch((caught: unknown) =>
+        finish({ ok: false, err: caught instanceof Error ? caught : new Error(String(caught)) }),
+      )
   })
 }
 

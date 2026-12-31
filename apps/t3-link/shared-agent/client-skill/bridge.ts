@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { randomBytes, randomUUID, type webcrypto } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -21,6 +21,7 @@ const ALLOWED_ORIGINS: readonly string[] = [
 ]
 const HASH_PREFIX = '#shared-agent?'
 const CHANNEL_PREFIX = 'shared-agent'
+const AUTH_HANDOFF_PORTS: readonly number[] = [17879, 17880]
 const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{1,160}$/
 const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const MAX_QUESTION_CHARS = 1800
@@ -538,7 +539,48 @@ const openBrowser = (url: string): void => {
   spawn(command, [url], { detached: true, stdio: 'ignore' }).unref()
 }
 
-const waitForGatherLogin = (gatherOrigin: string): Promise<AuthCallbackPayload> => {
+const listenOnCandidatePorts = (
+  server: Server,
+  hostname: string,
+  ports: readonly number[],
+): Promise<number> =>
+  new Promise<number>((resolvePromise, rejectPromise) => {
+    const tryAt = (index: number): void => {
+      const port = ports[index]
+      if (port === undefined) {
+        rejectPromise(new Error(`No available auth callback ports (${ports.join(', ')}).`))
+        return
+      }
+      const onError = (err: NodeJS.ErrnoException): void => {
+        server.off('listening', onListening)
+        if (err.code === 'EADDRINUSE' && index + 1 < ports.length) {
+          tryAt(index + 1)
+          return
+        }
+        if (err.code === 'EADDRINUSE') {
+          rejectPromise(
+            new Error(`Auth callback ports (${ports.join(', ')}) are in use.`, { cause: err }),
+          )
+          return
+        }
+        rejectPromise(err)
+      }
+      const onListening = (): void => {
+        server.off('error', onError)
+        const address = server.address() as AddressInfo
+        resolvePromise(address.port)
+      }
+      server.once('error', onError)
+      server.once('listening', onListening)
+      server.listen(port, hostname)
+    }
+    tryAt(0)
+  })
+
+const waitForGatherLogin = (
+  gatherOrigin: string,
+  ports: readonly number[] = AUTH_HANDOFF_PORTS,
+): Promise<AuthCallbackPayload> => {
   const cleanOrigin = gatherOrigin.replace(/\/+$/, '')
   const allowed = new Set([...ALLOWED_ORIGINS, cleanOrigin])
   const state = randomBytes(24).toString('base64url')
@@ -593,18 +635,21 @@ const waitForGatherLogin = (gatherOrigin: string): Promise<AuthCallbackPayload> 
         })
         .catch(() => sendCorsJson(response, 400, { error: 'INVALID_JSON' }, origin))
     })
-    server.on('error', (err) => done({ ok: false, err }))
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address() as AddressInfo
-      const params = new URLSearchParams({
-        port: String(address.port),
-        state,
-        role: 'caller',
+    void listenOnCandidatePorts(server, '127.0.0.1', ports)
+      .then((port) => {
+        server.on('error', (err) => done({ ok: false, err }))
+        const params = new URLSearchParams({
+          port: String(port),
+          state,
+          role: 'caller',
+        })
+        const authUrl = `${cleanOrigin}/#shared-agent-auth?${params.toString()}`
+        console.log(`Open Gather in your browser and click Approve:\n${authUrl}`)
+        openBrowser(authUrl)
       })
-      const authUrl = `${cleanOrigin}/#shared-agent-auth?${params.toString()}`
-      console.log(`Open Gather in your browser and click Approve:\n${authUrl}`)
-      openBrowser(authUrl)
-    })
+      .catch((caught: unknown) =>
+        done({ ok: false, err: caught instanceof Error ? caught : new Error(String(caught)) }),
+      )
   })
 }
 
@@ -838,6 +883,7 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
 }
 
 export {
+  AUTH_HANDOFF_PORTS,
   askSharedAgent,
   bridgeConfigPath,
   handleMcpMessage,
