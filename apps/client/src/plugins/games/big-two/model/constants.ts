@@ -14,7 +14,14 @@ const TIMING = {
   graceMs: 10_000,
   reconnectMs: 120_000,
   resultsMs: 6_000,
+  redealMs: 5_000,
   pollMs: 1_000,
+} as const
+const WEAK_HAND = {
+  name: '雙公無煙Dee',
+  bannedRanks: ['A', '2'],
+  faceRanks: ['J', 'Q', 'K'],
+  maxFaces: 2,
 } as const
 const TEXT_LIMITS = { tableName: 40, playerName: 40, log: 20, history: 20, plays: 240 } as const
 const FARM_ROOM = { gameId: 'qq-farm', roomId: 'team-farm' } as const
@@ -64,4 +71,5 @@ export {
   TABLE_IDS,
   TEXT_LIMITS,
   TIMING,
+  WEAK_HAND,
 }

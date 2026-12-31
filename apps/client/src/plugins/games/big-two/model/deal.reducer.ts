@@ -12,7 +12,7 @@ import { playerIndex } from './rules.helper.ts'
 import { StaleActionError, withLog, type Actor } from './table.reducer.ts'
 import type { Game, TableState } from './table.dto.ts'
 
-type CryptoStep = 'shuffle' | 'unlock' | 'declare' | 'reveal'
+type CryptoStep = 'shuffle' | 'unlock' | 'check' | 'reveal'
 
 interface OwnCard {
   card: number
@@ -42,20 +42,22 @@ const locksDone = (game: Game) =>
     return card.locks.length === 1 && card.locks[0] === owner.uid
   })
 
+const awaitsHandCheck = (game: Game, uid: string): boolean => {
+  if (!locksDone(game)) return false
+  if (game.mustIncludeDiamond3) return !game.diamond3Holder && !(uid in game.diamond3Declared)
+  return !game.handCheck?.done.includes(uid)
+}
+
 const pendingStep = (table: TableState | null, uid: string): CryptoStep | null => {
   const game = table?.game
   if (!table || !game || game.phase === 'done' || table.pause) return null
+  if (playerIndex(game, uid) < 0) return null
   if (game.phase === 'shuffle') {
     return game.players[game.shuffleTurn]?.uid === uid ? 'shuffle' : null
   }
   if (game.phase === 'deal') {
     if (positionsToUnlock(game, uid).length > 0) return 'unlock'
-    const readyToDeclare =
-      game.mustIncludeDiamond3 &&
-      locksDone(game) &&
-      !game.diamond3Holder &&
-      !(uid in game.diamond3Declared)
-    return readyToDeclare ? 'declare' : null
+    return awaitsHandCheck(game, uid) ? 'check' : null
   }
   if (game.phase === 'scoring' && !(uid in game.keys)) return 'reveal'
   return null
@@ -107,17 +109,34 @@ const shuffleDeck = (
   }
 }
 
-const afterDeal = (table: TableState, game: Game, now: number): TableState => {
-  if (game.mustIncludeDiamond3 && !game.diamond3Holder) {
-    return {
-      ...table,
-      game: { ...game, deadline: now + TIMING.cryptoTurnMs },
-      updatedAt: now,
-    }
-  }
-  const leaderUid = game.diamond3Holder ?? table.lastWinner
-  const leader = leaderUid ? playerIndex(game, leaderUid) : -1
+const startByWinner = (table: TableState, game: Game, now: number): TableState => {
+  const leader = table.lastWinner ? playerIndex(game, table.lastWinner) : -1
   return startPlay(table, game, leader >= 0 ? leader : 0, now)
+}
+
+const everyPlayerIn = (game: Game, uids: readonly string[] | undefined) =>
+  game.players.every((player) => uids?.includes(player.uid))
+
+const afterDeal = (table: TableState, game: Game, now: number): TableState => {
+  if (!game.mustIncludeDiamond3 && !everyPlayerIn(game, game.handCheck?.ready)) {
+    return startByWinner(table, game, now)
+  }
+  return {
+    ...table,
+    game: { ...game, deadline: now + TIMING.cryptoTurnMs },
+    updatedAt: now,
+  }
+}
+
+const passHandCheck = (table: TableState, actor: Actor): TableState => {
+  const game = table.game
+  if (!game || game.mustIncludeDiamond3 || pendingStep(table, actor.uid) !== 'check') {
+    throw new StaleActionError()
+  }
+  const done = [...(game.handCheck?.done ?? []), actor.uid]
+  const next: Game = { ...game, handCheck: { ready: game.handCheck?.ready ?? [], done } }
+  if (everyPlayerIn(next, done)) return startByWinner(table, next, actor.now)
+  return { ...table, game: next, updatedAt: actor.now }
 }
 
 const unlockCards = (table: TableState, actor: Actor, key: bigint): TableState => {
@@ -131,7 +150,8 @@ const unlockCards = (table: TableState, actor: Actor, key: bigint): TableState =
       ? { c: applyKey(card.c, inverse), locks: card.locks.filter((lock) => lock !== actor.uid) }
       : card,
   )
-  const next: Game = { ...game, deck }
+  const ready = [...(game.handCheck?.ready ?? []), actor.uid]
+  const next: Game = { ...game, deck, handCheck: { ready, done: [] } }
   if (!locksDone(next)) {
     return {
       ...table,
@@ -233,6 +253,7 @@ export {
   initialDeck,
   locksDone,
   ownPositions,
+  passHandCheck,
   pendingStep,
   positionsToUnlock,
   readHand,

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GameRoom, User } from '@/kernel/sdk.ts'
 import { DIAMOND3 } from '@/plugins/games/big-two/model/cards.catalog.ts'
 import { BIG_TWO_PLUGIN_ID, TIMING } from '@/plugins/games/big-two/model/constants.ts'
+import type { RandomBytes } from '@/plugins/games/big-two/model/deck-lock.helper.ts'
 import { locksDone, readHand } from '@/plugins/games/big-two/model/game.reducer.ts'
 import { legalPlays } from '@/plugins/games/big-two/model/rules.helper.ts'
 import {
@@ -10,6 +11,7 @@ import {
   tableReserves,
 } from '@/plugins/games/big-two/model/table.reducer.ts'
 import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
+import { isWeakHand } from '@/plugins/games/big-two/model/weak-hand.reducer.ts'
 import { createKeyStore, type KeyStore } from '@/plugins/games/big-two/session/key-store.helper.ts'
 import {
   TableSession,
@@ -90,6 +92,7 @@ const join = (
   seed: number,
   presence?: PresenceSource,
   keys?: KeyStore,
+  random: (seed: number) => RandomBytes = seededRandom,
 ): Joined => {
   const views: TableView[] = []
   const store = keys ?? createKeyStore(seededRandom(seed), null)
@@ -101,7 +104,7 @@ const join = (
       name: uid,
       now: () => room.clock,
       keys: store,
-      random: seededRandom(seed + 100),
+      random: random(seed + 100),
       presence,
     },
     (view) => views.push(view),
@@ -175,6 +178,61 @@ describe('big two table session', { timeout: 20_000 }, () => {
         ?.latest()
         .myHand?.some((entry) => entry.card === DIAMOND3),
     ).toBe(true)
+    disposeAll(joined)
+  })
+
+  it('redeals a weak hand automatically before anyone can play', async () => {
+    vi.useFakeTimers()
+    const room = new SharedRoom()
+    room.state = seated()
+    let rigged = true
+    const rig = (seed: number): RandomBytes => {
+      const random = seededRandom(seed)
+      return (length) => (rigged && length === 4 ? new Uint8Array(4) : random(length))
+    }
+    const phases: string[] = []
+    room.as('watcher').subscribe(
+      (value) => {
+        const game = (value as TableState | null)?.game
+        if (!game) return
+        phases.push(`${game.no}:${game.phase}`)
+        if (game.redealOf) rigged = false
+      },
+      () => undefined,
+    )
+    const joined = new Map(
+      UIDS.map((uid, index) => [uid, join(room, uid, index + 11, undefined, undefined, rig)]),
+    )
+    await settle()
+    await joined.get('alice')?.session.startGame()
+    await settle(3_000)
+    const live = table(room)
+    expect(live.game?.phase).toBe('play')
+    expect(live.gameNo).toBeGreaterThan(1)
+    expect(phases).not.toContain('1:play')
+    expect(live.log.some((line) => line.includes('雙公無煙Dee'))).toBe(true)
+    expect(live.seats.map((seat) => seat?.stack)).toEqual([5_200, 5_200, 5_200, 5_200])
+    for (const player of joined.values()) {
+      const cards = player.latest().myHand?.map((entry) => entry.card) ?? []
+      expect(cards).toHaveLength(13)
+      expect(isWeakHand(cards)).toBe(false)
+      expect(player.latest().error).toBe('')
+    }
+    disposeAll(joined)
+  })
+
+  it('shows no card key error to a spectator while cards are dealt and checked', async () => {
+    vi.useFakeTimers()
+    const room = new SharedRoom()
+    room.state = seated()
+    const joined = joinAll(room)
+    const watcher = join(room, 'erin', 99)
+    await settle()
+    await joined.get('alice')?.session.startGame()
+    await settle(3_000)
+    expect(table(room).game?.phase).toBe('play')
+    expect(watcher.views.every((view) => view.error === '')).toBe(true)
+    watcher.session.dispose()
     disposeAll(joined)
   })
 

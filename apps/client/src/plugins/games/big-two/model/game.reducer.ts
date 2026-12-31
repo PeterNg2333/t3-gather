@@ -21,43 +21,42 @@ import { coverCoins, scoreGame } from './scoring.helper.ts'
 import { StaleActionError, isActive, startIssue, withLog, type Actor } from './table.reducer.ts'
 import type { Game, GameResult, TableState } from './table.dto.ts'
 
+const newGame = (table: TableState, no: number, now: number): Game => ({
+  no,
+  phase: 'shuffle',
+  players: table.seats.flatMap((seat, index) =>
+    seat ? [{ uid: seat.uid, seat: index, cardCount: HAND_SIZE, autoMoves: 0 }] : [],
+  ),
+  deck: initialDeck(),
+  shuffleTurn: 0,
+  keys: {},
+  diamond3Declared: {},
+  diamond3Holder: null,
+  toAct: null,
+  leader: -1,
+  topPlay: null,
+  passesInRow: 0,
+  passedThisRound: [],
+  firstPlay: true,
+  mustIncludeDiamond3: diamond3Required(table),
+  missedHighest: null,
+  deadline: now + TIMING.cryptoTurnMs,
+  plays: [],
+  results: [],
+  winner: null,
+  summary: '',
+  endedAt: null,
+  stacksBefore: table.seats.map((seat) => seat?.stack ?? 0),
+})
+
 const startGame = (table: TableState | null, actor: Actor): TableState => {
   if (!isActive(table)) throw new Error('呢張枱已經散咗。')
   if (table.hostUid !== actor.uid) throw new Error('只有枱主先可以開局。')
   const issue = startIssue(table, actor.now)
   if (issue) throw new Error(issue)
-  const stacksBefore = table.seats.map((seat) => seat?.stack ?? 0)
-  const players = table.seats.flatMap((seat, index) =>
-    seat ? [{ uid: seat.uid, seat: index, cardCount: HAND_SIZE, autoMoves: 0 }] : [],
-  )
   const no = table.gameNo + 1
-  const game: Game = {
-    no,
-    phase: 'shuffle',
-    players,
-    deck: initialDeck(),
-    shuffleTurn: 0,
-    keys: {},
-    diamond3Declared: {},
-    diamond3Holder: null,
-    toAct: null,
-    leader: -1,
-    topPlay: null,
-    passesInRow: 0,
-    passedThisRound: [],
-    firstPlay: true,
-    mustIncludeDiamond3: diamond3Required(table),
-    missedHighest: null,
-    deadline: actor.now + TIMING.cryptoTurnMs,
-    plays: [],
-    results: [],
-    winner: null,
-    summary: '',
-    endedAt: null,
-    stacksBefore,
-  }
   return withLog(
-    { ...table, gameNo: no, game: { ...game }, updatedAt: actor.now },
+    { ...table, gameNo: no, game: newGame(table, no, actor.now), updatedAt: actor.now },
     `第 ${no} 局開始。`,
   )
 }
@@ -373,6 +372,7 @@ export {
   expireCrypto,
   locksDone,
   minStackFor,
+  newGame,
   ownPositions,
   passTurn,
   pendingStep,

@@ -107,6 +107,16 @@ const pause = z.object({
   turnLeftMs: points,
 })
 
+const handCheck = z.object({
+  ready: z.array(uid).check(z.maxLength(MAX_SEATS)),
+  done: z.array(uid).check(z.maxLength(MAX_SEATS)),
+})
+
+const shownHand = z.object({
+  uid,
+  cards: z.array(cardId).check(z.length(HAND_SIZE)),
+})
+
 const game = z.object({
   no: points,
   phase: z.enum(['shuffle', 'deal', 'play', 'scoring', 'done']),
@@ -116,6 +126,8 @@ const game = z.object({
   keys: z.record(z.string(), cipher),
   diamond3Declared: z.record(z.string(), z.boolean()),
   diamond3Holder: z.nullable(uid),
+  handCheck: z.optional(handCheck),
+  redealOf: z.optional(shownHand),
   toAct: z.nullable(z.int().check(z.gte(0), z.lt(MAX_SEATS))),
   leader: z.int().check(z.gte(-1), z.lt(MAX_SEATS)),
   topPlay: z.nullable(topPlay),
@@ -169,6 +181,7 @@ type TopPlay = z.infer<typeof topPlay>
 type PlayRecord = z.infer<typeof playRecord>
 type DeckCard = z.infer<typeof deckCard>
 type Pause = z.infer<typeof pause>
+type ShownHand = z.infer<typeof shownHand>
 type Game = z.infer<typeof game>
 type PastGame = z.infer<typeof pastGame>
 type TableState = z.infer<typeof table>
@@ -219,6 +232,7 @@ export type {
   Pause,
   PlayRecord,
   Seat,
+  ShownHand,
   TableState,
   TopPlay,
   UnclaimedEntry,
