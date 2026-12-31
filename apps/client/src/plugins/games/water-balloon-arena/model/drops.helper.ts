@@ -1,5 +1,14 @@
 import type { ArenaFrame } from './arena.dto.ts'
-import { CELL_COUNT, CRATES, DROPS_PER_SIDE, STARTER_CRATES } from './constants.ts'
+import {
+  CELL_COUNT,
+  CRATES,
+  CRATE_PAIRS,
+  LAYOUTS,
+  SPAWNS,
+  WIDTH,
+  DROPS_PER_SIDE,
+  STARTER_CRATES,
+} from './constants.ts'
 
 type Drop = ArenaFrame['drops'][number]
 
@@ -24,9 +33,9 @@ const shuffle = <T>(items: readonly T[], next: () => number) => {
   return copy
 }
 
-const placeDrops = (seed: number): Drop[] => {
+const placeDrops = (seed: number, crates = CRATES): Drop[] => {
   const next = random(seed)
-  const pairs = CRATES.filter((cell) => cell < mirror(cell) && !STARTER_CRATES.includes(cell))
+  const pairs = crates.filter((cell) => cell < mirror(cell) && !STARTER_CRATES.includes(cell))
   const chosen = [...STARTER_CRATES, ...shuffle(pairs, next)].slice(0, DROPS_PER_SIDE.length)
   const kinds = shuffle(DROPS_PER_SIDE, next)
   return chosen.flatMap((cell, index) => [
@@ -35,6 +44,28 @@ const placeDrops = (seed: number): Drop[] => {
   ])
 }
 
+const nearSpawn = (cell: number) =>
+  SPAWNS.some(
+    (spawn) =>
+      Math.abs((cell % WIDTH) - (spawn % WIDTH)) <= 1 &&
+      Math.abs(Math.floor(cell / WIDTH) - Math.floor(spawn / WIDTH)) <= 1,
+  )
+
+const createMap = (seed?: number) => {
+  if (seed === undefined) return { layout: 0, crates: [...CRATES], drops: placeDrops(0) }
+  const next = random(seed)
+  const layout = 1 + Math.floor(next() * (LAYOUTS.length - 1))
+  const { tiles } = LAYOUTS[layout]
+  const options = [...tiles].flatMap((tile, cell) =>
+    cell < mirror(cell) && tile !== '#' && !nearSpawn(cell) && !STARTER_CRATES.includes(cell)
+      ? [cell]
+      : [],
+  )
+  const pairs = [...STARTER_CRATES, ...shuffle(options, next)].slice(0, CRATE_PAIRS)
+  const crates = pairs.flatMap((cell) => [cell, mirror(cell)])
+  return { layout, crates, drops: placeDrops(Math.floor(next() * 2 ** 32), crates) }
+}
+
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 
-export { mirror, newSeed, placeDrops }
+export { createMap, mirror, newSeed, placeDrops }

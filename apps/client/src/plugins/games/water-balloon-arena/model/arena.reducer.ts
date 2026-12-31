@@ -1,8 +1,8 @@
 import type { ArenaFrame, Balloon, Controls, Player, Seat } from './arena.dto.ts'
-import { placeDrops } from './drops.helper.ts'
+import { createMap } from './drops.helper.ts'
 import {
   BALLOON_MS,
-  CRATES,
+  LAYOUTS,
   MATCH_MS,
   MOVE_MS,
   SPAWNS,
@@ -10,14 +10,13 @@ import {
   SPEED_STEP_MS,
   STARTING_POWER,
   TRAP_MS,
-  WALLS,
 } from './constants.ts'
 import { distance, step } from './grid.helper.ts'
 import { canPlaceBalloon, canUpgrade, resolveBursts } from './rules.helper.ts'
 
 type Input = ReadonlyMap<string, Controls>
 
-const createFrame = (seats: readonly Seat[], seed = 0): ArenaFrame => ({
+const createFrame = (seats: readonly Seat[], seed?: number): ArenaFrame => ({
   elapsed: 0,
   players: seats.map((seat, index) => ({
     ...seat,
@@ -29,10 +28,9 @@ const createFrame = (seats: readonly Seat[], seed = 0): ArenaFrame => ({
     trappedUntil: 0,
     power: { ...STARTING_POWER },
   })),
-  crates: [...CRATES],
+  ...createMap(seed),
   balloons: [],
   pickups: [],
-  drops: placeDrops(seed),
   splashes: [],
   splashUntil: 0,
   result: null,
@@ -43,7 +41,8 @@ const movePlayers = (state: ArenaFrame, time: number, input: Input) => {
     const direction = input.get(player.uid)?.direction
     if (player.status !== 'ready' || !direction || player.nextMoveAt > time) return null
     const target = step(player.cell, direction)
-    if (target === null || WALLS.has(target) || state.crates.includes(target)) return null
+    if (target === null || LAYOUTS[state.layout].walls.has(target) || state.crates.includes(target))
+      return null
     if (state.balloons.some((balloon) => balloon.cell === target)) return null
     return state.players.some((other) => other.status !== 'out' && other.cell === target)
       ? null
@@ -115,7 +114,7 @@ const advance = (
   const moved = rescuePlayers(movePlayers({ ...state, players: present }, time, input), time)
   const collected = collectPower(moved, state.pickups)
   const balloons = placeBalloons(state.balloons, collected.players, input, time)
-  const { bursts, splash } = resolveBursts(balloons, state.crates, time)
+  const { bursts, splash } = resolveBursts(balloons, state, time)
   const revealed = state.drops.filter(({ cell }) => splash.has(cell) && state.crates.includes(cell))
   const players = collected.players.map((player): Player =>
     player.status === 'ready' && splash.has(player.cell)
@@ -127,6 +126,7 @@ const advance = (
   const over = teams.size <= 1 || time >= MATCH_MS
   const lingering = time < state.splashUntil ? state.splashes : []
   return {
+    layout: state.layout,
     elapsed: time,
     players,
     balloons: balloons.filter(({ cell }) => !bursts.has(cell)),
