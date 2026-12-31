@@ -9,6 +9,7 @@ import { loadContext } from './context.helper.ts'
 import type {
   IsolationInstallation,
   IsolationPlatform,
+  SharedAgentManifest,
   SharedAgentVerifierOptions,
 } from './types.ts'
 
@@ -117,12 +118,11 @@ const isValidT3Provider = (
   )
 }
 
-const verifyInstallation = async ({
-  folder,
-  providerId,
-  stateDirectory,
-}: SharedAgentVerifierOptions): Promise<void> => {
-  const install = await readInstallation(stateDirectory)
+const verifyManifest = async (
+  install: SharedAgentManifest,
+  { folder, providerId }: SharedAgentVerifierOptions,
+  isConfigured: (settings: unknown) => boolean,
+): Promise<void> => {
   if (install.folder !== (await realpath(folder)) || install.providerId !== providerId) {
     throw new Error('Folder or provider does not match the isolated installation. Run setup again.')
   }
@@ -138,9 +138,16 @@ const verifyInstallation = async ({
     }
   }
   const settings: unknown = JSON.parse(await readFile(install.t3SettingsPath, 'utf8'))
-  if (!isValidT3Provider(settings, providerId, install)) {
-    throw new Error('The isolated native Codex provider is not configured in T3.')
+  if (!isConfigured(settings)) {
+    throw new Error('The isolated provider is not configured in T3. Run setup again.')
   }
+}
+
+const verifyInstallation = async (options: SharedAgentVerifierOptions): Promise<void> => {
+  const install = await readInstallation(options.stateDirectory)
+  await verifyManifest(install, options, (settings) =>
+    isValidT3Provider(settings, options.providerId, install),
+  )
 }
 
 const lockedParameters = (
@@ -188,6 +195,7 @@ const probeSandbox = (
 export {
   defaultStateDirectory,
   digest,
+  isStringMap,
   isSupportedPlatform,
   lockedParameters,
   parseInstallation,
@@ -196,4 +204,5 @@ export {
   readInstallation,
   runFile,
   verifyInstallation,
+  verifyManifest,
 }

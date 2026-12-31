@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { isRecord } from '../json.helper.ts'
+import { verifyClaudeInstallation } from './claude-isolation.helper.ts'
 import { loadContext } from './context.helper.ts'
 import { defaultStateDirectory, verifyInstallation } from './isolation.helper.ts'
 import { openState, type StateStore } from './state.store.ts'
@@ -18,6 +19,8 @@ import type {
 
 const DEFAULT_PROVIDER_ID = 'gather-codex-isolated'
 const DEFAULT_MODEL = 'gpt-6-luna'
+const CLAUDE_PROVIDER_ID = 'gather-claude-isolated'
+const DEFAULT_CLAUDE_MODEL = 'claude-opus-5-5'
 const ID_PATTERN = /^[a-zA-Z0-9:_-]{1,128}$/
 const MODEL_PATTERN = /^[a-zA-Z0-9._-]+$/
 const REQUEST_KEYS: readonly string[] = ['callerUid', 'conversationId', 'requestId', 'question']
@@ -102,7 +105,9 @@ class SharedAgentService implements SharedAgentContract {
       createSharedT3Transport({
         project: config.folder ?? '.',
       })
-    this.verify = deps.verify ?? verifyInstallation
+    this.verify =
+      deps.verify ??
+      (config.providerId === CLAUDE_PROVIDER_ID ? verifyClaudeInstallation : verifyInstallation)
     this.now = deps.now ?? Date.now
   }
 
@@ -294,16 +299,25 @@ const parsePositiveInt = (raw: string | undefined, fallback: number, max: number
   return parsed
 }
 
+const selectAgent = (raw: string | undefined): { providerId: string; model: string } => {
+  const name = raw?.trim() || 'codex'
+  if (name === 'codex') return { providerId: DEFAULT_PROVIDER_ID, model: DEFAULT_MODEL }
+  if (name === 'claude') return { providerId: CLAUDE_PROVIDER_ID, model: DEFAULT_CLAUDE_MODEL }
+  throw new Error('GATHER_SHARED_AGENT_PROVIDER must be codex or claude.')
+}
+
 const sharedAgentConfig = (env: NodeJS.ProcessEnv = process.env): SharedAgentConfig => ({
   folder: env.GATHER_SHARED_AGENT_FOLDER?.trim() || undefined,
-  providerId: DEFAULT_PROVIDER_ID,
-  model: env.GATHER_SHARED_AGENT_MODEL?.trim() || DEFAULT_MODEL,
+  ...selectAgent(env.GATHER_SHARED_AGENT_PROVIDER),
+  ...(env.GATHER_SHARED_AGENT_MODEL?.trim() && { model: env.GATHER_SHARED_AGENT_MODEL.trim() }),
   stateDirectory: defaultStateDirectory(env),
   maxRequestsPerMinute: parsePositiveInt(env.GATHER_SHARED_AGENT_RPM, 10, 60),
   maxRequestsPerDay: parsePositiveInt(env.GATHER_SHARED_AGENT_RPD, 60, 500),
 })
 
 export {
+  CLAUDE_PROVIDER_ID,
+  DEFAULT_CLAUDE_MODEL,
   DEFAULT_MODEL,
   DEFAULT_PROVIDER_ID,
   SharedAgentError,

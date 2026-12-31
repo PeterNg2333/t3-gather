@@ -135,7 +135,7 @@ Firebase stores only the finished skill data (at most 5 KB) in `skills/{your use
 
 ## Shared Agent (Windows MXC & macOS Seatbelt Isolation)
 
-A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`) under Windows MXC or macOS Seatbelt. Teammates do not need local host setup to ask questions.
+A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`) under Windows MXC or macOS Seatbelt. On macOS, the host can run an isolated Claude Code provider (`gather-claude-isolated`) instead. Teammates do not need local host setup to ask questions.
 
 ### Set Up the Host Computer
 
@@ -157,9 +157,47 @@ pnpm --filter @t3-gather/t3-link run check:isolation
 | Setting                       | Purpose                                                               |
 | ----------------------------- | --------------------------------------------------------------------- |
 | `GATHER_SHARED_AGENT_FOLDER`  | Absolute path of the isolated shared folder. Leave empty to disable.  |
-| `GATHER_SHARED_AGENT_MODEL`   | Optional model slug for `gather-codex-isolated`. Default: `gpt-6-luna`. |
+| `GATHER_SHARED_AGENT_PROVIDER` | Host agent: `codex` (default) or `claude` (macOS only). |
+| `GATHER_SHARED_AGENT_MODEL`   | Optional model slug. Default: `gpt-6-luna` for Codex, `claude-opus-5-5` for Claude. |
+| `GATHER_CLAUDE_API_KEY_FILE`  | Optional path of the Claude API key file. Default: `claude-api-key` in the state folder. |
 | `GATHER_SHARED_AGENT_RPM`     | Optional per-caller requests per minute cap (1 to 60). Default: `10`. |
 | `GATHER_SHARED_AGENT_RPD`     | Optional per-caller requests per day cap (1 to 500). Default: `60`.   |
+
+### Use Claude Code as the Host Agent (macOS)
+
+Claude Code answers the questions of other people here. Anthropic does not permit Free, Pro, Max, or Ultra sign-ins for this purpose. The host must use a Claude Console API key. Anthropic bills each question to the owner of that key.
+
+1. Install the native Claude Code program.
+2. Create an API key in the Claude Console. Set a monthly spend limit for its workspace.
+3. Create the state folder, then save the key in a file that only you can read:
+
+```bash
+mkdir -p "$HOME/Library/Application Support/T3 Gather/folder-agent"
+(umask 077; pbpaste > "$HOME/Library/Application Support/T3 Gather/folder-agent/claude-api-key")
+```
+
+4. Set `GATHER_SHARED_AGENT_PROVIDER=claude` and `GATHER_SHARED_AGENT_FOLDER` in `apps/t3-link/.env.local`.
+5. Add the shared folder to T3 as a project:
+
+```bash
+t3 project add "/path/to/shared-folder"
+```
+
+6. Run the setup command to register `gather-claude-isolated` in T3:
+
+```bash
+pnpm --filter @t3-gather/t3-link run setup:shared-agent:claude "/path/to/shared-folder"
+```
+
+7. Verify the isolation. This command uses a simulated Claude API and does not use credit:
+
+```bash
+pnpm --filter @t3-gather/t3-link run check:isolation:claude
+```
+
+8. Start `pnpm t3-link`.
+
+If you change a shared file, run the setup command again. The guard connects directly to the Claude API on port 443. It does not use proxy settings.
 
 ### Share and Ask in Gather
 
@@ -221,8 +259,11 @@ pnpm --filter @t3-gather/t3-link run grant:shared-agent -- revoke "<grant-id-or-
 
 ### Security Boundaries
 
-- The helper refuses to run without verified OS isolation (Windows MXC or macOS Seatbelt), matching file hashes, and the registered `gather-codex-isolated` guard.
+- The helper refuses to run without verified OS isolation (Windows MXC or macOS Seatbelt), matching file hashes, and the registered `gather-codex-isolated` or `gather-claude-isolated` guard.
 - The guard strips T3 full-access overrides and disables shell, network, plugins, apps, and MCP tools.
+- The Claude guard sends only text to Claude Code and starts it with no tools. It stops the session if Claude Code reports a tool.
+- Claude Code can expand `@path` file mentions when it has no tools. The guard disables these mentions. Seatbelt also blocks all files outside the private folder of the agent.
+- The Claude sandbox cannot start other programs or connect to local ports. It can connect only to port 443 on other computers.
 - Headless grants enforce four checks: Google Firebase Auth (`$from === auth.uid`), the host's per-account UID allowlist, the teammate's revocable token mixed into HKDF, and AES-GCM-256 end-to-end encryption.
 - Every listed file in `scope.json` is readable by callers. Put only team-safe documents in the shared folder.
 

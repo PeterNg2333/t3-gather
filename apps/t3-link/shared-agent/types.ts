@@ -18,17 +18,28 @@ interface SharedContext {
 
 type IsolationPlatform = 'win32' | 'darwin'
 
-interface IsolationInstallation {
+interface SharedAgentManifest {
   readonly version: 1
-  readonly platform: IsolationPlatform
   readonly providerId: string
   readonly folder: string
   readonly home: string
-  readonly codex: string
   readonly launcher: string
   readonly t3SettingsPath: string
   readonly contextHash: string
   readonly integrity: Readonly<Record<string, string>>
+}
+
+interface IsolationInstallation extends SharedAgentManifest {
+  readonly platform: IsolationPlatform
+  readonly codex: string
+}
+
+interface ClaudeInstallation extends SharedAgentManifest {
+  readonly agent: 'claude'
+  readonly claude: string
+  readonly profile: string
+  readonly apiKeyPath: string
+  readonly apiOrigin?: string
 }
 
 interface SharedAgentRequest {
@@ -111,11 +122,13 @@ interface SharedAgentContract {
 }
 
 export type {
+  ClaudeInstallation,
   IsolationInstallation,
   IsolationPlatform,
   SharedAgentAvailability,
   SharedAgentConfig,
   SharedAgentContract,
+  SharedAgentManifest,
   SharedAgentReply,
   SharedAgentRequest,
   SharedAgentVerifier,

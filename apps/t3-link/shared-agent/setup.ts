@@ -21,7 +21,7 @@ import {
   runFile,
 } from './isolation.helper.ts'
 import { DEFAULT_MODEL, DEFAULT_PROVIDER_ID } from './shared-agent.service.ts'
-import type { IsolationInstallation, IsolationPlatform } from './types.ts'
+import type { IsolationInstallation, IsolationPlatform, SharedAgentManifest } from './types.ts'
 
 const buildConfigToml = (
   folder: string,
@@ -109,8 +109,11 @@ const readPreviousLauncher = async (manifestPath: string): Promise<string | unde
   }
 }
 
+const defaultT3SettingsPath = (env: NodeJS.ProcessEnv = process.env): string =>
+  join(env.T3CODE_HOME?.trim() || join(homedir(), '.t3'), 'userdata', 'settings.json')
+
 const registerProvider = async (
-  install: IsolationInstallation,
+  install: SharedAgentManifest,
   stateDirectory: string,
   previousLauncher: string | undefined,
   provider: Record<string, unknown>,
@@ -126,7 +129,7 @@ const registerProvider = async (
     const isOldGatherLauncher =
       typeof currentPath === 'string' &&
       currentPath.startsWith(stateDirectory) &&
-      /codex-gather.*\.(?:cmd|sh)$/i.test(currentPath)
+      /(?:codex|claude)-gather.*\.(?:cmd|sh)$/i.test(currentPath)
     if (currentPath && !allowed.includes(String(currentPath)) && !isOldGatherLauncher) {
       throw new Error('The Gather provider ID is already used by another configuration.')
     }
@@ -162,7 +165,7 @@ const main = async (): Promise<void> => {
   const policy = fileURLToPath(new URL('./isolation.helper.ts', import.meta.url))
   const manifestPath = join(stateDirectory, 'installation.json')
   const configPath = join(home, 'config.toml')
-  const t3SettingsPath = join(homedir(), '.t3', 'userdata', 'settings.json')
+  const t3SettingsPath = defaultT3SettingsPath()
   if (
     platform === 'win32' &&
     [process.execPath, guard, manifestPath].some((item) => /["%\r\n]/.test(item))
@@ -246,4 +249,10 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   await main()
 }
 
-export { buildConfigToml, buildLauncherContent }
+export {
+  buildConfigToml,
+  buildLauncherContent,
+  defaultT3SettingsPath,
+  readPreviousLauncher,
+  registerProvider,
+}

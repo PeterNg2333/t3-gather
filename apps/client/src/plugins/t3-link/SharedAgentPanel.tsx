@@ -223,8 +223,8 @@ const SharedAgentPanel = ({
       <header className="flex flex-col gap-1">
         <h2 className="text-base font-semibold">Shared Agent</h2>
         <p className="text-xs opacity-75">
-          Host an OS-isolated read-only Codex folder agent or paste a teammate’s invite link to ask
-          their agent directly over encrypted relay.
+          Host an OS-isolated read-only folder agent or paste a teammate’s invite link to ask their
+          agent directly over encrypted relay.
         </p>
       </header>
 
