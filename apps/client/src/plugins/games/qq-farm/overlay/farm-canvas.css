@@ -282,8 +282,7 @@
   left: 44.7%;
   width: 74%;
   height: 74%;
-  translate: -50% -50%;
-  transform: matrix(0.8935, 0.2528, -0.0921, 1.0328, 0, 0);
+  transform: translate(-50%, -50%) matrix(0.8935, 0.2528, -0.0921, 1.0328, 0, 0);
 }
 .farm-decor-sails > img {
   display: block;

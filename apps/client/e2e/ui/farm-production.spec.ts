@@ -50,12 +50,23 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
     await decorations.getByRole('button', { name: 'Close', exact: true }).click()
     const placed = farm.locator('.farm-world-decoration')
     await expect(placed).toHaveCount(10)
+    const windmillHub = () =>
+      farm.locator('.farm-decor-sails > img').evaluate((sails) => {
+        const stage = sails.closest('.farm-decor-stage')!.getBoundingClientRect()
+        const rotor = sails.getBoundingClientRect()
+        return {
+          x: (rotor.left + rotor.width / 2 - stage.left) / stage.width,
+          y: (rotor.top + rotor.height / 2 - stage.top) / stage.height,
+        }
+      })
+    const expectedHub = { x: expect.closeTo(0.447, 2), y: expect.closeTo(0.412, 2) }
     const effectCounts = (): Promise<number[]> =>
       placed.evaluateAll((nodes) =>
         nodes.map((node) => node.getAnimations({ subtree: true }).length),
       )
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await expect.poll(async () => Math.min(...(await effectCounts()))).toBeGreaterThan(4)
+    expect(await windmillHub()).toEqual(expectedHub)
     expect(
       await placed
         .locator('.farm-decor-stage')
@@ -65,6 +76,7 @@ test('guard dog upgrades, all decorations and collection rewards survive reload'
     ).toBe(true)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect.poll(async () => Math.max(...(await effectCounts()))).toBe(0)
+    expect(await windmillHub()).toEqual(expectedHub)
     await page.emulateMedia({ reducedMotion: null })
     await fixture.update((state) =>
       Object.assign(record(state.production), {
