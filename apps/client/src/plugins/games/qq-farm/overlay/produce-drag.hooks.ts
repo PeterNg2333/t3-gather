@@ -14,12 +14,12 @@ interface ActiveDrag {
 
 const DRAG_THRESHOLD_PX = 7
 
-const releaseActiveDrag = (current: ActiveDrag): void => {
+const releaseActiveDrag = (current: ActiveDrag, releaseCapture = true): void => {
   delete current.world.dataset.dragHome
   delete current.button.dataset.dragging
   current.button.style.removeProperty('--carry-x')
   current.button.style.removeProperty('--carry-y')
-  if (current.button.hasPointerCapture(current.id)) {
+  if (releaseCapture && current.button.hasPointerCapture(current.id)) {
     current.button.releasePointerCapture(current.id)
   }
   current.onDragChange?.(false)
@@ -34,12 +34,14 @@ const useProduceDrag = (
   const drag = useRef<ActiveDrag | null>(null)
   const moved = useRef(false)
 
-  const cancel = useCallback((): void => {
+  const finishDrag = useCallback((releaseCapture: boolean): void => {
     const current = drag.current
     if (!current) return
     drag.current = null
-    releaseActiveDrag(current)
+    releaseActiveDrag(current, releaseCapture)
   }, [])
+
+  const cancel = useCallback((): void => finishDrag(true), [finishDrag])
 
   const guardRef = useCallback(
     (node: HTMLElement | null): (() => void) | void => {
@@ -94,7 +96,7 @@ const useProduceDrag = (
     if (!current || current.id !== event.pointerId) return
     const point = document.elementFromPoint(event.clientX, event.clientY)
     const target = point?.closest<HTMLElement>('[data-home]')
-    cancel()
+    finishDrag(false)
     if (
       enabled &&
       moved.current &&
