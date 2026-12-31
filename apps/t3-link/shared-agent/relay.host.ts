@@ -1,8 +1,10 @@
 import type { webcrypto } from 'node:crypto'
 import { isRecord } from '../json.helper.ts'
+import { appendAuditEntry, type AuditStatus } from './audit.store.ts'
 import {
   findActiveGrants,
   readGrants,
+  type CallerGrant,
   type GrantsDocument,
   type HostAuthConfig,
 } from './grants.store.ts'
@@ -149,10 +151,38 @@ class HeadlessRelayHost {
     const doc = await readGrants(this.stateDirectory)
     if (!doc?.auth) return null
     const opened = await this.decryptForCaller(doc, callerUid, packet, now)
-    if (!opened) return null
+    if (!opened) {
+      const knownLabel = doc.grants.find((grant) => grant.uid === callerUid)?.label ?? callerUid
+      await this.recordAudit({
+        at: now,
+        callerUid,
+        grantId: null,
+        label: knownLabel,
+        conversationId: null,
+        requestId: packet.id,
+        questionPreview: '',
+        status: 'rejected',
+        durationMs: 0,
+        error: 'Unauthorized caller or invalid token.',
+      })
+      return null
+    }
     this.seen.set(packet.id, now)
-    const replyBody = await this.executeQuestion(doc.auth, callerUid, opened.question)
-    const sealed = await opened.cryptoChannel.seal(JSON.stringify(replyBody), 'response')
+    const startedAt = this.now()
+    const outcome = await this.executeQuestion(doc.auth, callerUid, opened.question)
+    await this.recordAudit({
+      at: startedAt,
+      callerUid,
+      grantId: opened.grant.id,
+      label: opened.grant.label,
+      conversationId: opened.question.conversationId,
+      requestId: opened.question.id,
+      questionPreview: opened.question.question,
+      status: outcome.status,
+      durationMs: Math.max(0, this.now() - startedAt),
+      ...(outcome.error ? { error: outcome.error } : {}),
+    })
+    const sealed = await opened.cryptoChannel.seal(JSON.stringify(outcome.body), 'response')
     return {
       v: 1,
       type: 'res',
@@ -313,7 +343,11 @@ class HeadlessRelayHost {
     callerUid: string,
     packet: WireRequest,
     now: number,
-  ): Promise<{ cryptoChannel: CryptoChannel; question: DecryptedQuestion } | null> {
+  ): Promise<{
+    cryptoChannel: CryptoChannel
+    question: DecryptedQuestion
+    grant: CallerGrant
+  } | null> {
     const grants = findActiveGrants(doc, callerUid)
     if (grants.length === 0 || !doc.auth) {
       this.recordFailure(callerUid, now)
@@ -333,7 +367,7 @@ class HeadlessRelayHost {
         const cryptoChannel = await deriveChannel(privateKey, packet.pub, grant.token, binding)
         const plain = await cryptoChannel.open(packet, 'request')
         const question = parseDecryptedQuestion(plain, packet.id, now)
-        if (question) return { cryptoChannel, question }
+        if (question) return { cryptoChannel, question, grant }
       } catch {
         continue
       }
@@ -342,13 +376,20 @@ class HeadlessRelayHost {
     return null
   }
 
+  private async recordAudit(entry: Parameters<typeof appendAuditEntry>[1]): Promise<void> {
+    const tag = `${entry.label} (${entry.callerUid})`
+    this.onStatus(`Shared Agent call: ${tag} -> ${entry.status} (${entry.durationMs}ms)`)
+    await appendAuditEntry(this.stateDirectory, entry).catch(() => undefined)
+  }
+
   private async executeQuestion(
     auth: HostAuthConfig,
     callerUid: string,
     question: DecryptedQuestion,
-  ): Promise<Record<string, unknown>> {
+  ): Promise<{ body: Record<string, unknown>; status: AuditStatus; error?: string }> {
     if (this.busy) {
-      return { id: question.id, error: 'Host agent is busy. Try again in a moment.' }
+      const error = 'Host agent is busy. Try again in a moment.'
+      return { body: { id: question.id, error }, status: 'busy', error }
     }
     this.busy = true
     const controller = new AbortController()
@@ -364,16 +405,17 @@ class HeadlessRelayHost {
         controller.signal,
       )
       return {
-        id: question.id,
-        text: answer.text,
-        threadId: answer.threadId,
-        host: auth.displayName || auth.email || 'Shared Agent',
+        status: 'ok',
+        body: {
+          id: question.id,
+          text: answer.text,
+          threadId: answer.threadId,
+          host: auth.displayName || auth.email || 'Shared Agent',
+        },
       }
     } catch (caught) {
-      return {
-        id: question.id,
-        error: caught instanceof Error ? caught.message : 'Host agent failed to respond.',
-      }
+      const error = caught instanceof Error ? caught.message : 'Host agent failed to respond.'
+      return { body: { id: question.id, error }, status: 'error', error }
     } finally {
       clearTimeout(timer)
       this.busy = false

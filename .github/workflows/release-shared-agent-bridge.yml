@@ -1,0 +1,62 @@
+name: Release Shared Agent Bridge
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/t3-link/shared-agent/client-skill/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Package skill files and SHA-256 checksums
+        id: pkg
+        shell: bash
+        run: |
+          set -euo pipefail
+          SKILL_DIR="apps/t3-link/shared-agent/client-skill"
+          VERSION="$(grep -E "^const BRIDGE_VERSION = '[0-9]+\.[0-9]+\.[0-9]+'$" "$SKILL_DIR/bridge.ts" | sed -E "s/.*'([0-9]+\.[0-9]+\.[0-9]+)'.*/\1/")"
+          if [ -z "$VERSION" ]; then
+            echo "Could not read BRIDGE_VERSION from $SKILL_DIR/bridge.ts" >&2
+            exit 1
+          fi
+          TAG="shared-agent-bridge-v${VERSION}"
+          OUT="$(mktemp -d)"
+          cp "$SKILL_DIR/bridge.ts" "$OUT/bridge.ts"
+          cp "$SKILL_DIR/SKILL.md" "$OUT/SKILL.md"
+          (cd "$OUT" && sha256sum bridge.ts SKILL.md > SHA256SUMS.txt)
+          cat "$OUT/SHA256SUMS.txt"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.pkg.outputs.tag }}"
+          VERSION="${{ steps.pkg.outputs.version }}"
+          OUT="${{ steps.pkg.outputs.out }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$OUT/bridge.ts" "$OUT/SKILL.md" "$OUT/SHA256SUMS.txt" --clobber
+          else
+            gh release create "$TAG" \
+              "$OUT/bridge.ts" "$OUT/SKILL.md" "$OUT/SHA256SUMS.txt" \
+              --title "Shared Agent Bridge v${VERSION}" \
+              --notes "Standalone Shared Agent skill and bridge (Node 22.18+, macOS/Windows/Linux). Verify with SHA256SUMS.txt or run \`node bridge.ts update\`."
+          fi

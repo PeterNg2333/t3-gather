@@ -133,17 +133,17 @@ Gather limits every skill with a power budget. Power is `damage x hits x area / 
 
 Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Firestore rules let any allowlisted teammate read `skills/{uid}` so viewers can render casts. The Gather client fetches a teammate's skill document only when it sees their cast, and keeps the result in a local cache (`gather:fx-skills`, last 64 skills) for each skill revision. A new revision causes one new read.
 
-## Shared Agent (Windows MXC Isolation)
+## Shared Agent (Windows MXC & macOS Seatbelt Isolation)
 
-A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`) under Windows MXC. Teammates do not need local setup to ask questions.
+A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`) under Windows MXC or macOS Seatbelt. Teammates do not need local host setup to ask questions.
 
 ### Set Up the Host Computer
 
 1. Prepare a shared folder with `prompt.md`, `scope.json`, optional `skills/*.md`, and listed `files/*`. A sample folder exists at `apps/t3-link/shared-agent/sample/`.
-2. Run the isolation setup command to configure Windows MXC and register `gather-codex-isolated` in T3:
+2. Run the isolation setup command to configure OS-level isolation (Windows MXC or macOS Seatbelt) and register `gather-codex-isolated` in T3:
 
 ```powershell
-pnpm --filter @t3-gather/t3-link run setup:shared-agent -- "C:\path\to\shared-folder"
+pnpm --filter @t3-gather/t3-link run setup:shared-agent -- "/path/to/shared-folder"
 ```
 
 3. Verify OS-level isolation before sharing:
@@ -189,15 +189,31 @@ pnpm --filter @t3-gather/t3-link run grant:shared-agent -- add --uid "<teammate-
 ```
 
 4. Start `pnpm t3-link`. The helper connects to the RTDB relay directly in headless mode.
-5. Copy the two-file skill folder `apps/t3-link/shared-agent/client-skill/` (`SKILL.md` and `bridge.ts`) to the teammate. The folder has zero npm dependencies and runs on Node 22.18 or later.
+5. Send the teammate the two-file skill folder `apps/t3-link/shared-agent/client-skill/` (`SKILL.md` and `bridge.ts`), or ask them to download the latest `shared-agent-bridge-v*` assets from GitHub Releases. The skill runs on macOS, Windows, and Linux with Node 22.18 or later and zero npm dependencies.
 6. On the teammate's computer, run the printed login command once and approve the Google sign-in prompt in Gather:
 
 ```powershell
 node bridge.ts login --url "<relay-url>" --token "<personal-token>"
 ```
 
-7. The teammate's T3 agent can call `node bridge.ts ask "<question>"` through the skill, or register `node bridge.ts mcp` as a stdio MCP server exposing `ask_shared_agent`.
-8. Revoke an individual teammate grant at any time without affecting other teammates:
+7. Connect the teammate's T3 Code using any of three modes:
+   - **Skill CLI:** Call `node bridge.ts ask "<question>"` through `SKILL.md`.
+   - **Native ACP provider:** Add a Local ACP command in T3 Code (**Settings → Providers → Add provider → Show more**) with command `node` and args `<path>/bridge.ts` and `acp`.
+   - **Native MCP tool:** Register `node <path>/bridge.ts mcp` as a stdio MCP server exposing `ask_shared_agent`.
+8. Teammates can check GitHub Releases for newer bridge versions and apply SHA-256-verified updates:
+
+```powershell
+node bridge.ts check-update
+node bridge.ts update
+```
+
+9. Inspect who called your Shared Agent (caller summary, timestamps, and outcomes) on the host computer:
+
+```powershell
+pnpm --filter @t3-gather/t3-link run grant:shared-agent -- log --limit 20
+```
+
+10. Revoke an individual teammate grant at any time without affecting other teammates:
 
 ```powershell
 pnpm --filter @t3-gather/t3-link run grant:shared-agent -- revoke "<grant-id-or-uid>"
@@ -205,7 +221,7 @@ pnpm --filter @t3-gather/t3-link run grant:shared-agent -- revoke "<grant-id-or-
 
 ### Security Boundaries
 
-- The helper refuses to run without verified Windows MXC isolation, matching file hashes, and the registered `gather-codex-isolated` guard.
+- The helper refuses to run without verified OS isolation (Windows MXC or macOS Seatbelt), matching file hashes, and the registered `gather-codex-isolated` guard.
 - The guard strips T3 full-access overrides and disables shell, network, plugins, apps, and MCP tools.
 - Headless grants enforce four checks: Google Firebase Auth (`$from === auth.uid`), the host's per-account UID allowlist, the teammate's revocable token mixed into HKDF, and AES-GCM-256 end-to-end encryption.
 - Every listed file in `scope.json` is readable by callers. Put only team-safe documents in the shared folder.
