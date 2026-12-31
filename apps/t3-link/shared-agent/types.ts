@@ -16,9 +16,11 @@ interface SharedContext {
   readonly systemPrompt: string
 }
 
+type IsolationPlatform = 'win32' | 'darwin'
+
 interface IsolationInstallation {
   readonly version: 1
-  readonly platform: 'win32'
+  readonly platform: IsolationPlatform
   readonly providerId: string
   readonly folder: string
   readonly home: string
@@ -110,6 +112,7 @@ interface SharedAgentContract {
 
 export type {
   IsolationInstallation,
+  IsolationPlatform,
   SharedAgentAvailability,
   SharedAgentConfig,
   SharedAgentContract,

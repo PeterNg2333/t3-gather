@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
-import { randomBytes, randomUUID, type webcrypto } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createHash, randomBytes, randomUUID, type webcrypto } from 'node:crypto'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { homedir } from 'node:os'
@@ -22,6 +22,16 @@ const ALLOWED_ORIGINS: readonly string[] = [
 const HASH_PREFIX = '#shared-agent?'
 const CHANNEL_PREFIX = 'shared-agent'
 const AUTH_HANDOFF_PORTS: readonly number[] = [17879, 17880]
+const BRIDGE_VERSION = '1.1.0'
+const DEFAULT_RELEASE_REPO = 'PeterNg2333/t3-gather'
+const DEFAULT_GITHUB_API = 'https://api.github.com'
+const RELEASE_TAG_PREFIX = 'shared-agent-bridge-v'
+const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+const SEMVER_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/
+const SHA256_PATTERN = /^[a-f0-9]{64}$/
+const MAX_UPDATE_BYTES = 512_000
+const UPDATE_TIMEOUT_MS = 10_000
+const STATUS_UPDATE_TIMEOUT_MS = 3_500
 const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{1,160}$/
 const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const MAX_QUESTION_CHARS = 1800
@@ -76,6 +86,36 @@ interface WireResponse {
   readonly id: string
   readonly iv: string
   readonly ct: string
+}
+
+interface BridgeReleaseAssets {
+  readonly bridgeUrl: string
+  readonly skillUrl: string
+  readonly checksumsUrl: string
+}
+
+interface BridgeReleaseInfo {
+  readonly version: string
+  readonly tag: string
+  readonly releaseUrl: string
+  readonly assets: BridgeReleaseAssets
+}
+
+interface BridgeUpdateCheck {
+  readonly currentVersion: string
+  readonly latestVersion: string
+  readonly updateAvailable: boolean
+  readonly releaseTag: string
+  readonly releaseUrl: string
+}
+
+interface BridgeUpdateResult {
+  readonly status: 'updated' | 'up-to-date'
+  readonly currentVersion: string
+  readonly latestVersion: string
+  readonly releaseTag: string
+  readonly releaseUrl: string
+  readonly skillDir: string
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -369,6 +409,7 @@ const writeBridgeConfig = async (
 const askSharedAgent = async ({
   question,
   newConversation = false,
+  conversationId,
   configPath = bridgeConfigPath(),
   fetchFn = globalThis.fetch.bind(globalThis),
   now = Date.now,
@@ -376,6 +417,7 @@ const askSharedAgent = async ({
 }: {
   question: string
   newConversation?: boolean
+  conversationId?: string
   configPath?: string
   fetchFn?: typeof fetch
   now?: () => number
@@ -386,8 +428,13 @@ const askSharedAgent = async ({
     throw new Error(`Question must be 1 to ${MAX_QUESTION_CHARS} characters.`)
   }
   let config = await readBridgeConfig(configPath)
-  if (newConversation) {
-    config = { ...config, conversationId: randomUUID() }
+  const activeConversationId = conversationId?.trim()
+    ? conversationId.trim()
+    : newConversation
+      ? randomUUID()
+      : config.conversationId
+  if (!conversationId && newConversation) {
+    config = { ...config, conversationId: activeConversationId }
     await writeBridgeConfig(config, configPath)
   }
   const idToken = await exchangeRefreshToken(config, fetchFn)
@@ -411,7 +458,7 @@ const askSharedAgent = async ({
   const box = await cryptoChannel.seal(
     JSON.stringify({
       id: requestId,
-      conversationId: config.conversationId,
+      conversationId: activeConversationId,
       question: trimmed,
       ts: now(),
     }),
@@ -459,7 +506,7 @@ const askSharedAgent = async ({
     text: plain.text,
     host: typeof plain.host === 'string' ? plain.host : 'Shared Agent',
     threadId: typeof plain.threadId === 'string' ? plain.threadId : '',
-    conversationId: config.conversationId,
+    conversationId: activeConversationId,
   }
 }
 
@@ -748,6 +795,122 @@ const handleMcpMessage = async (
   }
 }
 
+const extractAcpPromptText = (prompt: unknown): string => {
+  if (!Array.isArray(prompt)) return ''
+  const parts: string[] = []
+  for (const item of prompt) {
+    if (isRecord(item) && item.type === 'text' && typeof item.text === 'string') {
+      parts.push(item.text)
+    }
+  }
+  return parts.join('\n').trim()
+}
+
+const handleAcpMessage = async (
+  raw: unknown,
+  askFn: (options: { question: string; conversationId?: string }) => Promise<BridgeReply>,
+  notify: (payload: Record<string, unknown>) => void,
+  sessions: Set<string>,
+): Promise<Record<string, unknown> | null> => {
+  if (!isRecord(raw) || raw.jsonrpc !== '2.0' || typeof raw.method !== 'string') return null
+  const id = raw.id
+  if (raw.method === 'session/cancel') return null
+  if (id === undefined || id === null) return null
+  const params = isRecord(raw.params) ? raw.params : {}
+  if (raw.method === 'initialize') {
+    const requestedVersion =
+      typeof params.protocolVersion === 'number' && params.protocolVersion >= 1
+        ? params.protocolVersion
+        : 1
+    return {
+      jsonrpc: '2.0',
+      id,
+      result: {
+        protocolVersion: requestedVersion,
+        agentInfo: { name: 'gather-shared-agent', version: BRIDGE_VERSION },
+        agentCapabilities: {},
+        authMethods: [],
+      },
+    }
+  }
+  if (raw.method === 'session/new') {
+    const sessionId = randomUUID()
+    sessions.add(sessionId)
+    return { jsonrpc: '2.0', id, result: { sessionId } }
+  }
+  if (raw.method === 'session/prompt') {
+    const sessionId = typeof params.sessionId === 'string' ? params.sessionId : ''
+    if (!sessionId || !sessions.has(sessionId)) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32602, message: 'Unknown ACP sessionId.' },
+      }
+    }
+    const question = extractAcpPromptText(params.prompt)
+    if (!question) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32602, message: 'ACP prompt requires at least one text block.' },
+      }
+    }
+    try {
+      const reply = await askFn({ question, conversationId: sessionId })
+      notify({
+        jsonrpc: '2.0',
+        method: 'session/update',
+        params: {
+          sessionId,
+          update: {
+            sessionUpdate: 'agent_message_chunk',
+            content: { type: 'text', text: reply.text },
+          },
+        },
+      })
+      return { jsonrpc: '2.0', id, result: { stopReason: 'end_turn' } }
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Shared Agent request failed.'
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32000, message },
+      }
+    }
+  }
+  return {
+    jsonrpc: '2.0',
+    id,
+    error: { code: -32601, message: `Method not found: ${raw.method}` },
+  }
+}
+
+const runAcpServer = (configPath: string): void => {
+  const sessions = new Set<string>()
+  const send = (payload: Record<string, unknown>): void => {
+    process.stdout.write(`${JSON.stringify(payload)}\n`)
+  }
+  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
+  rl.on('line', (line) => {
+    const trimmed = line.trim()
+    if (!trimmed) return
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(trimmed)
+    } catch {
+      return
+    }
+    void handleAcpMessage(
+      parsed,
+      (options) => askSharedAgent({ ...options, configPath }),
+      send,
+      sessions,
+    ).then((response) => {
+      if (response) send(response)
+    })
+  })
+}
+
 const runMcpServer = (configPath: string): void => {
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
   rl.on('line', (line) => {
@@ -837,17 +1000,280 @@ const runAskCommand = async (args: readonly string[], configPath: string): Promi
   console.log(reply.text)
 }
 
+const compareVersions = (left: string, right: string): -1 | 0 | 1 => {
+  const a = SEMVER_PATTERN.exec(left.trim())
+  const b = SEMVER_PATTERN.exec(right.trim())
+  if (!a || !b) {
+    throw new Error(`Invalid semantic version: "${left}" vs "${right}".`)
+  }
+  for (let i = 1; i <= 3; i += 1) {
+    const diff = Number(a[i]) - Number(b[i])
+    if (diff < 0) return -1
+    if (diff > 0) return 1
+  }
+  return 0
+}
+
+const parseSha256Sums = (content: string): Map<string, string> => {
+  const map = new Map<string, string>()
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    const match = /^([a-fA-F0-9]{64})\s+\*?([^\s/\\]+)$/.exec(trimmed)
+    if (!match?.[1] || !match[2]) continue
+    const hash = match[1].toLowerCase()
+    if (SHA256_PATTERN.test(hash)) map.set(match[2], hash)
+  }
+  return map
+}
+
+const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
+
+const assertSafeDownloadUrl = (rawUrl: string, allowLoopback: boolean): string => {
+  const parsed = new URL(rawUrl)
+  if (parsed.protocol === 'https:') return parsed.toString()
+  if (allowLoopback && parsed.protocol === 'http:' && parsed.hostname === '127.0.0.1') {
+    return parsed.toString()
+  }
+  throw new Error(`Refusing insecure download URL: ${rawUrl}`)
+}
+
+const fetchWithTimeout = async (
+  fetchFn: typeof fetch,
+  url: string,
+  headers: Record<string, string>,
+  timeoutMs: number,
+): Promise<Response> => {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetchFn(url, { headers, signal: controller.signal, redirect: 'follow' })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const downloadBoundedBytes = async (
+  fetchFn: typeof fetch,
+  rawUrl: string,
+  allowLoopback: boolean,
+  timeoutMs: number,
+): Promise<Uint8Array> => {
+  const safeUrl = assertSafeDownloadUrl(rawUrl, allowLoopback)
+  const response = await fetchWithTimeout(
+    fetchFn,
+    safeUrl,
+    { 'User-Agent': `gather-shared-agent-bridge/${BRIDGE_VERSION}` },
+    timeoutMs,
+  )
+  if (!response.ok) {
+    throw new Error(`Download failed (${response.status}) for ${safeUrl}.`)
+  }
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_UPDATE_BYTES) {
+    throw new Error(`Unexpected asset size (${bytes.byteLength} bytes) for ${safeUrl}.`)
+  }
+  return bytes
+}
+
+const parseReleaseEntry = (raw: unknown): BridgeReleaseInfo | null => {
+  if (!isRecord(raw) || raw.draft === true || raw.prerelease === true) return null
+  if (
+    typeof raw.tag_name !== 'string' ||
+    !raw.tag_name.startsWith(RELEASE_TAG_PREFIX) ||
+    typeof raw.html_url !== 'string' ||
+    !Array.isArray(raw.assets)
+  ) {
+    return null
+  }
+  const version = raw.tag_name.slice(RELEASE_TAG_PREFIX.length)
+  if (!SEMVER_PATTERN.test(version)) return null
+  const urls = new Map<string, string>()
+  for (const item of raw.assets) {
+    if (
+      isRecord(item) &&
+      typeof item.name === 'string' &&
+      typeof item.browser_download_url === 'string'
+    ) {
+      urls.set(item.name, item.browser_download_url)
+    }
+  }
+  const bridgeUrl = urls.get('bridge.ts')
+  const skillUrl = urls.get('SKILL.md')
+  const checksumsUrl = urls.get('SHA256SUMS.txt')
+  if (!bridgeUrl || !skillUrl || !checksumsUrl) return null
+  return {
+    version,
+    tag: raw.tag_name,
+    releaseUrl: raw.html_url,
+    assets: { bridgeUrl, skillUrl, checksumsUrl },
+  }
+}
+
+const fetchLatestBridgeRelease = async ({
+  repo = process.env.GATHER_BRIDGE_REPO ?? DEFAULT_RELEASE_REPO,
+  apiBaseUrl = process.env.GATHER_BRIDGE_API_BASE ?? DEFAULT_GITHUB_API,
+  fetchFn = globalThis.fetch.bind(globalThis),
+  timeoutMs = UPDATE_TIMEOUT_MS,
+}: {
+  repo?: string
+  apiBaseUrl?: string
+  fetchFn?: typeof fetch
+  timeoutMs?: number
+} = {}): Promise<BridgeReleaseInfo> => {
+  const cleanRepo = repo.trim()
+  if (!REPO_PATTERN.test(cleanRepo)) {
+    throw new Error(`Invalid GitHub repository: ${cleanRepo}`)
+  }
+  const cleanApi = apiBaseUrl.replace(/\/+$/, '')
+  const url = `${cleanApi}/repos/${cleanRepo}/releases?per_page=20`
+  const response = await fetchWithTimeout(
+    fetchFn,
+    url,
+    {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': `gather-shared-agent-bridge/${BRIDGE_VERSION}`,
+    },
+    timeoutMs,
+  )
+  if (!response.ok) {
+    throw new Error(`GitHub Releases check failed (${response.status}).`)
+  }
+  const list: unknown = await response.json()
+  if (!Array.isArray(list)) {
+    throw new Error('Unexpected GitHub Releases response.')
+  }
+  const releases = list
+    .map(parseReleaseEntry)
+    .filter((entry): entry is BridgeReleaseInfo => entry !== null)
+    .sort((a, b) => compareVersions(b.version, a.version))
+  const latest = releases[0]
+  if (!latest) {
+    throw new Error(`No ${RELEASE_TAG_PREFIX}* release with bridge assets found in ${cleanRepo}.`)
+  }
+  return latest
+}
+
+const checkForBridgeUpdate = async (
+  options: {
+    currentVersion?: string
+    repo?: string
+    apiBaseUrl?: string
+    fetchFn?: typeof fetch
+    timeoutMs?: number
+  } = {},
+): Promise<BridgeUpdateCheck> => {
+  const currentVersion = options.currentVersion ?? BRIDGE_VERSION
+  const latest = await fetchLatestBridgeRelease(options)
+  return {
+    currentVersion,
+    latestVersion: latest.version,
+    updateAvailable: compareVersions(latest.version, currentVersion) > 0,
+    releaseTag: latest.tag,
+    releaseUrl: latest.releaseUrl,
+  }
+}
+
+const writeVerifiedFile = async (
+  targetPath: string,
+  bytes: Uint8Array,
+  expectedHash: string | undefined,
+  label: string,
+): Promise<void> => {
+  if (!expectedHash || !SHA256_PATTERN.test(expectedHash)) {
+    throw new Error(`Missing SHA-256 checksum for ${label}.`)
+  }
+  const actual = sha256Hex(bytes)
+  if (actual !== expectedHash) {
+    throw new Error(`SHA-256 checksum mismatch for ${label}.`)
+  }
+  const tmpPath = `${targetPath}.${process.pid}.tmp`
+  await writeFile(tmpPath, bytes)
+  try {
+    await rename(tmpPath, targetPath)
+  } catch (error) {
+    await rm(tmpPath, { force: true }).catch(() => undefined)
+    throw error
+  }
+}
+
+const updateBridgeFiles = async ({
+  skillDir = dirname(fileURLToPath(import.meta.url)),
+  currentVersion = BRIDGE_VERSION,
+  force = false,
+  repo,
+  apiBaseUrl,
+  fetchFn = globalThis.fetch.bind(globalThis),
+  timeoutMs = UPDATE_TIMEOUT_MS,
+}: {
+  skillDir?: string
+  currentVersion?: string
+  force?: boolean
+  repo?: string
+  apiBaseUrl?: string
+  fetchFn?: typeof fetch
+  timeoutMs?: number
+} = {}): Promise<BridgeUpdateResult> => {
+  const latest = await fetchLatestBridgeRelease({ repo, apiBaseUrl, fetchFn, timeoutMs })
+  if (!force && compareVersions(latest.version, currentVersion) <= 0) {
+    return {
+      status: 'up-to-date',
+      currentVersion,
+      latestVersion: latest.version,
+      releaseTag: latest.tag,
+      releaseUrl: latest.releaseUrl,
+      skillDir,
+    }
+  }
+  const allowLoopback = Boolean(apiBaseUrl && apiBaseUrl.startsWith('http://127.0.0.1'))
+  const checksumBytes = await downloadBoundedBytes(
+    fetchFn,
+    latest.assets.checksumsUrl,
+    allowLoopback,
+    timeoutMs,
+  )
+  const sums = parseSha256Sums(Buffer.from(checksumBytes).toString('utf8'))
+  const [bridgeBytes, skillBytes] = await Promise.all([
+    downloadBoundedBytes(fetchFn, latest.assets.bridgeUrl, allowLoopback, timeoutMs),
+    downloadBoundedBytes(fetchFn, latest.assets.skillUrl, allowLoopback, timeoutMs),
+  ])
+  const bridgeHash = sums.get('bridge.ts')
+  const skillHash = sums.get('SKILL.md')
+  if (!bridgeHash || sha256Hex(bridgeBytes) !== bridgeHash) {
+    throw new Error('SHA-256 checksum mismatch for bridge.ts.')
+  }
+  if (!skillHash || sha256Hex(skillBytes) !== skillHash) {
+    throw new Error('SHA-256 checksum mismatch for SKILL.md.')
+  }
+  await mkdir(skillDir, { recursive: true })
+  await writeVerifiedFile(join(skillDir, 'bridge.ts'), bridgeBytes, bridgeHash, 'bridge.ts')
+  await writeVerifiedFile(join(skillDir, 'SKILL.md'), skillBytes, skillHash, 'SKILL.md')
+  return {
+    status: 'updated',
+    currentVersion,
+    latestVersion: latest.version,
+    releaseTag: latest.tag,
+    releaseUrl: latest.releaseUrl,
+    skillDir,
+  }
+}
+
 const runStatusCommand = async (configPath: string): Promise<void> => {
   const config = await readBridgeConfig(configPath)
+  const update = await checkForBridgeUpdate({ timeoutMs: STATUS_UPDATE_TIMEOUT_MS }).catch(
+    () => null,
+  )
   console.log(
     JSON.stringify(
       {
+        version: BRIDGE_VERSION,
         account: config.email || config.uid,
         uid: config.uid,
         hostUid: config.owner,
         tokenPreview: `${config.token.slice(0, 10)}...${config.token.slice(-4)}`,
         conversationId: config.conversationId,
         configPath,
+        update,
       },
       null,
       2,
@@ -871,11 +1297,30 @@ const main = async (): Promise<void> => {
     runMcpServer(configPath)
     return
   }
+  if (command === 'acp') {
+    runAcpServer(configPath)
+    return
+  }
   if (command === 'status') {
     await runStatusCommand(configPath)
     return
   }
-  throw new Error('Commands: login --url <url> --token <token> | ask <question> | mcp | status')
+  if (command === 'check-update') {
+    console.log(JSON.stringify(await checkForBridgeUpdate(), null, 2))
+    return
+  }
+  if (command === 'update') {
+    const force = args.includes('--force')
+    console.log(JSON.stringify(await updateBridgeFiles({ force }), null, 2))
+    return
+  }
+  if (command === 'version') {
+    console.log(BRIDGE_VERSION)
+    return
+  }
+  throw new Error(
+    'Commands: login --url <url> --token <token> | ask <question> | mcp | acp | status | check-update | update [--force] | version',
+  )
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
@@ -884,11 +1329,26 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
 
 export {
   AUTH_HANDOFF_PORTS,
+  BRIDGE_VERSION,
   askSharedAgent,
   bridgeConfigPath,
+  checkForBridgeUpdate,
+  compareVersions,
+  fetchLatestBridgeRelease,
+  handleAcpMessage,
   handleMcpMessage,
   parseBridgeTarget,
+  parseSha256Sums,
   readBridgeConfig,
+  updateBridgeFiles,
   writeBridgeConfig,
 }
-export type { BridgeConfig, BridgeReply, ParsedTarget }
+export type {
+  BridgeConfig,
+  BridgeReleaseAssets,
+  BridgeReleaseInfo,
+  BridgeReply,
+  BridgeUpdateCheck,
+  BridgeUpdateResult,
+  ParsedTarget,
+}

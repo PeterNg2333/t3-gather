@@ -6,7 +6,11 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { isRecord } from '../json.helper.ts'
 import { loadContext } from './context.helper.ts'
-import type { IsolationInstallation, SharedAgentVerifierOptions } from './types.ts'
+import type {
+  IsolationInstallation,
+  IsolationPlatform,
+  SharedAgentVerifierOptions,
+} from './types.ts'
 
 const runFile = promisify(execFile)
 
@@ -31,21 +35,34 @@ const STRIPPED_KEYS: readonly string[] = [
 const DEVELOPER_INSTRUCTIONS =
   'Use only the shared folder context supplied in the conversation. No shell, network, external tools or permission changes are allowed.'
 
-const defaultStateDirectory = (env: NodeJS.ProcessEnv = process.env): string =>
-  resolve(
-    env.GATHER_STATE_DIRECTORY ?? join(env.LOCALAPPDATA ?? homedir(), 'T3 Gather', 'folder-agent'),
-  )
+const isSupportedPlatform = (value: unknown): value is IsolationPlatform =>
+  value === 'win32' || value === 'darwin'
+
+const defaultStateDirectory = (
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string => {
+  if (env.GATHER_STATE_DIRECTORY) return resolve(env.GATHER_STATE_DIRECTORY)
+  if (platform === 'darwin') {
+    return resolve(join(homedir(), 'Library', 'Application Support', 'T3 Gather', 'folder-agent'))
+  }
+  return resolve(join(env.LOCALAPPDATA ?? homedir(), 'T3 Gather', 'folder-agent'))
+}
 
 const digest = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex')
 
 const isStringMap = (value: unknown): value is Record<string, string> =>
   isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string')
 
-const parseInstallation = (raw: unknown): IsolationInstallation => {
+const parseInstallation = (
+  raw: unknown,
+  expectedPlatform: NodeJS.Platform = process.platform,
+): IsolationInstallation => {
   if (
     !isRecord(raw) ||
     raw.version !== 1 ||
-    raw.platform !== 'win32' ||
+    !isSupportedPlatform(raw.platform) ||
+    raw.platform !== expectedPlatform ||
     typeof raw.providerId !== 'string' ||
     typeof raw.folder !== 'string' ||
     typeof raw.home !== 'string' ||
@@ -55,11 +72,11 @@ const parseInstallation = (raw: unknown): IsolationInstallation => {
     typeof raw.contextHash !== 'string' ||
     !isStringMap(raw.integrity)
   ) {
-    throw new Error('This isolation installation requires native Windows MXC.')
+    throw new Error('This isolation installation requires native Windows MXC or macOS Seatbelt.')
   }
   return {
     version: 1,
-    platform: 'win32',
+    platform: raw.platform,
     providerId: raw.providerId,
     folder: raw.folder,
     home: raw.home,
@@ -74,11 +91,11 @@ const parseInstallation = (raw: unknown): IsolationInstallation => {
 const readInstallation = async (
   stateDirectory = defaultStateDirectory(),
 ): Promise<IsolationInstallation> => {
-  if (process.platform !== 'win32') {
-    throw new Error('This isolation installation requires native Windows MXC.')
+  if (!isSupportedPlatform(process.platform)) {
+    throw new Error('This isolation installation requires native Windows MXC or macOS Seatbelt.')
   }
   const raw: unknown = JSON.parse(await readFile(join(stateDirectory, 'installation.json'), 'utf8'))
-  return parseInstallation(raw)
+  return parseInstallation(raw, process.platform)
 }
 
 const isValidT3Provider = (
@@ -146,36 +163,36 @@ const lockedParameters = (
   return safe
 }
 
+const probeSandboxArgs = (platform: IsolationPlatform, command: readonly string[]): string[] => [
+  ...(platform === 'win32' ? ['-c', 'windows.sandbox="mxc"'] : []),
+  'sandbox',
+  '--include-managed-config',
+  '--permission-profile',
+  'gather',
+  '--',
+  ...command,
+]
+
 const probeSandbox = (
   install: IsolationInstallation,
   command: readonly string[],
 ): Promise<{ stdout: string; stderr: string }> =>
-  runFile(
-    install.codex,
-    [
-      '-c',
-      'windows.sandbox="mxc"',
-      'sandbox',
-      '--include-managed-config',
-      '--permission-profile',
-      'gather',
-      '--',
-      ...command,
-    ],
-    {
-      cwd: install.folder,
-      env: { ...process.env, CODEX_HOME: install.home },
-      windowsHide: true,
-      timeout: 30000,
-      maxBuffer: 65536,
-    },
-  )
+  runFile(install.codex, probeSandboxArgs(install.platform, command), {
+    cwd: install.folder,
+    env: { ...process.env, CODEX_HOME: install.home },
+    windowsHide: true,
+    timeout: 30000,
+    maxBuffer: 65536,
+  })
 
 export {
   defaultStateDirectory,
   digest,
+  isSupportedPlatform,
   lockedParameters,
+  parseInstallation,
   probeSandbox,
+  probeSandboxArgs,
   readInstallation,
   runFile,
   verifyInstallation,

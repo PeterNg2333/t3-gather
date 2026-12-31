@@ -1,4 +1,5 @@
 import { APP_ORIGINS } from '../constants.ts'
+import { readAuditLog } from './audit.store.ts'
 import { openBrowserUrl, waitForBrowserAuth } from './auth-handoff.helper.ts'
 import {
   addCallerGrant,
@@ -128,6 +129,20 @@ const runRevoke = async (stateDir: string, target: string | undefined): Promise<
   console.log(JSON.stringify({ target, revoked }, null, 2))
 }
 
+const runLog = async (stateDir: string, args: readonly string[]): Promise<void> => {
+  const limitFlag = readFlag(args, '--limit')
+  const limit = limitFlag ? Number(limitFlag) : undefined
+  if (limit !== undefined && (!Number.isFinite(limit) || limit < 1)) {
+    throw new Error('Provide a positive number for --limit.')
+  }
+  const caller = readFlag(args, '--caller')
+  const report = await readAuditLog(stateDir, {
+    ...(limit !== undefined ? { limit } : {}),
+    ...(caller ? { caller } : {}),
+  })
+  console.log(JSON.stringify(report, null, 2))
+}
+
 const main = async (): Promise<void> => {
   const args = process.argv.slice(2)
   const command = args[0] ?? 'list'
@@ -150,7 +165,13 @@ const main = async (): Promise<void> => {
     await runRevoke(stateDir, args[1])
     return
   }
-  throw new Error('Commands: login | add --uid <uid> [--label <name>] | list | revoke <id-or-uid>')
+  if (command === 'log') {
+    await runLog(stateDir, args.slice(1))
+    return
+  }
+  throw new Error(
+    'Commands: login | add --uid <uid> [--label <name>] | list | log [--limit <n>] [--caller <uid-or-label>] | revoke <id-or-uid>',
+  )
 }
 
 await main()

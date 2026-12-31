@@ -1,20 +1,41 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Readable, Writable } from 'node:stream'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import {
+  client as acpClient,
+  methods as acpMethods,
+  ndJsonStream,
+  PROTOCOL_VERSION,
+} from '@agentclientprotocol/sdk'
 import { AUTH_HANDOFF_PORTS } from '../constants.ts'
+import { appendAuditEntry, readAuditLog } from '../shared-agent/audit.store.ts'
 import { waitForBrowserAuth } from '../shared-agent/auth-handoff.helper.ts'
 import {
   AUTH_HANDOFF_PORTS as BRIDGE_AUTH_HANDOFF_PORTS,
   askSharedAgent,
+  checkForBridgeUpdate,
+  compareVersions,
+  handleAcpMessage,
   handleMcpMessage,
   parseBridgeTarget,
+  parseSha256Sums,
+  updateBridgeFiles,
   writeBridgeConfig,
 } from '../shared-agent/client-skill/bridge.ts'
+import {
+  defaultStateDirectory,
+  parseInstallation,
+  probeSandboxArgs,
+} from '../shared-agent/isolation.helper.ts'
+import { buildConfigToml, buildLauncherContent } from '../shared-agent/setup.ts'
 import {
   addCallerGrant,
   ensureGrants,
@@ -321,6 +342,18 @@ test('headless relay host and standalone skill bridge exchange E2E encrypted tur
       null,
     )
     assert.equal(calls.length, 1)
+
+    const audit = await readAuditLog(stateDir)
+    assert.equal(audit.total, 4)
+    assert.equal(audit.summary.length, 2)
+    const aliceSummary = audit.summary.find((item) => item.callerUid === 'uid-alice')
+    const bobSummary = audit.summary.find((item) => item.callerUid === 'uid-bob')
+    assert.equal(aliceSummary?.ok, 1)
+    assert.equal(aliceSummary?.rejected, 2)
+    assert.equal(bobSummary?.rejected, 1)
+    const filteredAudit = await readAuditLog(stateDir, { caller: 'Alice', limit: 2 })
+    assert.equal(filteredAudit.total, 3)
+    assert.equal(filteredAudit.entries.length, 2)
   } finally {
     relayHost.stop()
     await mock.close()
@@ -483,4 +516,366 @@ test('auth handoff ports stay within firebase.json CSP and fall back when first 
   } finally {
     await new Promise<void>((resolveClose) => blocker.close(() => resolveClose()))
   }
+})
+
+test('audit store trims history, normalizes previews, and filters by caller label or UID', async () => {
+  const stateDir = await mkdtemp(join(tmpdir(), 'gather-audit-'))
+  try {
+    await appendAuditEntry(stateDir, {
+      at: 1000,
+      callerUid: 'uid-avril',
+      grantId: 'g1',
+      label: 'Avril',
+      conversationId: 'c1',
+      requestId: 'r1',
+      questionPreview: '  Hello\n   world  ',
+      status: 'ok',
+      durationMs: 123.7,
+    })
+    await appendAuditEntry(stateDir, {
+      at: 2000,
+      callerUid: 'uid-simpo',
+      grantId: 'g2',
+      label: 'Simpo',
+      conversationId: 'c2',
+      requestId: 'r2',
+      questionPreview: 'Check status',
+      status: 'error',
+      durationMs: 50,
+      error: 'Timeout',
+    })
+    const full = await readAuditLog(stateDir)
+    assert.equal(full.total, 2)
+    assert.equal(full.entries[0]?.callerUid, 'uid-simpo')
+    assert.equal(full.entries[1]?.questionPreview, 'Hello world')
+    assert.equal(full.entries[1]?.durationMs, 124)
+
+    const byLabel = await readAuditLog(stateDir, { caller: 'avril' })
+    assert.equal(byLabel.total, 1)
+    assert.equal(byLabel.entries[0]?.grantId, 'g1')
+  } finally {
+    await rm(stateDir, { recursive: true, force: true })
+  }
+})
+
+test('bridge GitHub Release check and self-update verify SHA-256 and reject tampered downloads', async () => {
+  assert.equal(compareVersions('1.2.0', '1.1.9'), 1)
+  assert.equal(compareVersions('1.1.0', '1.1.0'), 0)
+  assert.equal(compareVersions('1.0.9', '1.1.0'), -1)
+
+  const newBridge = '// updated bridge v1.2.0\nexport const version = "1.2.0"\n'
+  const newSkill = '# Updated Skill v1.2.0\n'
+  const bridgeHash = createHash('sha256').update(newBridge).digest('hex')
+  const skillHash = createHash('sha256').update(newSkill).digest('hex')
+  const validSums = `${bridgeHash}  bridge.ts\n${skillHash}  SKILL.md\n`
+  assert.equal(parseSha256Sums(validSums).get('bridge.ts'), bridgeHash)
+
+  let tamperBridge = false
+  const server = createServer((req, res) => {
+    const url = req.url ?? '/'
+    const host = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    if (url.startsWith('/repos/PeterNg2333/t3-gather/releases')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify([
+          {
+            tag_name: 'shared-agent-bridge-v1.2.0',
+            draft: false,
+            prerelease: false,
+            html_url:
+              'https://github.com/PeterNg2333/t3-gather/releases/tag/shared-agent-bridge-v1.2.0',
+            assets: [
+              { name: 'bridge.ts', browser_download_url: `${host}/dl/bridge.ts` },
+              { name: 'SKILL.md', browser_download_url: `${host}/dl/SKILL.md` },
+              { name: 'SHA256SUMS.txt', browser_download_url: `${host}/dl/SHA256SUMS.txt` },
+            ],
+          },
+          {
+            tag_name: 'shared-agent-bridge-v1.0.0',
+            draft: false,
+            prerelease: false,
+            html_url:
+              'https://github.com/PeterNg2333/t3-gather/releases/tag/shared-agent-bridge-v1.0.0',
+            assets: [],
+          },
+        ]),
+      )
+      return
+    }
+    if (url === '/dl/SHA256SUMS.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      res.end(validSums)
+      return
+    }
+    if (url === '/dl/bridge.ts') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      res.end(tamperBridge ? 'TAMPERED' : newBridge)
+      return
+    }
+    if (url === '/dl/SKILL.md') {
+      res.writeHead(200, { 'Content-Type': 'text/markdown' })
+      res.end(newSkill)
+      return
+    }
+    res.writeHead(404)
+    res.end()
+  })
+  await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', () => resolveListen()))
+  const apiBaseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const skillDir = await mkdtemp(join(tmpdir(), 'gather-skill-update-'))
+  try {
+    await writeFile(join(skillDir, 'bridge.ts'), 'old-bridge', 'utf8')
+    await writeFile(join(skillDir, 'SKILL.md'), 'old-skill', 'utf8')
+
+    const check = await checkForBridgeUpdate({ currentVersion: '1.1.0', apiBaseUrl })
+    assert.equal(check.updateAvailable, true)
+    assert.equal(check.latestVersion, '1.2.0')
+
+    tamperBridge = true
+    await assert.rejects(
+      updateBridgeFiles({ skillDir, currentVersion: '1.1.0', apiBaseUrl }),
+      /checksum mismatch/,
+    )
+    assert.equal(await readFile(join(skillDir, 'bridge.ts'), 'utf8'), 'old-bridge')
+
+    tamperBridge = false
+    const updated = await updateBridgeFiles({ skillDir, currentVersion: '1.1.0', apiBaseUrl })
+    assert.equal(updated.status, 'updated')
+    assert.equal(updated.latestVersion, '1.2.0')
+    assert.equal(await readFile(join(skillDir, 'bridge.ts'), 'utf8'), newBridge)
+    assert.equal(await readFile(join(skillDir, 'SKILL.md'), 'utf8'), newSkill)
+
+    const upToDate = await updateBridgeFiles({ skillDir, currentVersion: '1.2.0', apiBaseUrl })
+    assert.equal(upToDate.status, 'up-to-date')
+  } finally {
+    await new Promise<void>((resolveClose) => server.close(() => resolveClose()))
+    await rm(skillDir, { recursive: true, force: true })
+  }
+})
+
+test('bridge ACP handler speaks Agent Client Protocol over stdio with real @agentclientprotocol/sdk client', async () => {
+  const notifications: Array<Record<string, unknown>> = []
+  const sessions = new Set<string>()
+  const init = await handleAcpMessage(
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION } },
+    async () => ({ text: 'ok', host: 'Peter', threadId: 't1', conversationId: 'c1' }),
+    (note) => notifications.push(note),
+    sessions,
+  )
+  assert.ok(init && 'result' in init)
+
+  const created = await handleAcpMessage(
+    { jsonrpc: '2.0', id: 2, method: 'session/new', params: { cwd: '/tmp', mcpServers: [] } },
+    async () => ({ text: 'ok', host: 'Peter', threadId: 't1', conversationId: 'c1' }),
+    (note) => notifications.push(note),
+    sessions,
+  )
+  const sessionId = (created?.result as { sessionId?: string })?.sessionId
+  assert.ok(sessionId)
+
+  const prompted = await handleAcpMessage(
+    {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'session/prompt',
+      params: { sessionId, prompt: [{ type: 'text', text: 'Check T-104' }] },
+    },
+    async ({ question, conversationId }) => ({
+      text: `ACP reply (${conversationId}): ${question}`,
+      host: 'Peter',
+      threadId: 't1',
+      conversationId: conversationId ?? 'c1',
+    }),
+    (note) => notifications.push(note),
+    sessions,
+  )
+  assert.deepEqual(prompted?.result, { stopReason: 'end_turn' })
+  assert.equal(notifications.length, 1)
+  assert.equal(notifications[0]?.method, 'session/update')
+
+  const badSession = await handleAcpMessage(
+    {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'session/prompt',
+      params: { sessionId: 'missing', prompt: [{ type: 'text', text: 'Hi' }] },
+    },
+    async () => ({ text: 'ok', host: 'Peter', threadId: 't1', conversationId: 'c1' }),
+    () => undefined,
+    sessions,
+  )
+  assert.ok(badSession && 'error' in badSession)
+
+  const stateDir = await mkdtemp(join(tmpdir(), 'gather-acp-host-'))
+  const bridgeDir = await mkdtemp(join(tmpdir(), 'gather-acp-cfg-'))
+  const mock = await makeMockRtdbServer()
+  const fakeAgent: SharedAgentContract = {
+    available: () => ({ enabled: true, providerId: 'gather-codex-isolated', model: 'gpt-6-luna' }),
+    async ask(input) {
+      const req = input as { question: string }
+      return {
+        threadId: 'mcp:acp-1',
+        text: `Live ACP: ${req.question}`,
+        providerId: 'gather-codex-isolated',
+        model: 'gpt-6-luna',
+        scopeEnforcement: 'os-read-only',
+      }
+    },
+    close: () => undefined,
+  }
+  const relayHost = new HeadlessRelayHost({
+    stateDirectory: stateDir,
+    sharedAgent: fakeAgent,
+    reconnectDelayMs: 50,
+  })
+  const bridgeScript = fileURLToPath(
+    new URL('../shared-agent/client-skill/bridge.ts', import.meta.url),
+  )
+  let child: ReturnType<typeof spawn> | undefined
+  try {
+    await saveHostAuth(stateDir, {
+      uid: 'uid-host',
+      email: 'host@example.com',
+      displayName: 'Host',
+      refreshToken: 'host-rt',
+      apiKey: 'demo-key',
+      databaseUrl: mock.origin,
+      authEmulatorOrigin: mock.origin,
+      updatedAt: Date.now(),
+    })
+    const { doc, grant } = await addCallerGrant(stateDir, { uid: 'uid-avril', label: 'Avril' })
+    const relayUrl = buildRelayUrl('https://t3-gather-daddc576.web.app', {
+      owner: 'uid-host',
+      session: doc.session,
+      pub: doc.hostPub,
+    })
+    assert.equal(await relayHost.start(), true)
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 60))
+
+    const cfgPath = join(bridgeDir, 'avril.json')
+    await writeBridgeConfig(
+      {
+        version: 1,
+        url: relayUrl,
+        owner: 'uid-host',
+        session: doc.session,
+        hostPub: doc.hostPub,
+        token: grant.token,
+        uid: 'uid-avril',
+        email: 'avril@example.com',
+        displayName: 'Avril',
+        refreshToken: 'avril-rt',
+        apiKey: 'demo-key',
+        databaseUrl: mock.origin,
+        authEmulatorOrigin: mock.origin,
+        conversationId: 'conv-unused',
+      },
+      cfgPath,
+    )
+
+    child = spawn(process.execPath, [bridgeScript, 'acp'], {
+      env: { ...process.env, GATHER_BRIDGE_CONFIG: cfgPath },
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    })
+    assert.ok(child.stdin && child.stdout)
+    const chunks: string[] = []
+    const peerClient = acpClient({ name: 'test-t3-client' }).onNotification(
+      acpMethods.client.session.update,
+      ({ params }) => {
+        if (
+          params.update.sessionUpdate === 'agent_message_chunk' &&
+          params.update.content.type === 'text'
+        ) {
+          chunks.push(params.update.content.text)
+        }
+      },
+    )
+    const stream = ndJsonStream(Writable.toWeb(child.stdin), Readable.toWeb(child.stdout))
+    await peerClient.connectWith(stream, async (peer) => {
+      const initialized = await peer.request(acpMethods.agent.initialize, {
+        protocolVersion: PROTOCOL_VERSION,
+        clientCapabilities: {},
+        clientInfo: { name: 'test-t3-client', version: '1.0.0' },
+      })
+      assert.equal(initialized.agentInfo?.name, 'gather-shared-agent')
+      const session = await peer.request(acpMethods.agent.session.new, {
+        cwd: bridgeDir,
+        mcpServers: [],
+      })
+      const turn = await peer.request(acpMethods.agent.session.prompt, {
+        sessionId: session.sessionId,
+        prompt: [{ type: 'text', text: 'Hello over ACP' }],
+      })
+      assert.equal(turn.stopReason, 'end_turn')
+    })
+    assert.equal(chunks.join(''), 'Live ACP: Hello over ACP')
+  } finally {
+    child?.kill()
+    relayHost.stop()
+    await mock.close()
+    await rm(stateDir, { recursive: true, force: true })
+    await rm(bridgeDir, { recursive: true, force: true })
+  }
+})
+
+test('macOS Seatbelt and Windows MXC host isolation helpers enforce platform-specific sandbox configs', () => {
+  const macToml = buildConfigToml(
+    '/Users/avril/shared',
+    ['skills/faq.md'],
+    ['files/a.md'],
+    'darwin',
+  )
+  assert.ok(!macToml.includes('[windows]'))
+  assert.ok(macToml.includes('":root" = "deny"'))
+  assert.ok(macToml.includes('enabled = false'))
+
+  const winToml = buildConfigToml('C:\\shared', ['skills/faq.md'], ['files/a.md'], 'win32')
+  assert.ok(winToml.includes('[windows]'))
+  assert.ok(winToml.includes('sandbox = "mxc"'))
+
+  const macLauncher = buildLauncherContent(
+    'darwin',
+    '/opt/homebrew/bin/node',
+    '/repo/codex-guard.ts',
+    '/state/installation.json',
+  )
+  assert.ok(macLauncher.startsWith('#!/bin/sh\nexec '))
+  assert.ok(macLauncher.includes('"$@"'))
+
+  assert.ok(defaultStateDirectory({}, 'darwin').includes('Application Support'))
+  assert.deepEqual(probeSandboxArgs('darwin', ['/bin/echo', 'ok']), [
+    'sandbox',
+    '--include-managed-config',
+    '--permission-profile',
+    'gather',
+    '--',
+    '/bin/echo',
+    'ok',
+  ])
+  assert.deepEqual(probeSandboxArgs('win32', ['cmd.exe']), [
+    '-c',
+    'windows.sandbox="mxc"',
+    'sandbox',
+    '--include-managed-config',
+    '--permission-profile',
+    'gather',
+    '--',
+    'cmd.exe',
+  ])
+
+  const macManifest = {
+    version: 1,
+    platform: 'darwin',
+    providerId: 'gather-codex-isolated',
+    folder: '/Users/avril/shared',
+    home: '/Users/avril/state/codex-home',
+    codex: '/opt/homebrew/bin/codex',
+    launcher: '/Users/avril/state/codex-gather-abc.sh',
+    t3SettingsPath: '/Users/avril/.t3/userdata/settings.json',
+    contextHash: 'abc',
+    integrity: {},
+  }
+  assert.equal(parseInstallation(macManifest, 'darwin').platform, 'darwin')
+  assert.throws(() => parseInstallation(macManifest, 'win32'), /Windows MXC or macOS Seatbelt/)
 })

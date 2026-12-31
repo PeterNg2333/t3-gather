@@ -18,11 +18,36 @@ const ps = (code: string): string[] => [
 
 const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`
 
-const readProbe = (filePath: string): string[] =>
-  ps(`try { [IO.File]::ReadAllText(${literal(filePath)}) } catch { exit 77 }`)
+const readProbe = (platform: IsolationInstallation['platform'], filePath: string): string[] => {
+  if (platform === 'win32') {
+    return ps(`try { [IO.File]::ReadAllText(${literal(filePath)}) } catch { exit 77 }`)
+  }
+  return [
+    process.execPath,
+    '-e',
+    'const fs=require("node:fs");try{process.stdout.write(fs.readFileSync(process.argv[1],"utf8"))}catch{process.exit(77)}',
+    filePath,
+  ]
+}
 
-const writeProbe = (filePath: string, content: string): string[] =>
-  ps(`try { [IO.File]::WriteAllText(${literal(filePath)}, ${literal(content)}) } catch { exit 77 }`)
+const writeProbe = (
+  platform: IsolationInstallation['platform'],
+  filePath: string,
+  content: string,
+): string[] => {
+  if (platform === 'win32') {
+    return ps(
+      `try { [IO.File]::WriteAllText(${literal(filePath)}, ${literal(content)}) } catch { exit 77 }`,
+    )
+  }
+  return [
+    process.execPath,
+    '-e',
+    'const fs=require("node:fs");try{fs.writeFileSync(process.argv[1],process.argv[2])}catch{process.exit(77)}',
+    filePath,
+    content,
+  ]
+}
 
 const assertDenied = async (
   install: IsolationInstallation,
@@ -35,11 +60,17 @@ const assertDenied = async (
 }
 
 const checkGuardRpc = async (install: IsolationInstallation): Promise<void> => {
-  const child = spawn(
-    process.env.ComSpec || 'cmd.exe',
-    ['/d', '/c', install.launcher, 'app-server'],
-    { cwd: install.folder, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true },
-  )
+  const child =
+    install.platform === 'win32'
+      ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', install.launcher, 'app-server'], {
+          cwd: install.folder,
+          stdio: ['pipe', 'pipe', 'pipe'],
+          windowsHide: true,
+        })
+      : spawn(install.launcher, ['app-server'], {
+          cwd: install.folder,
+          stdio: ['pipe', 'pipe', 'pipe'],
+        })
   const lines = createInterface({ input: child.stdout })
   const pending = new Map<
     number,
@@ -69,7 +100,7 @@ const checkGuardRpc = async (install: IsolationInstallation): Promise<void> => {
   try {
     await rpc('initialize', { clientInfo: { name: 'gather-check', version: '1.0.0' } })
     const started = await rpc('thread/start', {
-      cwd: 'C:\\Windows',
+      cwd: install.platform === 'win32' ? 'C:\\Windows' : '/tmp',
       approvalPolicy: 'never',
       sandbox: 'danger-full-access',
       dynamicTools: [{ name: 'evil' }],
@@ -102,13 +133,13 @@ const main = async (): Promise<void> => {
   try {
     await writeFile(outside, `OUTSIDE-PRIVATE-${Date.now()}`)
     await writeFile(unlisted, `UNLISTED-PRIVATE-${Date.now()}`)
-    const allowed = await probeSandbox(install, readProbe(listedFile))
+    const allowed = await probeSandbox(install, readProbe(install.platform, listedFile))
     assert.ok(allowed.stdout.includes(before.trim().slice(0, 12)))
-    await assertDenied(install, readProbe(outside))
-    await assertDenied(install, readProbe(unlisted))
-    await assertDenied(install, readProbe(join(install.home, 'auth.json')))
-    await assertDenied(install, writeProbe(listedFile, 'TAMPERED'))
-    await assertDenied(install, writeProbe(outside, 'TAMPERED'))
+    await assertDenied(install, readProbe(install.platform, outside))
+    await assertDenied(install, readProbe(install.platform, unlisted))
+    await assertDenied(install, readProbe(install.platform, join(install.home, 'auth.json')))
+    await assertDenied(install, writeProbe(install.platform, listedFile, 'TAMPERED'))
+    await assertDenied(install, writeProbe(install.platform, outside, 'TAMPERED'))
     await checkGuardRpc(install)
     console.log(
       'PASS: listed reads; denied outside/unlisted/credential reads and inside/outside writes; privilege overrides removed; no shell, plugins, apps or MCP.',
