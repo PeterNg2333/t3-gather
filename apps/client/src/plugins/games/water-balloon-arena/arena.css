@@ -127,13 +127,19 @@
 }
 
 .water-arena-power li svg {
-  box-sizing: content-box;
-  width: 14px;
-  height: 14px;
-  padding: 4px;
-  border-radius: 6px;
-  color: var(--pickup-ink);
-  background: var(--pickup-fill);
+  width: 28px;
+  height: 28px;
+}
+
+.water-arena-pickup {
+  position: absolute;
+  inset: 2%;
+  filter: drop-shadow(0 2px 1px #08244280);
+}
+
+.water-arena-pickup svg {
+  width: 100%;
+  height: 100%;
 }
 
 .water-arena-roster li {
