@@ -189,7 +189,21 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
 
     await expectNoHorizontalScroll(bobPage)
 
-    await driveUntilResults([page, bobPage, legacyBack, maxedPage])
+    const players = [page, bobPage, legacyBack, maxedPage]
+    const lastCardPops = Promise.all(
+      players.map((player) =>
+        gameRegion(player)
+          .getByRole('status')
+          .filter({ hasText: 'Last Card!' })
+          .waitFor({ state: 'visible', timeout: 125_000 })
+          .then(
+            () => true,
+            () => false,
+          ),
+      ),
+    )
+    await driveUntilResults(players)
+    expect(await lastCardPops).toEqual([true, true, true, true])
     const results = host.getByRole('region', { name: '結算' })
     await expect(results).toContainText('贏')
     await host.getByRole('button', { name: '散枱', exact: true }).click()
