@@ -14,7 +14,25 @@ const MAP = [
 ].join('')
 const POWER_UPS = ['capacity', 'range', 'speed'] as const
 type PowerUp = (typeof POWER_UPS)[number]
-const WALLS = new Set([...MAP].flatMap((tile, cell) => (tile === '#' ? [cell] : [])))
+const LAYOUTS = [
+  MAP,
+  ['...~~~...', '..#~#~#..', '.~~#~#~~.', '~#~~~~~#~', '.~~#~#~~.', '..#~#~#..', '...~~~...'].join(
+    '',
+  ),
+  ['.........', '..~#~#~..', '~#~~~~~#~', '~~#~#~#~~', '~#~~~~~#~', '..~#~#~..', '.........'].join(
+    '',
+  ),
+  ['....#....', '..#~~~#..', '..~~#~~..', '.#~~~~~#.', '..~~#~~..', '..#~~~#..', '....#....'].join(
+    '',
+  ),
+  ['...~.~...', '..~#.#~..', '.~#~~~#~.', '#~~.#.~~#', '.~#~~~#~.', '..~#.#~..', '...~.~...'].join(
+    '',
+  ),
+].map((tiles) => ({
+  tiles,
+  walls: new Set([...tiles].flatMap((tile, cell) => (tile === '#' ? [cell] : []))),
+}))
+const CRATE_PAIRS = 7
 const CRATES = [...MAP].flatMap((tile, cell) => (tile === '+' ? [cell] : []))
 const DROPS_PER_SIDE: readonly PowerUp[] = ['capacity', 'capacity', 'range', 'range', 'speed']
 const STARTER_CRATES = [2, WIDTH - 3]
@@ -50,7 +68,8 @@ export {
   FRAME_MS,
   HEIGHT,
   IDLE_MS,
-  MAP,
+  LAYOUTS,
+  CRATE_PAIRS,
   MAP_NAME,
   MATCH_MS,
   MAX_POWER,
@@ -65,7 +84,6 @@ export {
   STARTING_POWER,
   TEAM_NAMES,
   TRAP_MS,
-  WALLS,
   WIDTH,
 }
 export type { PowerUp }

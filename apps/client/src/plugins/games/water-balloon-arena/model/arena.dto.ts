@@ -2,6 +2,7 @@ import * as z from 'zod/mini'
 import {
   CELL_COUNT,
   DIRECTIONS,
+  LAYOUTS,
   MATCH_MS,
   MAX_POWER,
   POWER_UPS,
@@ -32,6 +33,7 @@ const player = z.extend(seat, {
   ),
 })
 const frame = z.object({
+  layout: z._default(z.int().check(z.gte(0), z.lt(LAYOUTS.length)), 0),
   elapsed,
   players: z.array(player).check(z.minLength(2), z.maxLength(4)),
   crates: z.array(cell).check(z.maxLength(CELL_COUNT)),

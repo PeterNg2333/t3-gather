@@ -7,15 +7,26 @@ import {
   CELL_COUNT,
   CRATES,
   HEIGHT,
-  MAP,
+  LAYOUTS,
   MAP_NAME,
   POWER_LABELS,
   TEAM_NAMES,
-  WALLS,
   WIDTH,
 } from '@/plugins/games/water-balloon-arena/model/constants.ts'
 
 type AvatarLookup = (uid: string, facing: Move) => AvatarArt | null
+
+const tileKind = (
+  cell: number,
+  walls: ReadonlySet<number>,
+  crates: ReadonlySet<number>,
+  tiles: string,
+) => {
+  if (walls.has(cell)) return 'reef'
+  if (crates.has(cell)) return 'crate'
+  if (tiles[cell] === '~') return 'water'
+  return 'sand'
+}
 
 const ArenaBoard = ({
   frame,
@@ -26,6 +37,8 @@ const ArenaBoard = ({
   uid: string
   avatarOf: AvatarLookup
 }) => {
+  const layout = frame?.layout ?? 0
+  const { tiles, walls } = LAYOUTS[layout]
   const players = frame?.players.filter((player) => player.status !== 'out') ?? []
   const crates = new Set(frame?.crates ?? CRATES)
   const splashes = new Set(frame?.splashes)
@@ -45,17 +58,11 @@ const ArenaBoard = ({
   return (
     <div className="water-arena-board" role="img" aria-label={boardLabel}>
       <div className="water-arena-grid" aria-hidden="true">
-        <ArenaScenery />
+        <ArenaScenery layout={layout} />
         {Array.from({ length: CELL_COUNT }, (_, cell) => {
           const balloon = balloons.get(cell)
           const power = pickups.get(cell)
-          const tile = WALLS.has(cell)
-            ? 'reef'
-            : crates.has(cell)
-              ? 'crate'
-              : MAP[cell] === '~'
-                ? 'water'
-                : 'sand'
+          const tile = tileKind(cell, walls, crates, tiles)
           return (
             <div
               key={cell}
@@ -63,6 +70,11 @@ const ArenaBoard = ({
               data-tile={tile}
               data-splash={splashes.has(cell)}
             >
+              {tile === 'crate' && (
+                <svg className="water-arena-crate" viewBox="0 0 32 32">
+                  <use href="#water-arena-crate" width="32" height="32" />
+                </svg>
+              )}
               {power && (
                 <span
                   className="water-arena-pickup"

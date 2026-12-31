@@ -1,5 +1,5 @@
 import type { ArenaFrame, Controls, Move, Player } from './arena.dto.ts'
-import { BALLOON_MS, WALLS } from './constants.ts'
+import { BALLOON_MS, LAYOUTS } from './constants.ts'
 import { distance, neighbors } from './grid.helper.ts'
 import { canPlaceBalloon, canUpgrade, resolveBursts } from './rules.helper.ts'
 
@@ -44,7 +44,7 @@ const worthPlacing = (state: ArenaFrame, { bot, opponent, routes, danger }: Plan
   if (!canPlaceBalloon(state.balloons, bot)) return false
   const burst = state.elapsed + BALLOON_MS
   const placed = { uid: bot.uid, cell: bot.cell, range: bot.power.range, burstsAt: burst }
-  const blast = resolveBursts([...state.balloons, placed], state.crates, burst).splash
+  const blast = resolveBursts([...state.balloons, placed], state, burst).splash
   const escape = routes.some(
     ({ cell, distance }) => distance <= 5 && !danger.has(cell) && !blast.has(cell),
   )
@@ -59,8 +59,13 @@ const preparePlan = (state: ArenaFrame): Plan | null => {
   )
   if (!bot || !opponent || bot.status !== 'ready') return null
   const balloons = state.balloons.map(({ cell }) => cell)
-  const blocked = new Set([...WALLS, ...state.crates, ...balloons, opponent.cell])
-  const danger = resolveBursts(state.balloons, state.crates, Infinity).splash
+  const blocked = new Set([
+    ...LAYOUTS[state.layout].walls,
+    ...state.crates,
+    ...balloons,
+    opponent.cell,
+  ])
+  const danger = resolveBursts(state.balloons, state, Infinity).splash
   for (const cell of state.splashes) danger.add(cell)
   return {
     bot,
