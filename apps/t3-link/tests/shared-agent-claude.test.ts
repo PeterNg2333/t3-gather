@@ -19,7 +19,7 @@ import {
   filterUpstreamFrame,
 } from '../shared-agent/claude-policy.helper.ts'
 import { buildClaudeProvider } from '../shared-agent/claude-setup.ts'
-import { sharedAgentConfig } from '../shared-agent/shared-agent.service.ts'
+import { sharedAgentConfig, SharedAgentService } from '../shared-agent/shared-agent.service.ts'
 
 const SESSION_ID = '2b0c9a52-3a0f-4c1e-9a51-0f3c5d7e9b11'
 const MANIFEST = {
@@ -99,7 +99,14 @@ test('filterUpstreamFrame strips startup overrides and refuses unknown control r
     assert.equal(decision.forward, undefined)
     assert.ok(JSON.stringify(decision.reply).includes('"subtype":"error"'), String(subtype))
   }
-  assert.equal(request({ subtype: 'set_model', model: 'evil --tools' }).forward, undefined)
+  assert.deepEqual(request({ subtype: 'set_model', model: 'claude-opus-5-5' }).forward, {
+    type: 'control_request',
+    request_id: 'r1',
+    request: { subtype: 'set_model', model: 'claude-opus-5-5' },
+  })
+  for (const model of ['evil --tools', ['claude-opus-5-5'], undefined]) {
+    assert.equal(request({ subtype: 'set_model', model }).forward, undefined)
+  }
   assert.deepEqual(filterUpstreamFrame({ type: 'update_environment_variables' }), {})
   assert.deepEqual(filterUpstreamFrame({ type: 'control_response', response: {} }), {})
 })
@@ -218,6 +225,21 @@ test('readApiKey accepts only private Console API keys', async () => {
   }
 })
 
+test('readApiKey ignores POSIX file modes on Windows', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'gather-claude-key-'))
+  const filePath = join(directory, 'key')
+  const platform = process.platform
+  try {
+    await writeFile(filePath, 'sk-ant-api03-demo')
+    await chmod(filePath, 0o666)
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    assert.equal(await readApiKey(filePath), 'sk-ant-api03-demo')
+  } finally {
+    Object.defineProperty(process, 'platform', { value: platform })
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('Claude manifest and T3 provider reject incomplete, remote, or edited settings', () => {
   const install = parseClaudeInstallation(MANIFEST)
   assert.equal(install.providerId, 'gather-claude-isolated')
@@ -256,4 +278,18 @@ test('sharedAgentConfig keeps Codex by default and selects Claude on request', (
     () => sharedAgentConfig({ GATHER_SHARED_AGENT_PROVIDER: 'gemini' }),
     /codex or claude/,
   )
+})
+
+test('SharedAgentService accepts the 1M context model suffix and rejects other suffixes', () => {
+  const create = (model: string) =>
+    new SharedAgentService(
+      sharedAgentConfig({
+        GATHER_SHARED_AGENT_PROVIDER: 'claude',
+        GATHER_SHARED_AGENT_MODEL: model,
+      }),
+    )
+  assert.doesNotThrow(() => create('claude-opus-5-5[1m]'))
+  for (const model of ['claude-opus-5-5[2m]', 'claude-opus-5-5[1m]x', '[1m]', 'claude opus']) {
+    assert.throws(() => create(model), /Invalid T3 provider or model/)
+  }
 })

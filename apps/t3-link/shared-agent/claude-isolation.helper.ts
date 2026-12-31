@@ -98,7 +98,7 @@ const verifyClaudeInstallation = async (options: SharedAgentVerifierOptions): Pr
 }
 
 const readApiKey = async (filePath: string): Promise<string> => {
-  if ((await stat(filePath)).mode & 0o077) {
+  if (process.platform !== 'win32' && (await stat(filePath)).mode & 0o077) {
     throw new Error(`Other users can read the Claude API key file. Run: chmod 600 "${filePath}"`)
   }
   const key = (await readFile(filePath, 'utf8')).trim()
