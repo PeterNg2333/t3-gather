@@ -8,6 +8,7 @@ const PROTECTED_PREFIXES = [
   '.githooks/',
   '.github/',
   'apps/firestore/',
+  'apps/gather-agent/',
   'apps/t3-link/',
   'apps/client/src/kernel/',
   'apps/client/src/engine/',
@@ -35,6 +36,7 @@ const PROTECTED_FILES = new Set([
   'apps/client/tsconfig.node.json',
   'apps/client/src/main.tsx',
   'apps/firestore/package.json',
+  'apps/gather-agent/package.json',
   'apps/t3-link/package.json',
 ])
 
@@ -141,6 +143,7 @@ function scanTextForHazards(rawFilePath, content) {
     file.startsWith('apps/client/tests/') ||
     file.startsWith('apps/client/e2e/') ||
     file.startsWith('apps/firestore/tests/') ||
+    file.startsWith('apps/gather-agent/tests/') ||
     file.startsWith('apps/t3-link/tests/')
 
   const secretPatterns = [

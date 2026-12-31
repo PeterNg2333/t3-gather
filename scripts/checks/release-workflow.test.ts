@@ -146,6 +146,11 @@ test('docs and local helper PRs preserve scoped checks', () => {
     assert.equal(flags.run_emulator, 'false')
     assert.equal(flags.run_e2e, 'false')
   })
+  withPlan('apps/gather-agent/src/cli.ts', {}, (flags) => {
+    assert.equal(flags.run_checks, 'true')
+    assert.equal(flags.run_emulator, 'false')
+    assert.equal(flags.run_e2e, 'false')
+  })
   withPlan('docs/guide.md', { LABEL_FULL: 'true' }, (flags) => {
     assert.equal(flags.run_checks, 'true')
     assert.equal(flags.run_emulator, 'true')
@@ -158,6 +163,9 @@ test('only an app release on main requests production deployment', () => {
   withPlan('apps/client/src/plugin.ts', mainPush, (flags) => assert.equal(flags.run_deploy, 'true'))
   withPlan('docs/guide.md', mainPush, (flags) => assert.equal(flags.run_deploy, 'false'))
   withPlan('apps/t3-link/server.ts', mainPush, (flags) => assert.equal(flags.run_deploy, 'false'))
+  withPlan('apps/gather-agent/src/cli.ts', mainPush, (flags) =>
+    assert.equal(flags.run_deploy, 'false'),
+  )
   withPlan(
     'apps/client/src/plugin.ts',
     {

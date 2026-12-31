@@ -64,6 +64,14 @@ const FAST_SUITES: readonly Suite[] = [
     shards: 1,
   },
   {
+    name: 'gather-agent-fast',
+    job: 'checks',
+    root: 'apps/gather-agent',
+    inputs: ['apps/gather-agent'],
+    commands: pnpmRun('@t3-gather/gather-agent', ['check', 'lint', 'format:check', 'test']),
+    shards: 1,
+  },
+  {
     name: 't3-link-fast',
     job: 'checks',
     root: 'apps/t3-link',
