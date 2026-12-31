@@ -1,0 +1,62 @@
+name: Release Gather Agent
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/gather-agent/src/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Package standalone skill files, tarball, and SHA-256 checksums
+        id: pkg
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC_DIR="apps/gather-agent/src"
+          VERSION="$(grep -E "^const GATHER_AGENT_VERSION = '[0-9]+\.[0-9]+\.[0-9]+'$" "$SRC_DIR/constants.ts" | sed -E "s/.*'([0-9]+\.[0-9]+\.[0-9]+)'.*/\1/")"
+          if [ -z "$VERSION" ]; then
+            echo "Could not read GATHER_AGENT_VERSION from $SRC_DIR/constants.ts" >&2
+            exit 1
+          fi
+          TAG="gather-agent-v${VERSION}"
+          OUT="$(mktemp -d)"
+          cp "$SRC_DIR"/*.ts "$SRC_DIR/SKILL.md" "$OUT/"
+          (cd "$OUT" && tar -czf gather-agent.tar.gz SKILL.md *.ts)
+          (cd "$OUT" && sha256sum SKILL.md *.ts gather-agent.tar.gz > SHA256SUMS.txt)
+          cat "$OUT/SHA256SUMS.txt"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.pkg.outputs.tag }}"
+          VERSION="${{ steps.pkg.outputs.version }}"
+          OUT="${{ steps.pkg.outputs.out }}"
+          FILES=("$OUT"/SKILL.md "$OUT"/*.ts "$OUT"/gather-agent.tar.gz "$OUT"/SHA256SUMS.txt)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" \
+              --title "Gather Agent v${VERSION}" \
+              --notes "Standalone zero-dependency Gather Agent skill for Host and Caller T3 Code setups (Node 22.18+, Windows MXC & macOS Seatbelt). Verify with SHA256SUMS.txt or run \`node cli.ts update\`."
+          fi

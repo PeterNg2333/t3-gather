@@ -132,7 +132,7 @@ jobs:
               case "$file" in
                 docs/*|.agents/*|*.md|.github/CODEOWNERS|.github/PULL_REQUEST_TEMPLATE.md|.github/copilot-instructions.md|.gitignore)
                   ;;
-                apps/t3-link/*)
+                apps/t3-link/*|apps/gather-agent/*)
                   is_docs_only="false"
                   touches_t3_link="true"
                   ;;
@@ -236,7 +236,7 @@ jobs:
           AFFECTED_FEATURES: ${{ steps.flags.outputs.affected_features }}
         run: |
           suites=""
-          if [ "$RUN_CHECKS" = "true" ]; then suites="scripts-fast client-fast t3-link-fast firestore-fast"; fi
+          if [ "$RUN_CHECKS" = "true" ]; then suites="scripts-fast client-fast gather-agent-fast t3-link-fast firestore-fast"; fi
           if [ "$RUN_EMULATOR" = "true" ]; then suites="$suites emulator"; fi
           if [ "$RUN_E2E" = "true" ]; then suites="$suites e2e"; fi
           if [ "$RUN_FEATURE_E2E" = "true" ]; then suites="$suites feature-e2e"; fi
@@ -287,6 +287,12 @@ jobs:
         with:
           name: ${{ steps.fast.outputs.artifact_client_fast }}
           path: .state/evidence/${{ steps.fast.outputs.artifact_client_fast }}
+          retention-days: 30
+      - if: steps.fast.outputs.artifact_gather_agent_fast != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.fast.outputs.artifact_gather_agent_fast }}
+          path: .state/evidence/${{ steps.fast.outputs.artifact_gather_agent_fast }}
           retention-days: 30
       - if: steps.fast.outputs.artifact_t3_link_fast != ''
         uses: actions/upload-artifact@v4
