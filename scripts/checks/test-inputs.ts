@@ -67,7 +67,7 @@ const FAST_SUITES: readonly Suite[] = [
     name: 't3-link-fast',
     job: 'checks',
     root: 'apps/t3-link',
-    inputs: ['apps/t3-link'],
+    inputs: ['apps/t3-link', 'firebase.json'],
     commands: pnpmRun('@t3-gather/t3-link', ['check', 'lint', 'format:check', 'test']),
     shards: 1,
   },

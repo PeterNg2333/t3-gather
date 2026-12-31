@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { AUTH_HANDOFF_PORTS } from '../constants.ts'
 import { waitForBrowserAuth } from '../shared-agent/auth-handoff.helper.ts'
 import {
+  AUTH_HANDOFF_PORTS as BRIDGE_AUTH_HANDOFF_PORTS,
   askSharedAgent,
   handleMcpMessage,
   parseBridgeTarget,
@@ -367,6 +370,7 @@ test('loopback auth handoff rejects untrusted origins and accepts valid signed c
   const pending = waitForBrowserAuth({
     gatherOrigin: 'https://t3-gather-daddc576.web.app',
     role: 'host',
+    ports: [0],
     timeoutMs: 5000,
     onReady: (url) => {
       handoffUrl = url
@@ -405,4 +409,78 @@ test('loopback auth handoff rejects untrusted origins and accepts valid signed c
   const payload = await pending
   assert.equal(payload.uid, 'uid-peter')
   assert.equal(payload.refreshToken, 'refresh-tok')
+})
+
+test('auth handoff ports stay within firebase.json CSP and fall back when first port is busy', async () => {
+  assert.deepEqual(BRIDGE_AUTH_HANDOFF_PORTS, AUTH_HANDOFF_PORTS)
+  const firebaseConfigPath = fileURLToPath(new URL('../../../firebase.json', import.meta.url))
+  const firebaseConfig = JSON.parse(await readFile(firebaseConfigPath, 'utf8')) as {
+    hosting?: { headers?: Array<{ headers?: Array<{ key?: string; value?: string }> }> }
+  }
+  const csp =
+    firebaseConfig.hosting?.headers
+      ?.flatMap((entry) => entry.headers ?? [])
+      .find((header) => header.key === 'Content-Security-Policy')?.value ?? ''
+  const connectSrc =
+    csp
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith('connect-src ')) ?? ''
+  for (const port of AUTH_HANDOFF_PORTS) {
+    assert.ok(
+      connectSrc.includes(`http://127.0.0.1:${port}`),
+      `firebase.json connect-src must allow http://127.0.0.1:${port}`,
+    )
+  }
+
+  const blocker = createServer((_req, res) => res.end())
+  await new Promise<void>((resolveListen) => blocker.listen(0, '127.0.0.1', () => resolveListen()))
+  const busyPort = (blocker.address() as AddressInfo).port
+  try {
+    await assert.rejects(
+      waitForBrowserAuth({
+        gatherOrigin: 'https://t3-gather-daddc576.web.app',
+        role: 'host',
+        ports: [busyPort],
+        timeoutMs: 2000,
+      }),
+      /are in use/,
+    )
+
+    let readyUrl = ''
+    const pending = waitForBrowserAuth({
+      gatherOrigin: 'https://t3-gather-daddc576.web.app',
+      role: 'host',
+      ports: [busyPort, 0],
+      timeoutMs: 5000,
+      onReady: (url) => {
+        readyUrl = url
+      },
+    })
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 40))
+    const params = new URLSearchParams(readyUrl.split('?')[1])
+    const boundPort = Number(params.get('port'))
+    assert.notEqual(boundPort, busyPort)
+    const response = await fetch(`http://127.0.0.1:${boundPort}/callback`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://t3-gather-daddc576.web.app',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        state: params.get('state'),
+        uid: 'uid-fallback',
+        email: 'fallback@example.com',
+        displayName: 'Fallback',
+        refreshToken: 'refresh-fallback',
+        apiKey: 'api-key',
+        databaseUrl: 'https://demo.firebaseio.com',
+      }),
+    })
+    assert.equal(response.status, 200)
+    const payload = await pending
+    assert.equal(payload.uid, 'uid-fallback')
+  } finally {
+    await new Promise<void>((resolveClose) => blocker.close(() => resolveClose()))
+  }
 })
