@@ -18,6 +18,10 @@ const ENV_KEYS: readonly string[] = [
   'LOCALAPPDATA',
   'APPDATA',
   'COMSPEC',
+  'HOME',
+  'USER',
+  'LOGNAME',
+  'TMPDIR',
 ]
 
 const buildSafeEnv = (install: IsolationInstallation): Record<string, string> => {

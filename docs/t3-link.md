@@ -133,26 +133,27 @@ Gather limits every skill with a power budget. Power is `damage x hits x area / 
 
 Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Firestore rules let any allowlisted teammate read `skills/{uid}` so viewers can render casts. The Gather client fetches a teammate's skill document only when it sees their cast, and keeps the result in a local cache (`gather:fx-skills`, last 64 skills) for each skill revision. A new revision causes one new read.
 
-## Shared Agent (Windows MXC Isolation)
+## Shared Agent (Operating System Isolation)
 
-A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`) under Windows MXC. Teammates do not need local setup to ask questions.
+A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`). Windows uses the MXC sandbox. macOS uses the Seatbelt sandbox. Teammates do not need local setup to ask questions.
 
 ### Set Up the Host Computer
 
 1. Prepare a shared folder with `prompt.md`, `scope.json`, optional `skills/*.md`, and listed `files/*`. A sample folder exists at `apps/t3-link/shared-agent/sample/`.
-2. Run the isolation setup command to configure Windows MXC and register `gather-codex-isolated` in T3:
+2. Sign in to Codex with `codex login`. On macOS, the default Codex program is the one in the ChatGPT app. To use a different program, set `GATHER_CODEX_BINARY`.
+3. Run the isolation setup command to configure the sandbox and register `gather-codex-isolated` in T3:
 
 ```powershell
 pnpm --filter @t3-gather/t3-link run setup:shared-agent -- "C:\path\to\shared-folder"
 ```
 
-3. Verify OS-level isolation before sharing:
+4. Verify OS-level isolation before sharing:
 
 ```powershell
 pnpm --filter @t3-gather/t3-link run check:isolation
 ```
 
-4. Set `GATHER_SHARED_AGENT_FOLDER` in `apps/t3-link/.env.local` to the same folder path, then start `pnpm t3-link`.
+5. Set `GATHER_SHARED_AGENT_FOLDER` in `apps/t3-link/.env.local` to the same folder path, then start `pnpm t3-link`.
 
 | Setting                       | Purpose                                                               |
 | ----------------------------- | --------------------------------------------------------------------- |
@@ -205,7 +206,7 @@ pnpm --filter @t3-gather/t3-link run grant:shared-agent -- revoke "<grant-id-or-
 
 ### Security Boundaries
 
-- The helper refuses to run without verified Windows MXC isolation, matching file hashes, and the registered `gather-codex-isolated` guard.
+- The helper refuses to run without verified Windows MXC or macOS Seatbelt isolation, matching file hashes, and the registered `gather-codex-isolated` guard.
 - The guard strips T3 full-access overrides and disables shell, network, plugins, apps, and MCP tools.
 - Headless grants enforce four checks: Google Firebase Auth (`$from === auth.uid`), the host's per-account UID allowlist, the teammate's revocable token mixed into HKDF, and AES-GCM-256 end-to-end encryption.
 - Every listed file in `scope.json` is readable by callers. Put only team-safe documents in the shared folder.

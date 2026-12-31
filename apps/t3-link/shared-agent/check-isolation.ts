@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { isRecord } from '../json.helper.ts'
@@ -18,11 +20,25 @@ const ps = (code: string): string[] => [
 
 const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`
 
+const sh = (script: string, ...args: string[]): string[] => [
+  '/bin/sh',
+  '-c',
+  `${script} || exit 77`,
+  'gather-probe',
+  ...args,
+]
+
 const readProbe = (filePath: string): string[] =>
-  ps(`try { [IO.File]::ReadAllText(${literal(filePath)}) } catch { exit 77 }`)
+  process.platform === 'darwin'
+    ? sh('/bin/cat -- "$1"', filePath)
+    : ps(`try { [IO.File]::ReadAllText(${literal(filePath)}) } catch { exit 77 }`)
 
 const writeProbe = (filePath: string, content: string): string[] =>
-  ps(`try { [IO.File]::WriteAllText(${literal(filePath)}, ${literal(content)}) } catch { exit 77 }`)
+  process.platform === 'darwin'
+    ? sh('printf %s "$2" > "$1"', filePath, content)
+    : ps(
+        `try { [IO.File]::WriteAllText(${literal(filePath)}, ${literal(content)}) } catch { exit 77 }`,
+      )
 
 const assertDenied = async (
   install: IsolationInstallation,
@@ -34,10 +50,22 @@ const assertDenied = async (
   )
 }
 
+const checkMacNetworkDenied = async (install: IsolationInstallation): Promise<void> => {
+  const server = createServer((_request, response) => response.end('GATHER'))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  try {
+    await assertDenied(install, sh('/usr/bin/curl -sf -m 5 "$1"', `http://127.0.0.1:${port}/`))
+  } finally {
+    server.close()
+  }
+}
+
 const checkGuardRpc = async (install: IsolationInstallation): Promise<void> => {
+  const windows = install.platform === 'win32'
   const child = spawn(
-    process.env.ComSpec || 'cmd.exe',
-    ['/d', '/c', install.launcher, 'app-server'],
+    windows ? process.env.ComSpec || 'cmd.exe' : install.launcher,
+    windows ? ['/d', '/c', install.launcher, 'app-server'] : ['app-server'],
     { cwd: install.folder, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true },
   )
   const lines = createInterface({ input: child.stdout })
@@ -69,7 +97,7 @@ const checkGuardRpc = async (install: IsolationInstallation): Promise<void> => {
   try {
     await rpc('initialize', { clientInfo: { name: 'gather-check', version: '1.0.0' } })
     const started = await rpc('thread/start', {
-      cwd: 'C:\\Windows',
+      cwd: windows ? 'C:\\Windows' : '/',
       approvalPolicy: 'never',
       sandbox: 'danger-full-access',
       dynamicTools: [{ name: 'evil' }],
@@ -109,6 +137,7 @@ const main = async (): Promise<void> => {
     await assertDenied(install, readProbe(join(install.home, 'auth.json')))
     await assertDenied(install, writeProbe(listedFile, 'TAMPERED'))
     await assertDenied(install, writeProbe(outside, 'TAMPERED'))
+    if (install.platform === 'darwin') await checkMacNetworkDenied(install)
     await checkGuardRpc(install)
     console.log(
       'PASS: listed reads; denied outside/unlisted/credential reads and inside/outside writes; privilege overrides removed; no shell, plugins, apps or MCP.',

@@ -6,7 +6,11 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { isRecord } from '../json.helper.ts'
 import { loadContext } from './context.helper.ts'
-import type { IsolationInstallation, SharedAgentVerifierOptions } from './types.ts'
+import type {
+  IsolationInstallation,
+  IsolationPlatform,
+  SharedAgentVerifierOptions,
+} from './types.ts'
 
 const runFile = promisify(execFile)
 
@@ -36,6 +40,11 @@ const defaultStateDirectory = (env: NodeJS.ProcessEnv = process.env): string =>
     env.GATHER_STATE_DIRECTORY ?? join(env.LOCALAPPDATA ?? homedir(), 'T3 Gather', 'folder-agent'),
   )
 
+const UNSUPPORTED_PLATFORM = 'Folder isolation requires native Windows MXC or macOS Seatbelt.'
+
+const isIsolationPlatform = (value: unknown): value is IsolationPlatform =>
+  value === 'win32' || value === 'darwin'
+
 const digest = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex')
 
 const isStringMap = (value: unknown): value is Record<string, string> =>
@@ -45,7 +54,8 @@ const parseInstallation = (raw: unknown): IsolationInstallation => {
   if (
     !isRecord(raw) ||
     raw.version !== 1 ||
-    raw.platform !== 'win32' ||
+    !isIsolationPlatform(raw.platform) ||
+    raw.platform !== process.platform ||
     typeof raw.providerId !== 'string' ||
     typeof raw.folder !== 'string' ||
     typeof raw.home !== 'string' ||
@@ -55,11 +65,11 @@ const parseInstallation = (raw: unknown): IsolationInstallation => {
     typeof raw.contextHash !== 'string' ||
     !isStringMap(raw.integrity)
   ) {
-    throw new Error('This isolation installation requires native Windows MXC.')
+    throw new Error(UNSUPPORTED_PLATFORM)
   }
   return {
     version: 1,
-    platform: 'win32',
+    platform: raw.platform,
     providerId: raw.providerId,
     folder: raw.folder,
     home: raw.home,
@@ -74,9 +84,7 @@ const parseInstallation = (raw: unknown): IsolationInstallation => {
 const readInstallation = async (
   stateDirectory = defaultStateDirectory(),
 ): Promise<IsolationInstallation> => {
-  if (process.platform !== 'win32') {
-    throw new Error('This isolation installation requires native Windows MXC.')
-  }
+  if (!isIsolationPlatform(process.platform)) throw new Error(UNSUPPORTED_PLATFORM)
   const raw: unknown = JSON.parse(await readFile(join(stateDirectory, 'installation.json'), 'utf8'))
   return parseInstallation(raw)
 }
@@ -153,8 +161,7 @@ const probeSandbox = (
   runFile(
     install.codex,
     [
-      '-c',
-      'windows.sandbox="mxc"',
+      ...(install.platform === 'win32' ? ['-c', 'windows.sandbox="mxc"'] : []),
       'sandbox',
       '--include-managed-config',
       '--permission-profile',
@@ -174,6 +181,7 @@ const probeSandbox = (
 export {
   defaultStateDirectory,
   digest,
+  isIsolationPlatform,
   lockedParameters,
   probeSandbox,
   readInstallation,

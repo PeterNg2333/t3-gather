@@ -1,21 +1,42 @@
-import { copyFile, mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isRecord } from '../json.helper.ts'
 import { loadContext } from './context.helper.ts'
-import { defaultStateDirectory, digest, probeSandbox } from './isolation.helper.ts'
+import {
+  defaultStateDirectory,
+  digest,
+  isIsolationPlatform,
+  probeSandbox,
+} from './isolation.helper.ts'
 import { DEFAULT_MODEL, DEFAULT_PROVIDER_ID } from './shared-agent.service.ts'
-import type { IsolationInstallation } from './types.ts'
+import type { IsolationInstallation, IsolationPlatform } from './types.ts'
 
-const buildConfigToml = (folder: string, skills: readonly string[], files: readonly string[]) =>
+const MAC_CODEX_BINARY = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'
+
+const defaultCodexBinary = (platform: IsolationPlatform): string =>
+  platform === 'darwin'
+    ? MAC_CODEX_BINARY
+    : join(process.env.LOCALAPPDATA ?? '', 'Programs', 'OpenAI', 'Codex', 'bin', 'codex.exe')
+
+const buildLauncher = (platform: IsolationPlatform, guard: string, manifest: string): string =>
+  platform === 'darwin'
+    ? `#!/bin/sh\nexec "${process.execPath}" "${guard}" --installation "${manifest}" "$@"\n`
+    : `@"${process.execPath}" "${guard}" --installation "${manifest}" %*\r\n`
+
+const buildConfigToml = (
+  platform: IsolationPlatform,
+  folder: string,
+  skills: readonly string[],
+  files: readonly string[],
+) =>
   [
     'default_permissions = "gather"',
     'approval_policy = "never"',
     'web_search = "disabled"',
     'project_doc_max_bytes = 0',
-    '[windows]',
-    'sandbox = "mxc"',
+    ...(platform === 'win32' ? ['[windows]', 'sandbox = "mxc"'] : []),
     '[features]',
     'apps = false',
     'plugins = false',
@@ -65,7 +86,7 @@ const registerProvider = async (
     const isOldGatherLauncher =
       typeof currentPath === 'string' &&
       currentPath.startsWith(stateDirectory) &&
-      /codex-gather.*\.cmd$/i.test(currentPath)
+      /codex-gather.*\.(cmd|sh)$/i.test(currentPath)
     if (currentPath && !allowed.includes(String(currentPath)) && !isOldGatherLauncher) {
       throw new Error('The Gather provider ID is already used by another configuration.')
     }
@@ -83,8 +104,11 @@ const registerProvider = async (
 }
 
 const main = async (): Promise<void> => {
-  if (process.platform !== 'win32') {
-    throw new Error('This setup targets native Windows MXC. No weaker sandbox fallback is enabled.')
+  const platform = process.platform
+  if (!isIsolationPlatform(platform)) {
+    throw new Error(
+      'This setup targets Windows MXC or macOS Seatbelt. No weaker sandbox fallback is enabled.',
+    )
   }
   const stateDirectory = resolve(defaultStateDirectory())
   const folderArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
@@ -93,30 +117,28 @@ const main = async (): Promise<void> => {
   const context = await loadContext(folder)
   const home = join(stateDirectory, 'codex-home')
   await mkdir(home, { recursive: true })
-  const codex =
-    process.env.GATHER_CODEX_BINARY ??
-    join(process.env.LOCALAPPDATA ?? '', 'Programs', 'OpenAI', 'Codex', 'bin', 'codex.exe')
+  const codex = process.env.GATHER_CODEX_BINARY ?? defaultCodexBinary(platform)
   const guard = fileURLToPath(new URL('./codex-guard.ts', import.meta.url))
   const policy = fileURLToPath(new URL('./isolation.helper.ts', import.meta.url))
   const manifestPath = join(stateDirectory, 'installation.json')
   const configPath = join(home, 'config.toml')
   const t3SettingsPath = join(homedir(), '.t3', 'userdata', 'settings.json')
-  if ([process.execPath, guard, manifestPath].some((item) => /["%\r\n]/.test(item))) {
+  const unsafeCharacters = platform === 'darwin' ? /["$`\\\r\n]/ : /["%\r\n]/
+  if ([process.execPath, guard, manifestPath].some((item) => unsafeCharacters.test(item))) {
     throw new Error('Unsupported characters in launcher paths.')
   }
-  const configuration = buildConfigToml(folder, context.scope.skills, context.scope.files)
+  const configuration = buildConfigToml(platform, folder, context.scope.skills, context.scope.files)
   const revision = digest(
     configuration + (await readFile(guard, 'utf8')) + (await readFile(policy, 'utf8')),
   ).slice(0, 12)
-  const launcher = join(stateDirectory, `codex-gather-${revision}.cmd`)
+  const extension = platform === 'darwin' ? 'sh' : 'cmd'
+  const launcher = join(stateDirectory, `codex-gather-${revision}.${extension}`)
   const previousLauncher = await readPreviousLauncher(manifestPath)
   await writeFile(configPath, configuration)
   const authSource = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'auth.json')
   await copyFile(authSource, join(home, 'auth.json'))
-  await writeFile(
-    launcher,
-    `@"${process.execPath}" "${guard}" --installation "${manifestPath}" %*\r\n`,
-  )
+  await writeFile(launcher, buildLauncher(platform, guard, manifestPath))
+  await chmod(launcher, 0o700)
   const integrityEntries = await Promise.all(
     [configPath, launcher, guard, policy].map(async (filePath): Promise<[string, string]> => [
       filePath,
@@ -125,7 +147,7 @@ const main = async (): Promise<void> => {
   )
   const install: IsolationInstallation = {
     version: 1,
-    platform: 'win32',
+    platform,
     providerId: DEFAULT_PROVIDER_ID,
     folder,
     home,
@@ -136,7 +158,11 @@ const main = async (): Promise<void> => {
     integrity: Object.fromEntries(integrityEntries),
   }
   await writeFile(manifestPath, `${JSON.stringify(install, null, 2)}\n`)
-  await probeSandbox(install, ['cmd.exe', '/d', '/c', 'echo GATHER_MXC_OK'])
+  const probe =
+    platform === 'darwin'
+      ? ['/bin/echo', 'GATHER_SANDBOX_OK']
+      : ['cmd.exe', '/d', '/c', 'echo GATHER_MXC_OK']
+  await probeSandbox(install, probe)
   const model = process.env.GATHER_SHARED_AGENT_MODEL?.trim() || DEFAULT_MODEL
   const provider = {
     driver: 'codex',
@@ -162,7 +188,7 @@ const main = async (): Promise<void> => {
         home,
         binaryPath: launcher,
         stateDirectory,
-        sandbox: 'MXC',
+        sandbox: platform === 'darwin' ? 'Seatbelt' : 'MXC',
         registered: process.argv.includes('--register'),
         setup: 'ready',
       },
