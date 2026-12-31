@@ -114,8 +114,9 @@ const filterControlRequest = (frame: Frame): FrameDecision => {
     forward: { type: 'control_request', request_id: frame.request_id, request: body },
   })
   if (FORWARDED_REQUESTS.has(subtype)) return forward({ subtype })
-  if (subtype === 'set_model' && MODEL_PATTERN.test(String(request.model))) {
-    return forward({ subtype, model: request.model })
+  const { model } = request
+  if (subtype === 'set_model' && typeof model === 'string' && MODEL_PATTERN.test(model)) {
+    return forward({ subtype, model })
   }
   const local = Object.hasOwn(LOCAL_REPLIES, subtype) ? LOCAL_REPLIES[subtype] : undefined
   return { reply: local ? controlSuccess(frame.request_id, local) : controlError(frame.request_id) }
