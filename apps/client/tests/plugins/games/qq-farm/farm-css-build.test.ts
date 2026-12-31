@@ -40,3 +40,12 @@ test('the production build keeps the windmill sails centered on the hub', async 
   const rule = /\.farm-decor-sails\{([^}]*)\}/.exec(css)?.[1]
   expect(rule).toMatch(/transform:translate\(-50%,\s*-50%\)\s*matrix\(/)
 })
+
+test('the rainy weather overlay renders falling raindrop layers instead of full-screen stripes', async () => {
+  const css = await productionCss(stylesheet('farm-canvas.css'))
+  const base = /\.farm-weather-overlay\[data-weather=['"]?rainy['"]?\]\{([^}]*)\}/.exec(css)?.[1]
+  expect(base).toBeDefined()
+  expect(base).not.toContain('repeating-linear-gradient')
+  expect(css).toContain('farm-weather-rain-near')
+  expect(css).toContain('farm-weather-rain-far')
+})

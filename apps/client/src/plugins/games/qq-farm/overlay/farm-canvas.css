@@ -996,16 +996,40 @@
   overflow: hidden;
 }
 .farm-weather-overlay[data-weather='rainy'] {
-  background:
-    linear-gradient(180deg, #1b3a5c24, #0f243814),
-    repeating-linear-gradient(
-      108deg,
-      transparent 0 18px,
-      #d6ecff33 18px 20px,
-      transparent 20px 44px
-    );
-  animation: farm-weather-shimmer 3.6s ease-in-out infinite;
-  will-change: opacity;
+  background: linear-gradient(180deg, #1b3a5c22 0%, #142c4714 50%, #0f243808 100%);
+}
+.farm-weather-overlay[data-weather='rainy']::before,
+.farm-weather-overlay[data-weather='rainy']::after {
+  position: absolute;
+  inset: -360px -220px;
+  content: '';
+  pointer-events: none;
+  will-change: transform;
+}
+.farm-weather-overlay[data-weather='rainy']::before {
+  background-image:
+    radial-gradient(1.1px 12px at 26px 32px, #edf7ff78 0%, #d4ecff33 55%, transparent 100%),
+    radial-gradient(1px 10px at 84px 108px, #e6f4ff68 0%, #cde8ff2c 55%, transparent 100%),
+    radial-gradient(1.1px 13px at 142px 54px, #edf7ff74 0%, #d4ecff30 55%, transparent 100%),
+    radial-gradient(1px 11px at 196px 146px, #e6f4ff6c 0%, #cde8ff2e 55%, transparent 100%),
+    radial-gradient(1.1px 12px at 52px 186px, #edf7ff72 0%, #d4ecff30 55%, transparent 100%),
+    radial-gradient(1px 10px at 118px 214px, #e6f4ff64 0%, #cde8ff2a 55%, transparent 100%),
+    radial-gradient(1px 11px at 174px 24px, #e6f4ff68 0%, #cde8ff2c 55%, transparent 100%),
+    radial-gradient(1.1px 12px at 156px 168px, #edf7ff6e 0%, #d4ecff2e 55%, transparent 100%);
+  background-size: 220px 240px;
+  animation: farm-weather-rain-near 0.95s linear infinite;
+}
+.farm-weather-overlay[data-weather='rainy']::after {
+  background-image:
+    radial-gradient(0.85px 8px at 22px 64px, #dff0ff52 0%, #c8e4ff20 55%, transparent 100%),
+    radial-gradient(0.8px 7px at 68px 26px, #dff0ff48 0%, #c8e4ff1c 55%, transparent 100%),
+    radial-gradient(0.9px 9px at 114px 96px, #e4f3ff50 0%, #c8e4ff20 55%, transparent 100%),
+    radial-gradient(0.8px 8px at 158px 48px, #dff0ff4a 0%, #c8e4ff1e 55%, transparent 100%),
+    radial-gradient(0.9px 8px at 40px 148px, #e4f3ff4e 0%, #c8e4ff20 55%, transparent 100%),
+    radial-gradient(0.8px 7px at 94px 176px, #dff0ff48 0%, #c8e4ff1c 55%, transparent 100%),
+    radial-gradient(0.85px 9px at 146px 134px, #e4f3ff4c 0%, #c8e4ff1e 55%, transparent 100%);
+  background-size: 180px 200px;
+  animation: farm-weather-rain-far 1.45s linear infinite;
 }
 .farm-weather-overlay[data-weather='breezy'] {
   background: linear-gradient(120deg, #e8fff11c, transparent 50%, #c4f2d81f);
@@ -1033,18 +1057,35 @@
     transparent 78%
   );
 }
-@keyframes farm-weather-shimmer {
-  0%,
-  100% {
-    opacity: 0.72;
+@keyframes farm-weather-rain-near {
+  from {
+    transform: rotate(14deg) translate3d(0, -120px, 0);
   }
-  50% {
-    opacity: 1;
+  to {
+    transform: rotate(14deg) translate3d(0, 120px, 0);
+  }
+}
+@keyframes farm-weather-rain-far {
+  from {
+    transform: rotate(14deg) translate3d(0, -100px, 0);
+  }
+  to {
+    transform: rotate(14deg) translate3d(0, 100px, 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .farm-weather-overlay {
+  .farm-weather-overlay,
+  .farm-weather-overlay::before,
+  .farm-weather-overlay::after {
     animation: none !important;
+  }
+  .farm-weather-overlay[data-weather='rainy']::before {
+    transform: rotate(14deg);
+    opacity: 0.65;
+  }
+  .farm-weather-overlay[data-weather='rainy']::after {
+    transform: rotate(14deg);
+    opacity: 0.5;
   }
 }
 .farm-canvas .farm-world-animal[data-giant='true'] > .farm-animal-sprite {
