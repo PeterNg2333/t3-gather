@@ -182,9 +182,9 @@ service cloud.firestore {
         && state.keys().hasOnly(['active', 'pairingCode', 'updatedAt'])
         && state.active is bool
         && state.pairingCode is string
-        && state.pairingCode.size() <= 2100
+        && state.pairingCode.size() <= 2053
         && (state.active
-          ? state.pairingCode.matches('^t3p1:[A-Za-z0-9_-]{40,2048}$')
+          ? state.pairingCode.size() >= 45 && state.pairingCode.matches('^t3p1:[A-Za-z0-9_-]+$')
           : state.pairingCode == '')
         && state.updatedAt is int;
     }
