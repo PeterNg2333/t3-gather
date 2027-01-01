@@ -1,5 +1,5 @@
 import type { Dispose, GameRoom } from '@/kernel/sdk.ts'
-import { cardValue, DIAMOND3 } from '@/plugins/games/big-two/model/cards.catalog.ts'
+import { cardValue } from '@/plugins/games/big-two/model/cards.catalog.ts'
 import { BIG_TWO_PLUGIN_ID, DECK_SIZE, TIMING } from '@/plugins/games/big-two/model/constants.ts'
 import {
   createPermutation,
@@ -8,7 +8,6 @@ import {
 import { createDropWatch } from '@/plugins/games/big-two/model/drop-watch.helper.ts'
 import {
   applyAutoMove,
-  declareDiamond3,
   expireCrypto,
   passTurn,
   pendingStep,
@@ -39,6 +38,7 @@ import {
   type GamePhase,
   type TableState,
 } from '@/plugins/games/big-two/model/table.dto.ts'
+import { checkHand } from '@/plugins/games/big-two/model/weak-hand.reducer.ts'
 import type { KeyStore } from './key-store.helper.ts'
 
 interface PresenceEntry {
@@ -317,20 +317,23 @@ class TableSession {
       void this.run((current, turn) => expireCrypto(current, turn), false)
       return
     }
-    const step = pendingStep(table, this.options.uid)
+    const step = pendingStep(table, actor.uid)
     if (!step) {
       this.schedule(this.nextDue(game.deadline) ?? game.deadline, now)
       return
     }
-    const reducer = this.cryptoReducer(game.no, step, actor)
+    const reducer = this.cryptoReducer(game.no, step)
     if (!reducer) {
       this.schedule(this.nextDue(game.deadline) ?? game.deadline, now)
       return
     }
-    void this.run(reducer, false)
+    void this.run((current, turn) => {
+      if (current.game?.no !== game.no) throw new StaleActionError()
+      return reducer(current, turn)
+    }, false)
   }
 
-  private cryptoReducer(no: number, step: CryptoStep, actor: Actor): Reducer | null {
+  private cryptoReducer(no: number, step: CryptoStep): Reducer | null {
     const { keys, tableId, random } = this.options
     if (step === 'shuffle') {
       const key = keys.ensure(tableId, no)
@@ -346,15 +349,7 @@ class TableSession {
     }
     if (step === 'unlock') return (table, turn) => unlockCards(table, turn, key)
     if (step === 'reveal') return (table, turn) => revealKey(table, turn, key)
-    return (table, turn) => {
-      const hand = readHand(table, actor.uid, key)
-      if (!hand) throw new Error('呢部機解唔到你啲牌。')
-      return declareDiamond3(
-        table,
-        turn,
-        hand.some((entry) => entry.card === DIAMOND3),
-      )
-    }
+    return (table, turn) => checkHand(table, turn, key)
   }
 
   private nextDue(turnDue: number): number {

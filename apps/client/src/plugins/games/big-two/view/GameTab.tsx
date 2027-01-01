@@ -6,6 +6,7 @@ import { PauseBanner } from './PauseBanner.tsx'
 import { Results } from './Results.tsx'
 import { statusLine } from './big-two-view.helper.ts'
 import { ControlsPanel, HandSection, SeatPicker, SeatsList, WaitingHint } from './TablePanels.tsx'
+import { WeakHandPop } from './WeakHandPop.tsx'
 
 interface GameTabProps {
   table: TableState
@@ -114,6 +115,7 @@ const GameTab = (props: GameTabProps) => {
             />
             <WaitingHint seat={seat} table={table} />
           </div>
+          <WeakHandPop table={table} uid={uid} />
         </div>
         <HandSection
           seat={seat}

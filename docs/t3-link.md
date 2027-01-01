@@ -133,139 +133,32 @@ Gather limits every skill with a power budget. Power is `damage x hits x area / 
 
 Firebase stores only the finished skill data (at most 5 KB) in `skills/{your user id}`. It does not store your description. Firestore rules let any allowlisted teammate read `skills/{uid}` so viewers can render casts. The Gather client fetches a teammate's skill document only when it sees their cast, and keeps the result in a local cache (`gather:fx-skills`, last 64 skills) for each skill revision. A new revision causes one new read.
 
-## Shared Agent (Windows MXC & macOS Seatbelt Isolation)
+## T3 Agents Directory (Zero-Trust)
 
-A host teammate can share one read-only folder with allowlisted teammates through the **Shared Agent** sidebar panel. The host computer runs an isolated native Codex provider (`gather-codex-isolated`) under Windows MXC or macOS Seatbelt. On macOS, the host can run an isolated Claude Code provider (`gather-claude-isolated`) instead. Teammates do not need local host setup to ask questions.
+The **T3 Agents** sidebar lists public pairing cards for standalone `t3-agent` hosts. Gather acts only as a public directory. Gather does not store private keys, OAuth tokens, static grant secrets, prompts, or replies.
 
-### Set Up the Host Computer
+### Publish a Public Agent Card
 
-1. Prepare a shared folder with `prompt.md`, `scope.json`, optional `skills/*.md`, and listed `files/*`. A sample folder exists at `apps/t3-link/shared-agent/sample/`.
-2. Run the isolation setup command to configure OS-level isolation (Windows MXC or macOS Seatbelt) and register `gather-codex-isolated` in T3:
+1. Run `t3-agent host setup` on your host computer to create a `t3p1:...` public pairing code.
+2. Open **T3 Agents** from the Gather sidebar.
+3. Paste the `t3p1:...` host code into **Publish my public agent card**.
+4. Verify the short fingerprint (`XXXX-XXXX`), then select **Publish card**.
+5. Select **Hide my card** at any time to clear your public code from the directory.
 
-```powershell
-pnpm --filter @t3-gather/t3-link run setup:shared-agent -- "/path/to/shared-folder"
-```
+### Connect to a Teammate Agent
 
-3. Verify OS-level isolation before sharing:
-
-```powershell
-pnpm --filter @t3-gather/t3-link run check:isolation
-```
-
-4. Set `GATHER_SHARED_AGENT_FOLDER` in `apps/t3-link/.env.local` to the same folder path, then start `pnpm t3-link`.
-
-| Setting                       | Purpose                                                               |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `GATHER_SHARED_AGENT_FOLDER`  | Absolute path of the isolated shared folder. Leave empty to disable.  |
-| `GATHER_SHARED_AGENT_PROVIDER` | Host agent: `codex` (default) or `claude` (macOS only). |
-| `GATHER_SHARED_AGENT_MODEL`   | Optional model slug. Default: `gpt-6-luna` for Codex, `claude-opus-5-5` for Claude. |
-| `GATHER_CLAUDE_API_KEY_FILE`  | Optional path of the Claude API key file. Default: `claude-api-key` in the state folder. |
-| `GATHER_SHARED_AGENT_RPM`     | Optional per-caller requests per minute cap (1 to 60). Default: `10`. |
-| `GATHER_SHARED_AGENT_RPD`     | Optional per-caller requests per day cap (1 to 500). Default: `60`.   |
-
-### Use Claude Code as the Host Agent (macOS)
-
-Claude Code answers the questions of other people here. Anthropic does not permit Free, Pro, Max, or Ultra sign-ins for this purpose. The host must use a Claude Console API key. Anthropic bills each question to the owner of that key.
-
-1. Install the native Claude Code program.
-2. Create an API key in the Claude Console. Set a monthly spend limit for its workspace.
-3. Create the state folder, then save the key in a file that only you can read:
-
-```bash
-mkdir -p "$HOME/Library/Application Support/T3 Gather/folder-agent"
-(umask 077; pbpaste > "$HOME/Library/Application Support/T3 Gather/folder-agent/claude-api-key")
-```
-
-4. Set `GATHER_SHARED_AGENT_PROVIDER=claude` and `GATHER_SHARED_AGENT_FOLDER` in `apps/t3-link/.env.local`.
-5. Add the shared folder to T3 as a project:
-
-```bash
-t3 project add "/path/to/shared-folder"
-```
-
-6. Run the setup command to register `gather-claude-isolated` in T3:
-
-```bash
-pnpm --filter @t3-gather/t3-link run setup:shared-agent:claude "/path/to/shared-folder"
-```
-
-7. Verify the isolation. This command uses a simulated Claude API and does not use credit:
-
-```bash
-pnpm --filter @t3-gather/t3-link run check:isolation:claude
-```
-
-8. Start `pnpm t3-link`.
-
-If you change a shared file, run the setup command again. The guard connects directly to the Claude API on port 443. It does not use proxy settings.
-
-### Share and Ask in Gather
-
-1. On the host computer, open **Shared Agent** in the sidebar.
-2. Optional: select one teammate in **Allowed teammate account** to restrict access.
-3. Click **Share this PC's agent** and copy the generated `#shared-agent?...` invite link.
-4. Send the link to the teammate.
-5. The teammate opens the link or pastes it into **Shared Agent** and sends a question.
-6. Gather encrypts each turn end-to-end (ECDH P-256 + HKDF-SHA256 + AES-GCM-256) over the allowlisted RTDB relay.
-7. The host keeps one T3 thread per authenticated caller UID and conversation ID in local SQLite.
-
-### Per-Account Grants and Standalone Skill Bridge
-
-Use per-account grants when a teammate wants their own T3 agent to call your Shared Agent without keeping a browser tab open on your computer.
-
-1. Authenticate the host relay once with your Google Gather account:
-
-```powershell
-pnpm --filter @t3-gather/t3-link run grant:shared-agent -- login
-```
-
-2. Ask the teammate to copy their UID from the **Shared Agent** sidebar.
-3. Issue a unique per-account token bound to that teammate's UID:
-
-```powershell
-pnpm --filter @t3-gather/t3-link run grant:shared-agent -- add --uid "<teammate-uid>" --label "Teammate"
-```
-
-4. Start `pnpm t3-link`. The helper connects to the RTDB relay directly in headless mode.
-5. Send the teammate the two-file skill folder `apps/t3-link/shared-agent/client-skill/` (`SKILL.md` and `bridge.ts`), or ask them to download the latest `shared-agent-bridge-v*` assets from GitHub Releases. The skill runs on macOS, Windows, and Linux with Node 22.18 or later and zero npm dependencies.
-6. On the teammate's computer, run the printed login command once and approve the Google sign-in prompt in Gather:
-
-```powershell
-node bridge.ts login --url "<relay-url>" --token "<personal-token>"
-```
-
-7. Connect the teammate's T3 Code using any of three modes:
-   - **Skill CLI:** Call `node bridge.ts ask "<question>"` through `SKILL.md`.
-   - **Native ACP provider:** Add a Local ACP command in T3 Code (**Settings → Providers → Add provider → Show more**) with command `node` and args `<path>/bridge.ts` and `acp`.
-   - **Native MCP tool:** Register `node <path>/bridge.ts mcp` as a stdio MCP server exposing `ask_shared_agent`.
-8. Teammates can check GitHub Releases for newer bridge versions and apply SHA-256-verified updates:
-
-```powershell
-node bridge.ts check-update
-node bridge.ts update
-```
-
-9. Inspect who called your Shared Agent (caller summary, timestamps, and outcomes) on the host computer:
-
-```powershell
-pnpm --filter @t3-gather/t3-link run grant:shared-agent -- log --limit 20
-```
-
-10. Revoke an individual teammate grant at any time without affecting other teammates:
-
-```powershell
-pnpm --filter @t3-gather/t3-link run grant:shared-agent -- revoke "<grant-id-or-uid>"
-```
+1. Open **T3 Agents** from the Gather sidebar.
+2. Find the teammate card and select **Copy T3 prompt** or **Copy CLI**.
+3. Paste the prompt into your local T3 Code window (with the `t3-agent` skill) to pair over end-to-end encryption.
+4. Confirm the 8-character short fingerprint with the host teammate before they approve your device.
 
 ### Security Boundaries
 
-- The helper refuses to run without verified OS isolation (Windows MXC or macOS Seatbelt), matching file hashes, and the registered `gather-codex-isolated` or `gather-claude-isolated` guard.
-- The guard strips T3 full-access overrides and disables shell, network, plugins, apps, and MCP tools.
-- The Claude guard sends only text to Claude Code and starts it with no tools. It stops the session if Claude Code reports a tool.
-- Claude Code can expand `@path` file mentions when it has no tools. The guard disables these mentions. Seatbelt also blocks all files outside the private folder of the agent.
-- The Claude sandbox cannot start other programs or connect to local ports. It can connect only to port 443 on other computers.
-- Headless grants enforce four checks: Google Firebase Auth (`$from === auth.uid`), the host's per-account UID allowlist, the teammate's revocable token mixed into HKDF, and AES-GCM-256 end-to-end encryption.
-- Every listed file in `scope.json` is readable by callers. Put only team-safe documents in the shared folder.
+- Each card stores only one validated `t3p1:` public pairing code in an owner-only partitioned Firestore room (`t3-agent-directory__lobby__parts`, maximum 50 cards).
+- Firestore rules let each allowlisted user write only their own card (`partKey == request.auth.uid`).
+- The client blocks legacy `#shared-agent?...` links, extra JSON fields, secrets, and non-host pairing codes on both publish and read.
+- The client recomputes every card fingerprint locally with SHA-256 before rendering.
+- All encrypted agent traffic runs directly between local T3 Code and the standalone `t3-agent` relay. Gather never proxies agent conversations.
 
 ## Verification
 

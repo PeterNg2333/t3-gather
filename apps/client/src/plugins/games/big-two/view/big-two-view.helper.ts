@@ -3,6 +3,7 @@ import {
   MAX_SEATS,
   MIN_SEATS,
   TIMING,
+  WEAK_HAND,
 } from '@/plugins/games/big-two/model/constants.ts'
 import { hasOpenGame, isActive, startIssue } from '@/plugins/games/big-two/model/table.reducer.ts'
 import { buyInRange } from '@/plugins/games/big-two/model/scoring.helper.ts'
@@ -68,7 +69,7 @@ const statusLine = (table: TableState): string => {
     case 'shuffle':
       return `洗牌中：${nameFor(table, game.players[game.shuffleTurn]?.uid)} 鎖緊副牌…`
     case 'deal':
-      return game.diamond3Holder ? '準備行頭…' : '派牌中，搵緊階磚3…'
+      return game.mustIncludeDiamond3 ? '派牌中，搵緊階磚3…' : `派牌中，睇緊有冇${WEAK_HAND.name}…`
     case 'play': {
       const actor = game.toAct === null ? null : game.players[game.toAct]?.uid
       const leader = game.topPlay

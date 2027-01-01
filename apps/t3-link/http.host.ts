@@ -1,7 +1,6 @@
 ﻿import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { APP_ORIGINS, LINK_ADDRESS } from './constants.ts'
 import { errorCode, errorStatus } from './json.helper.ts'
-import type { SharedAgentContract } from './shared-agent/types.ts'
 import type { Generator, Questions, T3Connection } from './types.ts'
 
 type Headers = Record<string, string>
@@ -40,7 +39,6 @@ interface LinkHostOptions {
   connection: Pick<T3Connection, 'sample'> & Partial<T3Connection>
   questions?: Questions | undefined
   generation?: Generator | undefined
-  sharedAgent?: SharedAgentContract | undefined
   address?: { hostname: string; port: number }
   origins?: readonly string[]
 }
@@ -50,7 +48,6 @@ class LinkHttpHost {
   private readonly connection: LinkHostOptions['connection']
   private readonly questions: Questions | undefined
   private readonly generation: Generator | undefined
-  private readonly sharedAgent: SharedAgentContract | undefined
   private readonly host: string
   private readonly allowed: ReadonlySet<string>
 
@@ -58,14 +55,12 @@ class LinkHttpHost {
     connection,
     questions,
     generation,
-    sharedAgent,
     address = LINK_ADDRESS,
     origins = APP_ORIGINS,
   }: LinkHostOptions) {
     this.connection = connection
     this.questions = questions
     this.generation = generation
-    this.sharedAgent = sharedAgent
     this.host = `${address.hostname}:${address.port}`
     this.allowed = new Set(origins)
     this.server = createServer((request, response) => {
@@ -151,24 +146,7 @@ class LinkHttpHost {
       return this.serveQuestion(request, response, url)
     if (url.pathname === '/gen/config' || url.pathname === '/gen/ask')
       return this.serveGeneration(request, response, url)
-    if (url.pathname === '/shared-agent/config' || url.pathname === '/shared-agent/ask')
-      return this.serveSharedAgent(request, response, url)
     return this.serveNavigation(request, response, url)
-  }
-
-  private serveSharedAgent(request: IncomingMessage, response: ServerResponse, url: URL) {
-    return this.serveJsonRoute(request, response, url, {
-      configPath: '/shared-agent/config',
-      config: () =>
-        this.sharedAgent?.available() ?? {
-          enabled: false,
-          providerId: 'gather-codex-isolated',
-          model: 'gpt-6-luna',
-        },
-      handler: this.sharedAgent?.ask.bind(this.sharedAgent),
-      limit: 16000,
-      timeoutMs: 185000,
-    })
   }
 
   private serveQuestion(request: IncomingMessage, response: ServerResponse, url: URL) {

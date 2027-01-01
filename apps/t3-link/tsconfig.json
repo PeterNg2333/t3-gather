@@ -14,5 +14,5 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.ts", "shared-agent/**/*.ts", "tests/**/*.ts", "simulation/**/*.ts"]
+  "include": ["*.ts", "tests/**/*.ts", "simulation/**/*.ts"]
 }
