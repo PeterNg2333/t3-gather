@@ -46,7 +46,6 @@ const FIXTURE_FILES: Record<string, string> = {
   'apps/firestore/firestore.rules.tmpl': 'rules_version = "2"\n',
   'apps/firestore/database.rules.tmpl.json': '{}\n',
   'apps/firestore/build-rules.mjs': 'export {}\n',
-  'apps/gather-agent/src/cli.ts': 'export {}\n',
   'apps/t3-link/schemas/fx.json': '{"type":"object"}\n',
   'apps/t3-link/server.ts': 'export {}\n',
   'docs/guide.md': '# Guide\n',
@@ -79,7 +78,6 @@ const withFixtureRepo = (run: (root: string) => void): void => {
 
 const SUITE_NAMES = [
   'client-fast',
-  'gather-agent-fast',
   't3-link-fast',
   'firestore-fast',
   'scripts-fast',
@@ -132,21 +130,12 @@ test('t3-link schema edit invalidates client-fast through the @repo raw import',
   })
 })
 
-test('t3-link server edit leaves client, gather-agent, firestore and scripts evidence reusable', () => {
+test('t3-link server edit leaves client, firestore and scripts evidence reusable', () => {
   withFixtureRepo((root) => {
     assert.deepEqual(changedSuites(root, { 'apps/t3-link/server.ts': 'export const x = 1\n' }), [
       't3-link-fast',
       'emulator',
     ])
-  })
-})
-
-test('gather-agent edit leaves client, t3-link, firestore and scripts evidence reusable', () => {
-  withFixtureRepo((root) => {
-    assert.deepEqual(
-      changedSuites(root, { 'apps/gather-agent/src/cli.ts': 'export const x = 1\n' }),
-      ['gather-agent-fast', 'emulator'],
-    )
   })
 })
 

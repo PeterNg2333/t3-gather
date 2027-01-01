@@ -1,14 +1,14 @@
 import { Bot, Link } from 'lucide-react'
 import { createElement } from 'react'
 import { defineFeature } from '@/kernel/sdk.ts'
-import { SHARED_AGENT_CONFIG, T3_LINK_CONFIG } from './constants.ts'
-import { T3LinkService } from './t3-link.service.ts'
-import { T3LinkPanel } from './T3LinkPanel.tsx'
-import { QuestionService } from './question.service.ts'
-import { GenerationService } from './generation.service.ts'
-import { SharedAgentService } from './shared-agent.service.ts'
-import { SharedAgentPanel } from './SharedAgentPanel.tsx'
+import { AgentDirectoryPanel } from './AgentDirectoryPanel.tsx'
+import { AgentDirectoryService } from './agent-directory.service.ts'
 import { linkReason } from './activity.helper.ts'
+import { T3_LINK_CONFIG } from './constants.ts'
+import { GenerationService } from './generation.service.ts'
+import { QuestionService } from './question.service.ts'
+import { T3LinkPanel } from './T3LinkPanel.tsx'
+import { T3LinkService } from './t3-link.service.ts'
 
 const t3LinkPlugin = defineFeature({
   kind: 'feature',
@@ -20,7 +20,7 @@ const t3LinkPlugin = defineFeature({
     })
     const questions = new QuestionService(ctx)
     const generation = new GenerationService(ctx)
-    const sharedAgent = new SharedAgentService({ session: ctx.session })
+    const agentDirectory = new AgentDirectoryService({ session: ctx.session })
     const publishStatus = (): void => {
       const reason = linkReason(link.get().status)
       ctx.events.emit('t3:link-status', { ready: reason === 'ok', reason })
@@ -30,19 +30,6 @@ const t3LinkPlugin = defineFeature({
       publishStatus()
       link.refresh()
     })
-    const applyInviteHash = (): void => {
-      if (typeof window === 'undefined') return
-      const hash = window.location.hash
-      const isInvite = hash.startsWith(SHARED_AGENT_CONFIG.hashPrefix)
-      const isAuth = hash.startsWith(SHARED_AGENT_CONFIG.authHashPrefix)
-      if (!isInvite && !isAuth) return
-      if (isInvite) sharedAgent.setInviteInput(hash)
-      if (isAuth) sharedAgent.setBridgeAuthHash(hash)
-      if (ctx.host.getState().sidebar !== T3_LINK_CONFIG.sharedAgentSlotId) {
-        ctx.host.toggleSidebar(T3_LINK_CONFIG.sharedAgentSlotId)
-      }
-    }
-    if (typeof window !== 'undefined') window.addEventListener('hashchange', applyInviteHash)
     ctx.slots.register('sidebar', {
       id: T3_LINK_CONFIG.pluginId,
       order: 30,
@@ -51,20 +38,19 @@ const t3LinkPlugin = defineFeature({
       Component: () => createElement(T3LinkPanel, { link }),
     })
     ctx.slots.register('sidebar', {
-      id: T3_LINK_CONFIG.sharedAgentSlotId,
+      id: T3_LINK_CONFIG.agentDirectorySlotId,
       order: 35,
-      label: 'Shared Agent',
+      label: 'T3 Agents',
       icon: Bot,
-      Component: () => createElement(SharedAgentPanel, { service: sharedAgent, team: ctx.team }),
+      Component: () =>
+        createElement(AgentDirectoryPanel, { service: agentDirectory, team: ctx.team }),
     })
-    applyInviteHash()
     return () => {
-      if (typeof window !== 'undefined') window.removeEventListener('hashchange', applyInviteHash)
       stopStatus()
       stopRequest()
       questions.dispose()
       generation.dispose()
-      sharedAgent.dispose()
+      agentDirectory.dispose()
       link.dispose()
     }
   },

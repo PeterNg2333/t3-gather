@@ -593,6 +593,84 @@ describe('partitioned Farm saves', () => {
   })
 })
 
+describe('t3-agent-directory Zero-Trust rules', () => {
+  const validCode = `t3p1:${'A'.repeat(120)}`
+  const dirBoardRef = (client, docId = 't3-agent-directory__lobby__parts') =>
+    doc(client.firestore, 'gameRooms', docId)
+  const dirPartRef = (client, uid) =>
+    doc(client.firestore, 'gameRooms', 't3-agent-directory__lobby__parts', 'parts', uid)
+  const dirBoard = (client, changes = {}) =>
+    room(client, 'lobby', {
+      gameId: 't3-agent-directory',
+      syncVersion: 1,
+      maxParts: 50,
+      partWriters: 'owner-only',
+      partKeys: [client.uid],
+      state: {},
+      ...changes,
+    })
+  const dirPart = (client, uid, changes = {}) => ({
+    ...part(client, 'lobby', uid),
+    gameId: 't3-agent-directory',
+    state: { active: true, pairingCode: validCode, updatedAt: 1_750_000_000_000 },
+    ...changes,
+  })
+
+  it('blocks board squatting, cross-UID writes, legacy links, and payload bloat while allowing owner cards', async () => {
+    await denied(
+      setDoc(
+        dirBoardRef(clients.bob, 't3-agent-directory__lobby'),
+        room(clients.bob, 'lobby', { gameId: 't3-agent-directory', state: {} }),
+      ),
+    )
+    await denied(
+      setDoc(dirBoardRef(clients.bob), dirBoard(clients.bob, { partWriters: 'any-member' })),
+    )
+    await denied(setDoc(dirBoardRef(clients.bob), dirBoard(clients.bob, { maxParts: 1 })))
+
+    const batch = writeBatch(clients.alice.firestore)
+    batch.set(dirBoardRef(clients.alice), dirBoard(clients.alice))
+    batch.set(
+      dirPartRef(clients.alice, clients.alice.uid),
+      dirPart(clients.alice, clients.alice.uid),
+    )
+    await batch.commit()
+
+    await denied(
+      setDoc(
+        dirPartRef(clients.bob, clients.alice.uid),
+        dirPart(clients.bob, clients.alice.uid, { revision: 2 }),
+      ),
+    )
+
+    for (const badState of [
+      { active: true, pairingCode: '#shared-agent?secret=leak', updatedAt: 2 },
+      { active: true, pairingCode: `t3p1:${'A'.repeat(2060)}`, updatedAt: 2 },
+      { active: true, pairingCode: validCode, updatedAt: 2, token: 'secret' },
+      { active: false, pairingCode: validCode, updatedAt: 2 },
+    ]) {
+      await denied(
+        setDoc(
+          dirPartRef(clients.alice, clients.alice.uid),
+          dirPart(clients.alice, clients.alice.uid, { revision: 2, state: badState }),
+        ),
+      )
+    }
+
+    await setDoc(
+      dirPartRef(clients.alice, clients.alice.uid),
+      dirPart(clients.alice, clients.alice.uid, {
+        revision: 2,
+        state: { active: false, pairingCode: '', updatedAt: 1_750_000_001_000 },
+      }),
+    )
+    assert.equal(
+      (await getDoc(dirPartRef(clients.bob, clients.alice.uid))).data().state.active,
+      false,
+    )
+  })
+})
+
 describe('presence and projectile payload boundaries', () => {
   it('shares stationary character actions and rejects actions while moving', async () => {
     const target = ref(clients.alice.database, `pos/${clients.alice.uid}`)

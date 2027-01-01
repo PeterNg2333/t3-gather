@@ -6,8 +6,6 @@ import { GenerationService, generationConfig } from './generation.service.ts'
 import { createLinkServer } from './http.host.ts'
 import { loadPieceGuide } from './piece-guide.helper.ts'
 import { createQuestionService, questionConfig } from './qa.service.ts'
-import { SharedAgentService, sharedAgentConfig } from './shared-agent/shared-agent.service.ts'
-import { HeadlessRelayHost } from './shared-agent/relay.host.ts'
 import { createT3Connection } from './t3.connection.ts'
 
 const endpoint = readMcpEndpoint(process.env.GATHER_T3_MCP_URL)
@@ -21,24 +19,15 @@ const generation = new GenerationService(generationConfig(), {
     skill: fileURLToPath(new URL('./schemas/skill-spec.v1.json', import.meta.url)),
   },
 })
-const sharedConfig = sharedAgentConfig()
-const sharedAgent = new SharedAgentService(sharedConfig)
-const relayHost = new HeadlessRelayHost({
-  stateDirectory: sharedConfig.stateDirectory,
-  sharedAgent,
-  onStatus: (message) => console.log(message),
-})
 const server = createLinkServer({
   connection,
   questions: createQuestionService(questionConfig()),
   generation,
-  sharedAgent,
 })
 server.listen(LINK_ADDRESS.port, LINK_ADDRESS.hostname, () => {
   console.log(
     `T3 Gather activity helper listening at ${baseUrl}. Connect from Gather to approve access.`,
   )
-  void relayHost.start()
 })
 server.on('error', (error: NodeJS.ErrnoException) => {
   console.error(
@@ -49,9 +38,7 @@ server.on('error', (error: NodeJS.ErrnoException) => {
   process.exitCode = 1
 })
 const close = () => {
-  relayHost.stop()
   server.close()
-  sharedAgent.close()
   void connection.dispose()
 }
 process.on('SIGINT', close)
