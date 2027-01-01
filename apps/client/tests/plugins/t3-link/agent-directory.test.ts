@@ -239,6 +239,9 @@ describe('t3p1 public agent card parsing & zero-trust validation', () => {
     await expect(
       parseHostPairingCode(encodePairingCode(makeHostPayload({ v: 2 }))),
     ).rejects.toThrow(/version/i)
+    await expect(
+      parseHostPairingCode(encodePairingCode(makeHostPayload({ name: 'Bad\nPrompt Injection' }))),
+    ).rejects.toThrow(/display name/i)
   })
 })
 

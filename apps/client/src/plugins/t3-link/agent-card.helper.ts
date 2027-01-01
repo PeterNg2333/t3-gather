@@ -6,6 +6,14 @@ import {
 } from './constants.ts'
 import type { AgentCapability, ParsedHostPairingCode } from './types.ts'
 
+const hasControlChar = (value: string): boolean => {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index)
+    if (code < 32 || code === 127) return true
+  }
+  return false
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -148,6 +156,7 @@ const validateHostFields = (payload: Record<string, unknown>) => {
     typeof payload.name !== 'string' ||
     payload.name.trim().length === 0 ||
     payload.name.length > AGENT_DIRECTORY_CONFIG.maxNameLength ||
+    hasControlChar(payload.name) ||
     AGENT_DIRECTORY_PATTERNS.forbiddenSecret.test(payload.name)
   ) {
     throw new Error('Pairing code has an invalid display name.')

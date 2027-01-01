@@ -29,7 +29,9 @@ const AgentCardItem = ({
             {card.displayName}
             {isMine && <span className="ml-1.5 text-[10px] opacity-70">(You)</span>}
           </div>
-          {ownerLabel && <div className="truncate text-[11px] opacity-65">{ownerLabel}</div>}
+          <div className="truncate text-[11px] opacity-65">
+            Published by {ownerLabel ?? card.ownerUid}
+          </div>
         </div>
         <code className="shrink-0 rounded bg-black/30 px-1.5 py-0.5 text-[11px]">
           {card.shortFingerprint}
