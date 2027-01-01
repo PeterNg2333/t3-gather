@@ -1,4 +1,4 @@
-import { DIAMOND3, RANK_LABELS } from '@/plugins/games/big-two/model/cards.catalog.ts'
+import { RANK_LABELS } from '@/plugins/games/big-two/model/cards.catalog.ts'
 import {
   DECK_SIZE,
   DEFAULT_OPTIONS,
@@ -13,7 +13,6 @@ import {
 } from '@/plugins/games/big-two/model/deck-lock.helper.ts'
 import {
   applyAutoMove,
-  declareDiamond3,
   passTurn,
   pendingStep,
   playCards,
@@ -26,6 +25,7 @@ import {
 } from '@/plugins/games/big-two/model/game.reducer.ts'
 import { openTable, sitDown, type Actor } from '@/plugins/games/big-two/model/table.reducer.ts'
 import type { BigTwoOptions, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
+import { checkHand } from '@/plugins/games/big-two/model/weak-hand.reducer.ts'
 
 const RANKS = {
   '3': 0,
@@ -212,14 +212,8 @@ const runCrypto = (start: TableState, ring: KeyRing, random: RandomBytes, now = 
       table = shuffleDeck(table, who, key, createPermutation(DECK_SIZE, random))
     } else if (step === 'unlock') {
       table = unlockCards(table, who, key)
-    } else if (step === 'declare') {
-      const hand = readHand(table, nextPlayer.uid, key)
-      if (!hand) throw new Error('Could not read hand in fixture.')
-      table = declareDiamond3(
-        table,
-        who,
-        hand.some((entry) => entry.card === DIAMOND3),
-      )
+    } else if (step === 'check') {
+      table = checkHand(table, who, key)
     } else if (step === 'reveal') {
       table = revealKey(table, who, key)
     }

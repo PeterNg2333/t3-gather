@@ -64,6 +64,27 @@ const driveUntilResults = async (pages: Page[]) => {
   throw new Error('The Big Two game did not finish in time.')
 }
 
+const SHUFFLE_DRAWS = 51
+
+const dealWeakHands = (page: Page) =>
+  page.evaluate((draws: number) => {
+    const random = crypto.getRandomValues.bind(crypto)
+    let left = draws
+    Object.defineProperty(crypto, 'getRandomValues', {
+      configurable: true,
+      value: (bytes: Uint8Array<ArrayBuffer>) => {
+        if (left > 0 && bytes.length === 4) {
+          left -= 1
+          return bytes.fill(0)
+        }
+        return random(bytes)
+      },
+    })
+  }, SHUFFLE_DRAWS)
+
+const dealRandomHands = (page: Page) =>
+  page.evaluate(() => Reflect.deleteProperty(crypto, 'getRandomValues'))
+
 const expectNoHorizontalScroll = async (page: Page) => {
   const content = page.locator('.big-two')
   for (const viewport of [
@@ -158,8 +179,18 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
     expect((await legacyFarm.read()).coins).toBe(948)
     expect((await maxedFarm.read()).coins).toBe(948)
 
+    const dealers = [page, bobPage, legacyPage, maxedPage]
+    await Promise.all(dealers.map(dealWeakHands))
     await host.getByRole('button', { name: '開局', exact: true }).click()
-    for (const player of [page, bobPage, legacyPage, maxedPage]) {
+    await Promise.all(
+      dealers.map((player) =>
+        expect(
+          gameRegion(player).getByRole('status').filter({ hasText: '重新派牌！' }),
+        ).toContainText('雙公無煙Dee', { timeout: 45_000 }),
+      ),
+    )
+    await Promise.all(dealers.map(dealRandomHands))
+    for (const player of dealers) {
       await expect(gameRegion(player).getByRole('region', { name: '你手上嘅牌' })).toBeVisible({
         timeout: 45_000,
       })
@@ -168,6 +199,7 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
       gameRegion(bobPage).getByRole('region', { name: '你手上嘅牌' }).getByRole('img'),
     ).toHaveCount(13)
     await expect(seatOf(gameRegion(bobPage), 'Alice').getByRole('img')).toHaveCount(0)
+    await expect(seatOf(host, 'Bob')).toContainText('52 金幣')
 
     await legacyPage.close()
     await expect(host.getByRole('alert', { name: '牌局暫停' })).toBeVisible({

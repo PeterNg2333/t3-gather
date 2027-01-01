@@ -38,7 +38,7 @@ const deal = (seats: Record<string, number>, seed: number) => {
   const ring = new KeyRing(random)
   const table = dealGame(seatAt(seats), ring, random)
   const hands: Record<string, OwnCard[]> = Object.fromEntries(
-    Object.keys(seats).map((uid) => [uid, readHand(table, uid, ring.key(uid, 1)) ?? []]),
+    Object.keys(seats).map((uid) => [uid, readHand(table, uid, ring.key(uid, table.gameNo)) ?? []]),
   )
   return { table, ring, hands }
 }
@@ -88,7 +88,7 @@ const playOut = (start: TableState, hands: Record<string, OwnCard[]>) => {
 
 const revealAll = (start: TableState, ring: KeyRing, uids: readonly string[]) =>
   uids.reduce(
-    (table, uid, index) => revealKey(table, actor(uid, 9_000 + index), ring.key(uid, 1)),
+    (table, uid, index) => revealKey(table, actor(uid, 9_000 + index), ring.key(uid, table.gameNo)),
     start,
   )
 

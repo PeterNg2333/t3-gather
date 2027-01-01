@@ -1,4 +1,4 @@
-import { MAX_SEATS, MIN_SEATS, POINT_LIMITS, TIMING } from './constants.ts'
+import { MAX_SEATS, MIN_SEATS, POINT_LIMITS, TIMING, WEAK_HAND } from './constants.ts'
 import { coverPoints, multiplierFor } from './scoring.helper.ts'
 import type { BigTwoOptions } from './table.dto.ts'
 
@@ -140,6 +140,7 @@ const buildRulesSections = (
       title: '點樣玩',
       lines: [
         `${MIN_SEATS} 至 ${MAX_SEATS} 個人玩，每人 13 張牌。邊個最快出晒手上啲牌就贏。`,
+        `${WEAK_HAND.name}：派完牌，如果有人冇 A（煙）、冇 2（Dee），而且 J、Q、K（公）加埋得 ${WEAK_HAND.maxFaces} 隻或者以下，就會自動攤牌，重新派過，唔使俾錢。就算有四條或者同花順都要重派，最多連續重派 ${WEAK_HAND.maxRedeals} 次。`,
         '唔夠四個人嘅話，派剩嘅牌會蓋住唔用。如果冇人攞到階磚3（♦3），就由上局贏家或者 1 號位玩家行頭，第一手出乜都得。',
         '輪到你，就要出同樣張數（1、2、3 或 5 張）而且更大嘅牌，或者叫 Pass。',
         '其他玩家全部連續 Pass，呢輪就完。最後出牌嗰家話事，出乜牌型都得。話事嗰陣唔可以 Pass。',
