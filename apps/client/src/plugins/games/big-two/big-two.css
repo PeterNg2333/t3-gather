@@ -737,6 +737,81 @@
     0 0 10px rgb(0 0 0 / 0.5);
 }
 
+.big-two-last-card-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.big-two-last-card {
+  --b2-card-lg: clamp(44px, min(9cqi, 13cqb), 104px);
+
+  position: relative;
+  top: 12px;
+  display: grid;
+  justify-items: center;
+  max-width: 100%;
+}
+
+.big-two-last-card-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--b2-card-lg) * 4.6);
+  aspect-ratio: 1;
+  margin: calc(var(--b2-card-lg) * -2.3) 0 0 calc(var(--b2-card-lg) * -2.3);
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 224 138 / 0.55) 0 9deg, transparent 9deg 22.5deg);
+  mask-image: radial-gradient(closest-side, #000 25%, transparent 100%);
+}
+
+.big-two-last-card-flip {
+  position: relative;
+  grid-area: 1 / 1;
+  rotate: -7deg;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55)) drop-shadow(0 0 10px rgb(233 196 106 / 0.8));
+}
+
+.big-two-last-card-name {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: start;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: calc(var(--b2-card-lg) * 0.22);
+  padding: 0.1em 0.9em;
+  overflow: hidden;
+  border: 2px solid var(--b2-gold);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.78);
+  color: var(--b2-ink);
+  font-size: clamp(0.8125rem, 2cqi, 1.15rem);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.big-two-last-card-text {
+  position: relative;
+  margin-top: calc(var(--b2-card-lg) * -0.5);
+  padding: 0.15em 1.3em;
+  background: linear-gradient(#d61f3a, #7f1020);
+  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  color: #ffe08a;
+  font-size: clamp(1.3rem, 5.4cqi, 2.8rem);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 #5c0a14,
+    0 0 10px rgb(0 0 0 / 0.5);
+}
+
 .big-two-redeal-layer {
   position: absolute;
   inset: 0;
@@ -827,7 +902,6 @@
   text-shadow: 0 1px 3px #000;
   overflow-wrap: anywhere;
 }
-
 .big-two-center .big-two-panel {
   width: min(100%, 30rem);
 }
@@ -1140,6 +1214,28 @@
     animation: big-two-nudge 0.9s ease-in-out infinite alternate;
   }
 
+  .big-two-last-card {
+    animation: big-two-last-card-out 2.4s ease-in both;
+  }
+
+  .big-two-last-card-rays {
+    animation: big-two-last-card-rays 2.4s linear both;
+  }
+
+  .big-two-last-card-flip {
+    animation: big-two-last-card-flip 0.65s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+
+  .big-two-last-card-name {
+    animation: big-two-last-card-name 0.3s ease-out 0.35s both;
+  }
+
+  .big-two-last-card-text {
+    animation:
+      big-two-last-card-slam 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) 0.45s both,
+      big-two-last-card-throb 0.4s ease-in-out 0.9s 2 alternate;
+  }
+
   .big-two-redeal {
     animation: big-two-redeal-plate 5s ease-in-out both;
   }
@@ -1213,6 +1309,71 @@
   }
 }
 
+@keyframes big-two-last-card-out {
+  0%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.94);
+  }
+}
+
+@keyframes big-two-last-card-rays {
+  0% {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.2);
+  }
+
+  25% {
+    opacity: 1;
+    transform: rotate(16deg) scale(1);
+  }
+
+  100% {
+    opacity: 0.7;
+    transform: rotate(64deg) scale(1.05);
+  }
+}
+
+@keyframes big-two-last-card-flip {
+  0% {
+    opacity: 0;
+    transform: perspective(600px) translateY(-90px) rotateY(540deg) scale(0.4);
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: perspective(600px) translateY(0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes big-two-last-card-name {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes big-two-last-card-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-6deg);
+  }
+}
+
+@keyframes big-two-last-card-throb {
+  to {
+    transform: scale(1.09);
+  }
+}
+
 @keyframes big-two-redeal-plate {
   0%,
   100% {
@@ -1270,7 +1431,6 @@
     transform: translateY(10px);
   }
 }
-
 @keyframes big-two-nudge {
   from {
     scale: 1;
@@ -1376,5 +1536,9 @@
 
   .big-two-center {
     min-height: 80px;
+  }
+
+  .big-two-last-card {
+    top: 0;
   }
 }

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { cardName } from '@/plugins/games/big-two/model/cards.catalog.ts'
-import { TIMING } from '@/plugins/games/big-two/model/constants.ts'
+import { POPUP_MS } from '@/plugins/games/big-two/model/constants.ts'
 import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import { isFace } from '@/plugins/games/big-two/model/weak-hand.reducer.ts'
 import { nameFor } from './big-two-view.helper.ts'
@@ -9,7 +9,7 @@ import { PlayingCard } from './PlayingCard.tsx'
 import { faceText, shownWeakHand } from './weak-hand.helper.ts'
 
 const WeakHandBurst = ({ name, cards }: { name: string; cards: readonly number[] }) => {
-  const visible = useTimedFlag(true, TIMING.redealMs)
+  const visible = useTimedFlag(true, POPUP_MS.redeal)
   if (!visible) return null
   return (
     <div className="big-two-redeal">

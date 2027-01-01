@@ -14,9 +14,9 @@ const TIMING = {
   graceMs: 10_000,
   reconnectMs: 120_000,
   resultsMs: 6_000,
-  redealMs: 5_000,
   pollMs: 1_000,
 } as const
+const POPUP_MS = { combo: 1_400, lastCard: 2_400, redeal: 5_000 } as const
 const WEAK_HAND = {
   name: '雙公無煙Dee',
   bannedRanks: ['A', '2'],
@@ -67,6 +67,7 @@ export {
   MIN_SEATS,
   POINT_LIMITS,
   POINT_PRESETS,
+  POPUP_MS,
   ROOM_DOC,
   SAFE_PRIME_HEX,
   TABLE_IDS,

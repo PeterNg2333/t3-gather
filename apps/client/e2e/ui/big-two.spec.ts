@@ -221,7 +221,23 @@ test('four teammates play a secret-card game, pause on a drop, resume, and colle
 
     await expectNoHorizontalScroll(bobPage)
 
-    await driveUntilResults([page, bobPage, legacyBack, maxedPage])
+    const players = [page, bobPage, legacyBack, maxedPage]
+    const seen = players.map(() => false)
+    const lastCardWatchers = players.map((player, index) =>
+      gameRegion(player)
+        .getByRole('status')
+        .filter({ hasText: 'Last Card!' })
+        .waitFor({ state: 'visible', timeout: 125_000 })
+        .then(
+          () => {
+            seen[index] = true
+          },
+          () => undefined,
+        ),
+    )
+    await driveUntilResults(players)
+    await Promise.race([Promise.all(lastCardWatchers), page.waitForTimeout(3_000)])
+    expect(seen).toEqual([true, true, true, true])
     const results = host.getByRole('region', { name: '結算' })
     await expect(results).toContainText('贏')
     await host.getByRole('button', { name: '散枱', exact: true }).click()
