@@ -1,10 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { AuthAdapter } from '@/kernel/firebase/auth.adapter.ts'
-import {
-  FIREBASE_EMULATOR,
-  FIRESTORE_ERRORS,
-  SESSION_DEFAULTS,
-} from '@/kernel/firebase/constants.ts'
+import { FIRESTORE_ERRORS, SESSION_DEFAULTS } from '@/kernel/firebase/constants.ts'
 import type { DataServices } from '@/kernel/firebase/data.layer.ts'
 import type { FirebaseClient } from '@/kernel/firebase/firebase.client.ts'
 import type { TabActivity } from '@/kernel/firebase/types.ts'
@@ -118,7 +114,6 @@ class SessionService implements Readable<SessionPort | null> {
           me,
           needsSetup,
           completeSetup,
-          readBridgeAuth: () => this.readBridgeAuth(me.displayName),
           data: services.data,
           presence: services.presence,
           personalAppearance: services.personalAppearance,
@@ -163,28 +158,6 @@ class SessionService implements Readable<SessionPort | null> {
       const code = (error as { code?: unknown } | null)?.code
       const message = error instanceof Error ? error.message : String(error)
       auth.setAccess(code === FIRESTORE_ERRORS.permissionDenied ? 'denied' : 'pending', message)
-    }
-  }
-
-  private readBridgeAuth(displayName: string) {
-    const { client } = this.options
-    const current = client.auth.currentUser
-    if (!current?.refreshToken) return null
-    const isEmulator = client.config.kind === 'emulator'
-    const databaseUrl = isEmulator
-      ? `http://${FIREBASE_EMULATOR.host}:${FIREBASE_EMULATOR.ports.database}?ns=${client.config.options.projectId}-default-rtdb`
-      : client.config.options.databaseURL
-    const authEmulatorOrigin = isEmulator
-      ? `http://${FIREBASE_EMULATOR.host}:${FIREBASE_EMULATOR.ports.auth}`
-      : undefined
-    return {
-      uid: current.uid,
-      email: current.email ?? '',
-      displayName,
-      refreshToken: current.refreshToken,
-      apiKey: client.config.options.apiKey,
-      databaseUrl,
-      ...(authEmulatorOrigin ? { authEmulatorOrigin } : {}),
     }
   }
 
