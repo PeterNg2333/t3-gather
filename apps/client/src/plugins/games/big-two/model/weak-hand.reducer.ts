@@ -18,8 +18,9 @@ const isWeakHand = (cards: readonly number[]): boolean =>
 const redeal = (table: TableState, actor: Actor, hand: readonly number[]): TableState => {
   const cards = [...hand].sort((left, right) => cardValue(left) - cardValue(right))
   const no = table.gameNo + 1
+  const redeals = (table.game?.redeals ?? 0) + 1
   const name = table.seats.find((seat) => seat?.uid === actor.uid)?.name ?? '有位玩家'
-  const game = { ...newGame(table, no, actor.now), redealOf: { uid: actor.uid, cards } }
+  const game = { ...newGame(table, no, actor.now), redealOf: { uid: actor.uid, cards }, redeals }
   return withLog(
     { ...table, gameNo: no, game, updatedAt: actor.now },
     `第 ${table.gameNo} 局：${name} ${WEAK_HAND.name}（${cards.map(cardLabel).join(' ')}），重新派牌做第 ${no} 局。`,
@@ -30,7 +31,8 @@ const checkHand = (table: TableState, actor: Actor, key: bigint): TableState => 
   if (pendingStep(table, actor.uid) !== 'check') throw new StaleActionError()
   const hand = readHand(table, actor.uid, key)?.map((entry) => entry.card)
   if (!hand) throw new Error('呢部機解唔到你啲牌。')
-  if (isWeakHand(hand)) return redeal(table, actor, hand)
+  const redeals = table.game?.redeals ?? 0
+  if (isWeakHand(hand) && redeals < WEAK_HAND.maxRedeals) return redeal(table, actor, hand)
   if (table.game?.mustIncludeDiamond3) {
     return declareDiamond3(table, actor, hand.includes(DIAMOND3))
   }

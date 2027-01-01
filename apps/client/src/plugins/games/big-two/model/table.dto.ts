@@ -128,6 +128,7 @@ const game = z.object({
   diamond3Holder: z.nullable(uid),
   handCheck: z.optional(handCheck),
   redealOf: z.optional(shownHand),
+  redeals: z.optional(points),
   toAct: z.nullable(z.int().check(z.gte(0), z.lt(MAX_SEATS))),
   leader: z.int().check(z.gte(-1), z.lt(MAX_SEATS)),
   topPlay: z.nullable(topPlay),

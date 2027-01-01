@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { DECK_SIZE, HAND_SIZE, TIMING } from '@/plugins/games/big-two/model/constants.ts'
+import { DECK_SIZE, HAND_SIZE, TIMING, WEAK_HAND } from '@/plugins/games/big-two/model/constants.ts'
 import {
   expireCrypto,
   locksDone,
@@ -145,6 +145,7 @@ describe('automatic weak hand redeal', { timeout: 30_000 }, () => {
     expect(game.no).toBe(2)
     expect(game.phase).toBe('shuffle')
     expect(game.redealOf).toEqual({ uid: 'b', cards: [...WEAK].sort((x, y) => x - y) })
+    expect(game.redeals).toBe(1)
     expect(game.plays).toEqual([])
     expect(game.diamond3Declared).toEqual({})
     expect(game.deck.every((card) => card.locks.length === 0)).toBe(true)
@@ -218,6 +219,26 @@ describe('automatic weak hand redeal', { timeout: 30_000 }, () => {
     expect(() => checkHand(table, actor('spectator'), ring.key('b', 1))).toThrow(StaleActionError)
   })
 
+  it('stops redealing after the consecutive redeal cap and lets play start', () => {
+    const { table, ring } = dealt(FOUR, [STRONG[0], WEAK])
+    const capped: TableState = {
+      ...table,
+      game: { ...gameOf(table), redeals: WEAK_HAND.maxRedeals },
+    }
+    const afterAll = FOUR.reduce((state, uid) => check(state, ring, uid), capped)
+    expect(afterAll.gameNo).toBe(table.gameNo)
+    expect(gameOf(afterAll).phase).toBe('play')
+    const later = dealt(FOUR, [STRONG[0], WEAK], 'a')
+    const laterCapped: TableState = {
+      ...later.table,
+      game: { ...gameOf(later.table), redeals: WEAK_HAND.maxRedeals },
+    }
+    const laterPlay = FOUR.reduce((state, uid) => check(state, later.ring, uid), laterCapped)
+    expect(laterPlay.gameNo).toBe(later.table.gameNo)
+    expect(gameOf(laterPlay).phase).toBe('play')
+    expect(gameOf(laterPlay).toAct).toBe(0)
+  })
+
   it('voids the game without moving coins when a player never checks the hand', () => {
     const { table } = dealt(FOUR, DRAGONS, 'a')
     const deadline = gameOf(table).deadline
@@ -234,6 +255,7 @@ describe('a table with a player on the version without hand checks', { timeout: 
     const game = { ...gameOf(table) }
     delete game.handCheck
     delete game.redealOf
+    delete game.redeals
     return { ...table, game }
   }
 

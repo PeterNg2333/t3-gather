@@ -22,6 +22,7 @@ const WEAK_HAND = {
   bannedRanks: ['A', '2'],
   faceRanks: ['J', 'Q', 'K'],
   maxFaces: 2,
+  maxRedeals: 5,
 } as const
 const TEXT_LIMITS = { tableName: 40, playerName: 40, log: 20, history: 20, plays: 240 } as const
 const FARM_ROOM = { gameId: 'qq-farm', roomId: 'team-farm' } as const

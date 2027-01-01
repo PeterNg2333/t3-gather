@@ -45,7 +45,7 @@ const WeakHandPop = ({ table, uid }: { table: TableState; uid: string }) => {
     <div className="big-two-redeal-layer" role="status">
       {shown && (
         <WeakHandBurst
-          key={table.gameNo}
+          key={table.game?.no}
           name={shown.uid === uid ? '你' : nameFor(table, shown.uid)}
           cards={shown.cards}
         />

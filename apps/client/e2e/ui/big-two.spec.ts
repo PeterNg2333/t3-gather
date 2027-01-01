@@ -64,15 +64,23 @@ const driveUntilResults = async (pages: Page[]) => {
   throw new Error('The Big Two game did not finish in time.')
 }
 
+const SHUFFLE_DRAWS = 51
+
 const dealWeakHands = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate((draws: number) => {
     const random = crypto.getRandomValues.bind(crypto)
+    let left = draws
     Object.defineProperty(crypto, 'getRandomValues', {
       configurable: true,
-      value: (bytes: Uint8Array<ArrayBuffer>) =>
-        bytes.length === 4 ? bytes.fill(0) : random(bytes),
+      value: (bytes: Uint8Array<ArrayBuffer>) => {
+        if (left > 0 && bytes.length === 4) {
+          left -= 1
+          return bytes.fill(0)
+        }
+        return random(bytes)
+      },
     })
-  })
+  }, SHUFFLE_DRAWS)
 
 const dealRandomHands = (page: Page) =>
   page.evaluate(() => Reflect.deleteProperty(crypto, 'getRandomValues'))
