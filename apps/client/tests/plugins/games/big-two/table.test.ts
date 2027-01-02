@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_OPTIONS, MAX_SEATS } from '@/plugins/games/big-two/model/constants.ts'
+import {
+  DEFAULT_OPTIONS,
+  MAX_SEATS,
+  POINT_PRESETS,
+} from '@/plugins/games/big-two/model/constants.ts'
 import { pauseGame } from '@/plugins/games/big-two/model/pause.reducer.ts'
 import {
   collectUnclaimed,
@@ -21,11 +25,12 @@ const open = (pointValue = 10, uid = 'a', now = 1_000) =>
 
 describe('big two room rules', () => {
   it('validates the point value on open and locks v1 options', () => {
-    for (const value of [0, 1_001, 10.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const value of [0, -1, 10_001, 10.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() => open(value)).toThrow(/每分金幣/)
     }
     expect(open(1).pointValue).toBe(1)
-    expect(open(1_000).pointValue).toBe(1_000)
+    for (const value of POINT_PRESETS) expect(open(value).pointValue).toBe(value)
+    expect(open(10_000).pointValue).toBe(10_000)
     const table = open(10)
     expect(table.name).toBe('Lunch')
     expect(table.options).toEqual(DEFAULT_OPTIONS)

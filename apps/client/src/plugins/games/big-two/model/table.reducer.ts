@@ -1,3 +1,4 @@
+import { formatCoins } from './coins.helper.ts'
 import {
   DEFAULT_OPTIONS,
   MAX_SEATS,
@@ -74,7 +75,9 @@ const openTable = (
     throw new Error('有人搶先開咗呢張枱，揀過第二張啦。')
   }
   if (!validPointValue(options.pointValue)) {
-    throw new Error(`每分金幣要喺 ${POINT_LIMITS.min} 至 ${POINT_LIMITS.max} 之間。`)
+    throw new Error(
+      `每分金幣要喺 ${formatCoins(POINT_LIMITS.min)} 至 ${formatCoins(POINT_LIMITS.max)} 之間。`,
+    )
   }
   return {
     version: 1,
@@ -104,7 +107,7 @@ const sitDown = (
   if (hasOpenGame(table)) throw new Error('呢局玩緊，等完咗先坐低。')
   const { min, max } = buyInRange(table.pointValue, table.options)
   if (!Number.isInteger(options.buyIn) || options.buyIn < min || options.buyIn > max) {
-    throw new Error(`買入要 ${min} 至 ${max} 金幣。`)
+    throw new Error(`買入要 ${formatCoins(min)} 至 ${formatCoins(max)} 金幣。`)
   }
   if (table.seats.some((seat) => seat?.uid === actor.uid)) {
     throw new Error('你已經坐咗喺呢張枱。')
@@ -120,7 +123,7 @@ const sitDown = (
   const seats = table.seats.map((current, index) => (index === options.seat ? seat : current))
   return withLog(
     { ...table, seats, lastWinner: null, updatedAt: actor.now },
-    `${seat.name} 帶咗 ${seat.stack} 金幣坐低。`,
+    `${seat.name} 帶咗 ${formatCoins(seat.stack)} 金幣坐低。`,
   )
 }
 
@@ -137,13 +140,13 @@ const topUp = (table: TableState | null, options: { amount: number }, actor: Act
     throw new Error('加錢要係正整數。')
   }
   if (seat.stack + options.amount > max) {
-    throw new Error(`枱面錢唔可以多過 ${max} 金幣。`)
+    throw new Error(`枱面錢唔可以多過 ${formatCoins(max)} 金幣。`)
   }
   const nextSeat = { ...seat, stack: seat.stack + options.amount }
   const seats = table.seats.map((current, at) => (at === index ? nextSeat : current))
   return withLog(
     { ...table, seats, updatedAt: actor.now },
-    `${seat.name} 加咗 ${options.amount} 金幣。`,
+    `${seat.name} 加咗 ${formatCoins(options.amount)} 金幣。`,
   )
 }
 
@@ -181,7 +184,7 @@ const leaveTable = (table: TableState | null, actor: Actor) => {
   return {
     table: withLog(
       empty ? { ...next, log: [], history: [] } : next,
-      `${seat.name} 帶住 ${seat.stack} 金幣落枱。`,
+      `${seat.name} 帶住 ${formatCoins(seat.stack)} 金幣落枱。`,
     ),
     cashOut: seat.stack,
   }
@@ -230,7 +233,7 @@ const startIssue = (table: TableState, now: number): string | null => {
   }
   const min = coverCoins(table.pointValue, table.options)
   const short = table.seats.find((seat) => seat && seat.stack < min)
-  if (short) return `${short.name} 最少要有 ${min} 金幣，請加錢或者落枱。`
+  if (short) return `${short.name} 最少要有 ${formatCoins(min)} 金幣，請加錢或者落枱。`
   if (hasOpenGame(table)) return '已經開緊局。'
   const game = table.game
   if (game?.phase === 'done' && now < (game.endedAt ?? 0) + TIMING.resultsMs) {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import {
   DEFAULT_OPTIONS,
   DEFAULT_POINT_VALUE,
@@ -25,7 +26,7 @@ interface LobbyProps {
 const coinStatusLabel = (coins: number | null | undefined) => {
   if (coins === undefined) return '農場金幣：…'
   if (coins === null) return '未有農場'
-  return `農場金幣：${coins} 🪙`
+  return `農場金幣：${formatCoins(coins)} 🪙`
 }
 
 const Lobby = ({

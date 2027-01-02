@@ -1,3 +1,4 @@
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import type { Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import type { TableView } from '@/plugins/games/big-two/session/table-session.service.ts'
 import { CenterPile } from './CenterPile.tsx'
@@ -52,7 +53,7 @@ const IdleCenter = ({ table }: { table: TableState }) =>
     <div className="big-two-idle">
       <p className="big-two-idle-name">{table.name}</p>
       <p className="big-two-hint">
-        每分 {table.pointValue} 金幣 · {statusLine(table)}
+        每分 {formatCoins(table.pointValue)} 金幣 · {statusLine(table)}
       </p>
     </div>
   )

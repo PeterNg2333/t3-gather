@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import {
   DEFAULT_OPTIONS,
   DEFAULT_POINT_VALUE,
@@ -41,7 +42,7 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
               aria-pressed={pointValue === preset}
               onClick={() => setPointValue(preset)}
             >
-              {preset}
+              {formatCoins(preset)}
             </button>
           ))}
         </div>
@@ -57,12 +58,12 @@ const OpenRoomForm = ({ defaultName, coins, busy, onOpen, onCancel }: OpenRoomFo
         </label>
         {range && (
           <p className="big-two-hint">
-            開咗枱之後唔可以改底分。買入：{range.min}–{range.max} 金幣。
+            開咗枱之後唔可以改底分。買入：{formatCoins(range.min)}–{formatCoins(range.max)} 金幣。
           </p>
         )}
         {!valid && (
           <p className="big-two-error" role="alert">
-            請輸入 {POINT_LIMITS.min} 至 {POINT_LIMITS.max} 嘅整數。
+            請輸入 {formatCoins(POINT_LIMITS.min)} 至 {formatCoins(POINT_LIMITS.max)} 嘅整數。
           </p>
         )}
       </fieldset>

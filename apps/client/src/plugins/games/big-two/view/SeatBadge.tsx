@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import { comboName, classify } from '@/plugins/games/big-two/model/combo.helper.ts'
 import type { Game, GameResult, Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import { initialOf } from './big-two-view.helper.ts'
@@ -98,8 +99,8 @@ const EmptySeat = ({
 
 const SeatResult = ({ result }: { result: GameResult }) => (
   <span className={result.coins > 0 ? 'big-two-win' : 'big-two-seat-meta'}>
-    {result.coins > 0 ? `+${result.coins} 金幣 · ` : ''}剩 {result.cardsLeft} 張 · {result.points}{' '}
-    分
+    {result.coins > 0 ? `+${formatCoins(result.coins)} 金幣 · ` : ''}剩 {result.cardsLeft} 張 ·{' '}
+    {result.points} 分
   </span>
 )
 
@@ -173,7 +174,7 @@ const OccupiedSeat = ({
           {seat.name}
           {isMe ? '（你）' : ''}
         </span>
-        <span className="big-two-seat-stack">{seat.stack} 金幣</span>
+        <span className="big-two-seat-stack">{formatCoins(seat.stack)} 金幣</span>
         {role && <span className="big-two-seat-meta">{role}</span>}
         {state.lastCard && <span className="big-two-badge">Last Card</span>}
         {state.dropped && <span className="big-two-badge big-two-badge-warn">斷線</span>}

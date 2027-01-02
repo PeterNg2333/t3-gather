@@ -23,6 +23,8 @@ describe('big two scoring', () => {
     expect(buyInRange(10, O)).toEqual({ min: 520, max: 5_200 })
     expect(buyInRange(1, O)).toEqual({ min: 52, max: 520 })
     expect(buyInRange(1_000, O)).toEqual({ min: 52_000, max: 520_000 })
+    expect(buyInRange(5_000, O)).toEqual({ min: 260_000, max: 2_600_000 })
+    expect(buyInRange(10_000, O)).toEqual({ min: 520_000, max: 5_200_000 })
   })
 
   it('awards winner takes all with the worked example totaling 75 points', () => {

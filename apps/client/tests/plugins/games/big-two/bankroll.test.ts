@@ -118,6 +118,20 @@ describe('big two bankroll', () => {
     expect(rich.commits).toHaveLength(1)
   })
 
+  it('moves the largest buy-in at the highest point value and reads the table back', async () => {
+    const { bankroll, balances, boards } = setup(5_200_000)
+    await bankroll.open('table-1', { name: 'High', pointValue: 10_000, buyIn: 5_200_000 })
+    expect(balances.get('alice')).toBe(0)
+    expect(readReserves(boards.get('table-1')?.table ?? null)).toEqual({ [FARM_COINS]: 5_200_000 })
+    await bankroll.leave('table-1')
+    expect(balances.get('alice')).toBe(5_200_000)
+    const short = setup(519_999)
+    await expect(
+      short.bankroll.open('table-1', { name: 'High', pointValue: 10_000, buyIn: 520_000 }),
+    ).rejects.toThrow('你得返 519,999 個農場金幣。')
+    expect(short.commits).toEqual([])
+  })
+
   it('asks players without an initialized balance to open the Farm first', async () => {
     const { bankroll, balances, boards, commits } = setup(null)
     await expect(bankroll.open('table-1', openOptions)).rejects.toThrow(/請先開一次農場/)

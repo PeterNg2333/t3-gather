@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import { MAX_SEATS } from '@/plugins/games/big-two/model/constants.ts'
 import { isActive, seatedCount } from '@/plugins/games/big-two/model/table.reducer.ts'
 import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
@@ -46,7 +47,8 @@ const OpenTableDetails = ({ table }: { table: TableState }) => {
   return (
     <>
       <span className="big-two-slot-stake">
-        每分 {table.pointValue} 金幣 · 買入 {range.min}–{range.max} 金幣
+        每分 {formatCoins(table.pointValue)} 金幣 · 買入 {formatCoins(range.min)}–
+        {formatCoins(range.max)} 金幣
       </span>
       <span className="big-two-hint">
         {seatedCount(table)}/{MAX_SEATS} 人 · {tableStateLabel(table)}
@@ -83,7 +85,7 @@ const TableTile = ({
       disabled={busy}
       onClick={onCollect}
     >
-      收返 {amount} 金幣
+      收返 {formatCoins(amount)} 金幣
     </button>
   )
   if (!table || !isActive(table)) {
@@ -111,7 +113,7 @@ const TableTile = ({
     <Tile name={table.name} open details={<OpenTableDetails table={table} />}>
       {collect}
       <button type="button" className="big-two-pill big-two-pill-mid" onClick={onEnter}>
-        {mine ? `返回牌枱（${mine.stack} 金幣）` : '睇枱或者坐低'}
+        {mine ? `返回牌枱（${formatCoins(mine.stack)} 金幣）` : '睇枱或者坐低'}
       </button>
     </Tile>
   )

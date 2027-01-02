@@ -1,3 +1,4 @@
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import { MAX_SEATS, MIN_SEATS } from '@/plugins/games/big-two/model/constants.ts'
 import { hasOpenGame } from '@/plugins/games/big-two/model/table.reducer.ts'
 import type { Game, Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
@@ -176,7 +177,7 @@ const ControlButtons = ({
           加錢
         </button>
         <button type="button" className="big-two-pill" disabled={busy} onClick={() => onLeave()}>
-          落枱（帶走 {stack} 金幣）
+          落枱（帶走 {formatCoins(stack)} 金幣）
         </button>
       </>
     )}

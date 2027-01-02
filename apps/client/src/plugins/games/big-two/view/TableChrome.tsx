@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import type { Game, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import { statusLine } from './big-two-view.helper.ts'
 import { useDialogFocus } from './big-two.hooks.ts'
@@ -33,7 +34,7 @@ const TableHeading = ({
       )}
       <h2 className="big-two-title">{table.name}</h2>
       <p className="big-two-hint">
-        每分 {table.pointValue} 金幣
+        每分 {formatCoins(table.pointValue)} 金幣
         {game ? ` · 第 ${game.no} 局` : ''}
       </p>
     </div>

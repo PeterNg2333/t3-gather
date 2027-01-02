@@ -99,6 +99,14 @@ describe('big two screens before the table', () => {
     expect(html).not.toContain('開枱</button>')
   })
 
+  it('offers the high point values and shows the highest stake on the table tile', () => {
+    const html = renderToStaticMarkup(form(1_000))
+    for (const preset of ['1,000', '5,000', '10,000']) expect(html).toContain(`>${preset}</button>`)
+    const table = openTable(null, { name: 'High', pointValue: 10_000 }, actor('alice'))
+    expect(lobby([table])).toContain('每分 10,000 金幣 · 買入 520,000–5,200,000 金幣')
+    expect(lobby([table], { coins: 1_234_567 })).toContain('農場金幣：1,234,567 🪙')
+  })
+
   it('tells a player without a farm what to do and blocks the buy-in', () => {
     expect(lobby([null], { coins: null })).toContain('請先開一次農場攞起始金幣，再返嚟。')
     const submit = (coins: number | null) =>

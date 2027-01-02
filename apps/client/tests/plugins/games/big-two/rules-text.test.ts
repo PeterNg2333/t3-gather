@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import {
   DEFAULT_OPTIONS,
   POINT_LIMITS,
@@ -51,9 +52,11 @@ describe('big two rules text', () => {
       .flatMap((section) => section.lines)
       .join('\n')
     expect(text).toContain('每分 10 金幣')
-    expect(text).toContain(`可以設 ${POINT_LIMITS.min}–${POINT_LIMITS.max}`)
+    expect(text).toContain(
+      `可以設 ${formatCoins(POINT_LIMITS.min)}–${formatCoins(POINT_LIMITS.max)}`,
+    )
     const min = coverCoins(10, O)
-    expect(text).toContain(`買入：${min} 至 ${min * 10} 金幣`)
+    expect(text).toContain(`買入：${formatCoins(min)} 至 ${formatCoins(min * 10)} 金幣`)
     expect(text).toContain(`每手限時 ${TIMING.turnMs / 1000} 秒`)
     expect(text).toContain(`斷線重連時間 ${TIMING.reconnectMs / 1000} 秒`)
     expect(text).toContain('點數由細到大：3 < 4')
