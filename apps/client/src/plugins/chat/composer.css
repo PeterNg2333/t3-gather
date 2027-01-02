@@ -145,3 +145,23 @@
     font-size: 13px;
   }
 }
+
+:root[data-skin='lunar-new-year'] .gather-conversation-preview {
+  border-color: #f5b82e6e;
+  background: linear-gradient(180deg, rgb(66 12 20 / 92%) 0%, rgb(35 6 10 / 94%) 100%);
+}
+
+:root[data-skin='lunar-new-year'] .gather-recipient-label,
+:root[data-skin='lunar-new-year'] .gather-send-button {
+  color: #ffd866;
+}
+
+:root[data-skin='lunar-new-year'] .gather-message-input:focus {
+  box-shadow: inset 0 0 0 1px #f5b82eb3;
+}
+
+:root[data-skin='lunar-new-year'] .gather-composer-form > button:focus-visible,
+:root[data-skin='lunar-new-year'] .gather-conversation-heading button:focus-visible,
+:root[data-skin='lunar-new-year'] .gather-recipient-list button:focus-visible {
+  outline-color: #f5b82e;
+}

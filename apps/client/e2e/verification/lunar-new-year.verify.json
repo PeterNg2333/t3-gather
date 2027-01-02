@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "featureId": "lunar-new-year",
+  "ownerPaths": [
+    "apps/client/src/plugins/games/lunar-new-year/",
+    "apps/client/src/plugins/skins/lunar-new-year/"
+  ],
+  "userJourney": {
+    "entryPoint": "Sign in to the Lunar New Year seasonal campus and open 新春抽獎＆紅包 from the top bar shortcut, the Grand Plaza 新春會場 pavilion, or Settings -> Games.",
+    "action": "Inspect the 888,888 seed money lottery pool, draw with 100 Farm Coins, switch to the Red Packet tab to send and claim red packets, and walk near the Lobby Hall to hear proximity-faded Andy Lau Gong Xi Fa Cai BGM.",
+    "expectedObservation": "The festive crimson-and-gold UI and 888,888 seed money pool display cleanly inside the 16:9 frame, Farm Coin balances update atomically on draws and red packet claims, and the hall music fades smoothly with distance."
+  },
+  "guardrails": {
+    "maxBounds": "Lottery history caps at 20 draws, board red packets cap at 24 entries (1 to 30 claims each, 10 to 888,888 coins), greetings cap at 60 characters, and room token reserves start from the 888,888 seed reserve without going negative.",
+    "legacySaveBehavior": "Existing teammate accounts without prior Lunar New Year records start with an empty personal stats part and keep all QQ Farm coin balances untouched until they explicitly draw or send a red packet.",
+    "otherPlayersView": "All teammates share the live lottery pool and red packet wall, receive toast notifications for new teammate red packets and big wins, and never lose coins to duplicate claims.",
+    "viewportCheck": "The Lunar New Year panel and lobby controls stay inside the centered 16:9 frame with zero horizontal overflow at 1280x800, 640x480, and 390x320."
+  },
+  "verification": {
+    "e2eSpec": "apps/client/e2e/ui/lunar-new-year.spec.ts",
+    "controlledFailureCase": "Players who have not initialized a QQ Farm coin wallet or have fewer than 100 coins have the draw and send red packet buttons disabled and cannot overdraw.",
+    "snapshotAccounts": ["alice@example.com", "bob@example.com"],
+    "status": "in-sync",
+    "changeNote": "Completed seasonal Lunar New Year crimson-and-gold UI across the lobby bar, popup controls, games launcher, chat composer, and toast notifications; fixed the Andy Lau Gong Xi Fa Cai BGM video ID and expanded E2E coverage for funded draws, reload persistence, and teammate red packet claims."
+  }
+}

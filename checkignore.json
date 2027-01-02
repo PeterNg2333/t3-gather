@@ -72,6 +72,7 @@
           "auto-update": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "bug-report": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "fortune-daily": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
+          "lunar-new-year-alert": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "t3-link": { "$accepts": ["*.ts", "*.tsx"], "/": {} },
           "games": {
             "/": {
@@ -191,6 +192,18 @@
                 "/": {
                   "office-radio.css": {}
                 }
+              },
+              "lunar-new-year": {
+                "$accepts": ["*.ts", "*.tsx"],
+                "/": {
+                  "lunar-new-year.css": {},
+                  "model": { "/": {} },
+                  "view": { "/": {} },
+                  "assets": {
+                    "$accepts": ["*.webp"],
+                    "/": {}
+                  }
+                }
               }
             }
           },
@@ -203,6 +216,12 @@
                 }
               },
               "christmas": {
+                "$accepts": ["*.ts"],
+                "/": {
+                  "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }
+                }
+              },
+              "lunar-new-year": {
                 "$accepts": ["*.ts"],
                 "/": {
                   "assets": { "$accepts": ["*.svg", "*.png", "*.webp"], "/": {} }

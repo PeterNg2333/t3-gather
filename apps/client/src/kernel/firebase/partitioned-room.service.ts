@@ -188,7 +188,7 @@ class PartitionedRoomService<TBoard, TPart> implements PartitionedRoom<TBoard, T
       : this.codec.legacyBoard(legacyState)
     const reserves = boardStored
       ? this.codec.readReserves(boardStored.reserves)
-      : this.codec.legacyReserves(legacyState)
+      : this.codec.initialReserves(legacyState)
     const parts = new Map<PartKey, PartRead<TPart>>()
     keys.forEach((key, index) => {
       const stored = partsStored[index] ?? null

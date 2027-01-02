@@ -83,6 +83,28 @@
   white-space: normal;
   font-size: 13px;
 }
+:root[data-skin='lunar-new-year'] .gather-bar {
+  border-color: #f5b82e6e;
+  background: linear-gradient(180deg, rgb(76 14 23 / 94%) 0%, rgb(43 8 13 / 95%) 100%);
+  box-shadow:
+    0 8px 26px #00000066,
+    inset 0 1px 0 #ffd86b38;
+}
+:root[data-skin='lunar-new-year'] .gather-settings {
+  border-color: #f5b82e6e;
+  background: linear-gradient(180deg, #3c0c14 0%, #25070c 100%);
+  box-shadow:
+    0 14px 36px #00000080,
+    inset 0 1px 0 #ffd86b33;
+}
+:root[data-skin='lunar-new-year'] .gather-settings-toggle {
+  color: #ffe39c;
+}
+:root[data-skin='lunar-new-year'] .gather-settings-toggle:hover,
+:root[data-skin='lunar-new-year'] .gather-settings-toggle[aria-expanded='true'] {
+  background: #f5b82e29;
+  color: #fff6d6;
+}
 @media (max-width: 760px), (max-height: 500px) {
   .gather-bar {
     margin-bottom: max(8px, env(safe-area-inset-bottom));

@@ -403,6 +403,16 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
     interaction: { kind: 'game', label: 'Farm', gameId: 'qq-farm' },
   },
   {
+    id: 'lunar-festival-pavilion',
+    asset: 'slot-lunar-festival',
+    x: 19,
+    y: 22,
+    w: 3,
+    h: 2,
+    solid: true,
+    interaction: { kind: 'game', label: '新春會場', gameId: 'lunar-new-year' },
+  },
+  {
     id: 'warp-west-plaza',
     asset: 'warp-signpost',
     x: 1,

@@ -11,6 +11,7 @@ interface TokenSpec {
 interface TokenUse {
   id: TokenId
   roomId: string
+  seedReserve?: number
 }
 
 interface TokenManifest {
