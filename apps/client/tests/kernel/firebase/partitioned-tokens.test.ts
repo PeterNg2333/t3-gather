@@ -261,6 +261,21 @@ describe('partitioned token transactions', () => {
     expect(store.reads.filter((path) => path === 'gameRooms/cards__table-a')).toHaveLength(1)
   })
 
+  test('initializes consumer reserves from seedReserve once and still enforces reserve bounds', async () => {
+    const store = createRoomStore()
+    seedLegacy(store)
+    const room = consumer(store, { uses: [{ id: seeds, roomId: 'world', seedReserve: 50 }] })
+    await room.transact([], () => ({ board: { pot: 30 }, tokens: [delta(20)] }), request)
+    expect(store.docs.get(wallet)?.balances).toMatchObject({ [seeds]: 120 })
+    expect(store.docs.get(table)?.reserves).toEqual({ [seeds]: 30 })
+    await expect(room.transact([], () => ({ tokens: [delta(31)] }), request)).rejects.toThrow(
+      'reserves',
+    )
+    expect(() =>
+      consumer(store, { uses: [{ id: seeds, roomId: 'world', seedReserve: -1 }] }),
+    ).toThrow(/seed reserve/)
+  })
+
   test('rejects undeclared/unread tokens and consumer access to another owner before writes', async () => {
     const store = createRoomStore()
     seedLegacy(store)

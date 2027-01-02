@@ -1,0 +1,564 @@
+.cny-festival {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 0%, #8c172266 0%, transparent 45%),
+    radial-gradient(circle at 82% 8%, #d9821840 0%, transparent 42%),
+    linear-gradient(180deg, #3c0a11 0%, #24060a 52%, #190407 100%);
+  color: #fff6e0;
+  font-family: 'Noto Sans TC', system-ui, sans-serif;
+}
+
+.cny-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f5b82e55;
+  background: linear-gradient(180deg, #5c101af0 0%, #3d0911e8 100%);
+}
+
+.cny-title {
+  margin: 0;
+  font-size: clamp(14px, 2.2vw, 19px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffe391;
+  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cny-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.cny-back-btn,
+.cny-mute-btn {
+  border: 1px solid #f5b82e66;
+  border-radius: 999px;
+  background: #4e0f18cc;
+  color: #fff2c6;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cny-back-btn:hover,
+.cny-mute-btn:hover {
+  background: #731623;
+}
+
+.cny-coins-pill {
+  border: 1px solid #f5b82e77;
+  border-radius: 999px;
+  background: #2b070ccc;
+  color: #ffd866;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cny-tabs {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #f5b82e2e;
+  background: #2c070da8;
+}
+
+.cny-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #f5b82e44;
+  border-radius: 999px;
+  background: #450d16a6;
+  color: #f8d9a0;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cny-tab.is-active {
+  border-color: #ffd56b;
+  background: linear-gradient(180deg, #c6202a 0%, #8e121b 100%);
+  color: #fff9e6;
+  box-shadow: 0 2px 12px #d9262655;
+}
+
+.cny-tab-badge {
+  border-radius: 999px;
+  background: #f5b82e;
+  color: #3a080d;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cny-alert {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 14px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.cny-alert strong {
+  margin-right: 8px;
+}
+
+.cny-alert.is-error {
+  border: 1px solid #ff7875;
+  background: #5c1218;
+  color: #ffccc7;
+}
+
+.cny-alert.is-win,
+.cny-alert.is-packet {
+  border: 1px solid #f5b82e99;
+  background: linear-gradient(90deg, #69141d 0%, #4a1017 100%);
+  color: #fff0bd;
+}
+
+.cny-alert.is-jackpot {
+  border: 1px solid #ffe066;
+  background: linear-gradient(90deg, #a81c22 0%, #7d4708 100%);
+  color: #fffbe6;
+  box-shadow: 0 0 18px #f5b82e55;
+}
+
+.cny-banner-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.cny-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 14px 18px;
+}
+
+.cny-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 12px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.cny-card {
+  border: 1px solid #f5b82e47;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #4b0f17e0 0%, #31090fe8 100%);
+  padding: 14px;
+  box-shadow: 0 8px 24px #00000047;
+  min-width: 0;
+}
+
+.cny-jackpot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  border-color: #f5b82e8c;
+  background:
+    radial-gradient(circle at 50% 25%, #a11b2688 0%, transparent 62%),
+    linear-gradient(180deg, #591019f2 0%, #34080ef5 100%);
+}
+
+.cny-jackpot-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffd875;
+}
+
+.cny-jackpot-amount {
+  font-size: clamp(28px, 4.5vw, 44px);
+  font-weight: 900;
+  color: #ffe57f;
+  text-shadow: 0 2px 18px #f5b82e66;
+  line-height: 1.1;
+}
+
+.cny-jackpot-meta {
+  font-size: 12px;
+  color: #f5cfa2;
+}
+
+.cny-draw-btn {
+  width: 100%;
+  max-width: 300px;
+  border: 1px solid #ffe58f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f7c948 0%, #d98218 100%);
+  color: #3d090d;
+  padding: 10px 18px;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 18px #d9821855;
+}
+
+.cny-draw-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.cny-draw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cny-draw-btn.is-spinning {
+  animation: cny-pulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes cny-pulse {
+  from {
+    transform: scale(0.98);
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+
+.cny-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #f2cf9e;
+}
+
+.cny-hint.is-warn {
+  color: #ffaaa5;
+}
+
+.cny-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid #f5b82e30;
+  font-size: 12px;
+  color: #f7dfb8;
+}
+
+.cny-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cny-section-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffe28c;
+}
+
+.cny-tier-list,
+.cny-feed-list,
+.cny-claim-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cny-tier-item,
+.cny-feed-item,
+.cny-claim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #27060b88;
+}
+
+.cny-tier-item.is-jackpot {
+  border: 1px solid #f5b82e77;
+  background: #6c121b99;
+  color: #fff3b8;
+  font-weight: 700;
+}
+
+.cny-tier-payout,
+.cny-feed-prize {
+  color: #ffd866;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cny-feed-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cny-empty {
+  margin: 0;
+  font-size: 13px;
+  color: #e4ba8e;
+}
+
+.cny-send-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cny-mode-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cny-mode-btn {
+  border: 1px solid #f5b82e44;
+  border-radius: 10px;
+  background: #2a070c;
+  color: #f3d2a4;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cny-mode-btn.is-active {
+  border-color: #ffd866;
+  background: #8f1620;
+  color: #fff8dc;
+}
+
+.cny-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #f7dca8;
+}
+
+.cny-field input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #f5b82e52;
+  border-radius: 10px;
+  background: #210509;
+  color: #fff8e7;
+  padding: 7px 10px;
+  font-size: 14px;
+}
+
+.cny-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cny-preset-chip {
+  border: 1px solid #f5b82e47;
+  border-radius: 999px;
+  background: #3b0b12;
+  color: #ffe294;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cny-preset-chip:hover {
+  background: #61131e;
+}
+
+.cny-packet-wall {
+  min-width: 0;
+}
+
+.cny-packet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cny-packet-card {
+  border: 1px solid #f5b82e66;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #6b111b 0%, #420a11 100%);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cny-packet-card.is-done {
+  opacity: 0.78;
+  border-color: #f5b82e33;
+  background: #32090f;
+}
+
+.cny-packet-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cny-packet-sender {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffe391;
+}
+
+.cny-badge {
+  border-radius: 999px;
+  background: #f5b82e30;
+  border: 1px solid #f5b82e66;
+  padding: 1px 7px;
+  font-size: 10px;
+  color: #ffe699;
+}
+
+.cny-packet-greeting {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #fff3d6;
+}
+
+.cny-packet-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+
+.cny-packet-total strong {
+  font-size: 16px;
+  color: #ffd866;
+}
+
+.cny-packet-total span {
+  font-size: 11px;
+  color: #f2c89c;
+}
+
+.cny-packet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cny-claim-btn {
+  border: 1px solid #ffe58f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f5c342 0%, #d47b15 100%);
+  color: #3a080c;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cny-claim-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cny-reclaim-btn {
+  border: 1px solid #f5b82e52;
+  border-radius: 999px;
+  background: transparent;
+  color: #ffd694;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cny-claimed-pill,
+.cny-closed-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe18c;
+}
+
+.cny-closed-pill {
+  color: #d6a98a;
+}
+
+.cny-lucky-tag {
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #f5b82e33;
+  color: #ffe37a;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .cny-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cny-header {
+    padding: 8px 10px;
+  }
+  .cny-body {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cny-title {
+    font-size: 13px;
+  }
+  .cny-back-btn,
+  .cny-coins-pill,
+  .cny-mute-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .cny-tab {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}

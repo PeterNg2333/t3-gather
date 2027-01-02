@@ -55,6 +55,10 @@ class PartitionedRoomCodec<TBoard, TPart> {
       ? { collection: 'gameRooms', id: `${gameId}${GAME_ROOMS.idSeparator}${legacyRoomId}` }
       : null
     this.issued().forEach((token) => assertTokenSpec(gameId, token))
+    for (const use of options.tokens?.manifest.uses ?? []) {
+      if (use.seedReserve !== undefined && !validAmount(use.seedReserve))
+        throw new Error('A token seed reserve must be a non-negative safe integer')
+    }
   }
 
   issued(): readonly TokenSpec[] {
@@ -162,6 +166,15 @@ class PartitionedRoomCodec<TBoard, TPart> {
   legacyReserves(state: unknown): Record<string, number> {
     if (state === null || state === undefined || !this.options.spec.legacy?.readReserves) return {}
     return this.readReserves(this.options.spec.legacy.readReserves(state))
+  }
+
+  initialReserves(state: unknown): Record<string, number> {
+    const reserves = this.legacyReserves(state)
+    for (const use of this.options.tokens?.manifest.uses ?? []) {
+      if (use.seedReserve !== undefined && reserves[use.id] === undefined)
+        reserves[use.id] = use.seedReserve
+    }
+    return reserves
   }
 
   legacyBalance(state: unknown, key: PartKey, tokenId: TokenId): number | null {

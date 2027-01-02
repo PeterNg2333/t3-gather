@@ -6,6 +6,7 @@ const TEAMMATES = ['alice', 'bob', 'carol', 'dave', 'erin', 'frank', 'grace', 'h
 const OUTSIDER = 'mallory'
 
 const AUTH_WIDGET_ASSETS = /^https:\/\/(unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//
+const YOUTUBE_EMBED_ORIGIN = /^https:\/\/www\.youtube-nocookie\.com\//
 
 const emailOf = (name: string): string => `${name.toLowerCase()}@example.com`
 
@@ -18,6 +19,13 @@ const signInAs = async (
 ): Promise<void> => {
   const email = options.email ?? emailOf(name)
   await page.context().route(AUTH_WIDGET_ASSETS, (route) => route.abort())
+  await page.context().route(YOUTUBE_EMBED_ORIGIN, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><html><body></body></html>',
+    }),
+  )
   if (page.url() === 'about:blank') {
     await page.goto('/')
   }

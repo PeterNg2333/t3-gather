@@ -13,7 +13,7 @@ const ShortcutSettings = ({
       <input
         type="checkbox"
         checked={menu.wheel}
-        className="size-5 accent-teal-300"
+        className="gather-checkbox size-5 accent-teal-300"
         onChange={(event) => menu.changeWheel(event.currentTarget.checked)}
       />
       Wheel selection
@@ -22,7 +22,7 @@ const ShortcutSettings = ({
       <input
         type="checkbox"
         checked={easterEgg.enabled}
-        className="size-5 accent-teal-300"
+        className="gather-checkbox size-5 accent-teal-300"
         onChange={(event) => easterEgg.changeEnabled(event.currentTarget.checked)}
       />
       Stripe easter egg

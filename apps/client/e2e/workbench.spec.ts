@@ -1,4 +1,5 @@
 ﻿import { CHRISTMAS_SKIN_CONFIG } from '#client/plugins/skins/christmas/constants.ts'
+import { LUNAR_NEW_YEAR_SKIN_CONFIG } from '#client/plugins/skins/lunar-new-year/constants.ts'
 import { signInAs } from '#e2e/support/auth.ts'
 import { expect, test } from '#e2e/support/fixtures.ts'
 import { dismissFarmSummary } from '#e2e/support/farm.ts'
@@ -6,10 +7,12 @@ import { dismissFarmSummary } from '#e2e/support/farm.ts'
 test('themes live in Settings and retired saved skins fall back cleanly to default', async ({
   page,
 }) => {
-  const seasonalActive = Date.now() < Date.parse(CHRISTMAS_SKIN_CONFIG.availableUntil)
-  const expectedDefaultSkin = seasonalActive ? CHRISTMAS_SKIN_CONFIG.id : 'default'
-  const expectedDefaultMenuLabel = seasonalActive
-    ? new RegExp(CHRISTMAS_SKIN_CONFIG.name)
+  const activeSeasonal = [CHRISTMAS_SKIN_CONFIG, LUNAR_NEW_YEAR_SKIN_CONFIG].find(
+    (skin) => Date.now() < Date.parse(skin.availableUntil),
+  )
+  const expectedDefaultSkin = activeSeasonal ? activeSeasonal.id : 'default'
+  const expectedDefaultMenuLabel = activeSeasonal
+    ? new RegExp(activeSeasonal.name)
     : 'Sunlit 777 Campus'
   await signInAs(page, 'bob')
   const html = page.locator('html')

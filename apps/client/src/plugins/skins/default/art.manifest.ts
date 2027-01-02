@@ -63,6 +63,7 @@ const HD_OBJECT_KEYS = [
   'slot-fortune-shrine',
   'slot-hk-tycoon',
   'slot-holdem-tavern',
+  'slot-lunar-festival',
   'slot-water-balloon',
   'cottage-wood',
   'cottage-mushroom',

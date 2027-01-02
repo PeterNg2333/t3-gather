@@ -7,6 +7,7 @@ import { SavedEffectsBar } from './SavedEffectsBar.tsx'
 import type { LobbyService } from './lobby.service.ts'
 import { SkillButton } from './SkillButton.tsx'
 import { LobbyStage } from './LobbyStage.tsx'
+import { LobbyBgm } from './LobbyBgm.tsx'
 import { LobbyPortrait } from './LobbyPortrait.tsx'
 import { ProjectileIcon, ProjectilePicker } from './ProjectilePicker.tsx'
 import { TAB_CLASS } from './shortcut.constants.ts'
@@ -17,9 +18,11 @@ import { ShortcutSettings } from './ShortcutSettings.tsx'
 
 const BAR_CLASS =
   'pointer-events-auto relative z-10 grid h-[clamp(39px,7.2cqw,52px)] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch border-b border-[#8eabaa75] bg-linear-to-b from-[#0e1b23fa] to-[#0d1c24dc] px-[1.8%] text-sm font-semibold shadow-[0_4px_15px_#06101c47]'
+const CNY_BAR_CLASS =
+  'pointer-events-auto relative z-10 grid h-[clamp(39px,7.2cqw,52px)] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch border-b border-[#f5b82e80] bg-linear-to-b from-[#541019fa] to-[#32080fe8] px-[1.8%] text-sm font-semibold shadow-[0_4px_18px_#2103067a]'
 const PANEL_CLASS =
-  'pointer-events-auto flex items-center gap-[clamp(8px,1.5cqw,12px)] rounded-2xl border border-[#95bcb6a1] bg-[#10212ef5] p-[clamp(12px,2cqw,18px)] text-sm shadow-2xl'
-const LABEL_CLASS = 'hidden @min-[620px]:block'
+  'gather-office-panel pointer-events-auto flex items-center gap-[clamp(8px,1.5cqw,12px)] rounded-2xl border border-[#95bcb6a1] bg-[#10212ef5] p-[clamp(12px,2cqw,18px)] text-sm shadow-2xl'
+const LABEL_CLASS = 'hidden @min-[680px]:block'
 
 interface LobbyControlProps {
   ctx: KernelContext
@@ -37,6 +40,8 @@ const OfficeBar = ({
   inArena,
   down,
   art,
+  isCny,
+  hasFestival,
 }: Pick<LobbyControlProps, 'ctx' | 'lobby'> & {
   menu: ReturnType<typeof useShortcuts>
   selected: ProjectileKind | null
@@ -44,12 +49,14 @@ const OfficeBar = ({
   inArena: boolean
   down: boolean
   art: Parameters<typeof ProjectileIcon>[0]
+  isCny: boolean
+  hasFestival: boolean
 }) => {
   const mounted = useSyncExternalStore(lobby.subscribe, () => Boolean(lobby.get().motion?.mount))
   const { panel, close, toggle } = menu
   const picking = panel === 'shortcuts' || panel === 'preview'
   return (
-    <section aria-label="Office controls" className={BAR_CLASS}>
+    <section aria-label="Office controls" className={isCny ? CNY_BAR_CLASS : BAR_CLASS}>
       <LobbyPortrait
         ctx={ctx}
         open={() => {
@@ -118,6 +125,23 @@ const OfficeBar = ({
           <Sparkles size={21} />
           <span className={LABEL_CLASS}>Effects</span>
         </button>
+        {isCny && hasFestival && (
+          <button
+            type="button"
+            className={TAB_CLASS + ' text-[#ffe082]'}
+            aria-label="新春抽獎與紅包"
+            title="新春抽獎與紅包"
+            onClick={() => {
+              close(false)
+              ctx.host.launchGame('lunar-festival', 'festival')
+            }}
+          >
+            <span aria-hidden="true" className="text-lg leading-none">
+              🧧
+            </span>
+            <span className="hidden whitespace-nowrap @min-[760px]:block">新春會場</span>
+          </button>
+        )}
       </div>
       <button
         type="button"
@@ -176,7 +200,10 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
           inArena={inArena}
           down={down}
           art={art}
+          isCny={skinId === 'lunar-new-year'}
+          hasFestival={Boolean(ctx.host.getState().games['lunar-festival'])}
         />
+        <LobbyBgm ctx={ctx} lobby={lobby} inArena={inArena} />
         {easterEgg.enabled && (
           <StripeEasterEgg
             inArena={inArena}
