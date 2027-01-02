@@ -148,7 +148,7 @@
 
 :root[data-skin='lunar-new-year'] .gather-conversation-preview {
   border-color: #f5b82e6e;
-  background: linear-gradient(180deg, rgb(66 12 20 / 92%) 0%, rgb(35 6 10 / 94%) 100%);
+  background-image: linear-gradient(180deg, rgb(66 12 20 / 92%) 0%, rgb(35 6 10 / 94%) 100%);
 }
 
 :root[data-skin='lunar-new-year'] .gather-recipient-label,

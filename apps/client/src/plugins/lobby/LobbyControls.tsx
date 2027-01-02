@@ -139,7 +139,7 @@ const OfficeBar = ({
             <span aria-hidden="true" className="text-lg leading-none">
               🧧
             </span>
-            <span className={LABEL_CLASS}>新春會場</span>
+            <span className="hidden whitespace-nowrap @min-[760px]:block">新春會場</span>
           </button>
         )}
       </div>
