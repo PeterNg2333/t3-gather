@@ -22,7 +22,7 @@ const CNY_BAR_CLASS =
   'pointer-events-auto relative z-10 grid h-[clamp(39px,7.2cqw,52px)] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch border-b border-[#f5b82e80] bg-linear-to-b from-[#541019fa] to-[#32080fe8] px-[1.8%] text-sm font-semibold shadow-[0_4px_18px_#2103067a]'
 const PANEL_CLASS =
   'gather-office-panel pointer-events-auto flex items-center gap-[clamp(8px,1.5cqw,12px)] rounded-2xl border border-[#95bcb6a1] bg-[#10212ef5] p-[clamp(12px,2cqw,18px)] text-sm shadow-2xl'
-const LABEL_CLASS = 'hidden @min-[620px]:block'
+const LABEL_CLASS = 'hidden @min-[680px]:block'
 
 interface LobbyControlProps {
   ctx: KernelContext

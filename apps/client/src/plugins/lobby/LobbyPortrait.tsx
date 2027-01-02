@@ -17,7 +17,7 @@ const LobbyPortrait = ({ ctx, open }: { ctx: KernelContext; open: () => void }) 
       aria-label="Open my profile"
       title={name}
       onClick={open}
-      className="flex h-full min-w-0 items-center gap-2 justify-self-start px-1 hover:bg-white/10 focus-visible:-outline-offset-2"
+      className="flex h-full max-w-full min-w-0 items-center gap-2 justify-self-start px-1 hover:bg-white/10 focus-visible:-outline-offset-2"
     >
       <span className="relative size-[clamp(27px,5cqw,32px)] shrink-0" aria-hidden>
         <span className="gather-portrait-ring relative grid size-full place-items-center overflow-hidden rounded-full border border-[#88b8c4] bg-[#41606d]">
