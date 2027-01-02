@@ -410,7 +410,7 @@ const PLAZA_AND_WING_OBJECTS: readonly LobbyObject[] = [
     w: 3,
     h: 2,
     solid: true,
-    interaction: { kind: 'game', label: '新春會場', gameId: 'lunar-new-year' },
+    interaction: { kind: 'game', label: '新春會場', gameId: 'lunar-festival' },
   },
   {
     id: 'warp-west-plaza',

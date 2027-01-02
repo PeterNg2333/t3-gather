@@ -133,7 +133,7 @@ const OfficeBar = ({
             title="新春抽獎與紅包"
             onClick={() => {
               close(false)
-              ctx.host.launchGame('lunar-new-year', 'festival')
+              ctx.host.launchGame('lunar-festival', 'festival')
             }}
           >
             <span aria-hidden="true" className="text-lg leading-none">
@@ -201,7 +201,7 @@ const LobbyControls = ({ ctx, lobby, skills, saved }: LobbyControlProps) => {
           down={down}
           art={art}
           isCny={skinId === 'lunar-new-year'}
-          hasFestival={Boolean(ctx.host.getState().games['lunar-new-year'])}
+          hasFestival={Boolean(ctx.host.getState().games['lunar-festival'])}
         />
         <LobbyBgm ctx={ctx} lobby={lobby} inArena={inArena} />
         {easterEgg.enabled && (

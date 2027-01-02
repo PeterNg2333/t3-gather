@@ -1,6 +1,6 @@
 import { defineFeature } from '@/kernel/sdk.ts'
 
-const FESTIVAL_BOARD_DOC_ID = 'lunar-new-year__festival__parts'
+const FESTIVAL_BOARD_DOC_ID = 'lunar-festival__festival__parts'
 
 interface PacketSummary {
   id: string

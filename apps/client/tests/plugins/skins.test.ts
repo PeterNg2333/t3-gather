@@ -3,6 +3,8 @@ import { createKernel, defineSkin } from '@/kernel/sdk.ts'
 import christmasSkin from '@/plugins/skins/christmas/plugin.ts'
 import defaultSkin from '@/plugins/skins/default/plugin.ts'
 import lunarNewYearSkin from '@/plugins/skins/lunar-new-year/plugin.ts'
+import lunarNewYearGame from '@/plugins/games/lunar-new-year/plugin.ts'
+import lunarNewYearAlert from '@/plugins/lunar-new-year-alert/plugin.ts'
 import { validateManifest } from '@/shared/assets/manifest.dto.ts'
 import { validateAppearanceManifest } from '@/shared/assets/appearance-package.dto.ts'
 import { officeAppearance } from '@/plugins/skins/default/appearance.catalog.ts'
@@ -233,8 +235,16 @@ describe('skin plugins', () => {
       initialSkinId: null,
       now: () => Date.parse('2027-01-20T12:00:00+08:00'),
     })
-    activeKernel.host.boot([defaultSkin, christmasSkin, lunarNewYearSkin])
+    activeKernel.host.boot([
+      lunarNewYearGame,
+      lunarNewYearAlert,
+      defaultSkin,
+      christmasSkin,
+      lunarNewYearSkin,
+    ])
+    expect(activeKernel.host.getState().failed).toEqual([])
     expect(Object.keys(activeKernel.host.getState().skins)).toEqual(['default', 'lunar-new-year'])
+    expect(Object.keys(activeKernel.host.getState().games)).toEqual(['lunar-festival'])
     expect(activeKernel.host.getState().skinId).toBe('lunar-new-year')
     activeKernel.dispose()
 

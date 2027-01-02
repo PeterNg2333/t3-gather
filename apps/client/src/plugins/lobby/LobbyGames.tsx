@@ -7,7 +7,7 @@ const LAUNCH_BUTTON =
   'gather-games-launch pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-white/30 bg-teal-950/95 px-3.5 text-sm font-semibold text-teal-50 shadow-md transition-colors hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-white'
 const GAME_DIALOG =
   'gather-games-dialog pointer-events-auto fixed inset-0 m-auto max-h-[calc(100dvh-24px)] w-[min(440px,calc(100vw-24px))] max-w-none overflow-auto overscroll-contain rounded-2xl border border-white/15 bg-[#10232b]/95 p-0 text-white shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-[2px]'
-const GAME_GRID = 'grid grid-cols-3 gap-1.5 sm:grid-cols-2 sm:gap-2.5'
+const GAME_GRID = 'grid grid-cols-4 gap-1 sm:grid-cols-2 sm:gap-2.5'
 const GAME_TILE =
   'gather-games-tile flex min-h-[58px] flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-white/10 bg-white/[0.07] p-1 text-[11px] leading-tight font-medium transition-colors hover:border-teal-200/50 hover:bg-teal-700/50 focus-visible:outline-2 focus-visible:outline-teal-200 sm:gap-1.5 sm:p-1.5 sm:text-sm'
 

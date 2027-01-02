@@ -1,4 +1,4 @@
-const LUNAR_GAME_ID = 'lunar-new-year'
+const LUNAR_GAME_ID = 'lunar-festival'
 const LUNAR_ROOM_ID = 'festival'
 const FARM_ROOM_ID = 'team-farm'
 
