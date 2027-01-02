@@ -72,7 +72,8 @@ const useLobbyBgm = (
   }, [iframeRef, shouldPlay, effectiveVolume])
 
   const pageOrigin = typeof window === 'undefined' ? '' : window.location.origin
-  const embedUrl = unlocked ? buildLobbyBgmEmbedUrl(LOBBY_BGM_CONFIG.videoId, pageOrigin) : ''
+  const embedUrl =
+    unlocked && !muted ? buildLobbyBgmEmbedUrl(LOBBY_BGM_CONFIG.videoId, pageOrigin) : ''
   const levelPercent = Math.round((proximityVolume / LOBBY_BGM_CONFIG.maxVolume) * 100)
 
   const onIframeLoad = () => {
