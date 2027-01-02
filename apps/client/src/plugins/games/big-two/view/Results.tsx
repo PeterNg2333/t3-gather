@@ -1,3 +1,4 @@
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import type { TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import { nameFor } from './big-two-view.helper.ts'
 
@@ -26,7 +27,7 @@ const Results = ({ table }: { table: TableState }) => {
             </span>
             <strong className={result.coins > 0 ? 'big-two-win' : ''}>
               {result.coins > 0 ? '+' : ''}
-              {result.coins} 金幣
+              {formatCoins(result.coins)} 金幣
             </strong>
           </li>
         ))}

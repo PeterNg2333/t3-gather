@@ -1,3 +1,4 @@
+import { formatCoins } from './coins.helper.ts'
 import { MAX_SEATS, MIN_SEATS, POINT_LIMITS, TIMING, WEAK_HAND } from './constants.ts'
 import { coverPoints, multiplierFor } from './scoring.helper.ts'
 import type { BigTwoOptions } from './table.dto.ts'
@@ -82,7 +83,8 @@ const optionNote = (options: BigTwoOptions): string[] => [
   RULE_OPTION_TEXTS.finishBonus[String(options.finishBonus) as 'false' | 'true'],
 ]
 
-const coin = (points: number, pointValue: number) => `${points} 分 = ${points * pointValue} 金幣`
+const coin = (points: number, pointValue: number) =>
+  `${points} 分 = ${formatCoins(points * pointValue)} 金幣`
 
 const buildRulesSections = (
   pointValue: number,
@@ -100,8 +102,8 @@ const buildRulesSections = (
       id: 'table',
       title: '呢張枱',
       lines: [
-        `每分 ${pointValue} 金幣（可以設 ${POINT_LIMITS.min}–${POINT_LIMITS.max}）。`,
-        `買入：${minBuyIn} 至 ${minBuyIn * 10} 金幣（最多輸 ${cover} 分嘅 1 至 10 倍）。`,
+        `每分 ${formatCoins(pointValue)} 金幣（可以設 ${formatCoins(POINT_LIMITS.min)}–${formatCoins(POINT_LIMITS.max)}）。`,
+        `買入：${formatCoins(minBuyIn)} 至 ${formatCoins(minBuyIn * 10)} 金幣（最多輸 ${cover} 分嘅 1 至 10 倍）。`,
         `每手限時 ${TIMING.turnMs / 1000} 秒。斷線重連時間 ${reconnectMs / 1000} 秒。`,
       ],
     },
@@ -155,7 +157,7 @@ const buildRulesSections = (
         '輸家每剩一張牌輸 1 分。剩 10–12 張雙炒（×2），剩 13 張四炒（×4）。',
         ...examples,
         '例子：三個輸家剩 3、10 同 13 張，就要俾 3 + 20 + 52 = 75 分贏家。',
-        `每分 ${pointValue} 金幣，即係贏家收 ${75 * pointValue} 金幣。`,
+        `每分 ${formatCoins(pointValue)} 金幣，即係贏家收 ${formatCoins(75 * pointValue)} 金幣。`,
       ],
     },
     {

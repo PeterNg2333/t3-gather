@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import { buyInRange } from '@/plugins/games/big-two/model/scoring.helper.ts'
 import type { Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 
@@ -30,7 +31,7 @@ const TopUpForm = ({ table, seat, coins, busy, onSubmit, onCancel }: TopUpFormPr
   return (
     <form className="big-two-buyin" onSubmit={submit}>
       <label>
-        加錢金額（1–{Math.max(1, cap)} 金幣）
+        加錢金額（1–{formatCoins(Math.max(1, cap))} 金幣）
         <input
           type="range"
           min={1}
@@ -41,9 +42,10 @@ const TopUpForm = ({ table, seat, coins, busy, onSubmit, onCancel }: TopUpFormPr
           onChange={(event) => setAmount(Number(event.target.value))}
         />
       </label>
-      <output className="big-two-pot">{value} 金幣</output>
+      <output className="big-two-pot">{formatCoins(value)} 金幣</output>
       <p className="big-two-hint">
-        枱面錢 {seat.stack} / {range.max} 金幣。你有 {coins ?? 0} 農場金幣。
+        枱面錢 {formatCoins(seat.stack)} / {formatCoins(range.max)} 金幣。你有{' '}
+        {formatCoins(coins ?? 0)} 農場金幣。
       </p>
       {!allowed && (
         <p className="big-two-error" role="alert">

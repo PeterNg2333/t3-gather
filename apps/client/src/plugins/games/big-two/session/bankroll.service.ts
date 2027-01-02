@@ -1,3 +1,4 @@
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import { FARM_COINS, type BigTwoRuntime } from '@/plugins/games/big-two/model/sync.dto.ts'
 import {
   collectUnclaimed,
@@ -78,7 +79,7 @@ class Bankroll {
         const result = change(view.board.table, { uid, name: this.me.name, now: turn.now })
         const balance = coins + result.farmDelta
         if (!Number.isSafeInteger(balance) || balance < 0) {
-          throw new Error(`你得返 ${coins} 個農場金幣。`)
+          throw new Error(`你得返 ${formatCoins(coins)} 個農場金幣。`)
         }
         return {
           board: { table: result.table },

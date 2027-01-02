@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { formatCoins } from '@/plugins/games/big-two/model/coins.helper.ts'
 import { buyInRange } from '@/plugins/games/big-two/model/scoring.helper.ts'
 import type { BigTwoOptions } from '@/plugins/games/big-two/model/table.dto.ts'
 
@@ -17,8 +18,8 @@ const clampBuyIn = (value: number, min: number, max: number) =>
 
 const buyInHint = (coins: number | null | undefined, affordable: boolean, min: number) => {
   if (coins === undefined) return '查緊你嘅農場金幣…'
-  if (affordable) return `你有 ${coins ?? 0} 農場金幣。`
-  return `最少要 ${min} 農場金幣，你得 ${coins ?? 0}。`
+  if (affordable) return `你有 ${formatCoins(coins ?? 0)} 農場金幣。`
+  return `最少要 ${formatCoins(min)} 農場金幣，你得 ${formatCoins(coins ?? 0)}。`
 }
 
 const BuyInForm = ({
@@ -43,7 +44,7 @@ const BuyInForm = ({
   return (
     <form className="big-two-buyin" onSubmit={submit}>
       <label>
-        買入（{range.min}–{range.max} 金幣）
+        買入（{formatCoins(range.min)}–{formatCoins(range.max)} 金幣）
         <input
           type="range"
           min={range.min}
@@ -54,7 +55,7 @@ const BuyInForm = ({
           onChange={(event) => setAmount(Number(event.target.value))}
         />
       </label>
-      <output className="big-two-pot">{value} 金幣</output>
+      <output className="big-two-pot">{formatCoins(value)} 金幣</output>
       <p className="big-two-hint">{buyInHint(coins, affordable, range.min)}</p>
       <div className="big-two-row">
         <button
