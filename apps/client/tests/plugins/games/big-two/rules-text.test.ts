@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_OPTIONS, POINT_LIMITS, TIMING } from '@/plugins/games/big-two/model/constants.ts'
+import {
+  DEFAULT_OPTIONS,
+  POINT_LIMITS,
+  TIMING,
+  WEAK_HAND,
+} from '@/plugins/games/big-two/model/constants.ts'
 import {
   RULE_OPTION_TEXTS,
   buildRulesSections,
@@ -63,6 +68,8 @@ describe('big two rules text', () => {
     expect(text).toContain('J-Q-K-A-2 呢類兜圈唔算蛇')
     expect(text).toContain('其他玩家全部連續 Pass，呢輪就完')
     expect(text).toContain('2 至 4 個人玩，每人 13 張牌')
+    expect(text).toContain(WEAK_HAND.name)
+    expect(text).toContain(`最多連續重派 ${WEAK_HAND.maxRedeals} 次`)
     expect(text).toContain('話事嗰陣唔可以 Pass')
     expect(text).toContain('Last Card')
     expect(text).toContain('剩 13 張 = 52 分（呢張枱即係 52 分 = 520 金幣）')

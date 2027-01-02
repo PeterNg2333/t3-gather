@@ -54,7 +54,7 @@ const setupDeal = (seed = 7, pointValue = 10) => {
     random,
   )
   const hands = Object.fromEntries(
-    UIDS.map((uid) => [uid, readHand(table, uid, ring.key(uid, 1)) ?? []]),
+    UIDS.map((uid) => [uid, readHand(table, uid, ring.key(uid, table.gameNo)) ?? []]),
   ) as Record<string, OwnCard[]>
   return { random, ring, table, hands }
 }
@@ -156,10 +156,12 @@ describe('big two hidden deal', { timeout: 20_000 }, () => {
     const storage = memoryStorage()
     const before = createKeyStore(seededRandom(1), storage)
     expect(before.get('table-1', 1)).toBeNull()
-    storage.setItem('big-two:key:table-1:1', ring.key('alice', 1).toString(16))
+    const { gameNo } = table
+    storage.setItem(`big-two:key:table-1:${gameNo}`, ring.key('alice', gameNo).toString(16))
     const reloaded = createKeyStore(seededRandom(2), storage)
-    const key = reloaded.get('table-1', 1)
-    expect(key).toBe(ring.key('alice', 1))
+    const key = reloaded.get('table-1', gameNo)
+    expect(key).toBe(ring.key('alice', gameNo))
+    expect(hands.alice).toHaveLength(HAND_SIZE)
     expect(readHand(table, 'alice', key ?? 0n)).toEqual(hands.alice)
     expect(readHand(table, 'alice', key ?? 0n)?.map((entry) => entry.card)).toEqual(
       hands.alice.map((entry) => entry.card),

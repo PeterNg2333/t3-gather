@@ -16,6 +16,14 @@ const TIMING = {
   resultsMs: 6_000,
   pollMs: 1_000,
 } as const
+const POPUP_MS = { combo: 1_400, lastCard: 2_400, redeal: 5_000 } as const
+const WEAK_HAND = {
+  name: '雙公無煙Dee',
+  bannedRanks: ['A', '2'],
+  faceRanks: ['J', 'Q', 'K'],
+  maxFaces: 2,
+  maxRedeals: 5,
+} as const
 const TEXT_LIMITS = { tableName: 40, playerName: 40, log: 20, history: 20, plays: 240 } as const
 const FARM_ROOM = { gameId: 'qq-farm', roomId: 'team-farm' } as const
 const ROOM_DOC = { separator: '__', schemaVersion: 1 } as const
@@ -59,9 +67,11 @@ export {
   MIN_SEATS,
   POINT_LIMITS,
   POINT_PRESETS,
+  POPUP_MS,
   ROOM_DOC,
   SAFE_PRIME_HEX,
   TABLE_IDS,
   TEXT_LIMITS,
   TIMING,
+  WEAK_HAND,
 }

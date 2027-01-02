@@ -1,5 +1,4 @@
 const LINK_ADDRESS = { hostname: '127.0.0.1', port: 17879 }
-const AUTH_HANDOFF_PORTS: readonly number[] = [LINK_ADDRESS.port, 17880]
 const ACTIVE_STATUSES: readonly string[] = ['starting', 'running']
 const APP_ORIGINS: readonly string[] = [
   'https://t3-gather-daddc576.web.app',
@@ -13,4 +12,4 @@ const APP_ORIGINS: readonly string[] = [
 ]
 const LINK_TIMING = { approvalMs: 300_000, callMs: 5000 }
 
-export { ACTIVE_STATUSES, APP_ORIGINS, AUTH_HANDOFF_PORTS, LINK_ADDRESS, LINK_TIMING }
+export { ACTIVE_STATUSES, APP_ORIGINS, LINK_ADDRESS, LINK_TIMING }

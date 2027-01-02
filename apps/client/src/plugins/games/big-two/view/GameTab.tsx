@@ -1,10 +1,12 @@
 import type { Seat, TableState } from '@/plugins/games/big-two/model/table.dto.ts'
 import type { TableView } from '@/plugins/games/big-two/session/table-session.service.ts'
 import { CenterPile } from './CenterPile.tsx'
+import { LastCardPop } from './LastCardPop.tsx'
 import { PauseBanner } from './PauseBanner.tsx'
 import { Results } from './Results.tsx'
 import { statusLine } from './big-two-view.helper.ts'
 import { ControlsPanel, HandSection, SeatPicker, SeatsList, WaitingHint } from './TablePanels.tsx'
+import { WeakHandPop } from './WeakHandPop.tsx'
 
 interface GameTabProps {
   table: TableState
@@ -80,6 +82,7 @@ const GameTab = (props: GameTabProps) => {
           <div className="big-two-center">
             <IdleCenter table={table} />
             <CenterPile table={table} clock={clock} />
+            <LastCardPop table={table} uid={uid} />
             <Results table={table} />
             <SeatPicker
               table={table}
@@ -112,6 +115,7 @@ const GameTab = (props: GameTabProps) => {
             />
             <WaitingHint seat={seat} table={table} />
           </div>
+          <WeakHandPop table={table} uid={uid} />
         </div>
         <HandSection
           seat={seat}
